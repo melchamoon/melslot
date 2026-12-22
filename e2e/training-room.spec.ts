@@ -4,17 +4,13 @@ import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { inviteWords } from "./talks.ts";
 
 const caption = ".lcd > .lyric";
 const room = 'main[data-location="training-room"]';
 const entering = '.scene-cut[data-cut="training-room"]';
 const title = "秘密の特訓場";
-const first =
-  /ちょっと寄れる|まだ時間ある|しっ、内緒|あそこ、空いてる|今の音、聞こえた|足が勝手に|もうリズム|誰か口ずさんで|手、冷た|私の手|一本しかない|最後の一拍|今日は二枚|うずうず|叩きに行こ|どうやって出す|鍵借りちゃった/;
-const reply =
-  /例のとこ|あるある|で、どこ行く|行っちゃう|タッ、タタン|どこでやる|耳、澄まして|私たちの曲だ|あったかい|落とした|髪に挟んでた|目が合ったら|てことは|弾く気、満々|もう終わったの|顔、上げて|行く気まんまん/;
-const declined =
-  /その前に、おやつ|もう少しここで|いつもの寄り道|めるの足だ|足だけ|めるのが移ってた|のんびりしよ|ひと休み|今、合っちゃった|めるのお守り|そっちが先だった|イメトレだけ|ちょっと寄り道してこっか/;
+const [first, reply, declined] = inviteWords;
 const pull = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);

@@ -1,5 +1,5 @@
 import { addSaveInitScript } from "./save-script.ts";
-import { finishDriveJudge } from "../test/support.ts";
+import { finishDriveJudge, fixTalkDraw } from "../test/support.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
@@ -490,7 +490,9 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   s.daily = { place: "duo", remaining: 40, pending: false };
   s.since = 48;
   s.games = 48;
+  const pick = fixTalkDraw(0);
   start(s, "miss", () => 0.97);
+  pick.restore();
   await page.goto("/");
   await load(page, s);
   const line = page.locator(".lyric");

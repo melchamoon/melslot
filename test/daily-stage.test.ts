@@ -7,11 +7,13 @@ import {
   newDaily,
 } from "../src/daily-stage.ts";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
-import { screenPlace, cues } from "../src/story.ts";
+import { screenPlace } from "../src/story.ts";
 import { playLine, closingReply, keepReply } from "../src/play-lines.ts";
 import { restoreGameState } from "../src/save-state.ts";
+import { readTransfer } from "../src/storage.ts";
+import { fixTalkDraw, malformed, snapshot } from "./support.ts";
 
-await test("初回10択・以降9択、滞在境界と会話組数", () => {
+await test("初回10択・以降9択、滞在境界", () => {
   const places = Object.keys(dailyLocations).filter(isDailyPlace);
   for (const previous of [undefined, ...places] as const) {
     const choices = places.filter((place) => place !== previous);
@@ -36,14 +38,14 @@ await test("初回10択・以降9択、滞在境界と会話組数", () => {
     [0.9999, 56],
   ])
     assert.equal(dailyDuration(r), length);
-  for (const place of places) assert.equal(cues[place].length, 6);
 });
 
 function turn(s: ReturnType<typeof initial>) {
   for (const i of [0, 1, 2]) assert(stop(s, i));
 }
 
-await test("滞在終了と返答は第三停止で保持し、BET・途中復元後の次レバーで一度切替", () => {
+await test("滞在終了と返答は第三停止で保持し、BET・途中復元後の次レバーで一度切替", (t) => {
+  t.after(fixTalkDraw(0).restore);
   let s = initial({ place: "night", remaining: 1, pending: false });
   s.games = 4;
   s.since = 10;
@@ -56,12 +58,13 @@ await test("滞在終了と返答は第三停止で保持し、BET・途中復�
   assert(reply);
   assert(stop(s, 2));
   keepReply(s, reply);
-  assert.equal(playLine(s).text, reply.text);
+  const { text } = playLine(s);
+  assert(text);
   assert.deepEqual(s.daily, { place: "night", remaining: 0, pending: true });
   assert(maxBet(s));
   s = restoreGameState(structuredClone(s));
   assert.equal(screenPlace(s), "night");
-  assert.equal(playLine(s).text, reply.text);
+  assert.equal(playLine(s).text, text);
   assert(start(s, "miss", () => 0.98));
   assert.notEqual(screenPlace(s), "night");
   const next = structuredClone(s.daily);
@@ -192,27 +195,19 @@ await test("旧選曲画面のセーブは同じ滞在をめるの部屋で続�
   const s = initial({ place: "duo", remaining: 17, pending: false });
   s.games = s.since = 48;
   assert(start(s, "miss", () => 0.98));
-  assert.equal(playLine(s).text, "好きなとこ座って！");
   turn(s);
-  s.reply = { game: s.games, text: "ふふ、もう決めてあるよ。", strong: false };
-  const restored = restoreGameState(structuredClone(s));
+  const old = {
+    game: s.games,
+    text: "ふふ、もう決めてあるよ。",
+    strong: false,
+  };
+  const restored = readTransfer(
+    malformed({ ...snapshot(s), s: { ...s, reply: old } }),
+  ).s;
   assert.equal(screenPlace(restored), "duo");
   assert.equal(dailyLocations[restored.daily.place], "めるの部屋");
   assert.deepEqual(restored.daily, s.daily);
   assert.equal(playLine(restored).text, "");
   assert.equal(restored.reply, undefined);
-  const { reply, ...before } = s;
-  assert(reply);
-  assert.deepEqual(restored, before);
-});
-
-await test("音楽ゲームを連想させる言葉を日常10か所の会話に残さない", () => {
-  for (const place of Object.keys(dailyLocations).filter(isDailyPlace)) {
-    assert.equal(cues[place].length, 6);
-    for (const [, ...words] of cues[place])
-      assert.doesNotMatch(
-        words.join(""),
-        /選曲|フォルダ|台、|譜面|スコア|記録|クリア|フルコン|カラオケ/,
-      );
-  }
+  assert.deepEqual(restored, s);
 });

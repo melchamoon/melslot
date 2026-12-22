@@ -10,14 +10,15 @@ import {
   holdScene,
 } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { talkPools } from "../src/talks.ts";
+import { fixTalkDraw, snapshot } from "./support.ts";
 
 const read = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 
 function cut(s: GameState) {
   const screen = displayedScene(s);
   const shot = shotFor(playLine(screen), screen.spin?.stopped.length ?? 3);
-  return shot ? shot.kind + "/" + shot.beat : "";
+  return shot ? shot.art + "/" + shot.beat : "";
 }
 
 function beats(s: GameState) {
@@ -43,39 +44,35 @@ function beats(s: GameState) {
   return trace;
 }
 
-await test("特訓場前の全12話で、先読みと本表示は発言だけに同期。見送りも当選も同じ", () => {
-  const stories: Record<number, string[][]> = {
-    3: [["listen/prepare"], ["listen/listen"]],
-    5: [["listen/prepare"], ["listen/listen"]],
-    6: [["hands/prepare", "hands/offer"], ["hands/reply"]],
-    7: [["stick/prepare"], ["stick/prepare", "stick/found"]],
-    8: [["glance/prepare"], ["glance/meet"]],
-    11: [["glance/prepare"], ["glance/prepare", "glance/meet"]],
-  };
-  for (let line = 0; line < 12; line++) {
-    const expected = stories[line] ?? [[""], [""]];
+await test("規定Gの全12話で、絵は台本の段階だけに同期。見送りも当選も同じ", () => {
+  const invites = talkPools.get("invite")!;
+  const pictured = new Set<string>();
+  for (const [n, talk] of invites.entries()) {
+    const pick = fixTalkDraw((n + 0.5) / invites.length);
     for (const roll of [0.48, 0.98]) {
-      const s = { ...initial(), since: 50, games: 120 + line };
-      for (const phase of expected) {
+      const s = { ...initial(), since: 50, games: 120 };
+      for (const turn of [0, 1]) {
         assert(start(s, "miss", () => roll));
-        assert.deepEqual(beats(s), phase);
+        assert.equal(s.spin?.boostTalk ?? s.boostTalk, talk.id);
+        const arts = talk.turns[turn].map(({ art }) =>
+          art ? art + "/show" : "",
+        );
+        for (const art of arts) if (art) pictured.add(art);
+        assert.deepEqual(
+          beats(s),
+          arts.filter((art, i) => art !== arts[i - 1]),
+        );
         assert.equal(s.boost > 0, roll < 0.5);
       }
       assert(start(s, "miss", () => 0.98));
       assert.equal(cut(s), "");
     }
+    pick.restore();
   }
-});
-
-await test("特訓場からの誘いは、どちらの声でもスティックを掲げた絵で次のレバーを待つ", () => {
-  for (const speaker of ["M", "N"] as const) {
-    const words = { speaker, text: "せーの、合わせてみよ！" };
-    assert.deepEqual(shotFor(words, 3), { kind: "count", beat: "raise" });
-    assert.equal(
-      shotFor({ speaker, text: "よし、練習いこう！" }, 3),
-      undefined,
-    );
-  }
+  assert.deepEqual(
+    [...pictured].sort(),
+    ["glance", "hands", "listen", "stick"].map((art) => art + "/show"),
+  );
 });
 
 await test("公園の全8掛け声、4通りの行き先で特殊会話だけ1停止の合図と2停止の応答に寄る", () => {
@@ -95,7 +92,7 @@ await test("公園の全8掛け声、4通りの行き先で特殊会話だけ1�
           beats(s),
           tone === "special"
             ? [
-                "park/prepare",
+                "",
                 "park/count",
                 "park/reply",
                 ...(destination === "normal" ? [] : [""]),
@@ -107,21 +104,22 @@ await test("公園の全8掛け声、4通りの行き先で特殊会話だけ1�
   }
 });
 
-await test("通常の空振り・ベル・リプレイ、無言、別話者、開始前の画面には差し込まない", () => {
-  for (const role of ["miss", "bell", "replay"] as const) {
-    for (let i = 0; i < 12; i++) {
-      const s = { ...initial(), since: 17, games: 120 + i };
-      assert(start(s, role, () => 0.98));
+await test("ベル・リプレイと絵のない台詞、開始前の画面には差し込まない", (t) => {
+  t.after(fixTalkDraw(0).restore);
+  for (const role of ["bell", "replay"] as const) {
+    const s = { ...initial(), since: 17, games: 120 };
+    assert(start(s, role, () => 0.98));
+    assert.equal(cut(s), "");
+    for (const side of [1, 0, 2]) {
+      assert(stop(s, side));
       assert.equal(cut(s), "");
-      for (const side of [1, 0, 2]) {
-        assert(stop(s, side));
-        assert.equal(cut(s), "");
-      }
     }
   }
-  const words = { speaker: "M", text: "あ、髪に挟んでた！" } as const;
-  assert.equal(shotFor(words, -1), undefined);
-  assert.equal(shotFor({ ...words, speaker: "N" }, 2), undefined);
-  assert.equal(shotFor({ ...words, text: "" }, 1), undefined);
-  assert.equal(shotFor({ ...words, park: "normal" }, 1), undefined);
+  assert.equal(shotFor({ speaker: "M" }, 1), undefined);
+  assert.equal(shotFor({ speaker: "M", art: "stick" }, -1), undefined);
+  assert.equal(shotFor({ speaker: "M", park: "normal" }, 1), undefined);
+  assert.deepEqual(shotFor({ speaker: "N", art: "count" }, 3), {
+    art: "count",
+    beat: "show",
+  });
 });

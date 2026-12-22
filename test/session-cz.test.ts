@@ -12,7 +12,7 @@ import {
 } from "../src/engine/session-cz.ts";
 import type { CZPreset } from "../src/engine/session-cz.ts";
 import type { Flag, GameState, Party } from "../src/engine/types.ts";
-import { storyBeat } from "../src/play-lines.ts";
+import { storyBeat } from "../src/talk-pool.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { malformed, snapshot } from "./support.ts";
 

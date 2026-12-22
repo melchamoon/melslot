@@ -1,5 +1,5 @@
 /* The portrait frame stays fixed. Gestures move only its clipped contents. */
-:is(.lyric, #filmLine):has([data-speaker]) {
+:is(.lyric, #aside, #filmLine):has([data-speaker]) {
   --voice: #ff907c;
   --bubble: #fffdf7;
   --offset: 4.08em;
@@ -87,4 +87,21 @@
 [data-speaker="MN"] span + span img {
   left: -39%;
   top: -19%;
+}
+
+/* The partner's quick reaction above the last line. */
+#aside:not(:empty) {
+  position: absolute;
+  right: 4cqw;
+  bottom: 18.6cqw;
+  font-size: 3.7cqw;
+  &[data-arrive] {
+    animation: quick-reaction 260ms 420ms cubic-bezier(0.19, 0.62, 0.32, 1) both;
+  }
+}
+@keyframes quick-reaction {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
 }

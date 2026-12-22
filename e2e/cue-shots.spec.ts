@@ -3,6 +3,7 @@ import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { fixTalks, talkRolls } from "./talks.ts";
 
 const shot = ".lcd > #cueShot";
 const lyric = ".lcd > .lyric";
@@ -22,8 +23,9 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-async function load(page: Page, line: number, values: Partial<GameState> = {}) {
-  const s = { ...initial(), since: 50, games: 1200 + line, ...values };
+async function load(page: Page, talk: string, values: Partial<GameState> = {}) {
+  if (talk) await fixTalks(page, talkRolls("daily.invite." + talk));
+  const s = { ...initial(), since: 50, games: 1200, ...values };
   await page.evaluate(
     (state) =>
       window.testSave.setItem(
@@ -105,7 +107,7 @@ async function sample(page: Page, info: TestInfo, ms: number) {
 test("音の正体を返すまで元の景色。三停止、BET、再読込では開き直さず次の会話に残さない", async ({
   page,
 }, info) => {
-  await load(page, 3, {});
+  await load(page, "footstep");
   await page.keyboard.press("b");
   await expect(page.locator(shot)).toHaveCount(0);
   await lever(page);
@@ -115,7 +117,7 @@ test("音の正体を返すまで元の景色。三停止、BET、再読込で�
   await expect(page.locator(shot)).toHaveCount(0);
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("うん、タッ、タタン！");
-  const frame = await picture(page, "listen", "listen");
+  const frame = await picture(page, "listen", "show");
   await expect(frame).toHaveAttribute("data-arrive", "");
   await expect(page.locator(".spinning")).toHaveCount(3);
   const gap = await sample(page, info, 115);
@@ -123,7 +125,7 @@ test("音の正体を返すまで元の景色。三停止、BET、再読込で�
   await stop(page);
   await page.keyboard.press("b");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await restored(page, "listen", "listen");
+  await restored(page, "listen", "show");
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);
   await expect(page.locator(lyric)).toHaveText("あ、めるの足だ。");
@@ -134,12 +136,12 @@ test("差し出した手を次の返事まで同じ絵でつなぐ。次のレ�
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await load(page, 6, { since: 300 });
+  await load(page, "hands", { since: 300 });
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("ナギ、手、冷たくない？");
   await expect(page.locator(shot)).toHaveCount(0);
   await stop(page, "3");
-  const frame = await picture(page, "hands", "offer");
+  const frame = await picture(page, "hands", "show");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(page.locator(lyric)).toHaveText("私の手、貸そうか？");
   await sample(page, info, 470);
@@ -147,13 +149,13 @@ test("差し出した手を次の返事まで同じ絵でつなぐ。次のレ�
   await stop(page, "21");
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("あったかい。ありがと！");
-  await picture(page, "hands", "reply");
+  await picture(page, "hands", "show");
   await expect(frame).toHaveAttribute("data-answer", "");
   await expect(frame).toHaveAttribute("data-original", "");
   await sample(page, info, 640);
   await stop(page);
   await expect(page.locator("#trainingRoom")).toBeHidden();
-  await restored(page, "hands", "reply");
+  await restored(page, "hands", "show");
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);
   await expect(page.locator("#trainingRoom")).toBeVisible();
@@ -162,7 +164,7 @@ test("差し出した手を次の返事まで同じ絵でつなぐ。次のレ�
 });
 
 test("落とした？の答えは2停止まで絵で先に言わない", async ({ page }, info) => {
-  await load(page, 7);
+  await load(page, "stick");
   await lever(page);
   await stop(page);
   await lever(page);
@@ -171,10 +173,10 @@ test("落とした？の答えは2停止まで絵で先に言わない", async (
   await expect(page.locator(shot)).toHaveCount(0);
   await stop(page, "3");
   await expect(page.locator(lyric)).toHaveText("あ、髪に挟んでた！");
-  await picture(page, "stick", "found");
+  await picture(page, "stick", "show");
   await expect(page.locator(".spinning")).toHaveCount(1);
   await sample(page, info, 339);
-  await restored(page, "stick", "found");
+  await restored(page, "stick", "show");
   await stop(page, "2");
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);
@@ -183,7 +185,7 @@ test("落とした？の答えは2停止まで絵で先に言わない", async (
 test("夜の公園は二人の掛け声で寄り、次の一言で光を合わせる。二人分の吹き出しを保持", async ({
   page,
 }, info) => {
-  await load(page, 0, { since: 22 });
+  await load(page, "", { since: 22 });
   await forceDetails(page, "park", {
     gate: "101",
     left: "1",
@@ -226,7 +228,7 @@ test("遅い絵を待たずに止める。話が進めば古い絵が読み込�
   // early request from the restored page can bypass the delayed response.
   const request = page.waitForRequest(url);
   try {
-    await load(page, 7);
+    await load(page, "stick");
     await lever(page);
     await expect(page.locator(lyric)).toHaveText("スティック、一本しかない！");
     await request;
@@ -259,10 +261,10 @@ test("端末で動きを減らしていても差し込み絵を表示する", as
     if (/assets\/cue-/.test(r.url())) requests.push(r.url());
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, 6, { since: 300 });
+  await load(page, "hands", { since: 300 });
   await lever(page);
   await stop(page, "3");
-  const frame = await picture(page, "hands", "offer");
+  const frame = await picture(page, "hands", "show");
   await expect(frame).toHaveAttribute("data-arrive", "");
   expect(requests.some((url) => url.endsWith("/cue-hands.jpg"))).toBe(true);
 });

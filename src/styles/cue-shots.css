@@ -1,6 +1,6 @@
 /* A cut belongs to a single exchange. Keep the art opaque so the previous
    faces never show through; the regular bubble and LCD readouts stay live. */
-.lcd > :is(#cueShot, .cue-shot-leaving) {
+.lcd > :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -47,6 +47,15 @@
   from {
     transform: none;
   }
+}
+
+/* A picture made for one conversation. The next picture of the same talk
+   dissolves over the last one without giving back its distance. */
+#cueShot[data-kind="talk"] {
+  --focus: 50% 40%;
+}
+#cueShot[data-follow][data-arrive] > img {
+  animation: none;
 }
 
 /* Both players turn to the same faint rhythm. It reaches them from the right
@@ -323,6 +332,6 @@
   }
 }
 
-main[data-calm] :is(#cueShot, .cue-shot-leaving) {
+main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   display: none;
 }

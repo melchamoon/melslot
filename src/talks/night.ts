@@ -1,0 +1,64 @@
+export const daily = `
+where-to | M 今日どこ寄ってく？ | = | N 少し歩いてから決めよっか。
+closing | N もう下校の時間だね。
+stairs #stairs | M 階段、最後だけ音が違う！ | = | N よく聞いてるね。
+breeze #wind | N 今日、風が気持ちいいね。 | = | M 遠回りしよっ！
+homework #homework | M 宿題、帰ったらやろ。 | = | N ふふ、忘れないでね。
+tomorrow #goodbye | N 明日もここで待ってるね。 | = | M:joy うん、また明日！
+hush | M:focus@night-hush しーっ。静かにね！ | N:doubt …… | M:focus ……！ | N:laugh 顔が、いちばんうるさい。
+> giggle *0.6 | N:shy ……だめ、笑っちゃう。
+broom | M:joy@night-broom ほうき、ギターに見えない？ | = | N 持ち方、逆だよ。 | M:panic 弾けてたのに！
+duty | N 今日の掃除当番、誰だっけ。 | M:panic …… | N:doubt ……める？ | M:sly 今から風になるところ！
+> done *0.5 | M:smug 実は、もう終わらせた！
+doodle | M:surprise 机に落書き、見つけた！ | N なんて書いてある？ | M 「ねむい」だって。 | N:laugh 仲間だね。
+eraser | N 消しゴム、貸したままだよ。 | = | M:panic 小さくなって帰ってきます…
+bag #sticks | M:focus かばん、重い…… | = | N:doubt スティック何組入ってるの。 | M:smug 予備の予備まで！
+window | N 窓、閉めたっけ。 | M:smug 閉めたよ！ | = | N:sigh ……風、吹いてるけど。
+blackboard | M:joy 黒板、きれいに消せた！ | = | N:laugh 鼻、白いよ。
+shoes | M:panic 靴が片方ない！ | = | N:doubt もう片方、手に持ってる。 | M:shy ……あった。
+nap #sleep | N:sly 五時間目、船こいでたね。 | M:shy 見てたの？ | = | N:laugh 私も途中まで。
+umbrella | M:surprise 傘、置きっぱなしだ！ | = | N:sigh 三本とも、めるのだよ。
+seat | N その席、落ち着く？ | = | M:joy ナギの席、窓が近くていい！
+chalk | M:sly チョークって太鼓の…… | N:doubt だめ。 | = | M:sad まだ何も言ってない！
+clock | N 時計、五分進んでるね。 | M:joy 五分、得した！ | = | N:laugh 減ってると思うよ。
+crow | M カラスが鳴いたら帰ろっか。 | = | N …… | N:laugh 一羽も鳴かないね。
+candy | M:surprise ポケットから飴が出てきた！ | N いつの？ | M:panic …… | M:shy 思い出せない味がする。
+library | N:shy 図書室、もう一回寄っていい？ | = | M:sly さては続きが気になるんだ！ | N:shy ……あと三ページだけ。
+name | M 上履きの名前、薄くなった。 | = | N 書いてあげる。 | M:laugh 「める」が「ぬる」になった！
+wave | M:joy 校庭のみんなに手を振ろう！ | = | N:shy 全員こっち見たよ。
+echo #echo | M:joy 廊下、声が響くね！ | = | N:sly ……ね。 | M:laugh こだまの役、早い！
+slip | N:panic 床、つるつるだから…… | M:joy すいー！ | = | N:sigh 言おうとしたのに。
+memo | N 手に何か書いてある。 | M:focus 忘れちゃだめなこと！ | = | N:doubt 「わすれない」だけ？
+curtain #hide | M:sly@night-curtain カーテンに隠れるね。 | N …… | N:doubt 足、見えてる。 | M:panic 足だけ置いてきた！
+pencil | M:smug 鉛筆、回せるようになった！ | = | N:smug こう？ | M:sigh 先に極めてた……
+stripe | N 机に光の線ができてる。 | = | M:joy またいで座ろ！
+last-out | M:sly 最後に出る人が電気係！ | N:doubt …… | M:focus …… | N:laugh 同時に出よっか。
+plane | M:joy 紙飛行機、よく飛ぶ！ | = | N:doubt それ、今日のプリント。 | M:panic 戻ってきてー！
+sleeve | N 袖、めくれてるよ。 | = | M:shy ありがと。……反対もお願い！
+quiet | N 誰もいない教室、好きだな。 | = | M ……うん。 | N:laugh める、静かにできるんだ。
+`;
+
+export const rare = `
+shadow | M:surprise 廊下の影、動いた？ | = | N ……カーテンだよ。 || M:sly 確かめに行く？ | = | N ちょっとだけね。 || N:laugh やっぱりカーテンだった。
+chime | N チャイム、今鳴った？ || M:joy 始まりの合図かも！ || M:laugh 私のおなかだった！
+letter ~near | M:surprise 机に手紙が入ってる！ | = | N 誰から？ || M:joy 「あとで来て」だって！ | = | N:shy ……私の字だ。 || N:shy また今度、渡し直すね。
+two-steps ~near #stairs | N:sly 二段とばしで行く？ || M:joy 負けないよ！ || M:laugh 結局、一段ずつだったね。
+whistle | M 口笛、どこから？ || N 上の階、かな。 | = | M:joy 見に行こ！ || N 風の音だったね。
+chair | N:surprise 椅子がひとつ、外を向いてる。 || M:sly 誰かの特等席だ！ || M:joy 座ってみたら、眺めよかった！
+signal ~near #signal | M:sly ナギ、合図、覚えてる？ | = | N:focus 肩を二回。 || M:focus とん、とん。 | = | N:sly 了解。 || N:laugh 肩もみで終わったね。
+prints | M:surprise 床に足あと、続いてる！ || N 小さいね。たどる？ || M:shy 私の上履きの跡だった！
+light ~near | N:surprise 向こうの窓、明かりついた。 || M:joy 誰かいるのかな！ | = | N:focus 静かに行こう。 || N 夕日が映ってただけか。
+late ~near | M 今日、遅くなっても平気？ | = | N 少しなら。 || M:joy じゃあ少しだけ遠回り！ || M:laugh 校庭一周しただけだった！
+scrap | N 楽譜の切れ端、落ちてる。 || M:joy 続き、探そ！ || N 一小節だけ、もらって帰ろ。
+locker | M 掃除道具入れ、開いてる。 || N 閉めに行こうか。 | = | M:sly ついでに冒険！ || M:smug ちゃんと閉めて、よし！
+draft #wind | N:surprise 今の風、奥から来たね。 || M:joy 奥ってどこまで？ || N 窓を閉めて、おしまい。
+tug ~near | N:shy ねえ、ちょっと袖貸して。 || M:surprise どこ連れてくの？ | = | N:sly 着いてからのお楽しみ。 || N:laugh 水飲み場でした。
+run ~hot | M:focus@night-run 走れる？ | = | N:focus いつでも。 || M:joy じゃあ、せーの！ || M:laugh 先生に見つかって歩いた！
+tap ~near #tap | M:sly 机、とん、とん。 | = | N:focus ……とん。 || M:joy 今の返事、待ってた！ || M:joy もう一回だけ鳴らして帰ろ。
+pin | M:surprise ナギ、ヘアピン光った！ || N 夕日が当たったんだね。 | = | M:joy 呼ばれてるかも！ || N:laugh 呼んだのは、おやつかな。
+hallway | N 廊下、貸し切りだね。 || M:sly 真ん中歩こ！ || M:joy 端から端まで、歩いちゃった！
+wish ~hot | N:shy める。今日、行きたい所がある。 | = | M:surprise ナギから！？ || M:joy どこでもついてく！ || N:shy ……やっぱり、明日にする。
+ready ~hot | M:focus 心の準備、できた？ | = | N:focus 朝からできてる。 || M:joy さすが相棒！ || M:shy 準備だけで満足しちゃった。
+same-tune ~near #hum | M:surprise 鼻歌、二人とも同じだった！ || N:sly 続き、歌いながら行く？ || N 歌い終わったら昇降口だったね。
+button | M 落とし物のボタン、拾った。 || N 届けに行こうか。 || N:joy 無事、持ち主に戻ったね。
+`;

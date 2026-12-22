@@ -68,7 +68,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
         ? undefined
         : f.pick("boostTalk", "会話", [
             ["", "自動"],
-            ...talkIds.map((id) => [id, talkTitle(id)] as const),
+            ...talkIds.map((id) => [id, talkTitle(id) + "　" + id] as const),
           ]);
     if (boostPhase === "miss") return { boostPhase, boostTalk };
     return {

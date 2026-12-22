@@ -1,24 +1,28 @@
-import type { CueShot } from "./cue-shot.ts";
+import { type CueShot, isMoment, shotFile } from "./cue-shot.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
 
 interface ShotView {
   frame: HTMLElement;
-  kind: CueShot["kind"];
+  art: string;
   ready: boolean;
 }
 
 let current: ShotView | undefined;
-
+// The previous picture of the same talk waits below until the next is ready.
+let under: HTMLElement | undefined;
 let leaving: HTMLElement | undefined;
 export function dropLeavingShot() {
   leaving?.remove();
   leaving = undefined;
 }
-// Dissolve a finished close-up into the live background. It gives up its id
-// at once, so the next exchange never finds the old picture.
-function leave(frame: HTMLElement) {
-  dropLeavingShot();
+function dropUnder() {
+  under?.remove();
+  under = undefined;
+}
+// Give up the id at once, so the next exchange never finds the old picture,
+// and hold the frame exactly where its slow push had reached.
+function rest(frame: HTMLElement, name: string) {
   const photo = frame.firstElementChild;
   if (photo instanceof HTMLImageElement) {
     const { transform, transformOrigin } = getComputedStyle(photo);
@@ -26,53 +30,79 @@ function leave(frame: HTMLElement) {
     photo.style.transformOrigin = transformOrigin;
   }
   frame.removeAttribute("id");
-  frame.className = "cue-shot-leaving";
+  frame.className = name;
+}
+// Dissolve a finished close-up into the live background.
+function leave(frame: HTMLElement) {
+  dropLeavingShot();
+  rest(frame, "cue-shot-leaving");
   frame.onanimationend = dropLeavingShot;
   leaving = frame;
 }
 function clear(fresh = false) {
-  if (fresh && current?.frame.isConnected) leave(current.frame);
-  else current?.frame.remove();
+  const shown = current?.frame.isConnected ? current.frame : under;
+  if (shown !== under) dropUnder();
+  if (fresh && shown) {
+    leave(shown);
+    under = undefined;
+  } else {
+    shown?.remove();
+    dropUnder();
+  }
   current = undefined;
 }
 
-// Every stay in the training room can end on the raised sticks. Fetch them
-// on arrival, whatever the draws, so the invitation never waits.
-let warmed: HTMLImageElement | undefined;
-export function warmCount() {
-  if (warmed) return;
-  warmed = new Image();
-  warmed.decoding = "async";
-  warmed.fetchPriority = "low";
-  warmed.src = asset("assets/cue-count.jpg");
+// Fetch the pictures of the talk on screen at its first line, and let go of
+// the ones that can no longer appear.
+const warmed = new Map<string, HTMLImageElement>();
+export function warmShots(names: readonly string[]) {
+  for (const name of warmed.keys())
+    if (!names.includes(name)) warmed.delete(name);
+  for (const name of names) {
+    if (warmed.has(name)) continue;
+    const image = new Image();
+    image.decoding = "async";
+    image.fetchPriority = "low";
+    image.src = asset(shotFile(name));
+    warmed.set(name, image);
+  }
 }
 
 function present(screen: HTMLElement, view: ShotView) {
   const { frame } = view;
-  if (
-    current !== view ||
-    frame.isConnected ||
-    !view.ready ||
-    frame.dataset.beat === "prepare" ||
-    document.hidden
-  )
+  if (current !== view || frame.isConnected || !view.ready || document.hidden)
     return;
-  // Paint above the moving background but behind every existing caption.
-  screen.prepend(frame);
+  if (!under) {
+    // Paint above the moving background but behind every existing caption.
+    screen.prepend(frame);
+    return;
+  }
+  under.after(frame);
+  if (!frame.hasAttribute("data-arrive")) dropUnder();
+  else
+    frame.onanimationend = (event) => {
+      if (event.target === frame && !event.pseudoElement) dropUnder();
+    };
 }
 
-function prepare(screen: HTMLElement, kind: CueShot["kind"]): ShotView {
+function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
   const frame = document.createElement("div");
   frame.id = "cueShot";
-  frame.dataset.kind = kind;
+  frame.dataset.kind = isMoment(art) ? art : "talk";
+  frame.dataset.art = art;
   frame.setAttribute("aria-hidden", "true");
+  // Keep the entry decision made by the first stop, even when a reply
+  // arrives while the picture is still decoding.
+  frame.toggleAttribute("data-arrive", fresh);
+  // The next picture of a talk starts as close as the last one ended.
+  frame.toggleAttribute("data-follow", !!under);
   const photo = new Image();
   photo.alt = "";
   photo.draggable = false;
   photo.decoding = "async";
   frame.append(photo);
-  const view = { frame, kind, ready: false };
-  photo.src = asset("assets/cue-" + kind + ".jpg");
+  const view = { frame, art, ready: false };
+  photo.src = asset(shotFile(art));
   // A quick reply may supersede this request, even with the same filename.
   // Leave the original backdrop intact for missing or undecodable art.
   void photo.decode().then(
@@ -95,20 +125,20 @@ export function showCueShot(
     return;
   }
   dropLeavingShot();
-  const { kind, beat } = shot;
-  if (
-    current?.kind !== kind ||
-    (beat === "prepare" && current.frame.isConnected)
-  )
-    clear();
-  current ??= prepare(screen, kind);
-  const { frame } = current;
-  if (frame.dataset.beat === beat) return;
-  frame.dataset.beat = beat;
-  // A reply may arrive while the first image is still decoding. Keep the
-  // entry decision made by the first stop, including a restored quiet one.
-  if (!frame.isConnected && (kind !== "park" || beat !== "reply"))
-    frame.toggleAttribute("data-arrive", fresh);
-  if (beat === "reply") frame.toggleAttribute("data-answer", fresh);
+  const { art, beat } = shot;
+  if (current && current.art !== art) {
+    if (fresh && current.frame.isConnected) {
+      dropUnder();
+      under = current.frame;
+      rest(under, "cue-shot-under");
+      current = undefined;
+    } else if (!under || !fresh) clear();
+  }
+  if (current?.art !== art) {
+    current = prepare(screen, art, fresh);
+  } else if (fresh && (beat === "reply" || art === "hands")) {
+    current.frame.toggleAttribute("data-answer", true);
+  }
+  current.frame.dataset.beat = beat;
   present(screen, current);
 }

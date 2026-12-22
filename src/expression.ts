@@ -1,6 +1,41 @@
-// Only the spoken words choose the expression. The same line in the film,
-// a preview, play or a restored spin should always read exactly the same way.
-export type Expression = "talk" | "focus" | "surprise" | "joy";
+// The order of the sheets: three rows of four faces for each player.
+export const moods = [
+  "talk",
+  "focus",
+  "surprise",
+  "joy",
+  "shy",
+  "doubt",
+  "panic",
+  "smug",
+  "sigh",
+  "sly",
+  "sad",
+  "laugh",
+] as const;
+export type Expression = (typeof moods)[number];
+export function isExpression(value: string): value is Expression {
+  return moods.some((mood) => mood === value);
+}
+// The four faces every scene had before. They stand in for the others in the
+// older illustrations and choose how a portrait moves.
+type BasicMood = "talk" | "focus" | "surprise" | "joy";
+export function basicMood(mood: Expression): BasicMood {
+  switch (mood) {
+    case "focus":
+    case "surprise":
+    case "joy":
+      return mood;
+    case "panic":
+      return "surprise";
+    case "smug":
+    case "sly":
+    case "laugh":
+      return "joy";
+    default:
+      return "talk";
+  }
+}
 export type Player = "M" | "N";
 const surprise = [
   "今のすごい",
@@ -130,7 +165,9 @@ const focus = [
   "カウント",
   "譲らない",
 ];
-export function expressionFor(text: string): Expression {
+// A script can name the face. Every other line reads it from its words, so
+// the film, a preview, play and a restored spin always agree.
+export function expressionFor(text: string): BasicMood {
   if (surprise.some((word) => text.includes(word))) return "surprise";
   if (joy.some((word) => text.includes(word))) return "joy";
   if (focus.some((word) => text.includes(word))) return "focus";
@@ -157,9 +194,9 @@ const windows = {
     M: ["cabinet", 842, 271, 343],
     N: ["cabinet", 315, 253, 341],
   },
-} as const satisfies Record<Expression, Record<Player, WindowCrop>>;
+} as const satisfies Record<BasicMood, Record<Player, WindowCrop>>;
 export function fallbackFace(who: Player, emotion: Expression) {
-  const [art, x, y, side] = windows[emotion][who];
+  const [art, x, y, side] = windows[basicMood(emotion)][who];
   return {
     art,
     width: 115200 / side,
@@ -168,16 +205,16 @@ export function fallbackFace(who: Player, emotion: Expression) {
   };
 }
 
-// On a 24px circle, frame the eyes and mouth at about 1.23×. The second
-// sheet has a little more sky above the hair than the first.
+// On a 24px circle, frame the eyes and mouth at about 1.23×.
+const columns = 4;
+const cell = 123;
 export function sheetFace(who: Player, emotion: Expression) {
-  const column = emotion === "focus" || emotion === "joy" ? 1 : 0;
-  const row = emotion === "surprise" || emotion === "joy" ? 1 : 0;
-  const width = who === "M" ? 246 : 248;
+  const index = moods.indexOf(emotion);
   return {
     art: who === "M" ? "faces-m" : "faces-n",
-    width,
-    left: 50 - ((column + 0.5) * width) / 2,
-    top: 50 - ((row + 0.5) * width) / 2,
+    width: columns * cell,
+    left: 50 - ((index % columns) + 0.5) * cell,
+    top: 50 - (Math.floor(index / columns) + 0.5) * cell,
   };
 }
+export const sheetRatio = columns / Math.ceil(moods.length / columns);

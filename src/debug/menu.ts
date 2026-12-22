@@ -6,7 +6,7 @@ import { $, element } from "../dom.ts";
 import type { Action } from "../dom.ts";
 import type { GameState } from "../engine/types.ts";
 import { defaultSetting } from "../engine/rules.ts";
-import { initial, borrow, broke } from "../engine/game.ts";
+import { initial, borrow, broke, maxBet } from "../engine/game.ts";
 import {
   canScoreFilm,
   chime,
@@ -28,6 +28,9 @@ import {
 import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
 import { startDebug, stopDebug } from "./draw.ts";
+import { inviteDetails, placeTalk } from "./talk-stage.ts";
+import { setupTalks, type TalkRequest } from "./talk-view.ts";
+import { talks } from "../talks.ts";
 import { AutoPlay } from "./auto.ts";
 import { drawer } from "./drawer.ts";
 import { isPreview, type Preview } from "./view.ts";
@@ -46,7 +49,13 @@ interface Cabinet {
   showCredit: (state: GameState, confirm: Action) => void;
   unlock: Action;
   resume: Action;
+  // Run the real cabinet on a copy. Nothing is saved until it is put back.
+  sandbox: (state?: GameState) => void;
+  play: Action;
 }
+
+// A comfortable pace for reading one line per stop.
+const talkPace = 1100;
 
 export function setupDebug(host: Cabinet) {
   // Keep local styles inside the same build-time branch as the controls.
@@ -65,13 +74,15 @@ export function setupDebug(host: Cabinet) {
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
-  let preview: Preview | "guide" | "freeze" | null = null;
+  let preview: Preview | "guide" | "freeze" | "talk" | null = null;
+  let rehearsal:
+    { prefs: DebugPreferences; games: number; timer?: number } | undefined;
   const active = () => auto.running && !document.hidden && !$("panel").open;
   setupScreen(active);
 
   let cancelFreeze: (() => void) | undefined;
   function stop() {
-    if (cancelFreeze) endPreview();
+    if (cancelFreeze || rehearsal) endPreview();
     auto.stop();
     view.close();
   }
@@ -82,6 +93,7 @@ export function setupDebug(host: Cabinet) {
     delete preferences.details;
     delete preferences.inFlight;
     delete preferences.judge;
+    delete preferences.talk;
     Object.assign(preferences, next ?? debugPreferences());
     if (!host.state().spin?.forced) delete preferences.inFlight;
     displayDraw(host.state(), true);
@@ -98,6 +110,73 @@ export function setupDebug(host: Cabinet) {
     commit();
     toCabinet();
   }
+  // A conversation one lever ahead, on a cabinet with nothing else running.
+  function prepareTalk(prefs: DebugPreferences, request: TalkRequest) {
+    const state = structuredClone(resetForScene(host.state()));
+    const { id, ending, enters } = request;
+    placeTalk(state, id);
+    const details = inviteDetails(id, enters);
+    prefs.force = details ? "boost" : "";
+    delete prefs.details;
+    delete prefs.talk;
+    if (details) prefs.details = details;
+    else prefs.talk = { id, ...(ending ? { ending } : {}) };
+    prefs.skipParkGate = true;
+    return state;
+  }
+  function endRehearsal() {
+    if (!rehearsal) return;
+    clearTimeout(rehearsal.timer);
+    rehearsal = undefined;
+    preview = null;
+    element(HTMLButtonElement, "#endTalk").disabled = true;
+    host.sandbox();
+  }
+  function rehearse(request: TalkRequest, playing: boolean) {
+    const prefs = debugPreferences();
+    const state = prepareTalk(prefs, request);
+    if (broke(state)) borrow(state);
+    maxBet(state);
+    host.sandbox(state);
+    preview = "talk";
+    const run = {
+      prefs,
+      games: talks.get(request.id)?.turns.length ?? 1,
+      timer: 0,
+    };
+    // Going to the third game shows the training room itself.
+    if (request.enters && run.games === 3) run.games = 2;
+    rehearsal = run;
+    element(HTMLButtonElement, "#endTalk").disabled = false;
+    host.unlock();
+    host.update();
+    toCabinet();
+    const step = () => {
+      if (rehearsal !== run) return;
+      host.play();
+      if (playing && rehearsal === run)
+        run.timer = window.setTimeout(step, talkPace);
+    };
+    run.timer = window.setTimeout(step, talkPace);
+  }
+  const waitingTalk = setupTalks(
+    preferences,
+    (action, request) => {
+      auto.stop("プレビューで停止");
+      endPreview();
+      if (action !== "reserve") {
+        rehearse(request, action === "play");
+        return;
+      }
+      const state = prepareTalk(preferences, request);
+      delete preferences.fixedStory;
+      delete preferences.inFlight;
+      delete preferences.judge;
+      host.replaceState(state);
+      commitDraw();
+    },
+    endRehearsal,
+  );
   const displayDraw = setupDraw(
     preferences,
     commitDraw,
@@ -113,8 +192,10 @@ export function setupDebug(host: Cabinet) {
       else delete preferences.fixedStory;
       preferences.force = flag;
       preferences.details = details;
+      delete preferences.talk;
       commitDraw();
     },
+    waitingTalk,
   );
   $("setting").onchange = () => {
     const setting = settings[$("setting").selectedIndex];
@@ -196,6 +277,7 @@ export function setupDebug(host: Cabinet) {
     if (document.hidden && cancelFreeze) endPreview();
   });
   function endPreview() {
+    endRehearsal();
     if (cancelFreeze) {
       cancelFreeze();
       cancelFreeze = undefined;
@@ -308,7 +390,8 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").classList.toggle("active", running);
   }
 
-  let lastFilm: Preview | "guide" | "freeze" | null | undefined;
+  type Playing = Preview | "guide" | "freeze" | "talk";
+  let lastFilm: Playing | null | undefined;
   function refresh(pace: { reveal: boolean }) {
     $("debug-run").inert = pace.reveal;
     $("debug-films").inert = pace.reveal;
@@ -348,9 +431,17 @@ export function setupDebug(host: Cabinet) {
         ? kind
         : undefined;
     },
-    startSpin: () => startDebug(host.state(), preferences),
+    startSpin() {
+      if (!rehearsal) return startDebug(host.state(), preferences);
+      // The lever after the last line gives the cabinet back.
+      if (rehearsal.games-- < 1) {
+        endRehearsal();
+        return false;
+      }
+      return startDebug(host.state(), rehearsal.prefs);
+    },
     stopReel: (index: number, elapsed?: number) =>
-      stopDebug(host.state(), preferences, index, elapsed),
+      stopDebug(host.state(), rehearsal?.prefs ?? preferences, index, elapsed),
     restore,
     refresh,
     auto,

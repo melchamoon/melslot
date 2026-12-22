@@ -1,0 +1,64 @@
+export const daily = `
+waited | M ナギ、お待たせ！ | = | N 私も今来たところ。
+outfit | N その服、似合ってるね。 | = | M えへへ、ありがと！
+next-shop | M 次、どのお店行く？ | = | N あの通り、見てみたい。
+carry-bag | N 袋、持とうか？ | = | M 大丈夫、一緒に歩こ！
+holiday | M 休日って時間が早いな。 | = | N まだゆっくりできるよ。
+walked | N 今日はよく歩いたね。 | = | M ちょっと休んで帰ろ！
+selfie #photo | M:joy@outing-selfie-1 完璧に撮れた！ | N:doubt …… | N:focus もう一枚。 | M:panic@outing-selfie-2 今度は私が！？
+> keep *0.6 | N:laugh これ、待ち受けにする。
+early | N 待ち合わせ、早すぎたかな。 | M:surprise ナギも！？ | = | N:laugh 三十分前だよ、二人とも。
+fitting | M:joy じゃーん！　どう？ | N …… | = | N:laugh 値札、鼻についてる。
+hat-shop | N:shy@outing-hats この帽子、変じゃない？ | = | M:joy かわいい！　三つ買お！ | N:panic 頭はひとつだよ。
+map-lost | M:smug 道なら任せて！ | N …… | N …… | N:doubt この噴水、三回目。
+crepe #share | M:joy クレープ、どっちも食べたい！ | = | N:sly はい、もう片方。
+escalator | M:sly 右足から乗るって決めてる。 | = | N:panic ……言われたら乗れなくなった。
+stroll-dog | M:joy 犬の服、ナギと同じ色！ | = | N:shy ……目が合った。
+fountain | M:focus 噴水、次にどこが出るか…… | N:focus 右。 | = | M:surprise 当たった！
+bench #sleep | N 座ったら、立てなくなるね。 | M ……うん。 | = | M:joy 住もう、ここに！
+bookstore | N:shy 五分だけ、本屋寄っていい？ | = | M:sly ナギの五分は一時間！
+balloon | M:joy 風船もらった！ | N 大人もくれるんだ。 | = | M:shy ……子どものふりした。
+shoes-new | N:panic 新しい靴、足が痛い…… | = | M:focus はい、ばんそうこう。 | N:shy ……用意いいね。
+keychain | M:sly おそろい、買っちゃった！ | N:surprise …… | = | N:shy 実は、私も。
+> three *0.5 | M:laugh 四つになった！
+taste | M:joy 試食、おいしい！ | = | N:doubt 三周目だよ。
+mannequin | M:surprise@outing-mannequin ナギ、動かないで立ってる！ | N …… | = | N:sigh そっちは、お店の人形。
+street-music #tap | N 路上で太鼓叩いてる人だ。 | M:focus …… | = | M:joy 拍手、いちばん大きくする！
+window | N このお店、窓がきれい。 | = | M:joy 映ってる私たちもね！
+stairs-tired #stairs | M:sad 階段か、坂か…… | = | N:sly 昇降機、後ろにあるよ。
+umbrella-share | N 雨、降ってきたね。 | = | M:joy 一本に二人、いける！ | N:laugh 半分ずつ濡れてる。
+plan | N 予定表、作ってきた。 | M:surprise 分刻み！ | = | N:shy ……「める迷子」も入れてある。
+candy-store | M:focus ぜんぶ一粒ずつください！ | = | N:panic 止めてください。
+gift | N 誰かにお土産？ | = | M:joy 今日のナギに！
+sunglasses | M:smug@outing-shades 有名人の気分！ | N …… | = | N:laugh 値段の札、揺れてる。
+lunch | N お昼、何にする？ | M:focus …… | N …… | M:joy じゃんけん！
+found | N:focus 迷子の子、いる。 | M:focus 任せて！ | = | N:laugh 一緒に泣いてどうするの。
+feet-photo #photo | M:joy 足だけ撮ろ！ | = | N 赤と黒、並んだね。
+bus | N バス、来たよ。 | M:focus 走れー！ | = | N:sigh 反対方向だったね。
+home-way #goodbye | N 楽しかったね。 | = | M:joy 次の休みの話、しよ！
+`;
+
+export const rare = `
+flyer ~near | M:surprise 風でチラシが飛んできた！ | = | N 小さいライブの案内だ。 || M:joy この日、行ってみたい！ || N:sad 昨日までだったね。
+clock-tower | N 広場の時計が鳴ったね。 || M:sly 約束の時間……？ || N:laugh 約束、してないよ。
+rack-end | M 端っこに、変な看板！ || N 「この先」だけだね。 | = | M:joy 行くしかない！ || N この先、駐車場だった。
+cancel ~hot | N:focus このあとの予定、消した。 | = | M:surprise 分刻みのを！？ || N:sly もっと行きたい所、できたから。 || N:shy ……お昼寝、入れようかな。
+ticket-found | M:surprise ポケットに半券が二枚！ || N 前に行ったところだね。 || N:joy いい思い出、出てきたね。
+music-far ~near #hum | N:focus 今の低い音、聞こえた？ | = | M:focus おなかに来た！ || M:joy 音のするほうへ！ || N 工事だったね。お疲れさまです。
+balloon-go | M 風船があっちに飛んでく！ || N:sly 追いかける？ || N 空の迷子に、手を振ったよ。
+new-bag ~near | N:doubt その袋、スティックの形だね。 || M:sly 開けるのは着いてから！ || M:shy 長いパンでした。
+detour-street | N この道、一本入ると静かだね。 || M:joy 秘密の道、発見！ || N 表通りに戻ってきたね。
+umbrella-point | M 傘が倒れた！　あっち向き！ || N 行き先、傘任せにする？ || N:laugh 自分の家の方角だった。
+hands-free ~hot | M:focus 荷物、預けてきた！ | = | N:surprise 両手、空けたの？ || M:joy ナギも預けて！ || M:laugh お昼、両手で食べたくて！
+glint | N:surprise 上の窓で何か光った。 || M:sly 見られてる……！ || N 窓ふきの人だった。
+walk-fast ~near | N 今日、歩くの速いね。 | = | M:sly 気づいちゃった？ || N:focus 合わせるよ。どこまで？ || M:shy お手洗い、探してた！
+street-sax #count | M:surprise あの人、こっちに会釈した！ || N:sly 次はそっち、って顔だね。 || N:joy 一曲聴いて、拍手したね。
+lost-glove | N 片方だけの手袋だ。 || M:focus もう片方、探しに行こ！ || N 掲示板に留めておいたよ。
+shoelace-tie ~near | M:focus 靴ひも、二重に結んだ！ || N 走る気だね。 | = | N:focus 私も結ぶ。 || M:laugh ほどけなくなった！
+photo-back #photo | N この写真、後ろに何か写ってる。 || M:surprise 拡大して！　……扉？ || N お店の倉庫だったね。
+silent-nod ~hot #signal | M …… | N …… | = | M:focus ……今日、だよね。 || N:joy うん。今日だね。 || M:laugh 特売の日だよね！
+star-tile #step | M:joy 星のタイル、三つ目！ || N 端までたどってみよう。 || M 星、噴水で終わってた！
+rain-check | N 晴れてきたね。 || M:joy 傘をしまって、出発！ || N もう一回、降ってきたね。
+note-hand ~near | M:sly 手、出して。 | N ……？ | = | N:surprise 矢印、描いた？ || M:joy その指のほうに行くよ！ || N:shy 指、曲げたら迷ったね。
+last-stop ~near | N もう一か所だけ、いい？ | = | M:joy いくらでも！ || N:shy ……遅くなっても、平気？ || N 文房具、買い足したかったの。
+`;

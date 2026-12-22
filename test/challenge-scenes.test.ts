@@ -17,7 +17,7 @@ import {
   holdScene,
 } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { fixTalkDraw, snapshot } from "./support.ts";
 
 function project(state: GameState) {
   const s = displayedScene(state);
@@ -80,7 +80,8 @@ await test("8・16Gを最後まで練習に使い、次のレバーから3Gの�
     }
   }
 });
-await test("継続・成功・失敗で同じ絵と掛け合い。手順や字幕で抽選を引き直さない", () => {
+await test("継続・成功・失敗で同じ絵と掛け合い。手順や字幕で抽選を引き直さない", (t) => {
+  t.after(fixTalkDraw(0).restore);
   for (const track of tracks) {
     const variations = [];
     for (const choice of ["retry", "miss", "win"] as const) {

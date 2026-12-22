@@ -2,6 +2,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { dailyLocations } from "../src/daily-stage.ts";
 import { openDebug, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { fixTalks } from "./talks.ts";
 
 test("規定Gの直前に日常を選ぶと、再読込後も選んだ場所で遊技を開始する", async ({
   page,
@@ -81,6 +82,7 @@ test("公園から規定G直前の日常へ復帰しても新しい場所を選�
 test("日常10地点を直接選択し、会話を表示して復元する", async ({
   page,
 }, info) => {
+  await fixTalks(page, [0, 0.4, 0]);
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });

@@ -3,7 +3,7 @@ import test from "node:test";
 import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, Verdict } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { malformed, snapshot } from "./support.ts";
+import { fixTalkDraw, malformed, snapshot } from "./support.ts";
 
 const quiet = () => 0.99;
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
@@ -183,6 +183,7 @@ await test("結果の表示有無で次の抽選や乱数消費、実績、払�
   b.resultNotice = null;
   const calls = [0, 0];
   for (const [index, s] of [a, b].entries()) {
+    const draw = fixTalkDraw(0);
     assert(
       start(s, "", () => {
         calls[index]++;
@@ -190,6 +191,7 @@ await test("結果の表示有無で次の抽選や乱数消費、実績、払�
       }),
     );
     for (const i of [0, 1, 2]) assert(stop(s, i));
+    draw.restore();
   }
   assert.equal(calls[0], calls[1]);
   assert.deepEqual(a, b);

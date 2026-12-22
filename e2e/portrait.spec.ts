@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
-import { initial, start } from "../src/engine/game.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import type { ParkTone } from "../src/engine/park.ts";
+import { placeTalk, startTalk } from "../src/debug/talk-stage.ts";
+import { type Expression, type Player, moods } from "../src/expression.ts";
+import { closingReply, keepReply } from "../src/play-lines.ts";
+import { talks } from "../src/talks.ts";
+import { fixTalkDraw } from "../test/support.ts";
 import { test, expect } from "./fixtures.ts";
 
 const box = ".lcd > .lyric";
@@ -20,9 +25,31 @@ function park(tone: ParkTone, line: number) {
   return s;
 }
 function invitation(n: number) {
-  const s = { ...initial(), games: 120 + n, since: 50 };
+  const s = { ...initial(), games: 120, since: 50 };
+  const pick = fixTalkDraw((n + 0.5) / 12);
   expect(start(s, "miss", () => 0.98)).toBe(true);
+  pick.restore();
   return s;
+}
+// The first scripted line that asks for this face, played up to its stop.
+function acted(player: Player, mood: Expression) {
+  for (const { id, pool, turns } of talks.values()) {
+    if (!pool.startsWith("daily.")) continue;
+    const at = turns[0].findIndex(
+      (beat) => beat.speaker === player && beat.mood === mood,
+    );
+    if (at < 0) continue;
+    const s = initial();
+    placeTalk(s, id);
+    expect(startTalk(s, { id }, () => 0.98)).toBe(true);
+    for (let reel = 0; reel < Math.min(at, 2); reel++) stop(s, reel);
+    if (at < 3) return s;
+    const reply = closingReply(s);
+    stop(s, 2);
+    keepReply(s, reply);
+    return s;
+  }
+  throw new Error("No line shows " + player + " " + mood);
 }
 async function load(page: Page, s: GameState) {
   await page.evaluate((state) => {
@@ -35,20 +62,24 @@ async function load(page: Page, s: GameState) {
   await expect(page.locator(face)).toBeVisible();
 }
 
-test("二人の話す・決意・驚き・喜びを各シートから切り出し、320幅の窓にも収める", async ({
+test("二人の12表情を各シートから切り出し、320幅の窓にも収める", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  for (const [mood, name, x, y, state] of [
-    ["talk", "M", 0.25, 0.25, park("normal", 0)],
-    ["talk", "N", 0.25, 0.25, park("normal", 1)],
-    ["focus", "M", 0.75, 0.25, park("red", 0)],
-    ["focus", "N", 0.75, 0.25, park("red", 5)],
-    ["surprise", "M", 0.25, 0.75, invitation(2)],
-    ["surprise", "N", 0.25, 0.75, invitation(3)],
-    ["joy", "MN", 0.75, 0.75, park("special", 1)],
-  ] as const) {
+  const rows: [Expression, "M" | "N" | "MN", GameState][] = [
+    ["talk", "M", park("normal", 0)],
+    ["talk", "N", park("normal", 1)],
+    ["joy", "MN", park("special", 1)],
+  ];
+  for (const mood of moods)
+    if (mood !== "talk")
+      for (const name of ["M", "N"] as const)
+        rows.push([mood, name, acted(name, mood)]);
+  for (const [mood, name, state] of rows) {
+    const cell = moods.indexOf(mood);
+    const x = ((cell % 4) + 0.5) / 4;
+    const y = (Math.floor(cell / 4) + 0.5) / 3;
     await load(page, state);
     const faces = page.locator(face);
     await expect(faces).toHaveAttribute("data-expression", mood);
@@ -80,9 +111,9 @@ test("二人の話す・決意・驚き・喜びを各シートから切り出�
             frame.bottom <= lcd.bottom,
         };
       });
-      expect(crop.zoom).toBeCloseTo(actor === "M" ? 1.23 : 1.24, 2);
-      expect(crop.x).toBeCloseTo(x, 1);
-      expect(crop.y).toBeCloseTo(y, 1);
+      expect(crop.zoom).toBeCloseTo(2.46, 2);
+      expect(crop.x).toBeCloseTo(x, 2);
+      expect(crop.y).toBeCloseTo(y, 2);
       expect(crop.inside).toBe(true);
     }
     await page

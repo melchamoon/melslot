@@ -10,9 +10,9 @@ import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
 import { sceneMusic } from "./zone-music.ts";
 import { showRecap } from "./tour-view.ts";
-import { playLine } from "./play-lines.ts";
+import { type Line, comingArt, playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
-import { showCueShot, warmCount } from "./cue-shots.ts";
+import { showCueShot, warmShots } from "./cue-shots.ts";
 import { showJudge } from "./judge-view.ts";
 import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
@@ -74,13 +74,24 @@ function showExchange(
   lastStop = step;
   const lyric = element(".lyric", screen);
   // Keep navigation and the next exchange in step with the stop buttons.
-  const { text, speaker, strong, park } = aligning
-    ? { text: "", speaker: "" as const, strong: false, park: undefined }
+  const spoken: Line = aligning
+    ? { text: "", speaker: "", strong: false }
     : playLine(s);
-  const changed = lyric.textContent !== text || speaker !== lyric.dataset.actor;
+  const { text, speaker, mood, strong, park, aside } = spoken;
+  const changed =
+    lyric.textContent !== text ||
+    speaker !== lyric.dataset.actor ||
+    (mood ?? "") !== lyric.dataset.mood;
   if (changed) {
     lyric.dataset.actor = speaker;
-    say(lyric, speaker, text, advanced && visible && !showing());
+    lyric.dataset.mood = mood ?? "";
+    say(lyric, speaker, text, advanced && visible && !showing(), mood);
+  }
+  // A short reaction inside the same stop. It never waits for an input.
+  const reaction = $("aside");
+  if (reaction.textContent !== (aside?.text ?? "")) {
+    reaction.toggleAttribute("data-arrive", advanced && visible);
+    say(reaction, aside?.speaker ?? "", aside?.text ?? "", false, aside?.mood);
   }
   lyric.classList.toggle("emphasis", strong);
   if (park) lyric.dataset.park = park;
@@ -91,9 +102,10 @@ function showExchange(
     !showing() &&
     s.mode === "normal" &&
     !cabinet.hasAttribute("data-calm");
+  warmShots(cut ? comingArt(game) : []);
   showCueShot(
     screen,
-    cut ? shotFor({ text, speaker, park }, step) : undefined,
+    cut ? shotFor(spoken, step) : undefined,
     advanced && changed,
   );
   // Film dialogue has its own clock.
@@ -151,7 +163,6 @@ export function setScene(
   cabinet.dataset.location = location;
   rememberVerdict(settled, screen);
   const judging = judge || !!settled.verdict || !!playingResult(settled);
-  if (location === "training-room") warmCount();
   $("trainingRoom").hidden =
     location !== "training-room" || aligning || judging;
   showExchange(s, aligning || (judging && !settled.czFreeze), settled, recap);

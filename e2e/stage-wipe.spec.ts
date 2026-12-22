@@ -5,6 +5,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { diagnose } from "./diagnostics.ts";
+import { fixTalks } from "./talks.ts";
 
 const cut = ".lcd > .scene-cut";
 const layer = cut + " > .stage-wipe";
@@ -80,6 +81,8 @@ async function still(page: Page, info: TestInfo, ms: number) {
 test("日常10地点の幕開け。小画面でも第1停止で片付き、次の数字を妨げない", async ({
   page,
 }, info) => {
+  // Stay silent before the change, then talk in the new place.
+  await fixTalks(page, [0.99, 0, 0.4]);
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [target, wipe] of [
     ["arcade", "arcade"],

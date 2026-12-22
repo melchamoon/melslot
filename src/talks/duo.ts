@@ -1,0 +1,65 @@
+export const daily = `
+sit | M 好きなとこ座って！ | = | N:doubt ……どこに？
+poster | N ポスター、また増えた？ | = | M 壁、まだ空いてるから！
+listen | M ここのドラム聴いて！ | = | N:sigh そこだけもう五回目。
+sticks #sticks | N スティック、何本あるの？ | = | M 数えたことない！
+cushion | M そのクッション、貸して？ | = | N 今、座ったとこだよ。
+newcomer #plush | N あ、この子…… | = | M うちの新入り！
+audience #plush | M:smug@duo-audience 特等席、ぜんぶ埋まった！ | N …… | N:doubt 私たちの席は？ | M:panic ……立ち見！
+> floor *0.6 | M:sly うさぎの膝、空いてるよ。
+drawer | N:panic 引き出し、閉まらないよ。 | = | M:smug 閉まったら奇跡なの！
+tidy | M:smug 昨日、片づけたんだよ！ | N …… | = | N:doubt どの昨日？
+snack-box | M:sly おやつの隠し場所、教えないよ。 | = | N 枕の下でしょ。 | M:panic なんで！？
+bed | N:shy ベッド、ふかふかだね。 | = | M:joy 寝ていいよ！ | N:doubt 靴下が三足出てきた。
+photo-wall #photo | N この写真、私寝てる。 | = | M:joy お気に入り！
+window-cat | M:joy 窓の外、猫いる！ | N どこ？ | = | N:laugh 植木鉢だよ。
+pad #tap | M:joy 練習パッド、叩いてみて！ | N:focus ……とん。 | = | M:joy 才能の音がした！
+quilt #hide | M:sly@duo-quilt 布団に隠れたらわかる？ | N …… | N ツインテール、出てる。 | M:laugh しまい忘れた！
+headphone | N 首、ずっとヘッドホンだね。 | = | M:joy もう体の一部！
+plant | N 植木、元気だね。 | M:joy 毎朝話しかけてるの！ | = | N:sly それで眠れないんだ、この子。
+comic | N:focus …… | M ねえナギ、聞いてる？ | N:focus ……うん。 | M:laugh 漫画、逆さまだよ！
+> last-page *0.5 | N:sad ……最終巻、どこ？
+tea | M:joy お茶いれてきた！ | = | N:shy ありがと。……カップ、くま柄だ。
+alarm | M:panic 目覚まし、五個あるの！ | N 全部鳴る？ | = | M:shy 全部止めて寝てる。
+socks | N:doubt 靴下、左右違うよ。 | = | M:smug 今日はドラとシンバル！
+corner | M:joy この角、落ち着くでしょ。 | N:shy ……うん。 | = | M:sly 五分で寝るよ、みんな。
+lamp | N この明かり、いい色だね。 | = | M:joy 夜はお月さま係なの！
+dust | N:sly 棚の上、拭いていい？ | M:panic そこは歴史が…… | = | N:laugh 歴史、くしゃみ出る。
+order | N:focus@duo-order くま、うさぎ、くま…… | = | M:surprise 並べ方、曲になってる！
+> right *0.5 | M:laugh ナギのほうが並べたがり！
+letter | N この箱、開けてもいい？ | = | M:shy だめ！　……来年ならいい。
+spare | M:joy ナギ用のスリッパ買った！ | N:shy …… | = | N:shy ぴったりだ。
+humidifier | M:joy 雲が出る機械！ | = | N 加湿器だね。 | M:sad 夢がない！
+desk | N 机、使ってる？ | M:smug もちろん！ | = | N:doubt 荷物置きに？
+rain | N 雨の音、よく聞こえるね。 | = | M:joy 屋根が叩いてくれてるの！
+spider | M:panic ナギ！　黒いのいた！ | N:focus …… | = | N:laugh ヘッドホンの耳あてだよ。
+mirror | M:smug@duo-mirror かっこいい顔の練習中！ | N …… | = | N:laugh 眉毛だけ頑張ってる。
+swap | N:shy パーカー、あったかい？ | = | M:joy ナギの匂いがする！ | N:shy ……返して。
+lost | M:panic スマホがない！ | N:focus 鳴らすね。 | = | N:sigh 手の中で鳴ってる。
+stay | N そろそろ帰ろうかな。 | = | M:sad …… | N:shy ……あと一曲だけね。
+`;
+
+export const rare = `
+rattle | M:surprise 窓、かたかた言ってる。 || N 風が誘いに来たのかな。 | = | M:joy お出かけだ！ || N:laugh 窓枠、ゆるんでただけだね。
+bear-bag ~near #plush | N くまがかばん持ってる。 || M:sly 行く気だ、この子！ || M:laugh 昨日の私が持たせてた！
+sign ~near #signal | M:sly うさぎの耳、曲げたら合図ね。 | = | N:sly ……曲がってる。 || M:joy 今日だよ、ナギ！ || N:laugh 寝相で曲がっただけみたい。
+shoes ~near | N:doubt もう靴、持ってきてるの？ || M:joy いつでも出られるように！ || M:sly 履いてみただけ！
+light | N 夕日、こっちまで来たね。 || M:joy 追いかけよっか！ || N ここで見るのも、いいね。
+calendar ~near | M:sly カレンダー、今日に丸ついてる。 | = | N 何の日？ || M:joy これから決める日！ || M:laugh ごみの日だった！
+drop | N 床で何か光ってる。 || M:surprise 探してたピックだ！ || N:joy 見つかってよかったね。
+bag-pack ~hot | M:focus 荷造り、もう済んでるの。 | = | N:surprise ……どこへ？ || M:joy ナギと一緒の所！ || M:shy 中身、おやつだけだけど。
+tap-wall | M:surprise 壁の向こう、とんとんって。 || N:focus 返事、してみる？ || N お隣さん、棚を直してたって。
+phone | N:surprise スマホ、光ったよ。 || M:joy いい知らせの予感！ || M:laugh 充電が終わっただけ！
+pajama | N:laugh 上着の下、寝間着だね。 || M:sly すぐ着替えるから待ってて！ || M:shy 今日はこのまま、だらだらする！
+map ~near | M:joy 地図、描いてみたの！ | = | N この丸、どこ？ || M:sly ついてきたらわかる！ || N:laugh 冷蔵庫だった。
+quiet ~hot | N:shy ……ねえ、ふたりで抜け出さない？ | = | M:surprise 私の部屋から！？ || N:joy うん。今すぐ。 || N:laugh 台所までだったね。
+song-stuck #hum | M:sad 続きの音、出てこない…… || N:focus 外、歩いたら出るかも。 || M:joy 座ったら出てきた！
+stand ~near | N:focus ……よし。 | M:surprise 急に立った！ || N 足、しびれてない？ | = | M:joy 平気、行こ！ || M:panic しびれてたー！
+paper | N 紙切れに「あとで」って。 || M:sly 今が、あとでだ！ || M:shy 何のあとでか忘れちゃった。
+curtain | M カーテン、開けたらまぶしい！ || N 出かける天気だね。 || M:joy 日なたぼっこに変更！
+count-toe #tap | N:sly 足、さっきから動いてる。 || M:joy 足も出かけたいって！ || N:laugh 私の足にも移ったよ。
+wallet | M:focus 財布、よし。上着、よし。 || N:doubt ナギ、よし、は？ | = | M:joy いちばん大事！ || M:laugh 確認だけで日が暮れた！
+hat | N:shy その帽子、借りていい？ || M:joy お忍びごっこだ！ || N:shy 鏡の前で終わったね。
+hero ~hot | M:focus ナギ。今日の私、違うよ。 | = | N どこが？ || M:smug やる気が靴はいてる！ || N:laugh 靴、左右逆だよ。
+package | N 玄関で音がした。 || M:joy お客さんかな！ || N 届いたの、新しいクッションだ。
+`;

@@ -1,5 +1,6 @@
 import { validDaily } from "./daily-stage.ts";
 import { restoreTalk } from "./training-room.ts";
+import { restoreTalks } from "./talk-draw.ts";
 import { giftLimit, livePointLimit } from "./engine/live-points.ts";
 import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
@@ -361,6 +362,7 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   validateStory(s);
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
+  restoreTalks(s, saved);
 }
 
 function restoreDisplay(s: GameState, saved: GameState) {

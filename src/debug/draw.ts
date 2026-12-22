@@ -7,6 +7,7 @@ import type { GameState, Random } from "../engine/types.ts";
 import { applyPracticeDetails } from "./practice.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
+import { startTalk } from "./talk-stage.ts";
 
 // A queued plan and the in-flight override are separate: choosing the next
 // draw while the reels are moving must never modify the current one.
@@ -16,6 +17,15 @@ export function startDebug(
   rng: Random = Math.random,
 ) {
   if (s.spin || broke(s)) return false;
+  // A reserved conversation belongs to the screen prepared for it. If that
+  // screen is gone, the lever is an ordinary draw.
+  const { talk } = prefs;
+  delete prefs.talk;
+  if (talk && !prefs.force && startTalk(s, talk, rng)) {
+    delete prefs.skipParkGate;
+    delete prefs.inFlight;
+    return true;
+  }
   // A zone or another award cannot replace an active JUDGE. Leave it
   // queued until the next eligible spin, including across saved sessions.
   const { details } = prefs;

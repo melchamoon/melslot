@@ -1,0 +1,64 @@
+export const daily = `
+jacket | N このジャケット、気になる。 | = | M どんな音がするんだろ？
+by-picture | M 絵だけで選んでみようよ。 | = | N いいね、一枚ずつ。
+old-discs | N 古い盤もきれいに並んでる。 | = | M 大事にされてるね。
+for-nagi | M このアルバム、ナギ好きそう。 | = | N ふふ、分かってるね。
+back-cover | N 裏の絵もいいな。 | = | M 本みたいだね！
+at-home | M 家でゆっくり聴きたいな。 | = | N 感想、聞かせてね。
+face-swap | M:sly@records-swap ナギ、似合う？ | N:smug める、似合う？ | M:doubt …… | N:laugh 声が逆だね。
+> back *0.6 | M:panic どっちが私！？
+sorted | N:focus 棚、一枚だけ順番が違う。 | = | M:surprise 気づくの、すごい！ | N:shy ……直しておいた。
+dig #sticks | M:joy 掘り出し物の箱だ！ | N …… | M:focus …… | N:laugh 頭まで入ってるよ。
+listen-in | N:focus@records-listen …… | M ナギ、もう一時間経ったよ。 | N:focus …… | M:laugh だめだ、帰ってこない。
+> peek *0.5 | N:shy ……半分、聴く？
+round | M:joy 丸くて黒くて、おいしそう！ | = | N:doubt 海苔じゃないよ。
+needle | N 針を落とす瞬間、好き。 | M:focus …… | N …… | M:joy 来た！　ぷつぷつ！
+hole | M 真ん中の穴、何のため？ | = | N のぞくためじゃないよ。
+spin-eye #dizzy | M:joy 回ってるの見てると…… | N …… | = | N:laugh 首も回ってるよ。
+owner-cat | N:shy 看板猫だ。 | M:joy どこ！？ | = | N:laugh 声で逃げた。
+cover-pose | M:smug@records-pose このポーズ、できるよ！ | N:doubt …… | = | N:sigh 後ろの棚、気をつけて。
+long-title | M:focus 題名が長くて読めない！ | = | N 息つぎ、三回いるね。
+sleeve-text | N 解説、小さい字だね。 | = | M:joy 読んで！　寝る前みたいに！
+two-same | M:surprise 同じのが二枚ある！ | N …… | = | N:shy ……おそろいにする？
+genre | N どの棚が落ち着く？ | = | M:joy ナギが止まる棚！
+price-guess | M:sly これ、いくらだと思う？ | N:focus 八百円。 | = | M:surprise ぴったり！
+wall | M:joy 壁、ぜんぶ顔だ！ | = | N 見られてるみたいだね。 | M:sly 手、振っとこ。
+smell-old | N 古い紙の匂い、いいね。 | = | M:laugh くしゅん！　……いいね！
+headphone-swap | M:joy お店のヘッドホン、ふかふか！ | = | N:sly 首のほうが、すねてるよ。
+bargain-bin | M:focus 百円の箱は宝の山！ | = | N:doubt 昨日も山だったね。
+a-side | N 裏面の一曲目が好き。 | = | M:joy ひっくり返す係、やる！
+bag-square | M:joy 四角い袋、背中にぴったり！ | = | N 亀みたい。 | M:smug 音の亀！
+sing-along #hum | M:joy ふんふーん！ | N:shy …… | = | N:sly お店の人も歌ってる。
+memory | N これ、家にあったな。 | = | M:joy ちっちゃいナギも聴いてた？ | N:shy ……踊ってたらしい。
+tall-shelf | M:focus あと……ちょっと…… | N …… | N:smug はい、これ。 | M:shy 背伸びした分、返して！
+empty-sleeve | M:surprise 中身が入ってない！ | = | N 見本だよ。 | M:sad 音、逃げたかと思った。
+alphabet | M うたって、どこの棚？ | = | N:doubt まず、誰の歌か教えて。
+recommend | N 店員さんのおすすめだって。 | = | M:sly 字がもう、ノリノリだね！
+drum-solo | M:joy この曲、太鼓が長いんだよ！ | = | N 十分ある……。 | M:joy 短いよ！
+last-song | N 閉店の曲、流れてきた。 | = | M:sad この曲も棚にあるかな。
+`;
+
+export const rare = `
+hidden | N 棚の奥に、もう一枚あった。 || M:surprise 誰が隠したんだろ！ || N 落ちてただけみたいだね。
+insert ~near | M:surprise 中から地図が出てきた！ | = | N 歌詞カードの裏だね。 || M:joy この丸の所、近いよ！ || N:laugh 五十年前のお店だって。
+skip | N:focus 今、音が飛んだ。 || M:sly 合図かもしれない！ || N 傷だね。そっと戻そう。
+same-hand ~near | M:surprise 同じ一枚に手が伸びた！ || N:sly 気が合うね。このあとも？ || M:laugh 取り合いじゃなく、譲り合いに！
+stairs-down | N この店、奥があったんだ。 || M:joy 探検だ！ || N 在庫の棚だった。戻ろう。
+live-cover ~near | N:focus このジャケット、演奏中だね。 | = | M:focus ……いいなあ。 || N:sly 見てるだけで、いいの？ || M:shy 買って帰って、ながめるね。
+request ~near | M:sly 一曲、かけてもらった！ | = | N:surprise ……この曲。 || M:joy 体、動いてきたでしょ！ || N:shy 肩だけ、動いちゃった。
+date | N 発売日、今日と同じ日だ。 || M:joy 何かが始まる日だ！ || N:joy お祝いに、一曲聴けたね。
+sticker | M:surprise 裏に「まわせ」って書いてる！ || N:doubt ……回す？ || N 盤のことだったね。
+tempo ~near #step | M:focus 足が勝手に合わせてる。 | = | N 私の指も。 || M:joy このまま歩き出せそう！ || M:laugh 棚のまわりを一周した！
+look-back ~hot | N:focus める。それ、置いて。 | = | M:surprise えっ、どうしたの？ || N:sly 聴くより、いいことしよう。 || N:laugh まず、おやつ。
+missing | N 一枚分、すき間がある。 || M:sly 最近、旅に出たんだね！ || N 会計の人が持ってたよ。
+one-more ~hot #count | M:focus この曲が終わったら、ね。 | = | N:focus うん。終わったら。 || M …… | N:joy ……終わった。行こう。 || M:shy もう一曲始まっちゃった。
+shop-bell | N 入り口の飾りが鳴ったね。 || M:sly でも誰もいない……！ || N 猫だったよ。小さいお客さん。
+poster-date | M:surprise 小さい会場のチラシだ！ || N:focus ……ここから、近いね。 || N 先月のだったね。
+crackle | N ぱちぱちって、たき火みたい。 || M:joy あったまってきた！ || N 終わるまで、聴いていこう。
+breath-in ~hot | M:focus 始まる前の、この「すっ」が好き。 | = | N:focus 息を吸う音だね。 || M:sly 私たちも、吸ってみる？ || M:laugh ほこり吸った！
+whisper-shelf | M:sly こっちの棚、静かだね。 || N 内緒話にはいいね。 || N 話す前に、店員さんが来た。
+spin-coin | N レコードがまだ回ってる。 || M:focus 止まったほうに行こう！ || N:laugh 止まらないね、これ。
+label-heart ~near #signal | N 真ん中の絵、手の形だ。 | = | M:joy つなごうってこと！ || N:shy ……ここで？ || M:joy 握手だけしといた！
+bag-heavy ~hot | N:doubt 今日は買わないの？ | = | M:focus 両手、空けておきたいの。 || N:sly ……なるほどね。 || M:laugh やっぱり三枚買っちゃった！
+two-ears | M:joy 半分ずつ聴こ！ || N:focus ……続き、二人で鳴らせそう。 || N 最後まで、聴き入っちゃった。
+`;

@@ -92,6 +92,8 @@ import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let cancelRevival: (() => void) | undefined;
+// The player's own cabinet while the debug menu rehearses on a copy.
+let resting: GameState | undefined;
 let s = initial({ place: "night", remaining: 40, pending: false }),
   sound = true,
   liveVerdict: Verdict | undefined,
@@ -102,13 +104,18 @@ const debug = SLOT_LOCAL_DEBUG
       state: () => s,
       save,
       replaceState,
-      changeDaily(state) {
-        const change = captureSceneChange(state, paintedStage(), false, false);
-        replaceState(state);
-        save();
-        update();
-        change?.();
+      changeDaily: (state) => changeScreen(state, save),
+      sandbox(state) {
+        if (state) {
+          resting = s;
+          changeScreen(state);
+        } else if (resting) {
+          const own = resting;
+          resting = undefined;
+          changeScreen(own);
+        }
       },
+      play,
       update,
       credit,
       showCredit,
@@ -117,6 +124,13 @@ const debug = SLOT_LOCAL_DEBUG
     })
   : undefined;
 const automatic = () => debug?.auto.running ?? false;
+function changeScreen(state: GameState, commit?: () => void) {
+  const change = captureSceneChange(state, paintedStage(), false, false);
+  replaceState(state);
+  commit?.();
+  update();
+  change?.();
+}
 
 function warn(text: string) {
   clearTimeout(warningTimer);
@@ -127,6 +141,7 @@ function warn(text: string) {
   }, 5000);
 }
 function applySnapshot(saved: Snapshot) {
+  resting = undefined;
   ({ s, sound } = saved);
   bonusSound(s, false);
   debug?.restore(saved.debug);
@@ -161,6 +176,7 @@ function snapshot(): Snapshot {
   return { s: state, sound, levels, debug: debug?.preferences };
 }
 function save() {
+  if (resting) return;
   try {
     saves.save(snapshot());
   } catch {

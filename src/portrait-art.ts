@@ -3,6 +3,7 @@ import {
   type Player,
   fallbackFace,
   sheetFace,
+  sheetRatio,
 } from "./expression.ts";
 import { asset } from "./files.ts";
 
@@ -16,7 +17,8 @@ function sheet(who: Player) {
     loaded: image.decode().then(
       () => {
         state.ready =
-          Math.abs(image.naturalWidth / image.naturalHeight - 1) < 0.03;
+          Math.abs(image.naturalWidth / image.naturalHeight - sheetRatio) <
+          0.03;
         return state.ready;
       },
       () => false,

@@ -7,8 +7,9 @@ import {
   keepReply,
   playLine,
   rareNavigation,
-  storyBeat,
 } from "../src/play-lines.ts";
+import { storyBeat } from "../src/talk-pool.ts";
+import { talkBeat } from "../src/talks.ts";
 import { screenPlace } from "../src/story.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -58,7 +59,8 @@ await test("通常のベル・リプレイは静かにし、レア役は特訓�
       const s = draw(state, role);
       assert.equal(storyBeat(s), undefined);
       const promised = role !== "replay" && role !== "bell";
-      assert.equal(playLine(s).text, promised ? "今日、ちょっと寄れる？" : "");
+      assert.equal(!!s.spin?.boostTalk, promised);
+      assert.equal(!!playLine(s).speaker, promised);
     }
   }
   assert.equal(storyBeat(draw({ boost: 10 }, "replay")), undefined);
@@ -67,6 +69,7 @@ await test("通常のベル・リプレイは静かにし、レア役は特訓�
 await test("誘いの4つの会話は当落を先に知らせず、2Gと見送りを停止後も保持する", () => {
   const pairs = new Set<string>();
   for (let games = 0; games < 4; games++) {
+    const pick = fixTalkDraw((games + 0.5) / 12);
     const outcomes: string[][] = [];
     for (const roll of [0.98, 0.24]) {
       const s = draw(
@@ -109,6 +112,7 @@ await test("誘いの4つの会話は当落を先に知らせず、2Gと見送�
     assert.equal(outcomes[0].length, outcomes[1].length + 1);
     assert.deepEqual(outcomes[0].slice(0, -1), outcomes[1]);
     pairs.add(outcomes[1].join("/"));
+    pick.restore();
   }
   assert.equal(pairs.size, 4);
 });
@@ -237,7 +241,17 @@ await test("DUAL DRIVEとDUAL BONUSはリプレイやレア役の上乗せでも
     }
   }
 });
-await test("レバーと第2停止で話者が交代。第3停止は同じ返事を保ち、抽選を変えない", () => {
+// What the third stop shows: the talk's own last words, or the same reply.
+function closingWords(s: GameState) {
+  const line = playLine(s);
+  const { spin } = s;
+  return spin?.talk
+    ? { ...line, ...talkBeat(spin.talk, 3), strong: line.strong }
+    : line;
+}
+
+await test("掛け合いは停止に合わせて進み、第3停止の返事を保ち、抽選を変えない", (t) => {
+  t.after(fixTalkDraw(0).restore);
   // A bell without a freeze keeps the reply. A pending freeze would hide it.
   const s = draw({ mode: "cz", left: 5 }, "bell");
   assert.equal(s.spin?.nextFreeze, undefined);
@@ -246,22 +260,21 @@ await test("レバーと第2停止で話者が交代。第3停止は同じ返事
   assert(a.speaker);
   assert.deepEqual(old, s);
   stop(s, 2);
-  assert.deepEqual(playLine(s), a);
   stop(s, 1);
-  const b = playLine(s);
-  assert.notEqual(a.text, b.text);
-  assert.notEqual(a.speaker, b.speaker);
-  assert.deepEqual(playLine(structuredClone(s)), b);
+  assert.deepEqual(playLine(structuredClone(s)), playLine(s));
+  const last = closingWords(s);
+  assert.notEqual(a.text, last.text);
   const withoutSpeech = structuredClone(s);
   assert(stop(withoutSpeech, 0));
-  assert.deepEqual(third(s, 0), b);
-  assert.deepEqual(playLine(restored(s)), b);
+  assert.deepEqual(third(s, 0), last);
+  assert.deepEqual(playLine(restored(s)), last);
   const absent = structuredClone(s);
   delete absent.reply;
   assert.deepEqual(absent, withoutSpeech);
 });
 
-await test("通常の一言は全停止・BET・再読込まで。次の静かなレバーには残さない", () => {
+await test("通常の会話は全停止・BET・再読込まで。次の静かなレバーには残さない", (t) => {
+  t.after(fixTalkDraw(0).restore);
   const s = draw(
     {
       games: 4,
@@ -270,16 +283,13 @@ await test("通常の一言は全停止・BET・再読込まで。次の静か�
     },
     "miss",
   );
-  const lead = playLine(s);
-  assert.equal(lead.text, "もう下校の時間だね。");
-  for (const i of [2, 0]) {
-    assert(stop(s, i));
-    assert.deepEqual(playLine(s), lead);
-  }
-  assert.deepEqual(third(s, 1), lead);
+  assert(playLine(s).speaker);
+  for (const i of [2, 0]) assert(stop(s, i));
+  const last = closingWords(s);
+  assert.deepEqual(third(s, 1), last);
   assert(maxBet(s));
   const saved = restored(s);
-  assert.deepEqual(playLine(saved), lead);
+  assert.deepEqual(playLine(saved), last);
   assert(start(saved, "bell", () => 0.98));
   assert.equal(playLine(saved).text, "");
   for (const i of [0, 1]) assert(stop(saved, i));
@@ -287,7 +297,8 @@ await test("通常の一言は全停止・BET・再読込まで。次の静か�
   assert.equal(restored(saved).reply, undefined);
 });
 
-await test("練習中の一言・特訓場・ST・和楽器で二人目の表情と強調を精算後も保つ", () => {
+await test("練習中の一言・特訓場・ST・和楽器で最後の表情と強調を精算後も保つ", (t) => {
+  t.after(fixTalkDraw(0).restore);
   const training = {
     track: "drum",
     left: 7,
@@ -305,7 +316,7 @@ await test("練習中の一言・特訓場・ST・和楽器で二人目の表情
   ];
   for (const s of cases) {
     for (const i of [1, 2]) assert(stop(s, i));
-    const reply = playLine(s);
+    const reply = closingWords(s);
     assert(reply.speaker);
     const resumed = restored(s);
     assert.deepEqual(third(resumed, 0), reply);
@@ -331,10 +342,9 @@ await test("超セッションの赤い返事は赤のまま。フリーズの�
     assert(start(s, "strong", () => 0.98));
     assert(stop(s, 2));
     assert(stop(s, 0));
-    const reply = playLine(s);
+    const reply = closingWords(s);
     assert(reply.strong);
-    const final = third(s, 1);
-    assert.deepEqual(final, reply);
+    assert.deepEqual(third(s, 1), reply);
     assert.deepEqual(playLine(restored(s)), reply);
     assert(s.reply);
   }
@@ -345,8 +355,8 @@ await test("超セッションの赤い返事は赤のまま。フリーズの�
   ]) {
     assert(stop(s, 0));
     assert(stop(s, 1));
-    assert(playLine(s).text);
-    const reply = playLine(s);
+    const reply = closingWords(s);
+    assert(reply.text);
     const closing = third(s, 2);
     if (s.czFreeze) assert.deepEqual(closing, reply);
     else {
@@ -356,34 +366,42 @@ await test("超セッションの赤い返事は赤のまま。フリーズの�
   }
 });
 
-await test("別ゲームや台本にないセリフは復元せず、保存済みの精算値は維持する", () => {
-  const s = draw(
-    {
-      games: 4,
-      since: 4,
-      daily: { place: "night", remaining: 40, pending: false },
-    },
-    "miss",
-  );
-  assert(stop(s, 0));
-  assert(stop(s, 1));
-  third(s, 2);
-  assert(s.reply);
-  for (const patch of [
-    { text: "<strong>追加のメッセージ</strong>" },
-    { game: s.games - 1 },
-    { strong: "true" },
+await test("別ゲームや台本にないセリフは復元せず、保存済みの精算値は維持する", (t) => {
+  t.after(fixTalkDraw(0).restore);
+  for (const s of [
+    draw(
+      {
+        games: 4,
+        since: 4,
+        daily: { place: "night", remaining: 40, pending: false },
+      },
+      "miss",
+    ),
+    draw({ mode: "extra", left: 6 }, "replay"),
   ]) {
-    const saved: GameState = readTransfer(
-      malformed({
-        ...snapshot(s),
-        s: { ...s, reply: { ...s.reply, ...patch } },
-      }),
-    ).s;
-    assert.equal(saved.coins, s.coins);
-    assert.equal(saved.games, s.games);
-    assert.equal(saved.reply, undefined);
-    assert.equal(playLine(saved).text, "");
+    assert(stop(s, 0));
+    assert(stop(s, 1));
+    third(s, 2);
+    assert(s.reply);
+    for (const patch of [
+      "id" in s.reply
+        ? { id: "night.unknown" }
+        : { text: "<strong>追加のメッセージ</strong>" },
+      { ending: "unknown", id: "night.closing" },
+      { game: s.games - 1 },
+      { strong: "true" },
+    ]) {
+      const saved: GameState = readTransfer(
+        malformed({
+          ...snapshot(s),
+          s: { ...s, reply: { ...s.reply, ...patch } },
+        }),
+      ).s;
+      assert.equal(saved.coins, s.coins);
+      assert.equal(saved.games, s.games);
+      assert.equal(saved.reply, undefined);
+      assert.equal(playLine(saved).text, "");
+    }
   }
 });
 

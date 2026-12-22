@@ -4,6 +4,7 @@ import { observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { fixTalks, talkRolls } from "./talks.ts";
 
 declare global {
   interface Window {
@@ -109,6 +110,7 @@ test("吹き出しが現れた時と話者の交代で各1回。メニュー、�
 test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴り、会話のない次レバーで消える", async ({
   page,
 }) => {
+  await fixTalks(page, talkRolls("night.closing"));
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });

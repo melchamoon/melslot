@@ -1,4 +1,9 @@
-import { type Expression, type Player, expressionFor } from "./expression.ts";
+import {
+  type Expression,
+  type Player,
+  basicMood,
+  expressionFor,
+} from "./expression.ts";
 import { faceIcon } from "./portrait-art.ts";
 
 type Actor = Player | "MN";
@@ -20,7 +25,8 @@ const entrances = new WeakMap<HTMLElement, Animation>();
 // Let the two players tilt towards each other. Only the cropped inner
 // picture moves, so the frame never crosses the bubble or its tail.
 function react({ icons, mood }: Portrait) {
-  if (mood === "talk") return;
+  const base = basicMood(mood);
+  if (base === "talk") return;
   for (const [i, { motion, frame }] of icons.entries()) {
     const tilt = frame.dataset.player === "M" ? "7deg" : "-7deg";
     const pose = {
@@ -29,11 +35,11 @@ function react({ icons, mood }: Portrait) {
       focus: "translateY(1.5%) scale(1.085)",
     };
     motion.animate(
-      { transform: ["none", pose[mood], "none"] },
+      { transform: ["none", pose[base], "none"] },
       {
         id: "speech-reaction",
         delay: i * 35,
-        duration: mood === "surprise" ? 225 : 315,
+        duration: base === "surprise" ? 225 : 315,
         easing: "ease-in-out",
       },
     );
@@ -45,6 +51,7 @@ export function say(
   speaker: Actor | "",
   words: string,
   enter = true,
+  face?: Expression,
 ) {
   const last = cast.get(box);
   // The film also clears its caption directly between lines.
@@ -56,7 +63,7 @@ export function say(
     box.textContent = words;
     return;
   }
-  const mood = expressionFor(words);
+  const mood = face ?? expressionFor(words);
   const changed = visible && visible.mood !== mood;
   const current = continuing ? visible : portrait(speaker, mood, words);
   if (continuing) {

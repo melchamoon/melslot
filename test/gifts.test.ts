@@ -10,7 +10,8 @@ import {
 } from "../src/engine/gifts.ts";
 import { enterBonus, snapshot, malformed } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { storyBeat, playLine } from "../src/play-lines.ts";
+import { playLine } from "../src/play-lines.ts";
+import { storyBeat } from "../src/talk-pool.ts";
 
 function save(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;

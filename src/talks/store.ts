@@ -1,0 +1,65 @@
+export const daily = `
+which-ice #ice | M アイス、どっちにしよ？ | = | N 私はいつもの。
+dark-out | N 外、すっかり暗いね。 | = | M お店だけ明るい！
+new-flavor #ice | M 新しい味、出てるかな。 | = | N ちょっと見てみよう。
+melting #ice | N 溶けないうちに食べよ。 | = | M うん、ここで休憩！
+one-bite #share | M 一口交換しない？ | = | N いいよ、どうぞ。
+hot-drink | N あったかい飲み物もあるね。 | = | M 次はそれにしよっ！
+same-ice #ice | M:focus …… | N:focus …… | MN:surprise@store-same これ！ | N:shy ……声まで、そろった。
+> last *0.6 | M:panic 一本しかない！
+bag-hold | M 袋、片方持って！ | = | N ブランコじゃないよ。 | M:joy ……ちょっとだけ！
+> swing *0.5 | N:shy ……せーの。
+brain-freeze #ice | M:panic きーんって来た！ | = | N 急いで食べるから。 | N:panic@store-freeze ……来た。
+stick-win | M:focus 棒に何か書いてある…… | N …… | = | M:sad 「はずさないで」？　前歯の跡だ。
+rice-ball | N おにぎり、開け方きれいだね。 | = | M:smug 海苔の職人なの！
+steam-bun | M:joy 肉まん、あったかーい！ | N:shy …… | = | N:shy 半分、いい？
+receipt-long | M:surprise レシート、長い！ | = | N:doubt 何をそんなに買ったの。
+moth | M 虫も明るい所が好きだね。 | = | N:laugh ここに一匹、緑のが。
+magnet | N:doubt 一個だけって言ったよね。 | M:panic …… | = | M:shy かごが勝手に……
+wet-umbrella | N 傘立て、いっぱいだね。 | = | M:joy 傘たちの集会だ！
+choco | N:focus …… | M ナギ、そっち限定だよ。 | N:focus …… | N:smug 三つ、確保した。
+chair-curb | M:joy この段差、特等席！ | = | N お尻、冷えるよ。
+coffee | M:smug 今日は大人の苦いやつ！ | M:panic …… | = | N はい、お砂糖。
+microwave | M:focus 温め中って、どきどきする。 | N …… | = | M:joy 鳴った！
+> ready *0.5 | N:laugh 電話だよ、それ。
+sauce | N 開け口、こっちだよ。 | M:smug 知ってる！ | = | M:panic ……飛んだ。
+door-chime | M:joy 入るとき、鳴るの好き！ | = | N 三回目だよ、入るの。
+night-sky | N 看板の上、星が見える。 | = | M:joy アイスの棒で指そ！
+magazine | M:sly 占い、読んであげる！ | N うん。 | = | M:joy 「隣の人を大事に」だって！
+gum | M:focus ……ぷくー。 | N:surprise 大きい。 | = | M:panic@store-gum 顔が消えた！
+walking-eat | N 歩きながらは、こぼすよ。 | = | M:smug こぼす前に食べる！
+sale-sticker | M:joy 値引きのシール、発見！ | = | N:focus 二つ買おう。
+bread | N:shy くまの形のパンだ。 | M:sad 食べられない…… | N:sly いただきます。 | M:panic ナギー！
+soft-serve #ice | M:joy@store-softserve ソフトクリーム、のっぽ！ | N 傾いてる。 | = | M:panic 支えて支えて！
+bike | N 自転車、いっぱい来たね。 | = | M:sly おいしい時間なんだよ！
+gloves-ice #ice | N:doubt 寒いのにアイス？ | = | M:smug 寒いと溶けないの！
+straw-short | M:sad ストローが沈んだ！ | = | N 釣り、始める？
+water | N 水だけ買ってきた。 | M …… | = | N:sly ……あと、めるのプリン。
+bag-back | M:joy 買い物袋、楽器みたいな音！ | = | N:sigh 卵、入ってるよ。
+turn-to-go | N 食べたら帰ろうか。 | = | M:sly ゆっくり食べよっと！
+`;
+
+export const rare = `
+sign-flicker | M:surprise 看板、ちかちかした！ || N:sly 何か言いたいのかな。 || N 虫が止まってただけだね。
+extra | N ひとつ、多く入ってる。 || M:joy おまけだ！　いい予感！ || N 返してきた。お礼言われたよ。
+cap | M:surprise ふたの裏に矢印！ || N どっち向き？ | = | M:sly あっち！ || M:laugh 回したら向き変わっちゃった！
+parked | N 見慣れない車が止まったね。 || M:sly 楽器、積んでるかも！ || N お届け物の車だった。
+two-cups ~near | N:shy 飲み物、二人分買ってきた。 | = | M:surprise 持ち歩くやつだ！ || N:sly 少し歩こうと思って。 || N:shy ……座って飲もうか。
+gloves ~near | M:sly 手、あっためとこ！ || N:focus 大事だね、指は。 || M:laugh 肉まんで、あっためただけ！
+melting-fast ~hot #ice | M:focus 早く食べちゃお！ | = | N:surprise どうしたの、急に。 || M:sly 食べたら、行くよ！ || M:panic 頭、きーん……！
+note-wall | N 掲示板に二人組の絵がある。 || M:joy 私たちみたい！ || N 迷子の猫、二匹だったね。
+cloud-gone | M:joy 雲、どいてくれた！ || N 月明かりで歩けるね。 || N:sad また隠れちゃった。
+map-stand ~near | N 地図の前で、よく止まるね。 | = | M:sly 作戦を立ててるの！ || N:sly その作戦、乗るよ。 || M:laugh 現在地がわからなかった！
+bag-tie ~near | M:focus 袋、きゅっと結んだ！ || N もう移動するの？ | = | M:sly ひみつ！ || M:shy お菓子、こぼれないようにね。
+song-in-shop #hum | N 中で流れてる曲、速いね。 || M:joy 足が前に出ちゃう！ || N 自動扉、開いちゃったね。
+last-sip ~hot | N:focus 飲み終わった？ | = | M:focus あとひとくち。 || N:joy じゃあ、行こっか。 || N:sly おかわり、いる？
+three-coins | M:surprise 十円玉が縦に立った！ || N 今日は何でもできそうだね。 || M:sad くしゃみで倒れちゃった。
+look-same ~near #signal | N …… | M:sly ……あっち？ || N:sly ……あっち。 || N:laugh ごみ箱のことだよ。
+cat-visit | M 猫が一回、振り返った！ || N ついてこいって顔だね。 || N 塀の上は、行けないな。
+hood ~hot | N:focus …… | M:surprise ナギがフードかぶった！ || N:sly 見つからないようにね。 || N:shy 寒かっただけ。
+crossing | N 信号、ずっと青だね。 || M:joy 今のうちだ！ || M:laugh 着く前に赤になった！
+hot-can | M:joy あったかい缶、当てるね！ || N:shy ……目が覚めた。どこ行く？ || N:shy ……眠くなってきた。
+light-line ~near | M:focus 明かり、道の奥まで続いてる。 || N:sly 端まで行ってみようか。 || N 三本目で、引き返したね。
+lid ~hot | M:focus ナギ。明日の分も食べて。 | = | N:surprise 力、いるの？ || M:joy すっごくいる！ || M:shy 全部、私が食べちゃった。
+door-open | N 誰もいないのに、扉が開いた。 || M:sly お先にどうぞ、だって！ || N:laugh める、足が出てたよ。
+`;

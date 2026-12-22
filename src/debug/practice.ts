@@ -4,16 +4,16 @@ import {
   type BoostPhase,
 } from "../engine/boost.ts";
 import { debugBuild } from "../build.ts";
+import { chooseTalk } from "../talk-draw.ts";
 import { inPractice, validCue } from "../engine/practice.ts";
 import type { Cue, Flag, GameState, Hint, Route } from "../engine/types.ts";
-import type { BoostTalk } from "../training-room.ts";
 
 // Applied once between the accepted lever draw and the first save. All
 // remaining changes are ordinary engine transitions, including after reload.
 export interface PracticeDetails {
   boost?: number;
   boostPhase?: Exclude<BoostPhase, "">;
-  boostTalk?: BoostTalk;
+  boostTalk?: string;
   game?: number;
   route?: Route;
   prize?: Cue["prize"];
@@ -26,6 +26,9 @@ export interface PracticeDetails {
 
 function within(n: number | undefined, max: number) {
   return Number.isInteger(n) && n !== undefined && n > 0 && n <= max;
+}
+export function practiceCue(details: PracticeDetails) {
+  return configure({ track: "duo", left: 3, prize: "" }, details);
 }
 function configure(c: Cue, d: PracticeDetails): Cue {
   const prize = d.prize ?? c.prize;
@@ -74,9 +77,11 @@ export function applyPracticeDetails(
       return false;
     const phase = details.boostPhase ?? "first";
     if (!phase || !validBoostPhase(phase)) return false;
+    const drawn = spin.boostTalk;
     spin.boostView = phase === "miss" ? "first" : phase;
-    if (phase === "stage") delete spin.boostTalk;
-    else spin.boostTalk = details.boostTalk ?? "";
+    // The stage chosen here has its own conversations.
+    chooseTalk(s);
+    if (phase !== "stage") spin.boostTalk = details.boostTalk || drawn;
     if (phase === "miss") delete spin.boost;
     else spin.boost = details.boost ?? maxStageGames;
     return true;

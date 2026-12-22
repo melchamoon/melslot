@@ -1,14 +1,14 @@
-#drawScenes {
+#debugPanel :is(#drawScenes, #drawTalks) {
   margin-bottom: 12px;
   border: 1px solid #706698;
   border-radius: 11px;
   background: linear-gradient(112deg, #3b3864, #252140);
   box-shadow: inset 0 1px #ffffff16;
 }
-#drawScenes[open] {
+#debugPanel :is(#drawScenes, #drawTalks)[open] {
   border-color: #85def7ab;
 }
-#drawScenes summary {
+#debugPanel :is(#drawScenes, #drawTalks) summary {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -19,22 +19,22 @@
   font-weight: 750;
   list-style: none;
 }
-#drawScenes summary:focus-visible {
+#debugPanel :is(#drawScenes, #drawTalks) summary:focus-visible {
   outline: 2px solid white;
   outline-offset: -3px;
   border-radius: 10px;
 }
-#drawScenes summary::-webkit-details-marker {
+#debugPanel :is(#drawScenes, #drawTalks) summary::-webkit-details-marker {
   display: none;
 }
-#drawScenes summary::before {
+#debugPanel :is(#drawScenes, #drawTalks) summary::before {
   content: "";
   width: 15px;
   height: 17px;
   background: var(--ice);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
 }
-#drawScenes summary::after {
+#debugPanel :is(#drawScenes, #drawTalks) summary::after {
   content: "";
   width: 7px;
   height: 7px;
@@ -43,10 +43,10 @@
   border-bottom: 2px solid;
   transform: translateY(-2px) rotate(45deg);
 }
-#drawScenes[open] summary::after {
+#debugPanel :is(#drawScenes, #drawTalks)[open] summary::after {
   transform: translateY(2px) rotate(225deg);
 }
-#drawScenes small {
+#debugPanel :is(#drawScenes, #drawTalks) small {
   color: var(--ice);
   font-size: 12px;
   font-weight: 600;
@@ -57,13 +57,13 @@
   gap: 10px;
   padding: 0 10px 10px;
 }
-#drawScenes p {
+#debugPanel :is(#drawScenes, #drawTalks) p {
   line-height: 1.55;
   color: #e0ddf4;
   margin: 0;
   font-size: 12px;
 }
-#drawScenes #sceneChoice {
+#debugPanel #sceneChoice {
   width: 100%;
   min-width: 0;
   padding-inline: 6px;
@@ -81,7 +81,7 @@
   border-radius: 7px;
   background: #151229;
 }
-#drawScenes #sceneGuide {
+#debugPanel #sceneGuide {
   color: white;
 }
 .scene-actions {
@@ -95,12 +95,15 @@
   font-size: 13px;
   font-weight: 700;
 }
-#editScene {
+#editScene,
+#playTalk,
+#stepTalk,
+#endTalk {
   background: var(--key);
   color: #c5faff;
   border: 1px solid #817ba2;
 }
-#drawScenes .debug-heading {
+#debugPanel :is(#drawScenes, #drawTalks) .debug-heading {
   border-top: 1px solid #706698;
   padding-top: 12px;
   margin: 4px 0 0;
@@ -111,10 +114,44 @@
   font-weight: 700;
 }
 #reserveRevival,
+#reserveTalk,
 #reserveScene {
   background: linear-gradient(#fff2ac, #ffcd64);
   color: #311e27;
 }
 .scene-actions button:disabled {
   opacity: 0.55;
+}
+#talkSearch {
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 16px;
+  color: white;
+  background: #100e25;
+  border: 1px solid #716a91;
+  border-radius: 8px;
+}
+#debugPanel #talkChoice {
+  width: 100%;
+  min-width: 0;
+  height: 156px;
+}
+#talkLines {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#debugPanel #talkLines small {
+  display: block;
+  font-size: 11px;
+}
+#talkLines img {
+  width: 100%;
+  border-radius: 7px;
 }

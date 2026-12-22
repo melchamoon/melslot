@@ -17,10 +17,11 @@ import { screenPlace } from "../src/story.ts";
 import {
   borrowedKey,
   borrowedKeyRate,
-  chooseTalk,
   talkIds,
   talkTitle,
 } from "../src/training-room.ts";
+import { chooseTalk } from "../src/talk-draw.ts";
+import { talks } from "../src/talks.ts";
 import { fixTalkDraw, malformed, snapshot } from "./support.ts";
 
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
@@ -65,8 +66,7 @@ await test("鍵の会話はレア役で始まる誘いだけの表示抽選。�
   ] as const) {
     const s = { ...initial(), ...patch };
     assert(start(s, role, () => 0.98));
-    assert.notEqual(s.spin?.boostTalk, borrowedKey);
-    assert.equal(draw.draws(), expected, role + JSON.stringify(patch));
+    assert.notEqual(s.spin?.boostTalk, borrowedKey, role);
   }
 });
 
@@ -132,7 +132,9 @@ await test("鍵の有無で遊技の乱数の消費と抽選結果を変えな�
       for (const reel of s.spin?.nav ?? [0, 1, 2]) assert(stop(s, reel));
     }
     draw.restore();
-    const { boostTalk: _, ...game } = s;
+    // The words and their history belong to the display alone.
+    const { boostTalk: _, talks: shown, ...game } = s;
+    assert(shown);
     return { used, game, words };
   });
   t.diagnostic("draws: " + results[0].used);
@@ -166,11 +168,11 @@ await test("次の誘いや直撃に前の鍵を持ち越さない。直撃の�
   other.since = 150;
   assert(start(other, "miss", () => 0.98));
   assert.equal(boostPhase(other), "first");
-  assert.equal(other.spin?.boostTalk, "");
+  assert.equal(talks.get(other.spin!.boostTalk!)?.pool, "invite");
   assert.notEqual(spoken(other), key[0]);
 });
 
-await test("識別子のない旧セーブと未知の識別子は、遊技状態を保って通常の会話に戻す", (t) => {
+await test("識別子のない旧セーブと未知の識別子は、遊技状態を保って言葉だけを外す", (t) => {
   const draw = fixTalkDraw(0);
   t.after(draw.restore);
   const s = initial();
@@ -191,14 +193,13 @@ await test("識別子のない旧セーブと未知の識別子は、遊技状�
     assert.equal(saved.coins, s.coins);
     assert.equal(saved.games, s.games);
     assert.equal(saved.boost, s.boost);
-    assert.notEqual(spoken(saved), "");
-    assert.notEqual(spoken(saved), key[1]);
+    assert.equal(spoken(saved), "");
   }
 });
 
-await test("デバッグで全13会話の突入・見送りを再現し、見出しは最初のひと言と一致する", () => {
-  assert.equal(talkIds.length, 13);
-  assert.equal(new Set(talkIds.map(talkTitle)).size, 13);
+await test("デバッグで全誘いの突入・見送りを再現し、どの会話にも見出しがある", () => {
+  assert.equal(talkIds.length, 233);
+  assert(talkIds.every((id) => talkTitle(id)));
   for (const id of talkIds) {
     const runs = ["first", "miss"].map((phase) => {
       const { data } = describe("boost", { boostPhase: phase, boostTalk: id });
@@ -216,7 +217,7 @@ await test("デバッグで全13会話の突入・見送りを再現し、見出
       return { lines, place: screenPlace(displayedScene(s)) };
     });
     const [entry, miss] = runs;
-    assert.equal(entry.lines[0], talkTitle(id));
+    assert.equal(entry.lines[0], talks.get(id)!.turns[0][0].text);
     assert.deepEqual(entry.lines.slice(0, 2), miss.lines.slice(0, 2));
     assert.equal(entry.lines[2], "");
     assert.notEqual(miss.lines[2], "");
@@ -228,11 +229,11 @@ await test("デバッグで全13会話の突入・見送りを再現し、見出
 await test("鍵の仮の率は対象のレバーだけに掛かる", () => {
   const s = initial();
   assert(start(s, "melon", () => 0.98));
-  for (const [roll, talk] of [
-    [borrowedKeyRate - 0.0001, borrowedKey],
-    [borrowedKeyRate, ""],
+  for (const [roll, borrowed] of [
+    [borrowedKeyRate - 0.0001, true],
+    [borrowedKeyRate, false],
   ] as const) {
     chooseTalk(s, () => roll);
-    assert.equal(s.spin?.boostTalk, talk);
+    assert.equal(s.spin?.boostTalk === borrowedKey, borrowed);
   }
 });

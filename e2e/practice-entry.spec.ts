@@ -6,6 +6,7 @@ import { forceDetails, forceNext } from "./debug.ts";
 import { listen, played } from "./music-loop.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { fixTalks, talkRolls } from "./talks.ts";
 
 const speech = ".lcd > .lyric";
 const invite = "よし、練習いこう！";
@@ -84,6 +85,7 @@ async function firstPractice(page: Page) {
 test("通常の返事を第3停止で練習の誘いに替える。BET・メニュー・復元では再発音せず次レバーで開始", async ({
   page,
 }) => {
+  await fixTalks(page, talkRolls("arcade.waiting"));
   // A natural practice draw 22 games before the ceiling, on a turn with
   // an ordinary exchange. The same setup one game earlier stays normal.
   await open(page, {});

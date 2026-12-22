@@ -3,7 +3,8 @@ import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
 import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
-import type { BoostTalk } from "../training-room.ts";
+import type { TalkChoice } from "../talks.ts";
+import type { TalkHistory } from "../talk-draw.ts";
 import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
@@ -179,7 +180,9 @@ export interface Spin {
   boost?: number;
   boostView?: BoostPhase;
   // Which conversation leads to the training room. Fixed on its first lever.
-  boostTalk?: BoostTalk;
+  boostTalk?: string;
+  // The conversation of this game. Painting never draws another one.
+  talk?: TalkChoice;
   stamps?: number | null;
 }
 
@@ -220,7 +223,11 @@ export interface GameState {
   vibrate: boolean;
   scene?: SceneHold;
   // A public line on the idle reels, never a second copy of a draw.
-  reply?: { game: number; text: string; strong: boolean };
+  reply?: { game: number; strong: boolean } & (
+    TalkChoice | { speaker: "M" | "N"; text: string }
+  );
+  // Conversations already shown. Optional, so older saves stay valid.
+  talks?: TalkHistory;
   coins: number;
   loan: number;
   games: number;
@@ -233,7 +240,7 @@ export interface GameState {
   park: Park | null;
   boost: number;
   boostView: BoostPhase;
-  boostTalk?: BoostTalk;
+  boostTalk?: string;
   common: boolean;
   mode: Mode;
   left: number;

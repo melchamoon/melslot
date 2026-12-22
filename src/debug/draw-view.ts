@@ -11,6 +11,7 @@ import type { Draft, MarkBlock } from "./draw-fields.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { describe, firstPracticeEnd, practiceEnd } from "./draw-plans.ts";
 import { scenePicker, setupScenes } from "./scene-picker.ts";
+import { talkPane } from "./talk-view.ts";
 
 const icons: Record<string, number> = {
   cherry: 2,
@@ -47,6 +48,7 @@ function categoryButton(id: string, title: string) {
 export function drawPane() {
   return (
     scenePicker() +
+    talkPane() +
     '<div class="debug-heading"><h3>日常ステージ</h3></div>' +
     '<label class="debug-row">場所<select id="dailyPlace">' +
     Object.entries(dailyLocations)
@@ -187,6 +189,7 @@ export function setupDraw(
   prefs: DebugPreferences,
   commit: () => void,
   reserveScene: (flag: Flag, details: Draft, fixedStory?: boolean) => void,
+  waitingTalk: () => string,
 ) {
   const buttons =
     document.querySelectorAll<HTMLButtonElement>("[data-force-group]");
@@ -264,6 +267,7 @@ export function setupDraw(
     const flag = choices.value;
     if (!isFlag(flag)) return;
     delete prefs.fixedStory;
+    delete prefs.talk;
     prefs.force = flag;
     if (advanced.checked) prefs.details = describe(flag, readDraft(form)).data;
     else delete prefs.details;
@@ -273,6 +277,7 @@ export function setupDraw(
     delete prefs.fixedStory;
     prefs.force = "";
     delete prefs.details;
+    delete prefs.talk;
     choose();
     commit();
   };
@@ -280,17 +285,18 @@ export function setupDraw(
   return (s: GameState, restore = false) => {
     displayScenes(s);
     const { force, details } = prefs;
-    const state = JSON.stringify([force, details]);
+    const state = JSON.stringify([force, details, prefs.talk]);
     if (state === last && !restore) return;
     last = state;
     // Keep the detailed draft available when play consumes the reservation.
     if (restore || force || !advanced.checked)
       choose(categoryOf(force), force, details);
-    const title = force ? flagLabel(force) : "通常抽選";
-    $("queued").textContent = force ? "次回　" + title : "";
+    const talk = waitingTalk();
+    const title = force ? flagLabel(force) : talk || "通常抽選";
+    $("queued").textContent = force || talk ? "次回　" + title : "";
     $("debugQueue").textContent = title;
     $("drawSummary").textContent =
       force && details ? detailSummary(force, details) : "";
-    $("cancelFlag").disabled = !force;
+    $("cancelFlag").disabled = !force && !talk;
   };
 }

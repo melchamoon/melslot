@@ -17,7 +17,7 @@ import {
 import { normalCeiling } from "./ceiling.ts";
 import { startBlueAmount, stopBlueTurn } from "./bonus-amount.ts";
 import type { ParkPreset } from "./park.ts";
-import { chooseTalk } from "../training-room.ts";
+import { chooseTalk } from "../talk-draw.ts";
 import { debugBuild } from "../build.ts";
 import { countPreset } from "./session-cz.ts";
 import type { Flag, Random, GameState, Spin } from "./types.ts";
@@ -177,8 +177,8 @@ export function start(
   s.czFreeze = "";
   drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
   rewriteStoryFailure(s, verdict);
-  chooseTalk(s);
   beginDaily(s);
+  chooseTalk(s);
   return true;
 }
 export function stop(

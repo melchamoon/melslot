@@ -6,12 +6,12 @@ import { captions } from "../src/dialogue.ts";
 import { expressionFor, fallbackFace, sheetFace } from "../src/expression.ts";
 import { playLine } from "../src/play-lines.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { fixTalkDraw, snapshot } from "./support.ts";
 
 function capture(s: GameState) {
   const state = structuredClone(s);
   const line = playLine(s);
-  const face = expressionFor(line.text);
+  const face = line.mood ?? expressionFor(line.text);
   assert.deepEqual(s, state);
   assert.deepEqual(playLine(readTransfer(writeTransfer(snapshot(s))).s), line);
   assert.doesNotMatch(
@@ -42,17 +42,32 @@ await test("停電や物音には緊張、合図に決意、達成に笑顔。�
     for (const line of lines) assert.equal(expressionFor(line), mood, line);
 });
 
-await test("二人の4表情を一枚絵の正しい位置から切り出し、代替画像もそれぞれ別の顔を使う", () => {
+await test("二人の12表情を一枚絵の正しい位置から切り出し、代替画像もそれぞれ別の顔を使う", () => {
   for (const who of ["M", "N"] as const) {
     const stills = new Set<string>();
     for (const [i, mood] of (
-      ["talk", "focus", "surprise", "joy"] as const
+      [
+        "talk",
+        "focus",
+        "surprise",
+        "joy",
+        "shy",
+        "doubt",
+        "panic",
+        "smug",
+        "sigh",
+        "sly",
+        "sad",
+        "laugh",
+      ] as const
     ).entries()) {
       const { width, left, top, art } = sheetFace(who, mood);
       assert.equal(art, who === "M" ? "faces-m" : "faces-n");
-      assert.equal((50 - left) / width, i % 2 ? 0.75 : 0.25);
-      assert.equal((50 - top) / width, i > 1 ? 0.75 : 0.25);
-      assert.equal(width / 200, who === "M" ? 1.23 : 1.24);
+      // Four columns and three rows of square cells.
+      const cell = width / 4;
+      assert.equal(cell, 123);
+      assert.equal((50 - left) / cell, (i % 4) + 0.5);
+      assert.equal((50 - top) / cell, Math.floor(i / 4) + 0.5);
       const old = fallbackFace(who, mood);
       stills.add(old.art);
       assert(old.left < 0 && old.top < 0);
@@ -71,6 +86,7 @@ await test("特訓場前の12組で最初の2Gは当落が異なっても各停�
     const sequences = [];
     for (const draw of [0.98, 0.24]) {
       const s = { ...initial(), games: 120 + n, since: 50 };
+      const pick = fixTalkDraw((n + 0.5) / 12);
       const sequence = [];
       for (let g = 0; g < 2; g++) {
         assert(start(s, "miss", () => (g === 0 ? draw : 0.98)));
@@ -96,6 +112,7 @@ await test("特訓場前の12組で最初の2Gは当落が異なっても各停�
       assert.notEqual(sequence[0][0].speaker, sequence[1][0].speaker);
       assert(start(s, "miss", () => 0.98));
       assert.equal(!!capture(s).text, draw > 0.5);
+      pick.restore();
     }
     assert.deepEqual(sequences[0], sequences[1]);
   }
@@ -106,9 +123,12 @@ await test("特訓場前の12組で最初の2Gは当落が異なっても各停�
   );
 });
 
-await test("通常・特訓場はベルやリプレイで静かにし、特訓場のレア役には8組の応答を使う", () => {
+await test("通常・特訓場はベルやリプレイで静かにし、特訓場のレア役には専用の応答を使う", () => {
   const chats = new Set<string>();
-  for (let games = 120; games < 144; games++) {
+  const talks = 16;
+  for (let n = 0; n < talks; n++) {
+    const pick = fixTalkDraw((n + 0.5) / talks);
+    const games = 120 + n;
     for (const role of [
       "bell",
       "replay",
@@ -134,14 +154,15 @@ await test("通常・特訓場はベルやリプレイで静かにし、特訓�
         if (role === "bell" || role === "replay") {
           assert.equal(a.text + b.text + c.text, "");
         } else if (stage) {
-          assert.notEqual(a.speaker, c.speaker);
+          assert(a.speaker || b.speaker || c.speaker);
           assert.equal(a.strong, role === "strong");
-          chats.add(a.text + c.text);
-        } else assert(a.text);
+          chats.add(a.text + b.text + c.text);
+        } else assert(a.speaker);
       }
     }
+    pick.restore();
   }
-  assert.equal(chats.size, 8);
+  assert.equal(chats.size, talks);
 });
 
 await test("楽器と鍵の会話は、嬉しさ・緊張・驚きを言葉に合わせる", () => {

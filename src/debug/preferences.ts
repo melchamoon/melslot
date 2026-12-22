@@ -2,6 +2,7 @@ import type { Draft } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
 import type { Flag } from "../engine/types.ts";
 import { isFlag } from "../engine/rules.ts";
+import { type TalkChoice, validChoice } from "../talks.ts";
 
 export interface DebugPreferences {
   force: Flag | "";
@@ -9,6 +10,7 @@ export interface DebugPreferences {
   fixedStory?: true;
   details?: Draft;
   judge?: Draft;
+  talk?: TalkChoice;
   inFlight?: { flag: Flag; details: Draft };
   autoSpeed: (typeof autoSpeeds)[number];
   autoLimit: number;
@@ -79,6 +81,14 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
     ...(details ? { details } : {}),
     ...(active ? { inFlight: active } : {}),
     ...(judge ? { judge } : {}),
+    ...(!selected && validChoice(props.talk)
+      ? {
+          talk: {
+            id: props.talk.id,
+            ...(props.talk.ending ? { ending: props.talk.ending } : {}),
+          },
+        }
+      : {}),
     autoSpeed: autoSpeeds.find((speed) => speed === autoSpeed) ?? 1,
     autoLimit:
       typeof autoLimit === "number" && limits.includes(autoLimit)
