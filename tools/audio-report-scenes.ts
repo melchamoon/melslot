@@ -61,7 +61,8 @@ export const cueScenes: Record<CabinetCue, string> = {
   rapidStop: "STの初回必殺技と復活技の開始時。",
   bonusTitle: "STの必殺技の第3停止。",
   pageTurn: "日常ステージのページをめくる瞬間（シーン切り替え2）。",
-  revivalTitle: "STの復活で「今のはノーカン！」が出る瞬間（シーン切り替え1）。",
+  revivalTitle:
+    "STの復活で「今のはノーカン！」を出すゲームのレバーオン（シーン切り替え1）。",
   sessionChime: "SESSIONランプ点灯時の告知音（キュイン4）。",
   episodeHit: "必殺ライブチャレンジの開始時、3段の文字が出るたびに1回。",
   moveTitle:

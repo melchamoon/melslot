@@ -1,10 +1,8 @@
-import { playSample, stopSample } from "./audio.ts";
+import { playSample } from "./audio.ts";
 import { element } from "./dom.ts";
 import { storyStill } from "./verdict-still.ts";
 import type { Technique } from "./engine/types.ts";
 import "./styles/st-revival.css";
-
-const titleDelay = 390;
 
 function animate(
   node: HTMLElement,
@@ -50,20 +48,17 @@ export function startRevival(prior: Technique, finish: () => void) {
       { opacity: 0, translate: "0 6cqw", scale: 0.56 },
       { opacity: 1, translate: "0 0", scale: 1 },
     ],
-    titleDelay,
+    390,
     195,
   );
   element(".lcd").append(layer);
-  playSample("reveal");
-  const chime = window.setTimeout(() => playSample("revivalTitle"), titleDelay);
+  playSample("revivalTitle");
   const timer = window.setTimeout(() => {
     layer.remove();
     finish();
   }, 1200);
   return () => {
-    clearTimeout(chime);
     clearTimeout(timer);
-    stopSample("revivalTitle");
     layer.remove();
   };
 }
