@@ -10,7 +10,7 @@
     "build:local": "vite build --mode debug --base=./ --outDir dist-local",
     "preview": "vite preview --host 127.0.0.1 --port 5174 --strictPort --bypass-lock --outDir dist-local",
     "preview:production": "vite preview --host 127.0.0.1 --port 4173 --strictPort --bypass-lock --outDir dist",
-    "test": "node --test test/*.test.ts",
+    "test": "node tools/require-actions.ts && node --test test/*.test.ts",
     "e2e": "node tools/e2e-lock.ts",
     "e2e:quick": "npm run e2e -- --quick",
     "e2e:focus": "npm run e2e -- --focus",
@@ -20,7 +20,7 @@
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error && npm run check:lines",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
-    "check": "npm run fmt:check && npm run lint && npm test && npm run build",
+    "check": "node tools/require-actions.ts && npm run fmt:check && npm run lint && npm test && npm run build",
     "simulate": "node tools/simulate.ts",
     "shot": "node tools/scene-shot.ts",
     "gemini:web": "node tools/gemini-web.ts"

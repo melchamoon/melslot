@@ -17,9 +17,10 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { git, quickCoverage } from "../tools/e2e-quick.ts";
 import { runE2e } from "../tools/e2e-run.ts";
-import normalConfig from "../playwright.config.ts";
-import quickConfig from "../playwright.quick.config.ts";
+import { e2eConfig } from "../tools/e2e-config.ts";
 import { localPort, productionPort } from "../e2e/ports.ts";
+
+const target = "e2e/bonus-result.spec.ts";
 
 function runnerFixture(wait = 2000) {
   let time = 0;
@@ -54,15 +55,15 @@ function runnerFixture(wait = 2000) {
 
 await test("開始から終了までの3区間を計測し、失敗コードを返してロックを解放する", async () => {
   const { runner, lines, calls, logs, released } = runnerFixture();
-  assert.equal(await runE2e(["--project=chrome"], runner), 4);
-  assert.deepEqual(calls, [["--project=chrome"]]);
+  assert.equal(await runE2e([target], runner), 4);
+  assert.deepEqual(calls, [[target]]);
   assert.equal(lines.length, 1);
   const { startedAt, ...record } = JSON.parse(lines[0]);
   assert.equal(typeof startedAt, "string");
   assert.deepEqual(record, {
     head: "abc",
-    mode: "chrome-full",
-    selectedFiles: null,
+    mode: "custom",
+    selectedFiles: 1,
     reason: null,
     waitMs: 2000,
     runMs: 1000,
@@ -79,7 +80,7 @@ await test("起動例外や保存不能でも結果を一度だけ記録し、�
   runner.launch = () => {
     throw new Error("spawn failed");
   };
-  assert.equal(await runE2e([], runner), 1);
+  assert.equal(await runE2e([target], runner), 1);
   assert.equal(lines.length, 1);
   assert.equal(JSON.parse(lines[0]).waitMs, 0);
   assert.match(logs[0], /spawn failed/);
@@ -89,7 +90,7 @@ await test("起動例外や保存不能でも結果を一度だけ記録し、�
   second.runner.append = () => {
     throw new Error("write failed");
   };
-  assert.equal(await runE2e([], second.runner), 4);
+  assert.equal(await runE2e([target], second.runner), 4);
   assert.match(second.logs.at(-1) ?? "", /保存できませんでした/);
   assert.ok(second.released());
 });
@@ -166,6 +167,7 @@ function lockFixture(t: TestContext) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, "");
   }
+  writeFileSync(join(first, "e2e/other.spec.ts"), "");
   run("add", ".");
   run("commit", "-m", "base");
   run("update-ref", "refs/remotes/origin/main", run("rev-parse", "HEAD"));
@@ -191,7 +193,7 @@ function lockFixture(t: TestContext) {
       [resolve("tools/e2e-lock.ts"), ...args],
       {
         cwd,
-        env: { ...process.env, CI: "" },
+        env: { ...process.env, CI: "", GITHUB_ACTIONS: "" },
       },
     );
     children.add(child);
@@ -238,12 +240,15 @@ await test("確認済みの quick 選択はローカル実行だけ専用設定�
   const manual = [project, "e2e/bonus-result.spec.ts"];
   assert.equal(await runE2e(manual, runner), 4);
   assert.deepEqual(calls[2], manual);
-  assert.equal(await runE2e([project], runner), 4);
-  assert.deepEqual(calls[3], [project]);
+  assert.equal(await runE2e([project], runner), 1);
 
   writeFileSync(join(second, "unmapped.ts"), "");
+  assert.equal(await runE2e(["--quick"], runner), 1);
+  assert.equal(calls.length, 3);
+  assert.ok(logs.some((line) => line.includes("未登録の変更")));
+  runner.ci = true;
   assert.equal(await runE2e(["--quick"], runner), 4);
-  assert.deepEqual(calls[4], [project]);
+  assert.deepEqual(calls[3], [project]);
 });
 
 function callsFilePattern(root: string, file: string) {
@@ -280,9 +285,9 @@ await test("focus の実行範囲、ビルド設定、記録件数を判定ご�
   );
 
   writeFileSync(join(second, "e2e/fixtures.ts"), "");
-  assert.equal(await runE2e(["--focus"], runner), 4);
-  assert.deepEqual(calls[3], [project]);
-  assert.ok(logs.some((line) => line.includes("Chrome 全件を実行します")));
+  assert.equal(await runE2e(["--focus"], runner), 1);
+  assert.equal(calls.length, 3);
+  assert.ok(logs.some((line) => line.includes("絞り込めません")));
   assert.ok(
     logs.some((line) =>
       line.includes("ビルド範囲 ローカル版・本番版・単体 HTML"),
@@ -298,15 +303,15 @@ await test("focus の実行範囲、ビルド設定、記録件数を判定ご�
       { mode: "focus-selected", selectedFiles: 4, runMs: 1000, exitCode: 4 },
       { mode: "focus-selected", selectedFiles: 4, runMs: 1000, exitCode: 4 },
       { mode: "focus-changed", selectedFiles: 1, runMs: 1000, exitCode: 4 },
-      { mode: "focus-full", selectedFiles: null, runMs: 1000, exitCode: 4 },
+      { mode: "focus-full", selectedFiles: null, runMs: 0, exitCode: 1 },
     ],
   );
   assert.ok(released());
 });
 
 await test("専用設定は通常設定とサーバーの構成だけが異なる", () => {
-  const { webServer: quickServers, ...quick } = quickConfig;
-  const { webServer: normalServers, ...normal } = normalConfig;
+  const { webServer: quickServers, ...quick } = e2eConfig("local");
+  const { webServer: normalServers, ...normal } = e2eConfig("both");
   assert.deepEqual(quick, normal);
   assert.ok(Array.isArray(quickServers) && Array.isArray(normalServers));
   assert.deepEqual(quickServers, normalServers.slice(0, 1));
@@ -338,7 +343,10 @@ for (const mode of ["quick", "focus"]) {
         writeFileSync(join(first, "src/unmapped.ts"), "");
         writeFileSync(join(first, "e2e/bonus-result.spec.ts"), "changed");
       }
-      const holder = start(first, ...(mode === "focus" ? ["--focus"] : []));
+      const holder = start(
+        first,
+        ...(mode === "focus" ? ["--focus"] : [target]),
+      );
       await holder.seen(/holder ready/);
       const next = start(second, "--" + mode);
       await next.seen(/他のブラウザテストの終了を待っています/);
@@ -391,7 +399,7 @@ for (const mode of ["quick", "focus"]) {
         join(lock, "owner.json"),
         JSON.stringify({ pid: 0, cwd: first, started: "" }),
       );
-      const args = mode === "focus" ? ["--focus"] : [];
+      const args = mode === "focus" ? ["--focus"] : [target];
       const spec = join(first, "e2e/bonus-result.spec.ts");
       if (mode === "focus") writeFileSync(spec, "changed");
       const failed = await start(first, ...args).closed;

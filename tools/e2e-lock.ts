@@ -1,3 +1,4 @@
+import { githubActions } from "./test-policy.ts";
 import { spawn } from "node:child_process";
 import {
   appendFileSync,
@@ -150,9 +151,14 @@ async function acquire(waitStarted: number) {
   return release;
 }
 
-async function launch(args: string[]): Promise<E2eResult> {
+async function launch(args: string[], specs?: string[]): Promise<E2eResult> {
   const playwright = join("node_modules", ".bin", "playwright");
-  const child = spawn(playwright, ["test", ...args], { stdio: "inherit" });
+  const child = spawn(playwright, ["test", ...args], {
+    stdio: "inherit",
+    env: specs
+      ? { ...process.env, MELSLOT_E2E_SPECS: JSON.stringify(specs) }
+      : process.env,
+  });
   const completed = new Promise<E2eResult>((resolve) => {
     child.on("error", (error) => console.error(error));
     child.once("close", (status, signal) =>
@@ -182,7 +188,7 @@ async function launch(args: string[]): Promise<E2eResult> {
 
 process.exitCode = await runE2e(process.argv.slice(2), {
   cwd,
-  ci: Boolean(process.env.CI),
+  ci: githubActions,
   now: () => performance.now(),
   acquire,
   launch,

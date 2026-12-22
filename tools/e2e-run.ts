@@ -1,3 +1,4 @@
+import { fullTestError, localSpecs } from "./test-policy.ts";
 import {
   quickPlaywrightArgs,
   selectFocusTests,
@@ -15,7 +16,6 @@ interface E2eRecord extends E2eResult {
   startedAt: string;
   head: string | null;
   mode:
-    | "chrome-full"
     | "custom"
     | ReturnType<typeof selectQuickTests>["mode"]
     | ReturnType<typeof selectFocusTests>["mode"];
@@ -31,7 +31,7 @@ interface E2eRunner {
   ci: boolean;
   now: () => number;
   acquire: (waitStarted: number) => Promise<() => void>;
-  launch: (args: string[]) => Promise<E2eResult>;
+  launch: (args: string[], specs?: string[]) => Promise<E2eResult>;
   head: () => string | null;
   append: (line: string) => void;
   log: (message: string) => void;
@@ -58,15 +58,27 @@ export async function runE2e(
     return 1;
   }
 
+  let specs: string[] | undefined;
+  if (!runner.ci && !quick && !focus) {
+    const files = args.filter((arg) =>
+      /^(?:\.\/)?e2e\/[^/]+\.spec\.ts$/.test(arg),
+    );
+    specs = localSpecs(runner.cwd, files) ?? undefined;
+    if (!specs || args.some((arg) => /^(-c|--config)/.test(arg))) {
+      runner.log(
+        fullTestError +
+          " ブラウザ試験は npm run e2e -- e2e/<対象>.spec.ts を使ってください。",
+      );
+      return 1;
+    }
+  }
+
   const startedAt = new Date().toISOString();
   const waitStarted = runner.now();
   const release = await runner.acquire(waitStarted);
   const acquired = runner.now();
-  let mode: E2eRecord["mode"] =
-    args.length === 1 && args[0] === "--project=chrome"
-      ? "chrome-full"
-      : "custom";
-  let selectedFiles: number | null = null;
+  let mode: E2eRecord["mode"] = "custom";
+  let selectedFiles: number | null = specs?.length ?? null;
   let reason: string | null = null;
   let head: string | null = null;
   let runStarted: number | undefined;
@@ -82,6 +94,14 @@ export async function runE2e(
         command + ": 差分基準 " + (decision.base?.slice(0, 12) ?? "不明"),
       );
       if ("files" in decision) {
+        if (!runner.ci) {
+          specs = localSpecs(runner.cwd, decision.files) ?? undefined;
+          if (!specs) {
+            reason = "対象が全件または不正";
+            runner.log(command + ": " + reason + "。" + fullTestError);
+            return 1;
+          }
+        }
         selectedFiles = decision.files.length;
         runner.log(
           command +
@@ -111,6 +131,12 @@ export async function runE2e(
           result = { exitCode: 0, signal: null };
           return result.exitCode;
         }
+        if (!runner.ci) {
+          runner.log(
+            command + ": 絞り込めません（" + detail + "）。" + fullTestError,
+          );
+          return 1;
+        }
         runner.log(command + ": Chrome 全件を実行します（" + detail + "）");
       }
       const localOnly = !runner.ci && "files" in decision && decision.localOnly;
@@ -126,7 +152,7 @@ export async function runE2e(
       );
     }
     runStarted = runner.now();
-    result = await runner.launch(args);
+    result = await runner.launch(args, specs);
     return result.exitCode;
   } catch (error) {
     runner.log("e2e: " + String(error));

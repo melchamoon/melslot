@@ -537,27 +537,28 @@ localStorage に保存します。通常の保存先は `melslot.v3`、予備は
 
 ### 検査と単体版のコマンド
 
-| コマンド                  | 内容                                   |
-| ------------------------- | -------------------------------------- |
-| `npm run check`           | 整形、lint、単体テスト、型検査、ビルド |
-| `npm run fmt`             | Prettier の整形を適用                  |
-| `npm run check:lines`     | ファイルの行数と1行の文字数を検査      |
-| `npm test`                | 抽選、遊技記録、楽曲などの単体テスト   |
-| `npm run e2e`             | Chrome・WebKit・Firefox の操作テスト   |
-| `npm run portable`        | 素材を埋め込んだ単体 HTML を生成       |
-| `make introduction-movie` | 約69秒の紹介動画を生成                 |
-| `npm run simulate`        | 全設定で各100万ゲームの抽選を検証      |
+| コマンド                  | 内容                                     |
+| ------------------------- | ---------------------------------------- |
+| `npm run check`           | Actions 専用。静的検査、単体全件、ビルド |
+| `npm run fmt`             | Prettier の整形を適用                    |
+| `npm run check:lines`     | ファイルの行数と1行の文字数を検査        |
+| `npm test`                | Actions 専用。単体テスト全件             |
+| `npm run e2e`             | 操作テスト。ローカルでは対象を指定       |
+| `npm run portable`        | 素材を埋め込んだ単体 HTML を生成         |
+| `make introduction-movie` | 約69秒の紹介動画を生成                   |
+| `npm run simulate`        | 全設定で各100万ゲームの抽選を検証        |
 
 必要なツールと生成手順は[単体 HTML と紹介動画](/docs/standalone.md)を参照してください。
 
 ブラウザテストには Google Chrome と Playwright の WebKit・Firefox を使います。
 初回は `npx playwright install webkit firefox` で必要なブラウザを取得します。
-Chrome だけを使う場合は `npm run e2e -- --project=chrome` を実行します。
+Chrome での対象指定例は `npm run e2e -- e2e/award-view.spec.ts --project=chrome` です。
 ブラウザテストは 127.0.0.1 のポート 4373 と 4374 にローカル版と本番版を起動します。
 ローカルの `npm run e2e:quick` で、確認済みの対応行だけから試験が選ばれ、試験ファイル自体に差分がない場合は、
 ローカル版だけをビルド・起動し、本番版と単体 HTML は更新しません。
-起動時のビルドは型検査を省くため、試験ファイルに型エラーがあっても起動します。型は `npm run typecheck` か `npm run check` で確かめます。
-環境変数 `E2E_PORT` を指定すると、ローカル版をそのポートで、本番版をその次の番号のポートで起動します（例: `E2E_PORT=4473 npm run e2e`）。
+起動時のビルドは型検査を省くため、試験ファイルに型エラーがあっても起動します。型は `npm run typecheck` で確かめます。
+環境変数 `E2E_PORT` を指定すると、ローカル版をそのポートで、本番版をその次の番号のポートで起動します。
+例は `E2E_PORT=4473 npm run e2e -- e2e/award-view.spec.ts` です。
 `npm run e2e` は同じ clone の worktree をまたいで1本ずつ実行し、他の実行中は終わるまで待ちます。
 
 Mac でのローカル実行は、既定で 4 ワーカーが 3 ブラウザのテストを並行して実行します。
