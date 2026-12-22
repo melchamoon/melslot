@@ -1,19 +1,20 @@
 import { asset } from "./files.ts";
 import "./styles/blue-montage.css";
 
-// The blue seven's reverse spin flashes through ordinary places, backstage
-// conversations, practice, the 3G songs, a prologue bonus cut and the regular
+// The blue seven's reverse spin flashes through ordinary places, the training
+// room and its conversations, practice, the 3G songs, a prologue bonus cut and the regular
 // session. Keep the regular session as the last picture held until landing.
 const montage = [
-  "night",
+  "daily-school",
   "arcade",
   "credit",
   "selection",
-  "ready",
-  "green-room",
+  "daily-walk",
+  "training-room",
   "night-park",
   "rooftop",
-  "cue-curtain",
+  "cue-listen",
+  "cue-glance",
   "cue-hands",
   "cue-stick",
   "cue-park",

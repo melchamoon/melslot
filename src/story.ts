@@ -5,22 +5,22 @@ import { dailyLocations } from "./daily-stage.ts";
 
 export function screenPlace(s: GameState) {
   if (parkDisplay(s)) return "night-park";
-  if (boostPhase(s) === "stage") return "green-room";
+  if (boostPhase(s) === "stage") return "training-room";
   return s.daily.place;
 }
 export const locations = {
   ...dailyLocations,
   "night-park": "夜の公園",
-  "green-room": "楽屋",
+  "training-room": "秘密の特訓場",
 };
 export const cues = {
-  "green-room": [
-    ["M", "次、私たちの番だよね？", "先に手、温めとこ。"],
-    ["N", "ピック、もう一枚持ってこ。"],
-    ["M", "カウントは私に任せて！"],
-    ["N", "廊下に足音。迎えかな？"],
-    ["M", "ナギ、手、震えてない？", "見て。指でリフ弾いてるの。"],
-    ["N", "あ、客席の明かりが消えた！"],
+  "training-room": [
+    ["M", "スネア、ちょっと高いかな。", "座って叩いてみて。"],
+    ["N", "旧校舎の階段、また鳴ったね。", "三段目だけ、いい音！"],
+    ["M", "ここの入り、もう一回合わせてみる？", "うん。今度は顔、上げとく。"],
+    ["N", "弦、一本だけ気になる。", "今の、ちゃんと合ってたよ！"],
+    ["M", "第二音楽室のこの音が好き。", "響きが、ちょっと丸いよね。"],
+    ["N", "風、気持ちいいね。", "カーテンも裏拍で揺れてる！"],
   ],
   night: [
     ["M", "今日どこ寄ってく？", "少し歩いてから決めよっか。"],

@@ -417,7 +417,7 @@ for (const flag of [
     }
     await openSaved(page, s);
     if (flag === "boost")
-      await expect(page.locator("#stage")).toHaveText("楽屋");
+      await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
     if (flag === "at") {
       const title = page.locator("#stage");
       const count = page.locator("#count");

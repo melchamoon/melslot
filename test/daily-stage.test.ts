@@ -110,7 +110,7 @@ await test("旧セーブは日常状態だけ初期化して遊技を復元す�
   assert.deepEqual(game, old);
 });
 
-await test("滞在途中の公園と楽屋からは残りGに関わらず新しい場所へ復帰する", () => {
+await test("滞在途中の公園と特訓場からは残りGに関わらず新しい場所へ復帰する", () => {
   for (const [since, role, roll, specialGames] of [
     [100, "", 0.98, 32],
     [50, "miss", 0.249, 18],

@@ -9,7 +9,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 const speech = ".lcd > .lyric";
 const invite = "よし、練習いこう！";
-const backstage = "出番の前に、練習しよ！";
+const training = "せーの、合わせてみよ！";
 const park = "スタジオで練習しよう！";
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
@@ -41,7 +41,7 @@ async function open(page: Page, options: Partial<GameState>) {
 }
 
 async function noInvitation(page: Page) {
-  for (const words of [invite, backstage, park])
+  for (const words of [invite, training, park])
     await expect(page.locator(speech)).not.toHaveText(words);
   await expect(page.locator("#practiceBoard")).toBeHidden();
 }
@@ -144,13 +144,13 @@ test("通常の返事を第3停止で練習の誘いに替える。BET・メニ�
   expect(await lines(page)).toBe(0);
 });
 
-test("楽屋の強セッション目は入賞音と誘いを両立し、同じタスクで次レバーを叩いても即練習へ", async ({
+test("秘密の特訓場の強セッション目は入賞音と誘いを両立し、同じタスクで次レバーを叩いても即練習へ", async ({
   page,
 }) => {
   await open(page, { games: 42, since: 42, boost: 22, boostView: "stage" });
   await forceNext(page, "strong");
   await lever(page);
-  await expect(page.locator("#stage")).toHaveText("楽屋");
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await noInvitation(page);
   for (const key of "23") {
     await page.keyboard.press(key);
@@ -174,9 +174,9 @@ test("楽屋の強セッション目は入賞音と誘いを両立し、同じ�
     return result;
   });
   expect(frame).toEqual({
-    text: backstage,
+    text: training,
     face: old === "M" ? "ナギ" : "めるちゃも",
-    stage: "楽屋",
+    stage: "秘密の特訓場",
     stopped: 0,
     held: true,
   });

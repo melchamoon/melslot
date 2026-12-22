@@ -4,7 +4,8 @@ import type { Track } from "../src/tracks.ts";
 import type { Part } from "../src/zone-score.ts";
 
 export const trackScenes: Record<Track, string> = {
-  normal: "通常時の日常ステージ・楽屋。",
+  normal: "通常時の日常ステージ。",
+  training: "秘密の特訓場（高確）。",
   songDrum: "ドラムの楽曲チャレンジと映像の試写。",
   songGuitar: "ギターの楽曲チャレンジと映像の試写。",
   songDuo: "合奏の楽曲チャレンジと映像の試写。",
@@ -48,7 +49,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   freeze: "レバーでリールロックが始まるとき。",
   reveal:
     "セッション突入・STのチャレンジ開始、赤7シングル・ダブルの逆回転開始。セッション映像の試写にも使う。",
-  power: "楽屋に移るとき。",
+  power: "秘密の特訓場に移るレバー。専用曲の直前の2拍。",
   dialogue: "新しいセリフや映像の字幕が表示されたとき。",
   result:
     "ボーナス終了後のMAX BETで合計払い出し枚数を表示するとき。完走の獲得枚数表示にも使う。",
@@ -79,7 +80,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   rise: "セッション突入・STのチャレンジ開始でセッション柄が揃うとき、STのV確定を知らせる停止、LIVE JUDGEの開始レバー。セッション映像の試写にも使う。",
   buildUp: "予備の上昇音。現行のゲーム内では使用場面なし。",
   normalCut:
-    "STの必殺技の第1停止で通常カットが出たとき、練習継続のカットイン。楽屋移行と同じ素材。",
+    "STの必殺技の第1停止で通常カットが出たとき、練習継続のカットイン。",
   hotCut:
     "STの必殺技の第1停止の赤カット、復活技の赤・虹カット、練習の赤カット、青7の合計枚数確定、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。",
   mechanism: "青7の逆回転が始まるとき。",

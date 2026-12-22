@@ -19,7 +19,7 @@ function park(tone: ParkTone, line: number) {
   ).toBe(true);
   return s;
 }
-function backstage(n: number) {
+function invitation(n: number) {
   const s = { ...initial(), games: 120 + n, since: 50 };
   expect(start(s, "miss", () => 0.98)).toBe(true);
   return s;
@@ -45,8 +45,8 @@ test("二人の話す・決意・驚き・喜びを各シートから切り出�
     ["talk", "N", 0.25, 0.25, park("normal", 1)],
     ["focus", "M", 0.75, 0.25, park("red", 0)],
     ["focus", "N", 0.75, 0.25, park("red", 5)],
-    ["surprise", "M", 0.25, 0.75, backstage(0)],
-    ["surprise", "N", 0.25, 0.75, backstage(1)],
+    ["surprise", "M", 0.25, 0.75, invitation(2)],
+    ["surprise", "N", 0.25, 0.75, invitation(3)],
     ["joy", "MN", 0.75, 0.75, park("special", 1)],
   ] as const) {
     await load(page, state);
@@ -141,8 +141,8 @@ test("顔シートが開けないときはウィンクを繰り返さず、既�
   for (const [state, files] of [
     [park("normal", 1), ["selection"]],
     [park("red", 0), ["st-unison"]],
-    [backstage(0), ["st-count"]],
-    [backstage(1), ["backstage"]],
+    [invitation(2), ["st-count"]],
+    [invitation(3), ["backstage"]],
     [park("special", 1), ["cabinet", "cabinet"]],
   ] as const) {
     await load(page, state);
@@ -199,11 +199,11 @@ test("話し続ける間は枠を保ち、心情の変化で内側だけを傾�
   const events = () => page.evaluate(() => window.gestures);
   const image = page.locator(face + " img");
   const actor = page.locator(face);
-  await load(page, backstage(4));
+  await load(page, invitation(0));
   const first = await image.elementHandle();
   for (const key of "123") {
     await page.keyboard.press(key);
-    await expect(page.locator(box)).toHaveText("足音がこっちに！");
+    await expect(page.locator(box)).toHaveText("今日、ちょっと寄れる？");
     expect(await first.evaluate((el) => el.isConnected)).toBe(true);
     expect(await events()).toEqual([]);
   }

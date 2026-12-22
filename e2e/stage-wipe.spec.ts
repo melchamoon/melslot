@@ -145,7 +145,7 @@ test("夜の公園は街灯から開き、人物を二重に写さない。途�
   await expect(page.locator(layer)).toHaveCount(0);
 });
 
-test("楽屋は会話の次のレバーから。鏡の15灯を左下から上、右下まで追う", async ({
+test("特訓場は会話の次のレバーから、窓の光でつなぐ。暗くせず、途中で止めても残さない", async ({
   page,
 }, info) => {
   await load(page, { since: 300, games: 1300 });
@@ -154,38 +154,13 @@ test("楽屋は会話の次のレバーから。鏡の15灯を左下から上、
     await expect(page.locator(layer)).toHaveCount(0);
     await stop(page);
   }
-  await enter(page, "mirror");
-  await expect(page.locator("#stage")).toHaveText("楽屋");
-  const bulbs = page.locator(layer + " i");
-  await expect(bulbs).toHaveCount(15);
-  const peak: number[] = [];
-  for (const ms of [300, 600, 850]) {
-    await still(page, info, ms);
-    const sample = await bulbs.evaluateAll((dots) => {
-      const lamps = document.querySelectorAll("#backdrop .mirror-bulb");
-      const levels = dots.map((el) => Number(getComputedStyle(el).opacity));
-      const errors = dots.map((dot, i) => {
-        const a = dot.getBoundingClientRect();
-        const b = lamps[i].getBoundingClientRect();
-        return Math.hypot(
-          a.left - b.left + (a.width - b.width) / 2,
-          a.top - b.top + (a.height - b.height) / 2,
-        );
-      });
-      return {
-        offset: Math.max(...errors),
-        brightest: levels.indexOf(Math.max(...levels)),
-      };
-    });
-    expect(sample.offset).toBeLessThan(1);
-    peak.push(sample.brightest);
-  }
-  expect(peak[0]).toBeLessThan(3);
-  expect(peak[1]).toBeGreaterThan(4);
-  expect(peak[1]).toBeLessThan(10);
-  expect(peak[2]).toBeGreaterThan(11);
+  await enter(page, "window");
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
+  const frames = new Set<string>();
+  for (const ms of [160, 360, 620]) frames.add(await still(page, info, ms));
+  expect(frames.size).toBe(3);
   await stop(page, "1");
-  await expect(page.locator("#stage")).toHaveText("楽屋");
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
 });

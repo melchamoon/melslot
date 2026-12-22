@@ -127,13 +127,39 @@ export function highlights(): Group[] {
             "次のレバーで二人が同時に話します。3本止め、次のレバーで練習へ。",
         },
         {
-          id: "green-room",
-          label: "高確・楽屋への掛け合い",
-          image: "assets/green-room",
+          id: "training-room",
+          label: "高確・特訓場への突入",
+          image: "assets/training-room",
           flag: "boost",
-          details: { boostPhase: "first", boost: "20" },
+          details: {
+            boostPhase: "first",
+            boostTalk: "daily.invite.snack",
+            boost: "20",
+          },
           guide:
-            "次のレバーから2Gの会話。途中で別の当選がなければ3G目に楽屋へ。",
+            "次のレバーから2Gの会話。途中で別の当選がなければ3G目に特訓場へ。",
+        },
+        {
+          id: "training-miss",
+          label: "高確・同じ会話の見送り",
+          image: "assets/daily-walk",
+          flag: "boost",
+          details: { boostPhase: "miss", boostTalk: "daily.invite.snack" },
+          guide:
+            "次のレバーから突入と同じ2Gの会話。3G目はひと言で寄り道し、日常が続きます。",
+        },
+        {
+          id: "training-key",
+          label: "高確・借りた鍵の会話",
+          image: "assets/cue-glance",
+          flag: "boost",
+          details: {
+            boostPhase: "first",
+            boostTalk: "daily.key.borrowed",
+            boost: "20",
+          },
+          guide:
+            "レア役のときに一部で出る会話。詳細の「開始位置」を「見送り」にすると同じ会話の見送りを確認できます。",
         },
       ],
     },

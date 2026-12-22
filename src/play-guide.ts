@@ -26,7 +26,7 @@ export function playGuide() {
     '<div id="howto">' +
     "<h3>基本的なゲームの流れ</h3>" +
     '<section class="flow-normal"><h4>通常ゲーム</h4><div class="flow-pair">' +
-    scene("楽屋", "green-room", "期待度アップ") +
+    scene("秘密の特訓場", "training-room", "期待度アップ") +
     scene("夜の公園", "night-park", "期待度アップ") +
     "</div></section>" +
     arrow("練習へ") +

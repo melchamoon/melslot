@@ -1,3 +1,4 @@
+import { boostPhase } from "./engine/boost.ts";
 import { parkDisplay } from "./engine/park.ts";
 import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import type { GameState } from "./engine/types.ts";
@@ -69,14 +70,15 @@ function bonusMode(kind: GameState["bonusType"]): BonusMusic {
 }
 
 // The score loader validates stored levels against the pack's index.
-// Trim the town and night park music only during gameplay.
+// Trim the town, training room and night park music only during gameplay.
 export function loopGain(mode: Music, playing: boolean) {
   const level = isBonusMusic(mode)
     ? bonusTracks[mode].gain
     : isPart(mode)
       ? parts[mode].gain
       : 1;
-  return playing && (mode === "normal" || mode === "park")
+  return playing &&
+    (mode === "normal" || mode === "training" || mode === "park")
     ? level * 0.4
     : level;
 }
@@ -99,6 +101,7 @@ type MusicScene = Pick<
   | "mode"
   | "bonusType"
   | "park"
+  | "boostView"
   | "spin"
   | "scene"
   | "cue"
@@ -116,6 +119,8 @@ export function sceneMusic(s: MusicScene) {
   if (s.mode === "bonus") mode = bonusMode(s.bonusType);
   else if (track === "legend") mode = "driveBonus";
   else if (track === "normal" && parkDisplay(s)) mode = "park";
+  // Only the painted room has its own song. The calls before it do not.
+  else if (track === "normal" && boostPhase(s) === "stage") mode = "training";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
   else if (

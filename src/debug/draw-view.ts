@@ -19,7 +19,8 @@ const icons: Record<string, number> = {
   roles: 4,
 };
 const jackets: Record<string, string> = {
-  song: "backstage",
+  boost: "training-room",
+  song: "challenge-duo",
   cz: "session",
   at: "stage-red",
 };

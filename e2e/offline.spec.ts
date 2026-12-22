@@ -44,7 +44,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   for (const i of [0, 1, 2]) await aimReel(page, i);
   await test.step("再読込を挟んでDUAL DRIVEのイラストと専用曲を確認", () =>
     expectOfflineAward(page));
-  await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>
+  await test.step("再読込後に夜の公園から特訓場・練習まで音源を確認", () =>
     expectBank(page));
   await test.step("オフラインで引き継ぎ、赤7シングルを判定して専用曲を再生", () =>
     expectOfflineSingle(page));

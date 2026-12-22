@@ -1,6 +1,6 @@
 /* A cut belongs to a single exchange. Keep the art opaque so the previous
    faces never show through; the regular bubble and LCD readouts stay live. */
-.lcd > #cueShot {
+.lcd > :is(#cueShot, .cue-shot-leaving) {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -23,129 +23,130 @@
   }
 }
 
-/* The stage light first shows in the gap. Part the masking edges in
-   different directions, then let the warm spill die down in the folds. */
-#cueShot[data-kind="curtain"] > img {
-  transform-origin: 49.8% 40%;
-  transform: scale(1.045);
-}
-#cueShot[data-kind="curtain"][data-arrive] {
-  animation: curtain-gap 465ms var(--settle) both;
-  > img {
-    animation: hear-the-hall 1780ms var(--settle) both;
+/* Every close-up dissolves in and only ever moves closer. The last frame of
+   the push is also the resting frame, so a restored shot looks the same. */
+#cueShot {
+  --push: 1.05;
+  &:not([data-kind="park"]) > img {
+    transform-origin: var(--focus);
+    transform: scale(var(--push));
   }
-  &::before {
-    inset: 0;
-    background:
-      radial-gradient(ellipse 9% 25% at 50.4% 69%, #ffdf9775, transparent),
-      radial-gradient(
-        ellipse 7% 44% at 49.8% 27%,
-        #ffedbe72,
-        #ffbb6029 61%,
-        transparent
-      );
-    animation: spill-light 1520ms ease-out;
-  }
-  &::after {
-    top: 2%;
-    left: 44.4%;
-    width: 10%;
-    height: 87%;
-    background: conic-gradient(
-      from 173deg at 50% 0,
-      transparent,
-      #ffe8b732 4deg,
-      #fff5c097 7deg,
-      #ffe3ac38 10deg,
-      transparent 14deg
-    );
-    transform-origin: top;
-    mask-image: linear-gradient(black 29%, transparent 99%);
-    animation: proscenium-ray 1190ms ease-out;
+  &:not([data-kind="park"])[data-arrive] {
+    animation: cut-to-talk 300ms ease-out both;
+    > img {
+      animation: lean-in 1500ms var(--settle) both;
+    }
   }
 }
-@keyframes curtain-gap {
+@keyframes cut-to-talk {
   from {
-    clip-path: polygon(49.4% 0, 49.4% 0, 50% 100%, 50% 100%);
-  }
-  28% {
-    clip-path: polygon(41% 0, 58% 0, 70% 100%, 30% 100%);
-  }
-  to {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    opacity: 0;
   }
 }
-@keyframes hear-the-hall {
+@keyframes lean-in {
   from {
     transform: none;
   }
-  to {
-    transform: scale(1.045);
+}
+
+/* Both players turn to the same faint rhythm. It reaches them from the right
+   as three soft swells: ta, ta-tan. */
+#cueShot[data-kind="listen"] {
+  --focus: 62% 42%;
+  &::before {
+    inset: 0;
+    background: radial-gradient(
+      ellipse 34% 62% at 100% 42%,
+      #fff6d9d9,
+      #ffe3a357 52%,
+      transparent
+    );
+    transform-origin: 100% 42%;
+  }
+  &[data-arrive]::before {
+    animation: far-rhythm 1250ms 170ms ease-out;
   }
 }
-@keyframes spill-light {
-  31% {
-    opacity: 0.82;
+@keyframes far-rhythm {
+  0%,
+  26%,
+  44%,
+  100% {
+    opacity: 0;
+    transform: scale(0.72);
   }
-}
-@keyframes proscenium-ray {
-  from {
-    transform: rotate(-0.4deg) scaleX(0.22);
+  8%,
+  36% {
+    opacity: 0.6;
   }
-  29% {
-    opacity: 0.65;
-  }
-  to {
-    transform: rotate(-1.7deg) scaleX(1.14);
+  54% {
+    opacity: 0.85;
+    transform: scale(1.06);
   }
 }
 
-/* Pick up the offered hands at wrist height. On the next line, warmth
-   passes from one sleeve to the other without replaying the opening. */
-#cueShot[data-kind="hands"] {
-  > img {
-    transform-origin: 50% 100%;
-    transform: scale(1.12);
+/* Two looks meet halfway between the faces. */
+#cueShot[data-kind="glance"] {
+  --focus: 50% 45%;
+  &::before,
+  &::after {
+    top: 27%;
+    left: 38%;
+    width: 24%;
+    height: 36%;
   }
-  &[data-arrive] {
-    animation: hand-width 390ms var(--settle) both;
-    > img {
-      animation: reach-over 1020ms var(--settle) both;
-    }
-    &::before {
-      inset: 0;
-      background:
-        radial-gradient(ellipse 12% 10% at 38% 36.5%, #ffedb360, transparent),
-        radial-gradient(ellipse 24% 17% at 53% 55%, #ffd38260, transparent);
-      animation: offer-warmth 1120ms ease-out;
-    }
+  &::before {
+    background: radial-gradient(ellipse, #8fd8ff9c, transparent 68%);
+    --from: -14cqw;
+  }
+  &::after {
+    background: radial-gradient(ellipse, #ffb9869c, transparent 68%);
+    --from: 14cqw;
+  }
+  &[data-arrive]::before,
+  &[data-arrive]::after {
+    animation: looks-meet 980ms 120ms ease-out;
+  }
+}
+@keyframes looks-meet {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from)) scale(0.6);
+  }
+  48% {
+    opacity: 0.8;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* Pick up the offered hands. On the next line, warmth passes from one sleeve
+   to the other without replaying the opening. */
+#cueShot[data-kind="hands"] {
+  --focus: 51% 52%;
+  --push: 1.08;
+  &[data-arrive]::before {
+    inset: 0;
+    background: radial-gradient(
+      ellipse 26% 24% at 53% 52%,
+      #ffe2a470,
+      transparent
+    );
+    animation: offer-warmth 1120ms ease-out;
   }
   &[data-answer]::after {
     inset: 0;
-    transform-origin: 45% 47%;
+    transform-origin: 51% 52%;
     background: radial-gradient(
-      ellipse 23% 28% at 45% 47%,
+      ellipse 23% 28% at 51% 52%,
       #ffd69270,
       #ffad6439 57%,
       transparent
     );
     animation: return-warmth 1560ms ease-out;
-  }
-}
-@keyframes hand-width {
-  from {
-    clip-path: inset(47% 0 53%);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes reach-over {
-  from {
-    transform: translateX(2.7%) scale(1.155);
-  }
-  to {
-    transform: scale(1.12);
   }
 }
 @keyframes offer-warmth {
@@ -253,78 +254,75 @@
   }
 }
 
-/* The bead at (659, 105) is the pivot as the cue opens. Light follows
-   the varnished shaft back from the hair, then comes to rest at the tip. */
-#cueShot[data-kind="stick"][data-arrive] {
-  --bead-x: 49%;
-  --bead-y: 13.9%;
-  animation: catch-the-stick 272ms var(--settle) both;
-  > img {
-    transform-origin: var(--bead-x) var(--bead-y);
-    animation: find-the-stick 610ms var(--settle) both;
-  }
-  &::before,
+/* The tip of the stick shows above the hair at (49%, 14%). A small round
+   glow finds it as the picture settles. */
+#cueShot[data-kind="stick"] {
+  --focus: 58% 32%;
   &::after {
-    top: var(--bead-y);
-    left: var(--bead-x);
+    top: 14%;
+    left: 49%;
+    width: 13cqw;
+    height: 13cqw;
     translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      #fffbe4 6%,
+      #ffe6a19c 26%,
+      transparent 68%
+    );
   }
-  &::before {
-    width: 7.2cqw;
-    height: 1.15cqw;
-    background: radial-gradient(ellipse 50% 42%, #fff4ca, transparent);
-    animation: stick-shaft 285ms 102ms ease-out;
-  }
-  &::after {
-    width: 11cqw;
-    height: 7.2cqw;
-    background:
-      radial-gradient(ellipse 5% 46%, #fffce9cb, transparent),
-      radial-gradient(ellipse 49% 6%, #ffefa7, transparent),
-      radial-gradient(ellipse 33% 48%, #ffca74ab, transparent);
-    animation: stick-varnish 495ms 229ms ease-out;
-  }
-}
-@keyframes catch-the-stick {
-  from {
-    clip-path: polygon(100% 0, 100% 0, 125% 100%, 125% 100%);
-  }
-  to {
-    clip-path: polygon(-25% 0, 100% 0, 125% 100%, 0 100%);
+  &[data-arrive]::after {
+    animation: find-the-stick 760ms 190ms ease-out;
   }
 }
 @keyframes find-the-stick {
   from {
-    transform: scale(1.135);
+    opacity: 0;
+    transform: scale(0.2);
   }
-  to {
+  34% {
+    opacity: 0.92;
     transform: none;
   }
-}
-@keyframes stick-shaft {
-  from {
-    transform: translate(8.9cqw, 9.22cqw) rotate(46deg) scaleX(0.35);
-  }
-  42% {
-    opacity: 0.87;
-  }
   to {
-    transform: translate(0.7cqw, 0.73cqw) rotate(46deg) scaleX(0.25);
-  }
-}
-@keyframes stick-varnish {
-  from {
-    transform: rotate(-23deg) scale(0.16);
-  }
-  22% {
-    opacity: 0.86;
-    transform: rotate(-14deg);
-  }
-  to {
-    transform: rotate(-6deg) scale(0.62);
+    opacity: 0;
+    transform: scale(1.3);
   }
 }
 
-main[data-calm] #cueShot {
+/* The raised sticks wait here. The next lever brings them together in the
+   practice wipe. */
+#cueShot[data-kind="count"] {
+  --focus: 36% 34%;
+  --push: 1.07;
+  &::before {
+    inset: 0;
+    background: radial-gradient(
+      ellipse 34% 44% at 33% 26%,
+      #fff1c578,
+      transparent
+    );
+  }
+  &[data-arrive]::before {
+    animation: count-breath 1300ms ease-out;
+  }
+}
+@keyframes count-breath {
+  38% {
+    opacity: 0.8;
+  }
+}
+
+.lcd > .cue-shot-leaving {
+  animation: cut-from-talk 260ms ease-in both;
+}
+@keyframes cut-from-talk {
+  to {
+    opacity: 0;
+  }
+}
+
+main[data-calm] :is(#cueShot, .cue-shot-leaving) {
   display: none;
 }

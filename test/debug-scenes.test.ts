@@ -75,7 +75,7 @@ await test("全候補が通常の詳細欄に収まり、予約・回転中・�
     assert.equal(result.s.totalIn, 3);
   }
 });
-await test("公園は最終G、楽屋は二人の会話を経て入場。3曲は2ビート目から最後の結果まで遊べる", () => {
+await test("公園は最終G、特訓場は二人の会話を経て入場。3曲は2ビート目から最後の結果まで遊べる", () => {
   for (const [id, tone] of [
     ["park-red", "red"],
     ["park-duo", "special"],
@@ -87,11 +87,17 @@ await test("公園は最終G、楽屋は二人の会話を経て入場。3曲は
     finish(s, debug);
     assert.equal(s.cue?.left, 8);
   }
-  const room = queued("green-room");
-  for (const step of ["first", "second", "stage"]) {
-    assert(startDebug(room.s, room.debug, miss));
-    assert.equal(boostPhase(room.s), step);
-    finish(room.s, room.debug);
+  for (const [id, third] of [
+    ["training-room", "stage"],
+    ["training-miss", "miss"],
+    ["training-key", "stage"],
+  ]) {
+    const { s, debug } = queued(id);
+    for (const step of ["first", "second", third]) {
+      assert(startDebug(s, debug, miss));
+      assert.equal(boostPhase(s), step);
+      finish(s, debug);
+    }
   }
   for (const [id, track] of [
     ["songDrum", "drum"],

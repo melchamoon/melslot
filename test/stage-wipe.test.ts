@@ -6,14 +6,18 @@ import { initial, start, stop } from "../src/engine/game.ts";
 
 await test("通常の12地点とドラム・ギターの導入に別々の動きを割り当てる", () => {
   const venues = Object.keys(locations).map((place) => {
-    const special = place === "green-room" || place === "night-park";
+    const special = place === "training-room" || place === "night-park";
     return wipeFor(special ? place : "place", place);
   });
   const motions = [...venues, wipeFor("practice"), wipeFor("next")];
   assert(motions.every(Boolean));
   assert.equal(new Set(motions).size, 14);
-  assert.equal(wipeFor("practice", "green-room"), "sticks");
+  assert.equal(wipeFor("practice", "training-room"), "sticks");
   assert.equal(wipeFor("next", "night-park"), "strings");
+});
+
+await test("特訓場には窓からの明るい転換を使う。鏡や幕の演出には戻らない", () => {
+  assert.equal(wipeFor("training-room", "training-room"), "window");
 });
 
 await test("確定・復帰・ムービーの橋渡しには通常の装飾を持ち込まない", () => {
@@ -27,7 +31,7 @@ await test("確定・復帰・ムービーの橋渡しには通常の装飾を�
 await test("通常時の12地点は場所名だけを出す", () => {
   assert.deepEqual(locations, {
     "night-park": "夜の公園",
-    "green-room": "楽屋",
+    "training-room": "秘密の特訓場",
     night: "放課後",
     arcade: "ゲームセンター",
     duo: "ふたりの選曲",

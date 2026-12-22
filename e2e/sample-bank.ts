@@ -82,7 +82,7 @@ function recordBank() {
       if (node.loop && node.buffer) {
         audio.music.push(node.buffer.length);
       }
-      if (node.buffer && Math.abs(node.buffer.duration - 0.888) < 0.05) {
+      if (node.buffer && window.takes.name(node.buffer) === "power") {
         audio.boosts++;
         const output = node.context.destination;
         audio.muted = output instanceof GainNode && output.gain.value === 0;
@@ -180,7 +180,7 @@ export async function expectBank(page: Page) {
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.click("#lowerPanel");
-  await expect(page.locator("#stage")).toHaveText("楽屋");
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await expect.poll(async () => (await read()).boosts).toBe(1);
   expect((await read()).muted).toBe(true);
   for (const key of "123") await page.keyboard.press(key);

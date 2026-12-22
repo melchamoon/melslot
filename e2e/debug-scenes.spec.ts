@@ -125,7 +125,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
     "見るだけなら「演出」",
   );
   await expect(page.locator("#sceneChoice optgroup")).toHaveCount(7);
-  await expect(page.locator("#sceneChoice option")).toHaveCount(22);
+  await expect(page.locator("#sceneChoice option")).toHaveCount(24);
   await expect(page.locator("#sceneGuide")).toContainText("アンコールSTで4G");
   await expect(page.locator("#reserveScene")).toHaveText("予約を置き換え");
   await expect
@@ -176,7 +176,7 @@ test("1本停止から復帰した回転中に別の見どころを予約でき�
   ).toBeVisible();
   await stop(page, "1");
   await page.reload();
-  await choose(page, "green-room");
+  await choose(page, "training-room");
   await expect(page.locator("#reserveScene")).toHaveText("リセットして予約");
   await page.click("#reserveScene");
   await expect(page.locator("#drawScenes")).toHaveJSProperty("open", true);

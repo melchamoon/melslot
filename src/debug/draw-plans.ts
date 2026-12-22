@@ -11,6 +11,7 @@ import type { Flag, Hint } from "../engine/types.ts";
 import { sessionGames, type CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
 import { challenges } from "../engine/practice.ts";
+import { talkIds, talkTitle } from "../training-room.ts";
 import { bonusNames } from "../engine/bonus-names.ts";
 
 const auto = ["auto", "自動"] as const;
@@ -59,12 +60,20 @@ function practice(flag: Flag, f: Form): PracticeDetails {
     const boostPhase = f.pick("boostPhase", "開始位置", [
       ["first", "煽り1G目"],
       ["second", "煽り2G目"],
-      ["stage", "楽屋から"],
+      ["stage", "特訓場から"],
       ["miss", "見送り"],
     ]);
-    if (boostPhase === "miss") return { boostPhase };
+    const boostTalk =
+      boostPhase === "stage"
+        ? undefined
+        : f.pick("boostTalk", "会話", [
+            ["", "自動"],
+            ...talkIds.map((id) => [id, talkTitle(id)] as const),
+          ]);
+    if (boostPhase === "miss") return { boostPhase, boostTalk };
     return {
       boostPhase,
+      boostTalk,
       boost: f.number("boost", "高確の残りG", 1, maxStageGames, maxStageGames),
     };
   }

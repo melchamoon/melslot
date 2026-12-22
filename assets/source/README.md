@@ -34,24 +34,24 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 日常ステージ・楽屋と課題曲の BGM 4 点
+## 日常ステージ・特訓場と課題曲の BGM 5 点
 
 Gemini で生成したインスト曲のメイン部分を16小節（64拍）に編集し、44.1kHzのステレオMP3として `public/audio/` に配置します。ゲーム内の曲名とテンポは引き継ぎます。
 生成時の原本は `assets/source/bgm/` に保管し、編集済みのループだけを非公開リポジトリで管理します。
 
-| 曲名             | 原本                    | 配布用ファイル   | BPM | ループ時間 |
-| ---------------- | ----------------------- | ---------------- | --- | ---------- |
-| 三日月アーケード | `normal-gemini.mp3`     | `normal.mp3`     | 120 | 32.00秒    |
-| 星屑スネア       | `songDrum-gemini.mp3`   | `songDrum.mp3`   | 156 | 24.62秒    |
-| 群青リフレイン   | `songGuitar-gemini.mp3` | `songGuitar.mp3` | 174 | 22.07秒    |
-| 彗星ユニゾン     | `songDuo-gemini.mp3`    | `songDuo.mp3`    | 186 | 20.65秒    |
+| 曲名                 | 原本                    | 配布用ファイル   | BPM | ループ時間 |
+| -------------------- | ----------------------- | ---------------- | --- | ---------- |
+| 三日月アーケード     | `normal-gemini.mp3`     | `normal.mp3`     | 120 | 32.00秒    |
+| 星屑スネア           | `songDrum-gemini.mp3`   | `songDrum.mp3`   | 156 | 24.62秒    |
+| 群青リフレイン       | `songGuitar-gemini.mp3` | `songGuitar.mp3` | 174 | 22.07秒    |
+| 彗星ユニゾン         | `songDuo-gemini.mp3`    | `songDuo.mp3`    | 186 | 20.65秒    |
+| ないしょのリハーサル | `training-gemini.mp3`   | `training.mp3`   | 144 | 26.67秒    |
 
 長いイントロや終止の余韻を除き、拍を合わせて切り出します。ループの継ぎ目は短いクロスフェードで調整し、編集中の原本と中間ファイルは配布しません。
 
-## 効果音 55 点
+## 効果音 56 点
 
-`assets/source/se/` のうち 45 点を `assets/cabinet.sfx` の 46 音に収めます。
-`green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
+`assets/source/se/` のうち 47 点を `assets/cabinet.sfx` の 47 音に収めます。
 旧確定音と未採用の 9 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -84,30 +84,33 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ### 従来の効果音
 
-| 現在のファイル名          | 元のファイル名           | 用途                 |
-| ------------------------- | ------------------------ | -------------------- |
-| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止           |
-| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定         |
-| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V          |
-| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始         |
-| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転      |
-| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック         |
-| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始         |
-| `green-room-entry.mp3`    | `power.mp3`              | 楽屋移行・通常カット |
-| `dialogue.mp3`            | `get.mp3`                | セリフの表示         |
-| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了         |
-| `session-accent.mp3`      | `power_up2.mp3`          | セッション目・ST     |
-| `failure.mp3`             | `しょげる.mp3`           | 失敗画面             |
-| `koke.mp3`                | `koke.mp3`               | 宝箱が空のとき       |
-| `bell-win.mp3`            | `出題2.mp3`              | ベル入賞             |
-| `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞           |
-| `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞     |
-| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青             |
-| `practice-green.mp3`      | `get_4.mp3`              | フルコンボ           |
-| `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤             |
-| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）     |
+| 現在のファイル名          | 元のファイル名           | 用途             |
+| ------------------------- | ------------------------ | ---------------- |
+| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止       |
+| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定     |
+| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V      |
+| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始     |
+| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転  |
+| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック     |
+| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始     |
+| `normal-cut.mp3`          | `power.mp3`              | ST の通常カット  |
+| `training-entry.mp3`      | `training-gemini.mp3`    | 特訓場への突入   |
+| `dialogue.mp3`            | `get.mp3`                | セリフの表示     |
+| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了     |
+| `session-accent.mp3`      | `power_up2.mp3`          | セッション目・ST |
+| `failure.mp3`             | `しょげる.mp3`           | 失敗画面         |
+| `koke.mp3`                | `koke.mp3`               | 宝箱が空のとき   |
+| `bell-win.mp3`            | `出題2.mp3`              | ベル入賞         |
+| `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞       |
+| `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞 |
+| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青         |
+| `practice-green.mp3`      | `get_4.mp3`              | フルコンボ       |
+| `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤         |
+| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管） |
 
 `bell-win.mp3` は Springin’ Sound Stock の `出題2.mp3` をステレオ44.1kHzのまま0、280、560ミリ秒の位置で加算し、ピークを0.92にそろえて320kbpsのMP3にしたものです。
+
+`training-entry.mp3` は `training-gemini.mp3` の冒頭からスネアとハイハットの一打を切り出し、2拍（約0.83秒）に並べたステレオMP3です。専用曲はこの2拍が終わる拍から始まります。
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。
@@ -119,7 +122,7 @@ LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-revers
 赤から虹に進むレバーでは、代わりに `hot-cut.wav` を一度だけ鳴らします。
 
 決着のレバーでは縁の色を保ち、点灯音を重ねずに `build-up.wav` を一度鳴らします。
-第1停止でカットインが出たときは、通常は `green-room-entry.mp3`、赤は `hot-cut.wav` に切り替えます。
+第1停止でカットインが出たときは、通常は `normal-cut.mp3`、赤は `hot-cut.wav` に切り替えます。
 縁が虹のまま決着するときは当選が決まっているため、カットインを出さず、上昇音を続けます。
 練習の赤カットにも `hot-cut.wav` を使います。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。

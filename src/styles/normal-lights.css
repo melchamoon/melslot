@@ -111,117 +111,106 @@
   }
 }
 
-/* Dressing room. Each socket gets a softly overlapping halo, travelling
-   clockwise. The lamp centres, on the original painting, never switch off. */
-.mirror-bulb {
-  width: 7cqw;
-  height: 7cqw;
-  margin: -3.5cqw;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #fffefd 8%,
-    #fffae5df 18%,
-    #ffdc83ae 32%,
-    transparent 70%
+/* The training room. The near curtain is a second copy of the same painting,
+   hinged on its rail. It only swells into the room, so its own still always
+   lies underneath. */
+.room-curtain {
+  inset: 0;
+  background: url(/assets/training-room.jpg) center / 100% 100%;
+  clip-path: polygon(
+    0 0,
+    6.9% 0,
+    7.3% 12%,
+    8.4% 34%,
+    10% 45%,
+    12.1% 54.4%,
+    9.4% 57.4%,
+    0 57.8%
   );
-  animation: mirror-relay 6.7s ease-in-out infinite;
+  transform-origin: 0 0;
+  animation: curtain-breath 7.6s ease-in-out -2s infinite;
 }
-@keyframes mirror-relay {
+@keyframes curtain-breath {
   0%,
-  26%,
+  100% {
+    transform: none;
+  }
+  38% {
+    transform: skewX(1.9deg) scaleX(1.03);
+  }
+  57% {
+    transform: skewX(0.9deg) scaleX(1.05);
+  }
+  76% {
+    transform: skewX(1.4deg) scaleX(1.02);
+  }
+}
+.window-dust,
+.window-dust-far {
+  top: 34%;
+  left: 17%;
+  width: 0.62cqw;
+  height: 0.62cqw;
+  border-radius: 50%;
+  background: #fff8dd;
+  color: #fff3c8;
+  box-shadow:
+    4.2cqw -5.1cqw 0.3cqw,
+    8.6cqw 1.7cqw 0.42cqw -0.1cqw,
+    12.4cqw -8.3cqw 0.34cqw -0.12cqw;
+  animation: window-dust 9.5s ease-in-out -3s infinite;
+}
+.window-dust-far {
+  top: 21%;
+  left: 14%;
+  scale: 0.62;
+  animation: window-dust 13.2s ease-in-out -8.4s infinite;
+}
+@keyframes window-dust {
+  0% {
+    transform: translate(-1.6cqw, -2.6cqw);
+    opacity: 0;
+  }
+  42% {
+    opacity: 0.86;
+  }
+  100% {
+    transform: translate(3.4cqw, 5.4cqw);
+    opacity: 0;
+  }
+}
+/* Follow the players: a glow under the ride on the drum beats, then along
+   the strings beneath the picking hand. */
+.cymbal-gleam {
+  top: 38.4%;
+  left: 43.6%;
+  width: 11%;
+  height: 8%;
+  background: radial-gradient(ellipse, #fff3bfb8, transparent 70%);
+  animation: play-gleam calc(var(--beat) * 4) ease-out infinite;
+}
+.string-gleam {
+  top: 41%;
+  left: 71%;
+  width: 11%;
+  height: 11%;
+  background: radial-gradient(ellipse, #e2f6ffb3, transparent 68%);
+  animation: play-gleam calc(var(--beat) * 4) ease-out calc(var(--beat) * -2)
+    infinite;
+}
+@keyframes play-gleam {
+  0%,
+  52%,
   100% {
     opacity: 0;
+    transform: scale(0.8);
   }
   9% {
-    opacity: 0.97;
+    opacity: 0.85;
+    transform: none;
   }
-}
-.mirror-sheen {
-  top: 30%;
-  left: 15.7%;
-  width: 17%;
-  height: 24%;
-  background: linear-gradient(
-    144deg,
-    transparent 18%,
-    #fff7d947 42%,
-    transparent 43%,
-    #fff7d930 52%,
-    transparent 55%
-  );
-  mask-image: radial-gradient(ellipse 70% 60%, #000 42%, transparent);
-  animation: mirror-sweep 6.7s ease-in-out -3.45s infinite;
-}
-@keyframes mirror-sweep {
-  0%,
-  18% {
-    transform: translateY(52%);
-    opacity: 0;
-  }
-  36% {
-    transform: translateY(-7%);
-    opacity: 0.95;
-  }
-  51%,
-  100% {
-    transform: translateY(-23%);
-    opacity: 0;
-  }
-}
-.doorway-shadow {
-  left: 87.9%;
-  top: 21%;
-  width: 2.6%;
-  height: 66%;
-  background:
-    radial-gradient(ellipse 66% 12% at 49% 31%, #111328b0, transparent),
-    radial-gradient(ellipse 104% 42% at 49% 69%, #111328cc, transparent);
-  animation: hallway-passage 8.9s ease-in-out -6.7s infinite;
-}
-@keyframes hallway-passage {
-  0%,
-  49% {
-    transform: translateX(-17%);
-    opacity: 0;
-  }
-  56% {
-    transform: translateX(4%);
-    opacity: 0.77;
-  }
-  62%,
-  68%,
-  100% {
-    transform: translateX(16%);
-    opacity: 0;
-  }
-}
-.dressing-bottle {
-  top: 70%;
-  left: 17.3%;
-  width: 2%;
-  height: 7%;
-  background: linear-gradient(
-    113deg,
-    transparent 21%,
-    #f0fbffe3 47%,
-    transparent 56%
-  );
-  animation: water-bottle 6.7s ease-in-out -3.45s infinite;
-}
-@keyframes water-bottle {
-  0%,
-  41% {
-    transform: translateX(-12%);
-    opacity: 0;
-  }
-  48% {
-    transform: translateX(6%);
-    opacity: 0.95;
-  }
-  61%,
-  100% {
-    transform: translateX(17%);
-    opacity: 0;
+  26% {
+    opacity: 0.5;
+    transform: scale(1.12);
   }
 }

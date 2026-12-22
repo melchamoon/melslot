@@ -38,17 +38,19 @@ await test("遊技用の7曲は元のフレーム数でループし、曲と譜�
   );
 });
 
-await test("町と楽屋、夜の公園の遊技曲だけを4割にする。試聴・課題曲・他のゾーンは既定音量", () => {
+await test("町と特訓場、夜の公園の遊技曲だけを4割にする。試聴・課題曲・他のゾーンは既定音量", () => {
   const s = initial();
   assert.equal(loopGain(musicPlan(s).mode, true), 0.4);
   s.boost = 17;
   s.boostView = "stage";
+  assert.equal(musicPlan(s).mode, "training");
   assert.equal(loopGain(musicPlan(s).mode, true), 0.4);
   assert.equal(parts.park.gain, 0.85);
   assert.equal(loopGain("park", true), 0.34);
   for (const id of trackNames) {
     assert.equal(loopGain(id, false), 1);
-    if (id !== "normal") assert.equal(loopGain(id, true), 1);
+    if (id !== "normal" && id !== "training")
+      assert.equal(loopGain(id, true), 1);
   }
   for (const id of partNames) {
     assert.equal(loopGain(id, false), parts[id].gain);
@@ -70,8 +72,16 @@ await test("町と楽屋、夜の公園の遊技曲だけを4割にする。試�
 await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは各ボーナスの曲", () => {
   const s = initial();
   const next = () => musicPlan(s).mode;
+  // A stored counter never picks the song. Only the painted room does.
   s.boost = 13;
-  assert.equal(next(), "normal");
+  for (const phase of ["", "first", "second", "miss"] as const) {
+    s.boostView = phase;
+    assert.equal(next(), "normal");
+  }
+  s.boostView = "stage";
+  assert.equal(next(), "training");
+  s.boost = 0;
+  assert.equal(next(), "training");
   s.mode = "cz";
   assert.equal(next(), "session");
   s.high = true;

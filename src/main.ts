@@ -76,6 +76,7 @@ import {
   playBlueGain,
   playSevenLanding,
   playSample,
+  playTrainingEntry,
   chime,
 } from "./audio.ts";
 import {
@@ -336,7 +337,7 @@ function play() {
   if (command === "credit") return credit();
   if (command === "bet") return bet();
   if (s.resultBet && syncOtherTab(true)) return;
-  const backstage = screenPlace(displayedScene(s)) === "green-room";
+  const practising = screenPlace(displayedScene(s)) === "training-room";
   const previousDaily = s.daily.place;
   const notice = openingAward(s);
   const result = s.resultNotice;
@@ -460,8 +461,8 @@ function play() {
     })
   )
     return;
-  if (!song && !movie && !backstage && screenPlace(s) === "green-room")
-    playSample("power");
+  if (!song && !movie && !practising && screenPlace(s) === "training-room")
+    playTrainingEntry();
   if (movie) playMovie(movie, resume, { rolling: true });
   else if (song) {
     chime(song);

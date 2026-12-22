@@ -24,7 +24,7 @@ export const loopInputs: Record<Part, string> = {
 export const sampleInputs: Record<Cue, [string, number, number?]> = {
   freeze: ["reel-lock.wav", 31],
   reveal: ["reel-reverse.wav", 27],
-  power: ["green-room-entry.mp3", 43],
+  power: ["training-entry.mp3", 43],
   dialogue: ["dialogue.mp3", 12],
   result: ["bonus-result.mp3", 21],
   session: ["session-accent.mp3", 24],
@@ -53,8 +53,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   // Original integrated LUFS of the four WAVs: -0.7, +1.1, +1.1 and +1.6.
   // Leave room for the opening rise, a dialogue cue and overlapping stops.
   buildUp: ["build-up.wav", 13, 4],
-  // The closing normal cut reuses the green-room chime at the same gain.
-  normalCut: ["green-room-entry.mp3", 43],
+  normalCut: ["normal-cut.mp3", 43],
   hotCut: ["hot-cut.wav", 18, 5],
   mechanism: ["mechanism.wav", 15, 10],
   jackpotHit: ["jackpot-hit.wav", 19, 6],

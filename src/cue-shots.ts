@@ -10,9 +10,41 @@ interface ShotView {
 
 let current: ShotView | undefined;
 
-function clear() {
-  current?.frame.remove();
+let leaving: HTMLElement | undefined;
+export function dropLeavingShot() {
+  leaving?.remove();
+  leaving = undefined;
+}
+// Dissolve a finished close-up into the live background. It gives up its id
+// at once, so the next exchange never finds the old picture.
+function leave(frame: HTMLElement) {
+  dropLeavingShot();
+  const photo = frame.firstElementChild;
+  if (photo instanceof HTMLImageElement) {
+    const { transform, transformOrigin } = getComputedStyle(photo);
+    photo.style.transform = transform;
+    photo.style.transformOrigin = transformOrigin;
+  }
+  frame.removeAttribute("id");
+  frame.className = "cue-shot-leaving";
+  frame.onanimationend = dropLeavingShot;
+  leaving = frame;
+}
+function clear(fresh = false) {
+  if (fresh && current?.frame.isConnected) leave(current.frame);
+  else current?.frame.remove();
   current = undefined;
+}
+
+// Every stay in the training room can end on the raised sticks. Fetch them
+// on arrival, whatever the draws, so the invitation never waits.
+let warmed: HTMLImageElement | undefined;
+export function warmCount() {
+  if (warmed) return;
+  warmed = new Image();
+  warmed.decoding = "async";
+  warmed.fetchPriority = "low";
+  warmed.src = asset("assets/cue-count.jpg");
 }
 
 function present(screen: HTMLElement, view: ShotView) {
@@ -59,9 +91,10 @@ export function showCueShot(
   fresh: boolean,
 ) {
   if (!shot || document.hidden) {
-    clear();
+    clear(fresh);
     return;
   }
+  dropLeavingShot();
   const { kind, beat } = shot;
   if (
     current?.kind !== kind ||

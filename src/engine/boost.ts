@@ -20,7 +20,9 @@ export function validBoostPhase(value: unknown): value is BoostPhase {
 
 // The committed view survives the last stop, BET and reload. Rendering must
 // never infer a win from the private counter during either line of dialogue.
-export function boostPhase(s: GameState): BoostPhase {
+export function boostPhase(
+  s: Pick<GameState, "mode" | "cue" | "spin" | "boostView">,
+): BoostPhase {
   if (s.mode !== "normal" || s.cue || s.spin?.park) return "";
   if (s.spin?.boostView !== undefined) return s.spin.boostView;
   return s.boostView;

@@ -6,12 +6,14 @@ import {
 import { debugBuild } from "../build.ts";
 import { inPractice, validCue } from "../engine/practice.ts";
 import type { Cue, Flag, GameState, Hint, Route } from "../engine/types.ts";
+import type { BoostTalk } from "../training-room.ts";
 
 // Applied once between the accepted lever draw and the first save. All
 // remaining changes are ordinary engine transitions, including after reload.
 export interface PracticeDetails {
   boost?: number;
   boostPhase?: Exclude<BoostPhase, "">;
+  boostTalk?: BoostTalk;
   game?: number;
   route?: Route;
   prize?: Cue["prize"];
@@ -73,6 +75,8 @@ export function applyPracticeDetails(
     const phase = details.boostPhase ?? "first";
     if (!phase || !validBoostPhase(phase)) return false;
     spin.boostView = phase === "miss" ? "first" : phase;
+    if (phase === "stage") delete spin.boostTalk;
+    else spin.boostTalk = details.boostTalk ?? "";
     if (phase === "miss") delete spin.boost;
     else spin.boost = details.boost ?? maxStageGames;
     return true;

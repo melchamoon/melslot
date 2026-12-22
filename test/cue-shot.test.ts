@@ -43,12 +43,14 @@ function beats(s: GameState) {
   return trace;
 }
 
-await test("楽屋前の全12話で、先読みと本表示は発言だけに同期。見送りも当選も同じ", () => {
+await test("特訓場前の全12話で、先読みと本表示は発言だけに同期。見送りも当選も同じ", () => {
   const stories: Record<number, string[][]> = {
-    3: [["curtain/prepare"], ["curtain/listen"]],
+    3: [["listen/prepare"], ["listen/listen"]],
+    5: [["listen/prepare"], ["listen/listen"]],
     6: [["hands/prepare", "hands/offer"], ["hands/reply"]],
     7: [["stick/prepare"], ["stick/prepare", "stick/found"]],
-    8: [["curtain/prepare"], ["curtain/listen"]],
+    8: [["glance/prepare"], ["glance/meet"]],
+    11: [["glance/prepare"], ["glance/prepare", "glance/meet"]],
   };
   for (let line = 0; line < 12; line++) {
     const expected = stories[line] ?? [[""], [""]];
@@ -62,6 +64,17 @@ await test("楽屋前の全12話で、先読みと本表示は発言だけに同
       assert(start(s, "miss", () => 0.98));
       assert.equal(cut(s), "");
     }
+  }
+});
+
+await test("特訓場からの誘いは、どちらの声でもスティックを掲げた絵で次のレバーを待つ", () => {
+  for (const speaker of ["M", "N"] as const) {
+    const words = { speaker, text: "せーの、合わせてみよ！" };
+    assert.deepEqual(shotFor(words, 3), { kind: "count", beat: "raise" });
+    assert.equal(
+      shotFor({ speaker, text: "よし、練習いこう！" }, 3),
+      undefined,
+    );
   }
 });
 

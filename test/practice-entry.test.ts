@@ -17,7 +17,7 @@ import { snapshot } from "./support.ts";
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const project = (s: GameState) => playLine(displayedScene(s));
 const invite = "よし、練習いこう！";
-const room = "出番の前に、練習しよ！";
+const room = "せーの、合わせてみよ！";
 
 function lever(s: GameState, role: Flag, roll = 0.98) {
   assert(start(s, role, () => roll));
@@ -32,7 +32,7 @@ function finish(s: GameState) {
   keepReply(s, reply);
 }
 
-await test("練習への誘いは規定G・楽屋・出番待ち・スタンプ完成の第3停止だけ。精算や次のレバーを変えない", () => {
+await test("練習への誘いは規定G・特訓場・返事待ち・スタンプ完成の第3停止だけ。精算や次のレバーを変えない", () => {
   for (const [setup, role, r, words, pay, cue] of [
     [{ since: 749 }, "miss", 0.6, invite, 0, ""],
     [{ since: 827 }, "bell", 0.98, invite, 15, "bell"],

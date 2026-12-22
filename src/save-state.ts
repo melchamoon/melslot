@@ -1,4 +1,5 @@
 import { validDaily } from "./daily-stage.ts";
+import { restoreTalk } from "./training-room.ts";
 import { giftLimit, livePointLimit } from "./engine/live-points.ts";
 import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
@@ -353,6 +354,7 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   if (!isInstrument(s.track)) s.track = "drum";
   validatePark(s);
   restoreBoost(s);
+  restoreTalk(s, saved);
   validateStory(s);
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");

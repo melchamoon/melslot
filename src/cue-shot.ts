@@ -1,8 +1,16 @@
 import type { playLine } from "./play-lines.ts";
 
 export interface CueShot {
-  kind: "curtain" | "hands" | "stick" | "park";
-  beat: "prepare" | "listen" | "offer" | "found" | "count" | "reply";
+  kind: "listen" | "glance" | "hands" | "stick" | "count" | "park";
+  beat:
+    | "prepare"
+    | "listen"
+    | "meet"
+    | "offer"
+    | "found"
+    | "raise"
+    | "count"
+    | "reply";
 }
 
 type Spoken = Pick<ReturnType<typeof playLine>, "speaker" | "text" | "park">;
@@ -22,13 +30,20 @@ export function shotFor(
     };
   }
   switch (speaker + text) {
-    case "Nねえ、今の音、聞こえた？":
-    case "Mうそ、私の名前…":
-    case "M誰か呼んだ？":
-      return { kind: "curtain", beat: "prepare" };
-    case "Mうん。あの幕の向こうからだ！":
-    case "N幕の向こう、聴いてみて。":
-      return { kind: "curtain", beat: "listen" };
+    case "N今の音、聞こえた？":
+    case "Nねえ、誰か口ずさんでる？":
+      return { kind: "listen", beat: "prepare" };
+    case "Mうん、タッ、タタン！":
+    case "M耳、澄まして…":
+    case "Mあれ、私たちの曲だ！":
+      return { kind: "listen", beat: "listen" };
+    case "M最後の一拍、覚えてる？":
+    case "Nカウント、どうやって出す？":
+    case "M顔、上げて。":
+      return { kind: "glance", beat: "prepare" };
+    case "N目が合ったら、でしょ？":
+    case "M目が合ったら始めよう！":
+      return { kind: "glance", beat: "meet" };
     case "Mナギ、手、冷たくない？":
       return { kind: "hands", beat: "prepare" };
     case "M私の手、貸そうか？":
@@ -40,6 +55,9 @@ export function shotFor(
       return { kind: "stick", beat: "prepare" };
     case "Mあ、髪に挟んでた！":
       return { kind: "stick", beat: "found" };
+    case "Mせーの、合わせてみよ！":
+    case "Nせーの、合わせてみよ！":
+      return { kind: "count", beat: "raise" };
     default:
       return undefined;
   }

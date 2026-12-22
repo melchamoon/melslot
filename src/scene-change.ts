@@ -3,11 +3,12 @@ import { nextSceneCut, type SceneStage } from "./scene-stage.ts";
 import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
 import { dressCut } from "./stage-wipe.ts";
+import { dropLeavingShot } from "./cue-shots.ts";
 import { portraitCut } from "./portrait-cut.ts";
 import { playFinalCut } from "./audio.ts";
 import { holdTicket, presentTicket, releaseTicket } from "./stamp-ticket.ts";
 import "./styles/scene-change.css";
-import "./styles/green-room.css";
+import "./styles/training-room.css";
 import "./styles/night-park.css";
 import "./styles/stage-wipe.css";
 import "./styles/studio-wipe.css";
@@ -18,7 +19,7 @@ const cabinet = element("main");
 const player = element(HTMLVideoElement, ".lcd > video");
 const duration = {
   place: 1140,
-  "green-room": 1420,
+  "training-room": 1420,
   "night-park": 1320,
   practice: 1630,
   next: 455,
@@ -126,6 +127,8 @@ function incomingStill() {
 }
 function display(kind: Cut, photo: HTMLElement, follow?: Follow) {
   clearSceneChange();
+  // The outgoing frame already carries the close-up.
+  dropLeavingShot();
   // Keep the settled card out of sight until the normal screen is back.
   if (follow === "stamp") holdTicket();
   const cut = document.createElement("div");

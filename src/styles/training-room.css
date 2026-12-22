@@ -1,0 +1,142 @@
+/* The same quiet room for the whole stay. The base picture remains in place
+   under the slow drift, even at its edges. */
+main[data-zone="normal"][data-location="training-room"] .lcd {
+  background-color: #d9b98d;
+  background-image: url(/assets/training-room.jpg);
+}
+[data-location="training-room"] #backdrop[data-camera] {
+  --pan: daily-drift 23s;
+  --glow-time: 8.4s;
+  --illumination: radial-gradient(
+    ellipse 42% 74% at 20% 20%,
+    #ffe7b45c,
+    transparent
+  );
+}
+[data-location="training-room"] .lcd > #stage {
+  background: linear-gradient(104deg, #a80f22 12%, #e0312f 74%, #c21d2c);
+  border-color: #ffe0a3;
+  color: #fffaf0;
+  text-shadow: 0 0.2cqw 0.44cqw #5c0713;
+}
+
+/* Beat lamps down both edges stay after the title has gone. Red answers the
+   drums on the left, blue the guitar on the right, one beat apart. */
+#trainingRoom:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 0.34cqw #ffe9bfb0,
+    inset 0 0 3.2cqw #ffce8652;
+}
+#trainingRoom > :is(i, b) {
+  position: absolute;
+  top: 13%;
+  bottom: 13%;
+  width: 2.4cqw;
+  background: radial-gradient(
+      circle closest-side,
+      var(--core) 22%,
+      var(--lamp) 40%,
+      transparent
+    )
+    center / 2.4cqw 5.2cqw repeat-y;
+  animation: beat-lamps calc(var(--beat) * 2) ease-out infinite;
+}
+#trainingRoom > i {
+  --core: #fff0dc;
+  --lamp: #ff6d55c7;
+  left: 0.5cqw;
+}
+#trainingRoom > b {
+  --core: #eefaff;
+  --lamp: #58b8ffc7;
+  right: 0.5cqw;
+  animation-delay: calc(var(--beat) * -1);
+}
+@keyframes beat-lamps {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  9% {
+    opacity: 1;
+  }
+}
+main:is([inert], [data-calm]) #trainingRoom > :is(i, b) {
+  animation-play-state: paused;
+}
+
+/* A bright dissolve out of the evening window. */
+.scene-cut[data-cut="training-room"] > .scene-frame {
+  animation: daily-dissolve 640ms 60ms ease-in-out both;
+}
+[data-wipe="window"] > .stage-wipe::before {
+  inset: 0;
+  background: radial-gradient(
+    ellipse 88% 120% at 21% 22%,
+    #fffaeaf2,
+    #ffe9bcb0 44%,
+    #ffe3b038 76%,
+    transparent
+  );
+  animation: window-bloom 900ms ease-out both;
+}
+@keyframes window-bloom {
+  from {
+    opacity: 0;
+  }
+  32% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* A few grains of light drift in with it. */
+[data-wipe="window"] > .stage-wipe::after {
+  inset: 0;
+  background:
+    radial-gradient(circle 1.3cqw at 17% 38%, #fffbe6, transparent),
+    radial-gradient(circle 0.9cqw at 28% 22%, #fff2c9, transparent),
+    radial-gradient(circle 1.7cqw at 38% 47%, #fff5d6d0, transparent),
+    radial-gradient(circle 0.8cqw at 47% 18%, #ffecba, transparent),
+    radial-gradient(circle 1.1cqw at 58% 33%, #fff6dcb8, transparent);
+  animation: window-grains 1240ms ease-out both;
+}
+@keyframes window-grains {
+  from {
+    opacity: 0;
+    transform: translate(-7cqw, -1cqw);
+  }
+  34% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(5cqw, 3cqw);
+  }
+}
+/* Open the title along the ceiling, clear of both faces and instruments, and
+   settle it into its usual corner. */
+.lcd:has(> .scene-cut[data-cut="training-room"]) > #stage {
+  --at-centre: translateX(calc(50cqw - 50%));
+  z-index: 3;
+  transform-origin: center;
+  animation:
+    arrive-label 1420ms both,
+    title-settle 1420ms both;
+}
+@keyframes title-settle {
+  0%,
+  72% {
+    translate: 0 1.9cqw;
+    animation-timing-function: cubic-bezier(0.38, 0, 0.24, 1);
+  }
+  100% {
+    translate: 0 0;
+  }
+}

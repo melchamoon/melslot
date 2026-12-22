@@ -3,6 +3,7 @@ import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
 import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
+import type { BoostTalk } from "../training-room.ts";
 import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
@@ -177,6 +178,8 @@ export interface Spin {
   park?: Park;
   boost?: number;
   boostView?: BoostPhase;
+  // Which conversation leads to the training room. Fixed on its first lever.
+  boostTalk?: BoostTalk;
   stamps?: number | null;
 }
 
@@ -230,6 +233,7 @@ export interface GameState {
   park: Park | null;
   boost: number;
   boostView: BoostPhase;
+  boostTalk?: BoostTalk;
   common: boolean;
   mode: Mode;
   left: number;

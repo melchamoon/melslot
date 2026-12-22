@@ -34,7 +34,7 @@ function preview(s: GameState, data: Record<string, string>) {
   return s;
 }
 
-await test("1・101・251・401・601Gで入園。旧規定Gは通常、楽屋より公園・練習と天井は優先", () => {
+await test("1・101・251・401・601Gで入園。旧規定Gは通常、特訓場より公園・練習と天井は優先", () => {
   for (const gate of parkGates) {
     const s = initial();
     if (gate !== 1) {

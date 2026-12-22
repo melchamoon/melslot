@@ -126,10 +126,10 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
   await history(page).toEqual(["freeze", "jackpot"]);
 });
 
-test("楽屋の入場音は3G目のレバーだけ。会話・復元・継続中は鳴らさず、再入場で鳴る", async ({
+test("特訓場の入場音は3G目のレバーだけ。会話・復元・継続中は鳴らさず、再入場で鳴る", async ({
   page,
 }) => {
-  const room = page.locator('main[data-location="green-room"]');
+  const room = page.locator('main[data-location="training-room"]');
   await forceDetails(page, "boost", { boostPhase: "first", boost: "2" });
   await stopped(page, []);
   for (const role of ["first", "second"]) {
@@ -169,7 +169,7 @@ test("楽屋の入場音は3G目のレバーだけ。会話・復元・継続中
 test("会話だけで終わるときと、会話中に練習へ進んだときは入場音を鳴らさない", async ({
   page,
 }) => {
-  const room = page.locator('main[data-location="green-room"]');
+  const room = page.locator('main[data-location="training-room"]');
   for (const phase of ["miss", "first"]) {
     await forceDetails(page, "boost", { boostPhase: phase });
     await page.click("#lowerPanel");

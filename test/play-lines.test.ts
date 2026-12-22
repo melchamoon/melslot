@@ -20,6 +20,7 @@ import {
 import {
   finishDriveJudge,
   enterBonus,
+  fixTalkDraw,
   malformed,
   snapshot,
 } from "./support.ts";
@@ -50,19 +51,20 @@ const roles = [
   "chance",
   "strong",
 ] as const;
-await test("通常のベル・リプレイは静かにし、レア役は出番の会話", () => {
+await test("通常のベル・リプレイは静かにし、レア役は特訓場への誘い", (t) => {
+  t.after(fixTalkDraw(0.999).restore);
   for (const state of [{}, { stamps: 3 }]) {
     for (const role of roles) {
       const s = draw(state, role);
       assert.equal(storyBeat(s), undefined);
       const promised = role !== "replay" && role !== "bell";
-      assert.equal(playLine(s).text, promised ? "もうすぐ出番かな？" : "");
+      assert.equal(playLine(s).text, promised ? "今日、ちょっと寄れる？" : "");
     }
   }
   assert.equal(storyBeat(draw({ boost: 10 }, "replay")), undefined);
-  assert.equal(storyBeat(draw({ boost: 10 }, "melon")), "backstage");
+  assert.equal(storyBeat(draw({ boost: 10 }, "melon")), "training");
 });
-await test("出番の4つの会話は当落を先に知らせず、2Gと見送りを停止後も保持する", () => {
+await test("誘いの4つの会話は当落を先に知らせず、2Gと見送りを停止後も保持する", () => {
   const pairs = new Set<string>();
   for (let games = 0; games < 4; games++) {
     const outcomes: string[][] = [];
@@ -81,7 +83,7 @@ await test("出番の4つの会話は当落を先に知らせず、2Gと見送�
       for (let n = 0; n < 3; n++) {
         if (n) assert(start(s, "miss", () => 0.98));
         if (n === 2 && roll < 0.5) {
-          assert.equal(screenPlace(s), "green-room");
+          assert.equal(screenPlace(s), "training-room");
           assert.equal(playLine(s).text, "");
           break;
         }
@@ -96,19 +98,21 @@ await test("出番の4つの会話は当落を先に知らせず、2Gと見送�
         lines.push(spoken.text);
         for (const i of [1, 0, 2]) {
           assert(stop(s, i));
-          assert.deepEqual(playLine(structuredClone(s)), spoken);
+          const now = playLine(structuredClone(s));
+          assert.equal(now.speaker, speaker);
+          if (now.text !== lines.at(-1)) lines.push(now.text);
           assert.equal(screenPlace(s), "duo");
         }
       }
       outcomes.push(lines);
     }
-    assert.equal(outcomes[0].length, 3);
-    assert.deepEqual(outcomes[0].slice(0, 2), outcomes[1]);
+    assert.equal(outcomes[0].length, outcomes[1].length + 1);
+    assert.deepEqual(outcomes[0].slice(0, -1), outcomes[1]);
     pairs.add(outcomes[1].join("/"));
   }
   assert.equal(pairs.size, 4);
 });
-await test("通常時の区切りをまたいで出番を待つ間は同じ場所で会話する", () => {
+await test("通常時の区切りをまたいで返事を待つ間は同じ場所で会話する", () => {
   const s = draw(
     { since: 9, daily: { place: "night", remaining: 0, pending: true } },
     "cherry",
@@ -283,7 +287,7 @@ await test("通常の一言は全停止・BET・再読込まで。次の静か�
   assert.equal(restored(saved).reply, undefined);
 });
 
-await test("練習中の一言・楽屋・ST・和楽器で二人目の表情と強調を精算後も保つ", () => {
+await test("練習中の一言・特訓場・ST・和楽器で二人目の表情と強調を精算後も保つ", () => {
   const training = {
     track: "drum",
     left: 7,

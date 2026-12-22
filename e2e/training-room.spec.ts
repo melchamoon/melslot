@@ -6,15 +6,15 @@ import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const caption = ".lcd > .lyric";
-const room = 'main[data-location="green-room"]';
-const entering = '.scene-cut[data-cut="green-room"]';
-const title = "楽屋";
+const room = 'main[data-location="training-room"]';
+const entering = '.scene-cut[data-cut="training-room"]';
+const title = "秘密の特訓場";
 const first =
-  /もうすぐ出番かな|あの拍手|ライトがこっちに|今の音、聞こえた|廊下で|足音がこっち|あたしのリフ|手、冷た|私の手|一本しかない|私の名前|誰か呼んだ|滑りそう|心臓|曲より速い|どうやって出す/;
+  /ちょっと寄れる|まだ時間ある|しっ、内緒|あそこ、空いてる|今の音、聞こえた|足が勝手に|もうリズム|誰か口ずさんで|手、冷た|私の手|一本しかない|最後の一拍|今日は二枚|うずうず|叩きに行こ|どうやって出す|鍵借りちゃった/;
 const reply =
-  /私たちのイントロ|前の曲|スティック、持った|あの幕の向こう|裏拍だね|窓が震えてる|返ってくる|あったかい|落とした|髪に挟んでた|聴いてみて|じゃあ、こっち|お守り|私の足で|顔、上げて|目が合った/;
+  /例のとこ|あるある|で、どこ行く|行っちゃう|タッ、タタン|どこでやる|耳、澄まして|私たちの曲だ|あったかい|落とした|髪に挟んでた|目が合ったら|てことは|弾く気、満々|もう終わったの|顔、上げて|行く気まんまん/;
 const declined =
-  /音合わせ|アンコールがある|リハだって|出番待ち|呼ばれるまで|まだ時間ある|空耳|出番まで|少し落ち着いた/;
+  /その前に、おやつ|もう少しここで|いつもの寄り道|めるの足だ|足だけ|めるのが移ってた|のんびりしよ|ひと休み|今、合っちゃった|めるのお守り|そっちが先だった|イメトレだけ|ちょっと寄り道してこっか/;
 const pull = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
@@ -52,8 +52,8 @@ async function conversation(page: Page, line: RegExp) {
   await expect(lyric).toHaveText(line);
   await expect(lyric.locator("img")).toBeVisible();
   await expect(page.locator(room + ", #boost, " + entering)).toHaveCount(0);
-  await expect(page.locator("#greenRoom")).toBeHidden();
-  await expect(page.locator(".lcd")).not.toContainText(/高確|楽屋ステージ/);
+  await expect(page.locator("#trainingRoom")).toBeHidden();
+  await expect(page.locator(".lcd")).not.toContainText(/高確|特訓場|音楽室/);
   await expect(page.locator("#stage")).not.toHaveText(title);
   return lyric.getAttribute("data-actor");
 }
@@ -62,13 +62,13 @@ async function inRoom(page: Page) {
   await expect(page.locator("#stage")).toHaveText(title);
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
-    /green-room[.]jpg/,
+    /training-room[.]jpg/,
   );
-  await expect(page.locator("#greenRoom")).toBeVisible();
+  await expect(page.locator("#trainingRoom")).toBeVisible();
   await expect(page.locator(".lcd")).not.toContainText(/高確|残り/);
 }
 
-test("51・151・301・501・701回転目は当該レバーで会話。次に返事、3回転目で楽屋か見送りを明かす", async ({
+test("51・151・301・501・701回転目は当該レバーで会話。次に返事、3回転目で特訓場か見送りを明かす", async ({
   page,
 }) => {
   for (const game of [51, 151, 301, 501, 701]) {
@@ -100,7 +100,7 @@ test("51・151・301・501・701回転目は当該レバーで会話。次に返
   }
 });
 
-test("レア役は当該回転で掛け合いを開始。初回・返事中に練習を引けば楽屋を経由しない", async ({
+test("レア役は当該回転で掛け合いを開始。初回・返事中に練習を引けば特訓場を経由しない", async ({
   page,
 }) => {
   for (const role of ["cherry", "melon", "chance", "strong"]) {
@@ -116,7 +116,7 @@ test("レア役は当該回転で掛け合いを開始。初回・返事中に�
       expect(draw.cue).toBeTruthy();
       await pull(page);
       await expect(page.locator("#practiceBoard")).toBeVisible();
-      await expect(page.locator("#greenRoom")).toBeHidden();
+      await expect(page.locator("#trainingRoom")).toBeHidden();
     } else {
       expect(draw.boost).toBeUndefined();
       await pull(page);
@@ -179,13 +179,13 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   await pull(page);
   await finish(page);
   await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator("#greenRoom")).toBeHidden();
+  await expect(page.locator("#trainingRoom")).toBeHidden();
   await pull(page);
   await pull(page);
   await expect(page.locator(".light-guide[data-tone=rainbow]")).toBeVisible();
   await finishReveal(page, "paused");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-  await expect(page.locator("#greenRoom")).toBeHidden();
+  await expect(page.locator("#trainingRoom")).toBeHidden();
   await expect(page.locator(room)).toHaveCount(0);
 });
 
@@ -217,14 +217,14 @@ test("自然突入では会話2回を除き16～32回転を消化。最後の第
     await inRoom(page);
     await pull(page);
     await expect(page.locator(room)).toHaveCount(0);
-    await expect(page.locator("#greenRoom")).toBeHidden();
+    await expect(page.locator("#trainingRoom")).toBeHidden();
     await expect(page.locator('.scene-cut[data-cut="place"]')).toHaveCount(1);
     await expect(page.locator("#stage")).not.toHaveText(title);
     await expect(page.locator(".spinning")).toHaveCount(3);
   }
 });
 
-test("楽屋の残り回数を復元し、返事からの指定も1回転だけ滞在できる", async ({
+test("特訓場の残り回数を復元し、返事からの指定も1回転だけ滞在できる", async ({
   page,
 }) => {
   await load(page, { since: 37, boost: 6, boostView: "stage" });
@@ -249,4 +249,135 @@ test("楽屋の残り回数を復元し、返事からの指定も1回転だけ�
   expect((await saved(page)).boost).toBe(0);
   await pull(page);
   await expect(page.locator(room)).toHaveCount(0);
+});
+
+test("見送りの3G目は日常の背景と曲名のまま。直前の2Gは突入と同じ絵で、鍵の会話も両方へ進める", async ({
+  page,
+}) => {
+  const looks: string[][] = [];
+  for (const phase of ["first", "miss"]) {
+    await load(page, {
+      daily: { place: "diner", remaining: 40, pending: false },
+    });
+    await forceDetails(page, "boost", {
+      boostPhase: phase,
+      boostTalk: "daily.key.borrowed",
+      ...(phase === "first" ? { boost: "2" } : {}),
+    });
+    const look: string[] = [];
+    for (const words of [
+      "こっそり鍵借りちゃった。",
+      "ふふっ。行く気まんまんだね。",
+    ]) {
+      await pull(page);
+      await expect(page.locator(caption)).toHaveText(words);
+      look.push(
+        await page.locator("main").evaluate((main) => {
+          const lcd = main.querySelector(".lcd")!;
+          return [
+            main.dataset.location,
+            main.dataset.music,
+            getComputedStyle(lcd).backgroundImage,
+            lcd.querySelector("#stage")!.textContent,
+            lcd.querySelector(".lyric")!.outerHTML,
+          ].join("\n");
+        }),
+      );
+      await finish(page);
+      await page.reload();
+      await expect(page.locator(caption)).toHaveText(words);
+    }
+    looks.push(look);
+    await pull(page);
+    if (phase === "first") {
+      await inRoom(page);
+      await expect(page.locator(entering)).toHaveCount(1);
+    } else {
+      await expect(page.locator(caption)).toHaveText(
+        "ちょっと寄り道してこっか。",
+      );
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-location",
+        "diner",
+      );
+      await expect(page.locator(".scene-cut")).toHaveCount(0);
+      await expect(page.locator("#trainingRoom")).toBeHidden();
+      expect((await saved(page)).daily).toMatchObject({
+        place: "diner",
+        remaining: 40,
+      });
+    }
+  }
+  expect(looks[0]).toEqual(looks[1]);
+});
+
+test("特訓場は狭い画面でも題名を顔の上に出してから左上へ戻す。題名が消えた後も装飾を残す", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await load(page);
+  await forceDetails(page, "boost", { boostPhase: "stage", boost: "4" });
+  await pull(page);
+  await expect(page.locator(entering)).toHaveAttribute("data-wipe", "window");
+  await expect(page.locator(entering)).not.toHaveAttribute("data-waiting", "");
+  const lcd = page.locator(".lcd");
+  const at = async (ms: number) => {
+    const box = await lcd.evaluate((view, time) => {
+      for (const motion of view.getAnimations({ subtree: true })) {
+        motion.pause();
+        motion.currentTime = time;
+      }
+      const all = view.getBoundingClientRect();
+      const label = view.querySelector("#stage")!.getBoundingClientRect();
+      return {
+        left: (label.left - all.left) / all.width,
+        right: (label.right - all.left) / all.width,
+        top: (label.top - all.top) / all.height,
+        bottom: (label.bottom - all.top) / all.height,
+      };
+    }, ms);
+    await lcd.screenshot({ path: info.outputPath("entry-" + ms + ".png") });
+    return box;
+  };
+  const shown = await at(700);
+  expect(shown.left).toBeGreaterThan(0.2);
+  expect(shown.right).toBeLessThan(0.8);
+  expect(shown.top).toBeGreaterThanOrEqual(0);
+  // Both heads start 22% below the top of the picture.
+  expect(shown.bottom).toBeLessThan(0.22);
+  const settled = await at(1420);
+  expect(settled.left).toBeLessThan(0.05);
+  await finish(page, "1");
+  await expect(page.locator(entering)).toHaveCount(0);
+  await inRoom(page);
+  for (const lamp of ["i", "b"])
+    await expect(page.locator("#trainingRoom > " + lamp)).toHaveCSS(
+      "animation-name",
+      "beat-lamps",
+    );
+});
+
+test("特訓場からの誘いはスティックを掲げた絵で止まり、復元で開き直さず次のレバーで練習へ", async ({
+  page,
+}, info) => {
+  await load(page, { since: 37, boost: 9, boostView: "stage" });
+  await forceNext(page, "strong");
+  await pull(page);
+  await finish(page, "31");
+  const shot = page.locator(".lcd > #cueShot");
+  await expect(shot).toHaveCount(0);
+  await finish(page, "2");
+  await expect(page.locator(caption)).toHaveText("せーの、合わせてみよ！");
+  await expect(shot).toHaveAttribute("data-kind", "count");
+  await expect(shot).toHaveAttribute("data-arrive", "");
+  await expect(page.locator("#stage")).toHaveText(title);
+  await page.locator(".lcd").screenshot({ path: info.outputPath("count.png") });
+  await page.keyboard.press("b");
+  await page.reload();
+  await expect(shot).toHaveAttribute("data-kind", "count");
+  await expect(shot).not.toHaveAttribute("data-arrive", "");
+  await pull(page);
+  await expect(page.locator("#practiceBoard")).toBeVisible();
+  await expect(shot).toHaveCount(0);
+  await expect(page.locator('.scene-cut[data-wipe="sticks"]')).toHaveCount(1);
 });

@@ -37,7 +37,7 @@ test("通常時は成立役を問わず第3停止まで判定を出さない", a
 
 for (const [flag, stage] of [
   ["miss", "通常時"],
-  ["boost", "楽屋予告2G目"],
+  ["boost", "特訓場の誘い2G目"],
   ["practice8", "ドラム練習"],
   ["songDrum", "ドラムの課題曲"],
   ["cz", "セッション"],
@@ -91,7 +91,7 @@ for (const [flag, stage] of [
         await expect(page.locator(".lyric")).toBeVisible();
         await expect(page.locator("main")).not.toHaveAttribute(
           "data-location",
-          "green-room",
+          "training-room",
         );
       }
       if (flag === "practice8")

@@ -5,13 +5,14 @@ import { gameZone } from "../src/engine/zone.ts";
 import { musicPlan } from "../src/zone-music.ts";
 import { trackNames } from "../src/tracks.ts";
 
-await test("高確のBGMは通常曲のまま、練習と課題曲で切り替える", () => {
+await test("高確の区分は通常のまま専用曲に替え、練習と課題曲で切り替える", () => {
   const s = initial();
   const current = () => [gameZone(s), musicPlan(s).track];
   assert.deepEqual(current(), ["normal", "normal"]);
   s.boost = 20;
   s.boostView = "stage";
   assert.deepEqual(current(), ["normal", "normal"]);
+  assert.equal(musicPlan(s).mode, "training");
   s.boost = 0;
   s.boostView = "";
   s.cue = {
@@ -48,5 +49,5 @@ await test("上位ATからボーナスに入ったときもATの選曲を引き�
     s.mode = "legend";
     assert.deepEqual(current(), ["bonus", "legend"]);
   }
-  assert.equal(trackNames.length, 5);
+  assert.equal(trackNames.length, 6);
 });

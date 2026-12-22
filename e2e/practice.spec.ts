@@ -293,13 +293,13 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   await expect(page.locator("#songSteps")).toBeHidden();
 });
 
-test("楽屋でも残り回数、上位引き戻し、短縮天井を明かさない", async ({
+test("特訓場でも残り回数、上位引き戻し、短縮天井を明かさない", async ({
   page,
 }) => {
   await forceDetails(page, "boost", { boostPhase: "stage", boost: "20" });
   await play(page);
   const lcd = page.locator(".lcd");
-  await expect(page.locator("#stage")).toHaveText("楽屋");
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   const original = await lcd.innerText();
   for (const [boost, returning, ceiling] of [
     [1, true, 850],
@@ -315,7 +315,7 @@ test("楽屋でも残り回数、上位引き戻し、短縮天井を明かさ�
       { boost, returning, ceiling },
     );
     await page.reload();
-    await expect(page.locator("#stage")).toHaveText("楽屋");
+    await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
     await expect(lcd).not.toContainText("高確中");
     expect(await lcd.innerText()).toEqual(original);
     await expect(lcd).not.toContainText(/残り|復帰|引き戻し|短縮|天井/);

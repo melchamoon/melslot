@@ -21,13 +21,13 @@ function capture(s: GameState) {
   return { ...line, face };
 }
 
-await test("停電や出番待ちには緊張、合図に決意、達成に笑顔。映画も会話も言葉だけで選ぶ", () => {
+await test("停電や物音には緊張、合図に決意、達成に笑顔。映画も会話も言葉だけで選ぶ", () => {
   for (const [mood, ...lines] of [
     [
       "surprise",
       "停電？　音が消えた！",
       "えっ、落とした？",
-      "もうすぐ出番かな？",
+      "今の音、聞こえた？",
     ],
     [
       "focus",
@@ -64,7 +64,7 @@ await test("二人の4表情を一枚絵の正しい位置から切り出し、�
   }
 });
 
-await test("出番前の12組で最初の2Gは当落が異なっても各停止の表情も話者も同一", () => {
+await test("特訓場前の12組で最初の2Gは当落が異なっても各停止の表情も話者も同一", () => {
   const scripts = new Set<string>();
   const shifts = new Set<number>();
   for (let n = 0; n < 12; n++) {
@@ -106,7 +106,7 @@ await test("出番前の12組で最初の2Gは当落が異なっても各停止�
   );
 });
 
-await test("通常・楽屋はベルやリプレイで静かにし、楽屋のレア役には8組の応答を使う", () => {
+await test("通常・特訓場はベルやリプレイで静かにし、特訓場のレア役には8組の応答を使う", () => {
   const chats = new Set<string>();
   for (let games = 120; games < 144; games++) {
     for (const role of [
@@ -142,4 +142,16 @@ await test("通常・楽屋はベルやリプレイで静かにし、楽屋の�
     }
   }
   assert.equal(chats.size, 8);
+});
+
+await test("楽器と鍵の会話は、嬉しさ・緊張・驚きを言葉に合わせる", () => {
+  for (const [text, mood] of [
+    ["こっそり鍵借りちゃった。", "joy"],
+    ["ふふっ。行く気まんまんだね。", "joy"],
+    ["へへ、昨日の夜に考えた！", "joy"],
+    ["目が合ったら、でしょ？", "focus"],
+    ["せーの、合わせてみよ！", "focus"],
+    ["あっ、飛んでった！", "surprise"],
+  ])
+    assert.equal(expressionFor(text), mood, text);
 });

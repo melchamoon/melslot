@@ -51,23 +51,21 @@ test("通常12地点で固有の動きがカメラに追随し、狭い画面で
     ["store", 92, "store-glow", 0.12, 0.2],
     ["river", 92, "river-wind", 0.15, 0.34],
     ["outing", 92, "outing-cloud", 0.7, 0.85],
-    ["green-room", 157, "mirror-bulb", 0.12, 0.38],
+    ["training-room", 157, "window-dust", 0.1, 0.4],
     ["night-park", 100, "park-leaf-near", 0, 0.25],
   ] as const) {
     await load(
       page,
       since,
-      place === "green-room" ? 16 : 0,
-      place === "green-room" || place === "night-park" ? "arcade" : place,
+      place === "training-room" ? 16 : 0,
+      place === "training-room" || place === "night-park" ? "arcade" : place,
     );
     if (place === "night-park") await page.click("#lowerPanel");
     const view = page.locator(air);
     await expect(view).toHaveAttribute("data-place", place);
     await expect(view).toHaveAttribute("aria-hidden", "true");
     await expect(view).toHaveCSS("pointer-events", "none");
-    await expect(view.locator("." + detail)).toHaveCount(
-      place === "green-room" ? 15 : 1,
-    );
+    await expect(view.locator("." + detail)).toHaveCount(1);
     const samples = await view.evaluate((plane, name) => {
       const desk = plane.parentElement!.getBoundingClientRect();
       const nodes = Array.from(plane.children);

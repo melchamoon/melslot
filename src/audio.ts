@@ -10,11 +10,12 @@ import {
   stopGainSound,
 } from "./samples.ts";
 export { stopSample, stopGainSound };
+import { boostPhase } from "./engine/boost.ts";
 import { blueGainCue } from "./engine/sound-cues.ts";
 import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
-import { songTracks } from "./tracks.ts";
+import { songTracks, trainingPickup } from "./tracks.ts";
 import { clearBonusTrack, isBonusMusic } from "./bonus-track.ts";
 import {
   type Music,
@@ -307,6 +308,9 @@ function syncGameMusic(
   }
   if (mode === "live" || mode === "encore")
     musicBuffer(ctx, "stChance").catch(() => {});
+  // Fetch the room's loop during the calls, before either answer is known.
+  if (mode === "normal" && boostPhase(displayedScene(s)))
+    loopBuffer(ctx, "training").catch(() => {});
   // Get all three tracks ready before the 8th or 16th practice lever.
   if (track === "chance" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
@@ -352,14 +356,26 @@ function selectMix(mode: Music, playing: boolean) {
   channel.gain.setTargetAtTime(gain, now, 0.04);
   appliedGain = gain;
 }
+// The fill into the training room is a pickup. Its loop waits for the next
+// downbeat, and never for a recording that took longer to arrive.
+let downbeat = 0;
+export function playTrainingEntry() {
+  if (!effectsOn()) return;
+  playCue("power", fx);
+  downbeat = ctx.currentTime + trainingPickup;
+}
 function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
-  const now = ctx.currentTime;
+  const current = ctx.currentTime;
+  const now = mode === "training" ? Math.max(current, downbeat) : current;
   fadeLoop();
   channel = ctx.createGain();
   channel.connect(music);
   channel.gain.setValueAtTime(0, now);
   appliedGain = loopGain(mode, gameMix);
-  channel.gain.linearRampToValueAtTime(appliedGain, now + 0.12);
+  channel.gain.linearRampToValueAtTime(
+    appliedGain,
+    now + (now > current ? 0.01 : 0.12),
+  );
   source = ctx.createBufferSource();
   source.buffer = buffer;
   if (SLOT_LOCAL_DEBUG)

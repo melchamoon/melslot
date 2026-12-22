@@ -49,7 +49,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   );
   await expect(guide.locator(".flow-arrow").first()).toBeVisible();
   await expect(guide.locator(".flow-normal figcaption")).toHaveText([
-    "楽屋期待度アップ",
+    "秘密の特訓場期待度アップ",
     "夜の公園期待度アップ",
   ]);
   await expect(guide.locator(".flow-rush figcaption")).toHaveText([

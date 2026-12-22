@@ -30,7 +30,7 @@ function play(s: GameState, count: number) {
   for (let i = 0; i < count; i++) spin(s, "miss");
 }
 
-await test("750Gは必ず練習。楽屋とスタンプが重なっても当選を失わず、練習中は再抽選しない", () => {
+await test("750Gは必ず練習。特訓場とスタンプが重なっても当選を失わず、練習中は再抽選しない", () => {
   {
     const g = 750;
     const s = initial();

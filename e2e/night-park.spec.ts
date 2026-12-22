@@ -48,7 +48,7 @@ async function park(
     await expect(page.locator(speech)).toHaveCount(0);
   } else await expect(page.locator(speech)).toBeVisible();
   await expect(page.locator("#practiceBoard")).toBeHidden();
-  await expect(page.locator("#greenRoom")).toBeHidden();
+  await expect(page.locator("#trainingRoom")).toBeHidden();
   await expect(page.locator(".lcd")).not.toContainText(
     /当選|落選|高確|前兆|残り|練習確定/,
   );

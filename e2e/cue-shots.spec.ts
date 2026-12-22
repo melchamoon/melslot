@@ -80,10 +80,10 @@ async function restored(page: Page, kind: string, beat: string) {
   ).toBe(0);
 }
 
-// Pin the iris and the incoming reply independently of touch and game clocks.
+// Pin the picture and the incoming reply independently of touch and game clocks.
 async function sample(page: Page, info: TestInfo, ms: number) {
   const lcd = page.locator(".lcd");
-  const { name, aperture } = await lcd.evaluate((box, elapsed) => {
+  const { name, look } = await lcd.evaluate((box, elapsed) => {
     const frame = box.querySelector<HTMLElement>("#cueShot")!;
     for (const effect of box.getAnimations({ subtree: true })) {
       effect.pause();
@@ -91,27 +91,31 @@ async function sample(page: Page, info: TestInfo, ms: number) {
     }
     return {
       name: frame.dataset.kind + "-" + frame.dataset.beat,
-      aperture: getComputedStyle(frame).clipPath,
+      look: [
+        getComputedStyle(frame).clipPath,
+        getComputedStyle(frame).opacity,
+        getComputedStyle(frame.querySelector("img")!).transform,
+      ].join(),
     };
   }, ms);
   await lcd.screenshot({ path: info.outputPath(name + "-" + ms + ".png") });
-  return aperture;
+  return look;
 }
 
-test("幕の向こうと返すまで元の景色。三停止、BET、再読込では開き直さず次の会話に残さない", async ({
+test("音の正体を返すまで元の景色。三停止、BET、再読込では開き直さず次の会話に残さない", async ({
   page,
 }, info) => {
   await load(page, 3, {});
   await page.keyboard.press("b");
   await expect(page.locator(shot)).toHaveCount(0);
   await lever(page);
-  await expect(page.locator(lyric)).toHaveText("ねえ、今の音、聞こえた？");
+  await expect(page.locator(lyric)).toHaveText("今の音、聞こえた？");
   await stop(page);
   await page.keyboard.press("b");
   await expect(page.locator(shot)).toHaveCount(0);
   await lever(page);
-  await expect(page.locator(lyric)).toHaveText("うん。あの幕の向こうからだ！");
-  const frame = await picture(page, "curtain", "listen");
+  await expect(page.locator(lyric)).toHaveText("うん、タッ、タタン！");
+  const frame = await picture(page, "listen", "listen");
   await expect(frame).toHaveAttribute("data-arrive", "");
   await expect(page.locator(".spinning")).toHaveCount(3);
   const gap = await sample(page, info, 115);
@@ -119,14 +123,14 @@ test("幕の向こうと返すまで元の景色。三停止、BET、再読込�
   await stop(page);
   await page.keyboard.press("b");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await restored(page, "curtain", "listen");
+  await restored(page, "listen", "listen");
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);
-  await expect(page.locator(lyric)).toHaveText("今日は音合わせの日だって。");
+  await expect(page.locator(lyric)).toHaveText("あ、めるの足だ。");
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("差し出した手を次の返事まで同じ絵でつなぐ。次のレバーまで楽屋は出ない", async ({
+test("差し出した手を次の返事まで同じ絵でつなぐ。次のレバーまで特訓場は出ない", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -148,11 +152,11 @@ test("差し出した手を次の返事まで同じ絵でつなぐ。次のレ�
   await expect(frame).toHaveAttribute("data-original", "");
   await sample(page, info, 640);
   await stop(page);
-  await expect(page.locator("#greenRoom")).toBeHidden();
+  await expect(page.locator("#trainingRoom")).toBeHidden();
   await restored(page, "hands", "reply");
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);
-  await expect(page.locator("#greenRoom")).toBeVisible();
+  await expect(page.locator("#trainingRoom")).toBeVisible();
   await stop(page, "2");
   await expect(page.locator(".scene-cut")).toHaveCount(0);
 });
@@ -233,7 +237,9 @@ test("遅い絵を待たずに止める。話が進めば古い絵が読み込�
     await expect(page.locator(shot)).toHaveCount(0);
     await stop(page, "2");
     await lever(page);
-    await expect(page.locator(lyric)).toHaveText("ふふっ。まだ時間あるよ。");
+    await expect(page.locator(lyric)).toHaveText(
+      "ふふっ。安心したし、ひと休み。",
+    );
   } finally {
     deliver();
   }

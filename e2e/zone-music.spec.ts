@@ -3,6 +3,7 @@ import { test, expect, pullLever } from "./fixtures.ts";
 import { spinAfterReveal } from "./award-controls.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
+import { tracks } from "../src/tracks.ts";
 
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
@@ -45,27 +46,43 @@ test.beforeEach(async ({ page }) => {
   await page.click("#ok");
 });
 
-test("町と楽屋は同じ曲を4割で続け、設定を開閉しても曲をつなぐ", async ({
+test("誘いの間は町の曲のまま。特訓場で専用曲に替わり、滞在と設定の開閉ではつなぎ、日常へ戻ると町の曲", async ({
   page,
 }) => {
-  await forceDetails(page, "boost", { boostPhase: "first", boost: "1" });
+  await forceDetails(page, "boost", { boostPhase: "first", boost: "2" });
   await turn(page);
   await verifyLooseLoop(page, 32);
   await mix(page, 0.4);
   const normal = await played(page);
   await turn(page, "miss");
+  expect(await played(page)).toEqual(normal);
   await turn(page, "miss");
-  await expect(page.locator("#stage")).toHaveText("楽屋");
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
+  await verifyLooseLoop(page, 3840 / tracks.training[1]);
   await mix(page, 0.4);
+  const training = await played(page);
   await turn(page, "miss");
-  await expect(page.locator("#stage")).not.toHaveText("楽屋");
-  await mix(page, 0.4);
+  await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
+  expect(await played(page)).toEqual(training);
   await page.click("#menu");
   await expect(page.locator("#music")).toHaveValue("36");
   await expect(page.locator("#fx")).toHaveValue("65");
   await page.keyboard.press("Escape");
   await mix(page, 0.4);
+  expect(await played(page)).toEqual(training);
+  await turn(page, "miss");
+  await expect(page.locator("#stage")).not.toHaveText("秘密の特訓場");
+  await verifyLooseLoop(page, 32);
+});
+
+test("見送りでは町の曲を最後まで替えない", async ({ page }) => {
+  await forceDetails(page, "boost", { boostPhase: "miss" });
+  await turn(page);
+  await verifyLooseLoop(page, 32);
+  const normal = await played(page);
+  for (let i = 0; i < 3; i++) await turn(page, "miss");
   expect(await played(page)).toEqual(normal);
+  await mix(page, 0.4);
 });
 test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替える", async ({
   page,

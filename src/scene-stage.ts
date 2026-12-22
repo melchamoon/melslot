@@ -29,7 +29,7 @@ export function nextSceneCut(
   // A result card can cover a stage that is already updating underneath.
   const same = held || old.mode === "finale" ? "return" : undefined;
   if (next.zone === "normal") {
-    if (next.location === "green-room" || next.location === "night-park")
+    if (next.location === "training-room" || next.location === "night-park")
       return old.location === next.location ? same : next.location;
     if (old.zone !== next.zone || same) return "return";
     if (old.location !== next.location) return "place";

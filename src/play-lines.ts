@@ -10,7 +10,7 @@ import { stageVoice, stageVoices } from "./st-voices.ts";
 import { screenPlace, cues } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
 import { parkLine } from "./night-park.ts";
-import { greenRoomLine } from "./green-room.ts";
+import { trainingLine } from "./training-room.ts";
 
 type Speaker = "M" | "N" | "";
 interface Line {
@@ -31,13 +31,18 @@ const scenes = {
     ["M", "苦手なところ、抜けた！", "今の、全部つながった？"],
     ["M", "もう少し速くできそう。", "じゃあ原速でいこう！"],
   ],
-  backstage: [
-    ["N", "あれ、幕が動いた？", "向こうで誰か叩いてる。"],
-    ["M", "次、呼ばれたよね？", "ピック、もう握ってるよ。"],
-    ["N", "アンプの音、聞こえる？", "うん。出番、近いね。"],
-    ["M", "鏡の前で、予行演習！", "本番もその笑顔でね。", "せーのっ！"],
+  training: [
+    ["N", "あれ、今のフィル…", "へへ、昨日の夜に考えた！"],
+    ["M", "ナギ、今の顔いい！", "え、弾いてただけだよ。"],
+    ["N", "アンプ、少し上げるね。", "じゃあ、こっちも強く！"],
+    [
+      "M",
+      "見て、片手でロール！",
+      "はい。ナイスキャッチ。",
+      "あっ、飛んでった！",
+    ],
     ["N", "ピックが一枚、消えた。", "あ、靴の裏！"],
-    ["M", "心臓が先走ってる…", "うん。私の音、聴いて。", "一拍、ちょうだい。"],
+    ["M", "また走っちゃった…", "うん。私の音、聴いて。", "一拍、ちょうだい。"],
     ["N", "この弦、張り替えたよ。", "いい音。私も鳴らそう！"],
     ["M", "あ、髪が引っかかった！", "じっとして。私が直す。"],
   ],
@@ -100,7 +105,7 @@ export function rareNavigation(s: GameState): boolean {
     return true;
   // A fresh boost tease already announces the rare role. Its following
   // exchanges belong to the earlier wager.
-  if (greenRoomLine(s)) return spin.boostView !== "first";
+  if (trainingLine(s)) return spin.boostView !== "first";
   return !storyBeat(s);
 }
 
@@ -116,7 +121,7 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
     case "normal":
       if (!special) return undefined;
       if (s.cue) return inPractice(s.cue) ? "lesson" : undefined;
-      if (s.boost) return "backstage";
+      if (s.boost) return "training";
       break;
     case "cz":
       // Red lines promise the rainbow freeze. A weak role only promises green.
@@ -231,8 +236,8 @@ export function playLine(s: SceneView): Line {
   const words =
     place === "night-park"
       ? "スタジオで練習しよう！"
-      : place === "green-room"
-        ? "出番の前に、練習しよ！"
+      : place === "training-room"
+        ? "せーの、合わせてみよ！"
         : "よし、練習いこう！";
   return line(words, spoken.speaker === "M" ? "N" : "M", true);
 }
@@ -242,7 +247,7 @@ function currentLine(s: GameState): Line {
   const park = parkDisplay(s);
   if (park)
     return park.quiet ? line() : parkLine(park, spin?.stopped.length ?? 3);
-  const exchange = greenRoomLine(s);
+  const exchange = trainingLine(s);
   if (exchange) return line(exchange.text, exchange.speaker);
   if (s.hold?.story && (spin || s.hold.left !== s.hold.total)) return line();
   if (practiceChange(s)) return line();
@@ -302,7 +307,7 @@ function currentLine(s: GameState): Line {
     const loc = screenPlace(s);
     if (
       loc === "night-park" ||
-      (loc === "green-room" && s.boostView !== "stage")
+      (loc === "training-room" && s.boostView !== "stage")
     )
       return line();
     const lines = cues[loc];

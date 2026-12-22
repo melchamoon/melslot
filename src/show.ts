@@ -12,7 +12,7 @@ import { sceneMusic } from "./zone-music.ts";
 import { showRecap } from "./tour-view.ts";
 import { playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
-import { showCueShot } from "./cue-shots.ts";
+import { showCueShot, warmCount } from "./cue-shots.ts";
 import { showJudge } from "./judge-view.ts";
 import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
@@ -150,7 +150,9 @@ export function setScene(
   cabinet.dataset.location = location;
   rememberVerdict(settled, screen);
   const judging = judge || !!settled.verdict || !!playingResult(settled);
-  $("greenRoom").hidden = location !== "green-room" || aligning || judging;
+  if (location === "training-room") warmCount();
+  $("trainingRoom").hidden =
+    location !== "training-room" || aligning || judging;
   showExchange(s, aligning || (judging && !settled.czFreeze), settled, recap);
   const result = $("event");
   const message = s.cue || judging || s.hold || aligning ? "" : s.message;

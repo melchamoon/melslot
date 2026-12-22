@@ -1,4 +1,3 @@
-import { sceneryAt } from "./normal-atmosphere.ts";
 import type { screenPlace } from "./story.ts";
 
 const arrivals = {
@@ -13,7 +12,7 @@ const arrivals = {
   river: "river",
   outing: "outing",
   "night-park": "lantern",
-  "green-room": "mirror",
+  "training-room": "window",
 } as const satisfies Record<ReturnType<typeof screenPlace>, string>;
 
 function hasArrival(location: string): location is keyof typeof arrivals {
@@ -25,7 +24,7 @@ function hasArrival(location: string): location is keyof typeof arrivals {
 export function wipeFor(kind?: string, location = "") {
   if (kind === "practice") return "sticks";
   if (kind === "next") return "strings";
-  if (kind === "green-room" || kind === "night-park") return arrivals[kind];
+  if (kind === "training-room" || kind === "night-park") return arrivals[kind];
   return kind === "place" && hasArrival(location)
     ? arrivals[location]
     : undefined;
@@ -40,19 +39,6 @@ export function dressCut(cut: HTMLElement, location?: string) {
   layer.className = "stage-wipe";
   if (wipe === "sticks") {
     layer.append(document.createElement("i"), document.createElement("i"));
-  } else if (wipe === "mirror") {
-    // Trace the same sockets as the ambient camera, without restarting it.
-    let delay = 165;
-    for (const { name, x, y } of sceneryAt("green-room")) {
-      if (name !== "mirror-bulb" || x === undefined || y === undefined)
-        continue;
-      const bulb = document.createElement("i");
-      bulb.style.left = (100 * x) / 1152 + "%";
-      bulb.style.top = (100 * y) / 648 + "%";
-      bulb.style.animationDelay = delay + "ms";
-      layer.append(bulb);
-      delay += 43;
-    }
   }
   cut.append(layer);
 }

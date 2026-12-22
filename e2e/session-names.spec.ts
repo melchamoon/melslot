@@ -93,7 +93,7 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   await page.check("#useDetails");
   await expect(
     page.locator('#draw-boostPhase option[value="stage"]'),
-  ).toHaveText("楽屋から");
+  ).toHaveText("特訓場から");
 });
 
 test("RUSH回数を保ち、上位RUSHの楽器名に赤い超を付け、ATと上位の接頭辞を表示しない", async ({

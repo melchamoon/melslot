@@ -15,6 +15,7 @@ import type {
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { finalSong, inPractice } from "./practice.ts";
 import { boostPhase, settleBoost } from "./boost.ts";
+import { settleTalk } from "../training-room.ts";
 import { settleNormal } from "./normal.ts";
 import {
   openLive,
@@ -229,6 +230,7 @@ export function prepareDriveJudge(s: GameState, setting: GameState["setting"]) {
 export function paySpin(s: GameState, spin: Spin) {
   const { role } = spin;
   s.boostView = spin.boostView ?? boostPhase(s);
+  settleTalk(s, spin);
   const nav = spin.nav;
   const mistake = nav && spin.stopped.some((n, i) => n !== nav[i]);
   const nominal = roles[role][1];
@@ -332,6 +334,7 @@ export function advanceGame(s: GameState, spin: Spin) {
       s.cue = s.park = s.legend = s.stamps = null;
       s.boost = 0;
       s.boostView = "";
+      delete s.boostTalk;
     }
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
     return announce(s, "bonus", "ボーナス確定！");

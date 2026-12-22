@@ -52,3 +52,23 @@ export function enterBonus(s: GameState, kind: JudgeKind) {
   assert.equal(s.bonusType, kind);
   return s;
 }
+
+// Each eligible opening makes one display draw outside the game's stream.
+// Fix that draw to compare conversations, and count how often it is made.
+export function fixTalkDraw(roll: number) {
+  const random = crypto.getRandomValues.bind(crypto);
+  let draws = 0;
+  crypto.getRandomValues = (values) => {
+    if (!(values instanceof Uint32Array) || values.length !== 1)
+      return random(values);
+    draws++;
+    values[0] = Math.floor(roll * 2 ** 32);
+    return values;
+  };
+  return {
+    draws: () => draws,
+    restore: () => {
+      crypto.getRandomValues = random;
+    },
+  };
+}

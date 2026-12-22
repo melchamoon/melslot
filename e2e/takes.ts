@@ -11,7 +11,7 @@ export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
 // Several effects are 4, 6, 7 or 10 seconds of stereo PCM. Duration, encoded
 // size and gain cannot distinguish them. Pick a discriminating word from
 // the checked-in bank once per worker. No source WAVs or private paths.
-// Identical clips (the green-room chime and the normal cut) share a word.
+// Identical clips, if two cues ever reuse one, share a word.
 // The bank decodes them in its record order, so name them by call order.
 type Catalog = Record<number, { at: number; keys: Record<number, Cue[]> }>;
 const same = (a: DataView, b: DataView) =>
