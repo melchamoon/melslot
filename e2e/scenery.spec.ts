@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { forceNext, moveTo } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { fixTalks } from "./talks.ts";
 
@@ -38,10 +38,7 @@ for (const [place, [usual, changed]] of Object.entries(pictures))
         ["alt", changed],
         ["normal", usual],
       ]) {
-        await openDebug(page, "draw");
-        await page.selectOption("#dailyPlace", place);
-        await page.selectOption("#scenery", value);
-        await page.click("#moveDaily");
+        await moveTo(page, place, { scenery: value });
         await expect(page.locator("main")).toHaveAttribute(
           "data-location",
           place,

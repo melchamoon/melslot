@@ -2,7 +2,16 @@ import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
 import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { expectAwardWidth } from "./award-motion.ts";
-import { forceNext, openDebug, toggleAuto } from "./debug.ts";
+import {
+  choose,
+  forceNext,
+  moveTo,
+  openConditions,
+  openDebug,
+  reserveScene,
+  setCondition,
+  toggleAuto,
+} from "./debug.ts";
 import { sealRecord } from "../src/save-codec.ts";
 import { productionURL } from "./ports.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -13,16 +22,6 @@ const saved = (page: Page): Promise<Snapshot> =>
 const pull = (page: Page) => page.click("#lowerPanel");
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
-}
-async function choose(page: Page, id: string) {
-  await openDebug(page, "draw");
-  if (!(await page.locator("#drawScenes[open]").count()))
-    await page.click("#drawScenes summary");
-  await page.selectOption("#sceneChoice", id);
-}
-async function reserve(page: Page, id: string) {
-  await choose(page, id);
-  await page.click("#reserveScene");
 }
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -35,7 +34,7 @@ test("内部状態リセットで通常時0Gに戻り、ボーナス途中でも
 }) => {
   await pauseAwardClock(page);
   async function reset() {
-    await openDebug(page, "draw");
+    await openDebug(page, "run");
     const before = await saved(page);
     await page.click("#resetState");
     const after = await saved(page);
@@ -100,7 +99,7 @@ test("内部状態リセットで通常時0Gに戻り、ボーナス途中でも
   });
   await forceNext(page, "cz");
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "2");
+  await choose(page, "autoSpeed", 2);
   await toggleAuto(page);
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "true");
   await reset();
@@ -114,45 +113,37 @@ test("内部状態リセットで通常時0Gに戻り、ボーナス途中でも
   await expect(page.locator("#count")).toHaveText("1 G");
   expect((await saved(page)).s.spin?.forced).toBe(false);
 });
-test("320pxで見どころを比較し、元の予約を残したまま詳細を調整。予約後も解除できる", async ({
+test("320pxで見どころの条件を開いても元の予約を残し、調整してから予約・解除できる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await forceNext(page, "bell");
-  await choose(page, "st-unison");
-  await expect(page.locator("#sceneImpact")).toContainText("所持メダル・履歴");
-  await expect(page.locator("#sceneImpact")).toContainText(
-    "見るだけなら「演出」",
+  await openConditions(page, "scene:st-unison");
+  await expect(page.locator("#drawSheetTitle")).toHaveText(
+    "アンコールST・アルティメットユニゾン",
   );
-  await expect(page.locator("#sceneChoice optgroup")).toHaveCount(7);
-  await expect(page.locator("#sceneChoice option")).toHaveCount(27);
-  await expect(page.locator("#sceneGuide")).toContainText("アンコールSTで4G");
-  await expect(page.locator("#reserveScene")).toHaveText("予約を置き換え");
-  await expect
-    .poll(() =>
-      page
-        .locator("#sceneImage")
-        .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0),
-    )
-    .toBe(true);
-  expect(
-    await page
-      .locator("#drawScenes")
-      .evaluate((el) => el.scrollWidth <= el.clientWidth),
-  ).toBe(true);
-  await page.click("#editScene");
-  await expect(page.locator("#drawScenes")).toHaveJSProperty("open", false);
-  await expect(page.locator("#force")).toHaveValue("hold");
-  await expect(page.locator("#useDetails")).toBeChecked();
+  await expect(page.locator("#drawGuide")).toContainText("アンコールSTで4G");
   await expect(page.locator("#draw-phase")).toHaveValue("st");
   await expect(page.locator("#draw-move")).toHaveValue("6");
-  await expect(page.locator("#draw-holdTotal")).toHaveValue("4");
-  await page.selectOption("#draw-move", "3");
-  await page.selectOption("#draw-holdTotal", "3");
+  await setCondition(page, "move", "3");
+  await expect(page.locator("#draw-holdTotal")).toHaveValue("3");
+  expect(
+    await page
+      .locator("#drawSheet .sheet-body")
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
   expect((await saved(page)).debug?.force).toBe("bell");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#drawSheet")).toBeHidden();
+  await expect(page.locator("#debugPanel")).toBeVisible();
+  await expect(page.locator("#debugQueue")).toHaveText("通常ベル");
+  await openConditions(page, "scene:st-unison");
+  await setCondition(page, "move", "3");
   await page.click("#queueFlag");
   await page.reload();
-  await openDebug(page, "draw");
+  await openDebug(page);
+  await expect(page.locator("#debugQueue")).toHaveText("必殺ライブチャレンジ");
+  await page.click("#editNext");
   await expect(page.locator("#draw-holdTotal")).toHaveValue("3");
   await page.click("#cancelFlag");
   const { s, debug } = await saved(page);
@@ -160,15 +151,17 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   expect(debug?.details).toBeUndefined();
   expect(s).toMatchObject({ games: 0, coins: 500, forced: 0 });
 });
-test("1本停止から復帰した回転中に別の見どころを予約できる", async ({
+test("回転中に別の見どころを押すとリセットして予約し、次のレバーまで元に戻せる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await reserve(page, "park-red");
-  await openDebug(page, "draw");
-  await expect(page.locator("#sceneChoice")).toBeVisible();
-  await expect(page.locator("#sceneChoice")).toHaveValue("park-red");
-  await expect(page.locator("#reserveScene")).toHaveText("予約を置き換え");
+  await reserveScene(page, "park-red");
+  await openDebug(page);
+  await expect(page.locator('[data-draw="scene:park-red"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#undoRow")).toBeHidden();
   await page.reload();
   await pull(page);
   await expect(
@@ -176,35 +169,46 @@ test("1本停止から復帰した回転中に別の見どころを予約でき�
   ).toBeVisible();
   await stop(page, "1");
   await page.reload();
-  await choose(page, "training-room");
-  await expect(page.locator("#reserveScene")).toHaveText("リセットして予約");
-  await page.click("#reserveScene");
-  await expect(page.locator("#drawScenes")).toHaveJSProperty("open", true);
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  const { s, debug } = await saved(page);
-  expect(s).toMatchObject({
-    games: 0,
-    coins: 497,
-    forced: 1,
-    mode: "normal",
-    spin: null,
-    cue: null,
-  });
-  expect(debug?.force).toBe("boost");
+  const before = await saved(page);
+  const reset = async () => {
+    await reserveScene(page, "training-room");
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    const { s, debug } = await saved(page);
+    expect(s).toMatchObject({
+      games: 0,
+      coins: 497,
+      forced: 1,
+      mode: "normal",
+      spin: null,
+      cue: null,
+    });
+    expect(debug?.force).toBe("boost");
+  };
+  await reset();
+  // Trying one more place keeps the way back to the first game.
+  await moveTo(page, "river");
+  await openDebug(page);
+  await page.click("#undoReset");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  expect(await saved(page)).toEqual(before);
+  await reset();
   await page.reload();
   await pull(page);
   expect((await saved(page)).s.spin?.boostView).toBe("first");
+  await openDebug(page);
+  await expect(page.locator("#undoRow")).toBeHidden();
 });
 test("超セッションのBAR操作中に別の見どころへ切り替えられる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await reserve(page, "high");
+  await reserveScene(page, "high");
   await page.reload();
-  await openDebug(page, "draw");
-  await page.click("#drawScenes summary");
-  await expect(page.locator("#sceneChoice")).toHaveValue("high");
-  await expect(page.locator("#sceneGuide")).toContainText("BAR");
+  await openDebug(page);
+  await expect(page.locator("#debugQueue")).toHaveText(
+    "超セッション・ランプ点灯",
+  );
+  await expect(page.locator("#drawSummary")).toContainText("BAR");
   if (await page.locator("#debugClose").isVisible())
     await page.click("#debugClose");
   await pull(page);
@@ -217,7 +221,7 @@ test("超セッションのBAR操作中に別の見どころへ切り替えら�
   });
   await pull(page);
   await expect(page.locator(".frame")).toHaveAttribute("data-bar");
-  await reserve(page, "park-duo");
+  await reserveScene(page, "park-duo");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect((await saved(page)).s).toMatchObject({
@@ -231,7 +235,7 @@ test("超セッションのBAR操作中に別の見どころへ切り替えら�
 test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする", async ({
   page,
 }) => {
-  await reserve(page, "judge-blue");
+  await reserveScene(page, "judge-blue");
   for (let i = 0; i < 3; i++) {
     await pull(page);
     await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
@@ -263,7 +267,7 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
 test("ローカルの予約を本番へ持ち込んでも見どころ・強制抽選は無効", async ({
   page,
 }) => {
-  await reserve(page, "high");
+  await reserveScene(page, "high");
   const snapshot = await saved(page);
   expect(snapshot.debug?.force).toBe("high");
   await page.goto(productionURL);
@@ -273,9 +277,7 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   );
   await page.reload();
   await expect(
-    page.locator(
-      "#drawScenes,#sceneChoice,#reserveScene,#resetState,#debugPanel",
-    ),
+    page.locator("[data-draw],[data-visit],#undoReset,#resetState,#debugPanel"),
   ).toHaveCount(0);
   await pull(page);
   const { s, debug } = await saved(page);
@@ -292,7 +294,7 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
   await readyTakes(page);
   const count = async () =>
     (await playLog(page)).filter(({ key }) => key === "rareNav").length;
-  await reserve(page, "rare-navigation");
+  await reserveScene(page, "rare-navigation");
   await pull(page);
   await stop(page);
   await forceNext(page, "cherry");
@@ -329,17 +331,14 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
 test("見どころからSTの復活を必殺技から予約し、失敗画面の復元後も時間逆行する", async ({
   page,
 }) => {
-  await openDebug(page, "draw");
-  await page.click("#drawScenes summary");
-  await page.selectOption("#stStart", "move");
-  await page.selectOption("#stResult", "overturn");
-  await page.selectOption("#stTechnique", "3");
-  await expect(page.locator("#stRoute")).toHaveValue("33");
-  await expect(page.getByRole("combobox", { name: "復活演出" })).toHaveCount(0);
-  await expect(page.locator("#stPreviewSummary")).toHaveText(
-    "時間逆行 → アルティメットユニゾン",
-  );
-  await page.click("#reserveRevival");
+  await openConditions(page, "scene:st-fixed");
+  await setCondition(page, "move", "3");
+  await setCondition(page, "holdLeft", "1");
+  await page.click("#queueFlag");
+  expect((await saved(page)).debug).toMatchObject({
+    fixedStory: true,
+    details: { hold: "overturn", move: "3", holdTotal: "3", holdLeft: "1" },
+  });
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Space");
     await stop(page);

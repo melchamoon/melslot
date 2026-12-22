@@ -1,6 +1,6 @@
 import { addSaveInitScript } from "./save-script.ts";
 import { acceptAward } from "./award-controls.ts";
-import { openDebug, forceNext, toggleAuto } from "./debug.ts";
+import { choose, forceNext, openDebug, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 import { initial } from "../src/engine/game.ts";
@@ -65,7 +65,7 @@ test("3Dループはボーナス専用。メニュー・2倍オートで映像�
   await page.keyboard.press("Escape");
   await expect(bg).toHaveClass(/ready/);
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "2");
+  await choose(page, "autoSpeed", 2);
   await toggleAuto(page);
   await expect(bg).toHaveCount(0);
   await toggleAuto(page);

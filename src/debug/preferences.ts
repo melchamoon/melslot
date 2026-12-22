@@ -34,7 +34,7 @@ function isPause(v: unknown): v is DebugPreferences["autoPause"] {
 }
 // Reconstruct from the same bounds and option lists as the local UI.
 // Never copy saved strings or unknown keys directly to form markup.
-function restored(flag: Flag, raw: unknown): Draft | undefined {
+export function restored(flag: Flag, raw: unknown): Draft | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const { plan, data } = describe(flag, raw);
   if (

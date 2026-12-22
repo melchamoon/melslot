@@ -42,7 +42,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
       Promise.all(images.map((img) => img.decode())),
     );
   await page.click("#menu");
-  await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
+  await expect(page.locator("[data-draw], #auto, #setting")).toHaveCount(0);
   await page.click("#stripGuide");
   const bars = page.locator('.strip-layout img[alt^="BAR"]');
   await expect(bars).toHaveCount(3);

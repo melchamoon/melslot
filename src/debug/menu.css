@@ -1,6 +1,6 @@
-@import "./keys.css";
-@import "./draw.css";
-@import "./scenes.css";
+@import "./tiles.css";
+@import "./forms.css";
+@import "./footer.css";
 @import "./queue.css";
 
 body:has(#panel[open][data-page]) :is(#debugPanel, #debugShade) {
@@ -25,15 +25,21 @@ body.local-cabinet:not(.compact-debug) {
   --gold: #ffdd73;
   --muted: #c4bcda;
   --line: #9d90c843;
-  --edge: clamp(14px, 1.4vw, 20px);
+  --edge: 10px;
   --key: linear-gradient(180deg, #3b345a, #292445);
+  --reset: url("data:image/svg+xml,\
+%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' \
+fill='none' stroke='black' stroke-width='3' \
+stroke-linecap='round' stroke-linejoin='round'%3E\
+%3Cpath d='M4 4v6h6M4.5 10a8.5 8.5 0 1 1-1 5'/%3E%3C/svg%3E");
   position: relative;
   isolation: isolate;
   align-self: stretch;
   width: 100%;
   min-height: 0;
   container-type: size;
-  font-size: 14px;
+  font-size: 12px;
+  line-height: 1.3;
   font-weight: 650;
   background: linear-gradient(115deg, #231e43ef, #16122dea 58%, #1e1938f7);
   backdrop-filter: blur(20px);
@@ -47,150 +53,113 @@ body.local-cabinet:not(.compact-debug) {
 }
 #debugPanel:not([hidden]) {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
 }
-.debug-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 var(--edge);
-  min-height: 56px;
-  background: linear-gradient(#40386099, #241e41);
+#debugPanel [hidden] {
+  display: none;
 }
-.debug-title h2 {
-  font-size: 17px;
-  margin: 0;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-.debug-title svg {
-  color: var(--ice);
-  width: 20px;
-  height: 20px;
-}
-.debug-title span {
-  margin-left: auto;
-  color: var(--ice);
-  font-size: 12px;
-}
-.debug-title span:before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  vertical-align: 2px;
-  margin-right: 6px;
-  background: currentColor;
-  border-radius: 100%;
-  box-shadow: 0 0 8px #54e3ff99;
-}
-.debug-tabs {
-  display: flex;
-  background: #100d24;
-  border-bottom: 1px solid var(--line);
-}
-.debug-tabs button {
-  line-height: 44px;
-  flex: 1;
-  text-align: center;
-  color: var(--muted);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  font-weight: 750;
-  position: relative;
-}
-.debug-tabs [aria-selected="true"] {
-  background: linear-gradient(#322958a8, #53418480);
-  color: white;
-  box-shadow: inset 0 -3px var(--ice);
-}
-#debugPanel button:focus-visible,
-#debugPanel select:focus-visible {
+#debugPanel :is(button, select, input):focus-visible {
   outline: 2px solid #fff;
   outline-offset: -3px;
 }
 #debugPanel button:not(.close-button):active:enabled {
   transform: translateY(1px);
 }
-.debug-pane {
+.debug-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 16px;
+  min-height: 46px;
+  background: linear-gradient(#40386099, #241e41);
+}
+.debug-title h2 {
+  margin: 0 auto 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+#debugPanel #resetNote {
+  margin: 0;
+  color: #ffe9ac;
+  font-size: 11px;
+}
+.debug-middle {
+  position: relative;
+  min-height: 0;
+}
+#debugMain {
+  height: 100%;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 60px minmax(0, 1fr);
+}
+.debug-tabs {
+  display: grid;
+  grid-auto-rows: minmax(0, 58px);
+  background: #100d24;
+  border-right: 1px solid var(--line);
+}
+.debug-tabs button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
   min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-feature-settings: "palt";
+  white-space: nowrap;
+}
+.debug-tabs svg {
+  width: 20px;
+  height: 20px;
+}
+.debug-tabs [aria-selected="true"] {
+  background: linear-gradient(90deg, #53418480, #322958);
+  color: white;
+  box-shadow: inset 3px 0 var(--ice);
+}
+.debug-tabs [aria-selected="true"] svg {
+  color: var(--ice);
+}
+.debug-pane {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--edge);
   scrollbar-width: thin;
   scrollbar-color: #645983 transparent;
 }
-.debug-pane h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
+.debug-pane > * {
+  flex: none;
 }
-.debug-pane p {
-  margin: 10px 0 0;
-  color: var(--muted);
+.debug-pane h3 {
+  margin: 0 0 5px;
   font-size: 12px;
-  line-height: 1.65;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--muted);
+}
+#debugPanel p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
   font-weight: 500;
 }
-.debug-heading,
-.debug-row,
-.debug-check {
+.debug-heading {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-.debug-heading {
-  min-height: 24px;
-  margin-bottom: 10px;
-}
 .debug-heading span {
-  font-size: 12px;
   color: var(--ice);
-}
-.debug-row + .debug-heading {
-  margin-top: 16px;
-}
-.debug-check {
-  min-height: 48px;
-  border-bottom: 1px solid var(--line);
-  margin: 8px 0 14px;
-}
-.debug-check input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--ice);
-}
-.debug-field {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-}
-#debugPanel select {
-  display: block;
-  margin: 0;
-  padding: 6px 9px;
-  font: inherit;
-  font-size: 14px;
-  min-height: 42px;
-  border-radius: 8px;
-  background: #100e25;
-  border: 1px solid #716a91;
-  color: white;
-  text-overflow: ellipsis;
-}
-#debugPanel .debug-row select {
-  width: 62%;
-}
-#debugPanel select:disabled {
-  opacity: 0.6;
-}
-#debug-run .debug-row + .debug-row,
-#debug-run p + label {
-  margin-top: 18px;
-}
-#debugPanel #wakeOption {
-  margin-top: 12px;
+  font-size: 11px;
 }
 #debugClose,
 #debugToggle {
@@ -231,38 +200,23 @@ body.local-cabinet:not(.compact-debug) {
     flex: none;
     margin-right: -10px;
   }
-  #debugPanel select {
-    font-size: 16px;
-  }
-  .debug-title {
-    gap: 7px;
-  }
 }
-@media (max-height: 590px) {
-  .debug-title {
-    min-height: 40px;
+@container (max-width: 330px) {
+  #debugMain {
+    grid-template-columns: 50px minmax(0, 1fr);
   }
   .debug-tabs button {
-    line-height: 38px;
+    font-size: 10px;
+  }
+  .debug-pane {
+    padding-inline: 7px;
   }
 }
-@container (max-width: 300px) {
+@container (max-height: 520px) {
   .debug-title {
-    gap: 5px;
+    min-height: 38px;
   }
-  .debug-title h2 {
-    font-size: 15px;
-  }
-  .debug-row,
-  .debug-field {
-    min-width: 0;
-  }
-  .debug-field select {
-    width: 100%;
-    min-width: 0;
-  }
-  #auto {
-    column-gap: 6px;
-    padding-inline: 6px;
+  .debug-tabs svg {
+    display: none;
   }
 }

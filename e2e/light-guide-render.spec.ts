@@ -244,7 +244,7 @@ test("描いておく前の初回レバーでも、その場で描いて顔を�
 test("単独プレビューも線画だけを3秒36回点滅させる", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  await openDebug(page, "films");
+  await openDebug(page, "run");
   await page.click("#previewGuide");
   await expect(page.locator('.light-guide[data-tone="rainbow"]')).toBeVisible();
   await expectEngraving(page);

@@ -1,6 +1,6 @@
 import { test, expect, createSave } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
-import { openDebug } from "./debug.ts";
+import { choose, openDebug } from "./debug.ts";
 for (const [kind, title] of [
   ["opening", "ボーナス確定"],
   ["upper", "上位ライブRUSH"],
@@ -17,7 +17,7 @@ for (const [kind, title] of [
     const before = await saved();
     await openDebug(page, "films");
     const audible = kind === "opening" || kind === "revive";
-    await page.selectOption("#sessionChime", audible ? "on" : "off");
+    await choose(page, "sessionChime", audible ? "on" : "off");
     await page.click('[data-session-preview="' + kind + '"]');
     await expect(page.locator(".bar-cut")).toBeVisible({ timeout: 10000 });
     await expect(page.locator("#sessionLamp")).toHaveAttribute(

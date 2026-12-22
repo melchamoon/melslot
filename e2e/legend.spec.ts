@@ -1,5 +1,5 @@
 import { acceptAward, previewFilm } from "./award-controls.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { forceNext, reserveScene } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
@@ -31,10 +31,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
 
   await page.click("#menu");
   await page.click("#ok");
-  await openDebug(page, "draw");
-  await page.click("#drawScenes summary");
-  await page.selectOption("#sceneChoice", "drive");
-  await page.click("#reserveScene");
+  await reserveScene(page, "drive");
   await page.click("#lowerPanel");
   await stopAll(page);
   await spin(page, "strong");

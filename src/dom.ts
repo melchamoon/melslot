@@ -10,11 +10,12 @@ type Controls = {
     | "payoutTable"
     | "cancelFlag"
     | "endPreview"
+    | "turnOuting"
     | "sound"
     | "ok"
     | "back";
-  input: "music" | "fx" | "saveFile";
-  select: "force" | "setting" | "autoSpeed" | "autoLimit" | "autoPause";
+  input: "music" | "fx" | "saveFile" | "talkSearch";
+  select: "autoPause" | "talkGroup";
   dialog: "panel";
 };
 type TagFor<I> = {

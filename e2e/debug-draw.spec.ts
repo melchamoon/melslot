@@ -2,7 +2,15 @@ import { aimReel } from "./aim-reel.ts";
 import { expectMarks } from "./practice-marks.ts";
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
-import { forceDetails, forceNext, openDebug, selectFlag } from "./debug.ts";
+import {
+  choose,
+  chosen,
+  forceDetails,
+  forceNext,
+  openConditions,
+  openDebug,
+  setCondition,
+} from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 async function read(page: Page) {
   return page.evaluate((): Snapshot =>
@@ -19,13 +27,14 @@ test.beforeEach(async ({ page }) => {
   await page.click("#menu");
   await page.click("#ok");
 });
-test("候補変更だけでは予約せず、解除・復元・1Gだけの中段チェリー予約に対応", async ({
+test("条件を開くだけでは予約せず、解除・復元・1Gだけの中段チェリー予約に対応", async ({
   page,
 }) => {
   await forceNext(page, "bell");
-  await selectFlag(page, "middleCherry");
+  await openConditions(page, "flag:judge");
   await expect(page.locator("#debugQueue")).toHaveText("通常ベル");
-  await expect(page.locator("#useDetails")).toBeHidden();
+  await page.click("#drawSheet .sheet-back");
+  await expect(page.locator('[data-edit="flag:middleCherry"]')).toHaveCount(0);
   await page.click("#cancelFlag");
   await expect(page.locator("#queued")).toBeEmpty();
   await forceNext(page, "middleCherry");
@@ -41,7 +50,7 @@ test("候補変更だけでは予約せず、解除・復元・1Gだけの中段
   });
   expect((await read(page)).debug?.force).toBe("");
 });
-test("詳細欄は予約を消化しても残り、同じ条件や一部を変えた条件で再予約できる", async ({
+test("条件は予約を消化しても残り、同じ条件や一部を変えた条件で再予約できる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -51,17 +60,15 @@ test("詳細欄は予約を消化しても残り、同じ条件や一部を変�
   await page.click("#lowerPanel");
   await expect(page.locator("#queued")).toBeEmpty();
   await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
-  await expect(page.locator("#useDetails")).toBeChecked();
-  await expect(boost).toBeVisible();
-  await expect(boost).toHaveValue("18");
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#games")).toHaveText("1");
   expect((await read(page)).debug?.details).toBeUndefined();
 
-  await page.click("#queueFlag");
+  await page.click("#recentDraws button");
   expect((await read(page)).debug?.details?.boost).toBe("18");
   await play(page);
   await expect(page.locator("#queued")).toBeEmpty();
+  await page.click('[data-edit="flag:boost"]');
   await expect(boost).toHaveValue("18");
   await boost.fill("17");
   await page.click("#queueFlag");
@@ -70,10 +77,7 @@ test("詳細欄は予約を消化しても残り、同じ条件や一部を変�
 test("通常時に押し順ベルを1G予約し、再読込後も押し順で払い出す", async ({
   page,
 }) => {
-  await openDebug(page, "draw");
-  await page.click('[data-force-group="bell"]');
-  await page.selectOption("#force", { label: "押し順ベル" });
-  await page.click("#queueFlag");
+  await forceNext(page, "orderBell");
   await expect(page.locator("#queued")).toContainText("押し順ベル");
   await page.reload();
   await page.evaluate(() => {
@@ -109,16 +113,24 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
     mark2: "3",
   });
   await page.reload();
-  await openDebug(page, "draw");
-  await expect(page.locator("#force")).toHaveValue("retry16");
+  await openDebug(page);
   await expect(page.locator("#drawSummary")).toContainText("12 G");
-  await expect(page.locator("#draw-markFirst0")).toHaveValue("3");
-  await expect(page.locator("#draw-markFirst2")).toHaveValue("1");
-  await expect(page.locator("#draw-markFirst6")).toHaveValue("2");
-  await expect(page.locator("#draw-mark2")).toHaveValue("3");
+  await page.click("#editNext");
+  for (const [id, level] of [
+    ["markFirst0", "3"],
+    ["markFirst2", "1"],
+    ["markFirst6", "2"],
+    ["mark2", "3"],
+  ])
+    await expect(page.locator("#draw-" + id)).toHaveAttribute(
+      "data-level",
+      level,
+    );
   await page.locator("#draw-mark2").scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("practice-options.png") });
   await page.keyboard.press("Escape");
+  if (await page.locator("#debugClose").isVisible())
+    await page.click("#debugClose");
   await page.click("#lowerPanel");
   await page.keyboard.press("3");
   await forceDetails(page, "boost", { boost: "18" });
@@ -203,18 +215,17 @@ test("CZの5G目から指定した役・ランプの告知タイミングで開�
 test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最終復活を選び分ける", async ({
   page,
 }) => {
-  await selectFlag(page, "cz");
-  await page.check("#useDetails");
+  await openConditions(page, "flag:cz");
   await expect(page.locator("#draw-game option:checked")).toHaveText(
     "1Gから開始",
   );
-  await expect(page.locator("#draw-result option")).toHaveText([
+  await expect(page.locator("#draw-result label")).toHaveText([
     "通常抽選",
     "即当選",
     "このGは非当選",
     "最終Gで失敗",
   ]);
-  await page.selectOption("#draw-result", "miss");
+  await setCondition(page, "result", "miss");
   await page.click("#queueFlag");
   await play(page);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
@@ -239,19 +250,10 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
 test("STの区間・残りGと必殺技を指定し、開始時のVだけを予約できる", async ({
   page,
 }) => {
-  await selectFlag(page, "hold");
-  await expect(page.locator('[data-force-group="at"]')).toHaveText("ST");
-  await expect(page.locator("#force option")).toHaveText([
-    "通常ST",
-    "上位ST",
-    "必殺ライブチャレンジ",
-  ]);
-  await page.check("#useDetails");
-  await expect(page.locator("#draw-phase option")).toHaveText([
-    "初回ST 20G",
-    "前半ST 50G",
-    "アンコールST 10G",
-  ]);
+  await openConditions(page, "flag:hold");
+  await expect(
+    page.locator("#draw-phase option, #draw-phase label"),
+  ).toHaveText(["初回ST 20G", "前半ST 50G", "アンコールST 10G"]);
   const left = page.locator("#draw-left");
   await expect(page.locator("#draw-move option")).toHaveCount(9);
   for (const [phase, max] of [
@@ -259,35 +261,34 @@ test("STの区間・残りGと必殺技を指定し、開始時のVだけを予�
     ["main", "50"],
     ["st", "10"],
   ]) {
-    await page.selectOption("#draw-phase", phase);
+    await setCondition(page, "phase", phase);
     await expect(left).toHaveAttribute("min", "1");
     await expect(left).toHaveAttribute("max", max);
     await expect(left).toHaveValue(max);
-    await left.fill("1");
+    await setCondition(page, "left", "1");
   }
-  await page.selectOption("#draw-phase", "intro");
-  await page.selectOption("#draw-rank", "top");
-  await expect(page.locator("#draw-phase option")).toHaveText([
-    "前半ST 50G",
-    "アンコールST 10G",
-  ]);
+  await setCondition(page, "phase", "intro");
+  await setCondition(page, "rank", "top");
+  await expect(
+    page.locator("#draw-phase option, #draw-phase label"),
+  ).toHaveText(["前半ST 50G", "アンコールST 10G"]);
   await expect(left).toHaveValue("50");
-  await page.selectOption("#draw-move", "1");
+  await setCondition(page, "move", "1");
   await expect(page.locator("#draw-holdTotal")).toHaveValue("2");
-  await page.selectOption("#draw-move", "6");
-  await page.selectOption("#draw-hold", "");
+  await setCondition(page, "move", "6");
+  await setCondition(page, "hold", "");
   await expect(page.locator("#draw-holdV")).toHaveCount(0);
-  await page.selectOption("#draw-hold", "judge");
+  await setCondition(page, "hold", "judge");
   for (const n of [2, 3, 4]) {
-    await page.selectOption("#draw-move", ["1", "3", "6"][n - 2]);
+    await setCondition(page, "move", ["1", "3", "6"][n - 2]);
     await expect(page.locator("#draw-holdTotal")).toHaveValue(String(n));
-    await expect(page.locator("#draw-holdLeft option")).toHaveCount(n);
-    await expect(page.locator("#draw-holdLeft")).toHaveValue(String(n));
-    await page.selectOption("#draw-holdLeft", "1");
+    await expect(page.locator("#draw-holdLeft input")).toHaveCount(n);
+    await expect(chosen(page, "draw-holdLeft")).toHaveValue(String(n));
+    await setCondition(page, "holdLeft", "1");
   }
-  await page.selectOption("#draw-holdV", "on");
-  await page.selectOption("#draw-holdLeft", "4");
-  await left.fill("21");
+  await setCondition(page, "holdV", "on");
+  await setCondition(page, "holdLeft", "4");
+  await setCondition(page, "left", "21");
   await expect(page.locator("#drawFields")).not.toContainText(/AT|HOLD/);
   await page.click("#queueFlag");
   await page.reload();
@@ -353,7 +354,7 @@ test("追加貸し出しを確認またはキャンセルしても実際の残�
   await forceNext(page, "judge");
   const before = await read(page);
   for (const button of ["#cancelCreditPreview", "#borrow"]) {
-    await openDebug(page, "films");
+    await openDebug(page, "run");
     await page.click("#previewCredit");
     await expect(page.locator("#panel")).toContainText(
       "安心めるちゃもクレジット",
@@ -379,7 +380,7 @@ test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯�
   const before = await read(page);
   const plate = page.locator(".lcd > .light-guide");
   const preview = async () => {
-    await openDebug(page, "films");
+    await openDebug(page, "run");
     await page.click("#previewGuide");
     await expect(plate).toHaveCount(1);
   };
@@ -394,7 +395,7 @@ test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯�
   await expect(plate).toHaveCount(0);
   await expect(page.locator("#endPreview")).toBeDisabled();
   await preview();
-  await openDebug(page, "films");
+  await openDebug(page);
   await page.click("#endPreview");
   await expect(plate).toHaveCount(0);
   expect(await read(page)).toEqual(before);
@@ -404,32 +405,30 @@ test("小画面で8G分岐を切り替え、前半の色を後半直行・再読
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await selectFlag(page, "practice16");
-  await page.check("#useDetails");
-  await page.selectOption("#draw-game", "8");
-  await page.selectOption("#draw-mark0", "1");
-  await page.selectOption("#draw-mark3", "2");
-  await page.selectOption("#draw-mark6", "3");
-  await page.selectOption("#draw-game", "16");
-  const front = page.locator('.draw-marks[data-block="previous"]');
-  await expect(front.locator("select")).toHaveCount(7);
-  await expect(front.locator(".draw-boundary")).toContainText("8G白");
-  await expect(page.locator("#draw-markFirst6")).toHaveValue("3");
-  await expect(page.locator("#draw-mark0")).toHaveValue("0");
-  await page.selectOption("#draw-route", "retry");
-  await page.selectOption("#draw-route", "skip");
-  await page.selectOption("#draw-game", "9");
+  await openConditions(page, "flag:practice16");
+  await setCondition(page, "game", "8");
+  await setCondition(page, "mark0", "1");
+  await setCondition(page, "mark3", "2");
+  await setCondition(page, "mark6", "3");
+  await setCondition(page, "game", "16");
+  const level = (id: string) => page.locator("#draw-" + id);
+  await expect(page.locator('[id^="draw-markFirst"]')).toHaveCount(7);
+  await expect(page.locator("#drawFields")).toContainText("8G目は白固定");
+  await expect(level("markFirst6")).toHaveAttribute("data-level", "3");
+  await expect(level("mark0")).toHaveAttribute("data-level", "0");
+  await setCondition(page, "route", "retry");
+  await setCondition(page, "route", "skip");
+  await setCondition(page, "game", "9");
   await expect(page.locator("#draw-mark0")).toHaveCount(0);
-  await expect(page.locator("#draw-markFirst0")).toHaveValue("1");
-  await expect(page.locator("#draw-markFirst3")).toHaveValue("2");
-  const seventh = page.locator("#draw-markFirst6");
+  await expect(level("markFirst0")).toHaveAttribute("data-level", "1");
+  await expect(level("markFirst3")).toHaveAttribute("data-level", "2");
+  const seventh = level("markFirst6");
   await seventh.scrollIntoViewIfNeeded();
   await seventh.click({ trial: true });
-  await seventh.selectOption("3");
   await expect(seventh).toBeInViewport();
   expect(
     await page
-      .locator("#debug-draw")
+      .locator("#drawSheet .sheet-body")
       .evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(1);
   await page.screenshot({ path: info.outputPath("color-options-mobile.png") });
@@ -465,8 +464,8 @@ test("小画面で8G分岐を切り替え、前半の色を後半直行・再読
     "white",
   ]);
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "4");
-  await page.selectOption("#autoLimit", "10");
+  await choose(page, "autoSpeed", 4);
+  await choose(page, "autoLimit", 10);
   await page.click("#auto");
   await expect(page.locator("#games")).toHaveText("11", { timeout: 10_000 });
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");

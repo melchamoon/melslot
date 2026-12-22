@@ -1,6 +1,3 @@
-import { enterDaily, isDailyPlace } from "../daily-stage.ts";
-import { stageLengths } from "../engine/boost.ts";
-import { drawScenery, hasScenery } from "../scenery.ts";
 import { beforeSettlement, holdScene } from "../scene-view.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
@@ -26,17 +23,25 @@ import {
   playSessionPreview,
   resumeFilmScore,
 } from "../movie.ts";
-import { needsSceneReset, resetForScene } from "./scenes.ts";
+import { screenPlace } from "../story.ts";
+import { prepareTalk, setupBooking } from "./booking.ts";
+import { resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
-import { chosenArt, setupOuting } from "./outing.ts";
+import { setupPlaces } from "./place-view.ts";
+import { segment } from "./segments.ts";
 import { startDebug, stopDebug } from "./draw.ts";
 import { describe } from "./draw-plans.ts";
-import { inviteDetails, placeTalk } from "./talk-stage.ts";
-import { setupTalks, type TalkRequest } from "./talk-view.ts";
+import { setupTalks, talkLabel, type TalkRequest } from "./talk-view.ts";
 import { talks } from "../talks.ts";
 import { AutoPlay } from "./auto.ts";
 import { drawer } from "./drawer.ts";
-import { isPreview, type Preview } from "./view.ts";
+import {
+  films,
+  isPreview,
+  notices,
+  type Preview,
+  sessionPreviews,
+} from "./view.ts";
 import { autoSpeeds, debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
@@ -57,6 +62,11 @@ interface Cabinet {
   play: Action;
 }
 
+interface Playing {
+  id: Preview | "guide" | "talk";
+  title: string;
+}
+
 // A comfortable pace for reading one line per stop.
 const talkPace = 1100;
 
@@ -65,8 +75,9 @@ export function setupDebug(host: Cabinet) {
   const style = document.createElement("style");
   style.textContent = styles;
   document.head.append(style);
-  const view = drawer(() => {
-    if (preview) endPreview();
+  const view = drawer((from, to) => {
+    if (from === "films" && to !== from && preview) endPreview();
+    if (to === "talk") talkList.enter();
   });
   const auto = new AutoPlay();
   const preferences = debugPreferences();
@@ -77,7 +88,10 @@ export function setupDebug(host: Cabinet) {
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
-  let preview: Preview | "guide" | "talk" | null = null;
+  const setting = segment("setting");
+  const autoSpeed = segment("autoSpeed");
+  const autoLimit = segment("autoLimit");
+  let preview: Playing | null = null;
   let rehearsal:
     { prefs: DebugPreferences; games: number; timer?: number } | undefined;
   const active = () => auto.running && !document.hidden && !$("panel").open;
@@ -98,7 +112,8 @@ export function setupDebug(host: Cabinet) {
     delete preferences.talk;
     Object.assign(preferences, next ?? debugPreferences());
     if (!host.state().spin?.forced) delete preferences.inFlight;
-    displayDraw(host.state(), true);
+    booking.forget();
+    displayDraw(host.state());
   }
   function commit() {
     host.save();
@@ -112,37 +127,24 @@ export function setupDebug(host: Cabinet) {
     commit();
     toCabinet();
   }
-  // A conversation one lever ahead, on a cabinet with nothing else running.
-  function prepareTalk(prefs: DebugPreferences, request: TalkRequest) {
-    const own = host.state();
-    const state = structuredClone(resetForScene(own));
-    const { id, ending, enters } = request;
-    placeTalk(state, id, own.daily);
-    if (state.daily.place === own.daily.place && own.scenery)
-      state.scenery = { ...own.scenery };
-    const details = inviteDetails(id, enters);
-    prefs.force = details ? "boost" : "";
-    delete prefs.details;
-    delete prefs.talk;
-    if (details) prefs.details = details;
-    else prefs.talk = { id, ...(ending ? { ending } : {}) };
-    prefs.skipParkGate = true;
-    return state;
-  }
   function endRehearsal() {
     if (!rehearsal) return;
     clearTimeout(rehearsal.timer);
     rehearsal = undefined;
     preview = null;
-    element(HTMLButtonElement, "#endTalk").disabled = true;
     host.sandbox();
   }
   function rehearse(request: TalkRequest, playing: boolean) {
     const prefs = debugPreferences();
-    const state = prepareTalk(prefs, request);
+    const state = prepareTalk(host.state(), prefs, request);
     // Going to the third game shows the training room itself.
-    const games = talks.get(request.id)?.turns.length ?? 1;
-    perform(state, prefs, request.enters && games === 3 ? 2 : games, playing);
+    const talk = talks.get(request.id);
+    const games = talk?.turns.length ?? 1;
+    perform(state, prefs, {
+      title: "会話　" + (talk ? talkLabel(talk) : request.id),
+      games: request.enters && games === 3 ? 2 : games,
+      playing,
+    });
   }
   // The lever that announces an ordinary bonus, with a chosen picture.
   function rehearseNotice(premiere: string) {
@@ -158,21 +160,27 @@ export function setupDebug(host: Cabinet) {
     for (const reel of state.spin?.nav ?? [0, 1, 2])
       stopDebug(state, prefs, reel);
     holdScene(state, before);
-    perform(state, prefs, 1, false);
+    perform(state, prefs, {
+      title: notices[premiere][0],
+      games: 1,
+      playing: false,
+    });
   }
   function perform(
     state: GameState,
     prefs: DebugPreferences,
-    games: number,
-    playing: boolean,
+    {
+      title,
+      games,
+      playing,
+    }: { title: string; games: number; playing: boolean },
   ) {
     if (broke(state)) borrow(state);
     maxBet(state);
     host.sandbox(state);
-    preview = "talk";
+    preview = { id: "talk", title };
     const run = { prefs, games, timer: 0 };
     rehearsal = run;
-    element(HTMLButtonElement, "#endTalk").disabled = false;
     host.unlock();
     host.update();
     toCabinet();
@@ -184,104 +192,45 @@ export function setupDebug(host: Cabinet) {
     };
     run.timer = window.setTimeout(step, talkPace);
   }
-  const waitingTalk = setupTalks(
+  const leavePreview = () => {
+    if (preview) endPreview();
+  };
+  const booking = setupBooking({
+    ...host,
     preferences,
+    leavePreview,
+    stopAuto: () => auto.stop(),
+    done: commitDraw,
+  });
+  const talkList = setupTalks(
+    preferences,
+    () => screenPlace(host.state()),
     (action, request) => {
+      if (action === "reserve") return booking.takeTalk(request);
       auto.stop("プレビューで停止");
       endPreview();
-      if (action !== "reserve") {
-        rehearse(request, action === "play");
-        return;
-      }
-      const state = prepareTalk(preferences, request);
-      delete preferences.fixedStory;
-      delete preferences.inFlight;
-      delete preferences.judge;
-      host.replaceState(state);
-      commitDraw();
+      rehearse(request, action === "play");
     },
-    endRehearsal,
   );
-  const displayDraw = setupDraw(
-    preferences,
+  const displayDraw = setupDraw(preferences, booking, commit);
+  const displayPlaces = setupPlaces(
+    host.state,
+    (visit) => booking.move(visit),
     commitDraw,
-    (flag, details, fixedStory) => {
-      auto.stop();
-      const state = host.state();
-      if (needsSceneReset(state)) {
-        delete preferences.inFlight;
-        delete preferences.judge;
-        host.replaceState(resetForScene(state));
-      } else if (preview) endPreview();
-      if (fixedStory) preferences.fixedStory = true;
-      else delete preferences.fixedStory;
-      preferences.force = flag;
-      preferences.details = details;
-      delete preferences.talk;
-      commitDraw();
-    },
-    waitingTalk,
   );
-  const displayOuting = setupOuting(host.state, commitDraw);
-  $("setting").onchange = () => {
-    const setting = settings[$("setting").selectedIndex];
-    host.state().setting = setting ?? defaultSetting;
+  $("resetState").onclick = () => booking.reset();
+  setting.group.onchange = () => {
+    host.state().setting =
+      settings.find((n) => String(n) === setting.value) ?? defaultSetting;
     commit();
-  };
-  const destination = element(HTMLSelectElement, "#dailyPlace");
-  const picture = element(HTMLSelectElement, "#scenery");
-  destination.onchange = () => {
-    picture.disabled = !hasScenery(destination.value);
-
-    const alt = picture.querySelector('option[value="alt"]');
-    if (alt)
-      alt.textContent =
-        destination.value === "training-room"
-          ? "小さな変化"
-          : "小さな変化（Aのみ）";
-    if (picture.disabled) picture.value = "normal";
-  };
-  $("moveDaily").onclick = () => {
-    const place = destination.value;
-    const studio = place === "training-room";
-    if (!studio && !isDailyPlace(place)) return;
-    auto.stop();
-    const state = host.state();
-    const reset = needsSceneReset(state);
-    const next = reset ? resetForScene(state) : { ...state };
-    delete next.reply;
-    delete next.scene;
-    if (studio) {
-      next.boost = stageLengths[0];
-      next.boostView = "stage";
-    } else next.daily = enterDaily(place, chosenArt());
-    // The record of this arrival, so the next lever does not draw again.
-    next.scenery =
-      picture.value === "auto"
-        ? drawScenery(place)
-        : { place, alt: picture.value === "alt" };
-    if (reset) {
-      const { autoSpeed, autoLimit, autoPause } = preferences;
-      restore({ force: "", autoSpeed, autoLimit, autoPause });
-    }
-    preferences.skipParkGate = true;
-    host.changeDaily(next);
-    toCabinet();
-  };
-  $("resetState").onclick = () => {
-    auto.stop();
-    host.replaceState(resetForScene(host.state()));
-    const { autoSpeed, autoLimit, autoPause } = preferences;
-    restore({ force: "", autoSpeed, autoLimit, autoPause });
-    commitDraw();
   };
 
   function options() {
     const next = debugPreferences({
       debug: {
         ...preferences,
-        autoLimit: Number($("autoLimit").value),
-        autoSpeed: Number($("autoSpeed").value),
+        autoLimit: Number(autoLimit.value),
+        autoSpeed: Number(autoSpeed.value),
         autoPause: $("autoPause").value,
       },
     });
@@ -290,18 +239,18 @@ export function setupDebug(host: Cabinet) {
     displayAuto(host.state());
     commit();
   }
-  for (const id of ["autoSpeed", "autoLimit", "autoPause"] as const)
-    $(id).onchange = options;
+  for (const field of [autoSpeed.group, autoLimit.group, $("autoPause")])
+    field.onchange = options;
   speedButton.onclick = () => {
     const index = autoSpeeds.indexOf(preferences.autoSpeed);
-    $("autoSpeed").value = String(autoSpeeds[(index + 1) % autoSpeeds.length]);
+    autoSpeed.value = autoSpeeds[(index + 1) % autoSpeeds.length];
     options();
   };
   start.onclick = () => {
     if (broke(host.state())) return host.credit();
     if (auto.running) auto.stop();
     else {
-      if (preview) endPreview();
+      leavePreview();
       auto.begin(host.state().games, preferences.autoLimit);
     }
     host.unlock();
@@ -319,7 +268,7 @@ export function setupDebug(host: Cabinet) {
       endPreview();
       const state = resetForScene(host.state());
       const prefs = debugPreferences();
-      const route = button.dataset.sessionPreview;
+      const route = button.dataset.sessionPreview ?? "";
       prefs.force = route === "opening" ? "cz" : "extra";
       prefs.details = describe(prefs.force, {
         game: "4",
@@ -327,9 +276,10 @@ export function setupDebug(host: Cabinet) {
           route === "revive" ? "revive" : route === "legend" ? "auto" : "now",
         role: route === "legend" ? "middleCherry" : "miss",
         timing: "lever",
-        chime: element(HTMLSelectElement, "#sessionChime").value,
+        chime: segment("sessionChime").value,
       }).data;
-      perform(state, prefs, 2, true);
+      const [title] = sessionPreviews[route];
+      perform(state, prefs, { title, games: 2, playing: true });
     };
   }
   function endPreview() {
@@ -341,7 +291,7 @@ export function setupDebug(host: Cabinet) {
     auto.stop("プレビューで停止");
     endPreview();
     host.unlock();
-    preview = "guide";
+    preview = { id: "guide", title: "擬似導光板" };
     playLightGuide({
       onEnd: () => {
         preview = null;
@@ -374,7 +324,7 @@ export function setupDebug(host: Cabinet) {
     auto.stop("プレビューで停止");
     endPreview();
     host.unlock();
-    preview = id;
+    preview = { id, title: films[id] };
     const score = filmScore(id, {
       chime,
       levels,
@@ -417,16 +367,19 @@ export function setupDebug(host: Cabinet) {
     button.onclick = () => previewFilm(id);
   }
 
-  function syncChoice(field: HTMLSelectElement, value: string | number) {
+  function syncChoice(
+    field: { value: string | number },
+    value: string | number,
+  ) {
     if (field.value !== String(value)) field.value = String(value);
   }
   function displayAuto(s: GameState) {
     const { running, target, started, message } = auto;
     const remaining = target ? Math.max(0, target - s.games) : 0;
     keepScreen(active());
-    $("autoLimit").disabled = running;
-    syncChoice($("autoSpeed"), preferences.autoSpeed);
-    syncChoice($("autoLimit"), preferences.autoLimit);
+    autoLimit.group.disabled = running;
+    syncChoice(autoSpeed, preferences.autoSpeed);
+    syncChoice(autoLimit, preferences.autoLimit);
     syncChoice($("autoPause"), preferences.autoPause);
     $("autoStatus").textContent = running
       ? s.games - started + " G 消化"
@@ -445,26 +398,25 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").classList.toggle("active", running);
   }
 
-  type Playing = Preview | "guide" | "talk";
   let lastFilm: Playing | null | undefined;
   function refresh(pace: { reveal: boolean }) {
     $("debug-run").inert = pace.reveal;
     $("debug-films").inert = pace.reveal;
     const s = host.state();
-    syncChoice($("setting"), s.setting);
-    displayDraw(s);
-    displayOuting();
+    syncChoice(setting, s.setting);
+    displayDraw(s, preview?.title);
+    displayPlaces();
+    talkList.display();
     if (preview !== lastFilm) {
       lastFilm = preview;
-      $("endPreview").disabled = !preview;
       $("previewGuide").setAttribute(
         "aria-pressed",
-        String(preview === "guide"),
+        String(preview?.id === "guide"),
       );
       for (const btn of previews)
         btn.setAttribute(
           "aria-pressed",
-          String(preview === btn.dataset.preview),
+          String(preview?.id === btn.dataset.preview),
         );
     }
     displayAuto(s);
@@ -485,7 +437,10 @@ export function setupDebug(host: Cabinet) {
         : undefined;
     },
     startSpin() {
-      if (!rehearsal) return startDebug(host.state(), preferences);
+      if (!rehearsal) {
+        booking.settle();
+        return startDebug(host.state(), preferences);
+      }
       // The lever after the last line gives the cabinet back.
       if (rehearsal.games-- < 1) {
         endRehearsal();

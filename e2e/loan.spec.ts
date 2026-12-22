@@ -170,7 +170,7 @@ test("プレビューは絵と操作を両立し、画像欠損時の借入や�
   await setup(page, 212);
   await page.goto("/");
   const picture = page.locator(".loan-office img");
-  await openDebug(page, "films");
+  await openDebug(page, "run");
   await page.click("#previewCredit");
   await checkPortrait(page);
   await expect(page.locator("#creditPreviewNote")).toContainText("プレビュー");
@@ -181,7 +181,7 @@ test("プレビューは絵と操作を両立し、画像欠損時の借入や�
   await page.setViewportSize({ width: 568, height: 320 });
   await page.route(portrait, (request) => request.abort());
   await page.reload();
-  await openDebug(page, "films");
+  await openDebug(page, "run");
   const failed = page.waitForEvent("requestfailed", (r) =>
     portrait.test(r.url()),
   );

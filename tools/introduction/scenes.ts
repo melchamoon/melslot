@@ -16,7 +16,7 @@ import {
 import { roles } from "../../src/engine/rules.ts";
 import type { Flag, Snapshot } from "../../src/engine/types.ts";
 import { key } from "../../src/storage.ts";
-import { categoryOf, type Draft } from "../../src/debug/draw-fields.ts";
+import type { Draft } from "../../src/debug/draw-fields.ts";
 
 function setup() {
   const s = initial();
@@ -208,22 +208,16 @@ export class Cabinet {
 
   async reserve(flag: Flag, roll: number) {
     await this.page.evaluate(
-      ({ flag: queued, group, roll: value, save }) => {
+      ({ flag: queued, roll: value, save }) => {
         document
-          .querySelector<HTMLButtonElement>(
-            '[data-force-group="' + group + '"]',
-          )!
+          .querySelector<HTMLButtonElement>(`[data-draw="flag:${queued}"]`)!
           .click();
-        const select = document.querySelector<HTMLSelectElement>("#force")!;
-        select.value = queued;
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-        document.querySelector<HTMLButtonElement>("#queueFlag")!.click();
         const saved: Snapshot = JSON.parse(window.testSave.getItem(save)!);
         if (saved.debug?.force !== queued)
           throw Error("Could not queue draw: " + queued);
         Math.random = () => value;
       },
-      { flag, group: categoryOf(flag), roll, save: key },
+      { flag, roll, save: key },
     );
   }
 }

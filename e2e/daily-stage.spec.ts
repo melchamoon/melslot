@@ -1,6 +1,6 @@
 import { initial, start, stop } from "../src/engine/game.ts";
 import { dailyLocations } from "../src/daily-stage.ts";
-import { openDebug, forceNext } from "./debug.ts";
+import { forceNext, moveTo } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { fixTalks } from "./talks.ts";
 
@@ -22,9 +22,7 @@ test("規定Gの直前に日常を選ぶと、再読込後も選んだ場所で�
       );
     }, state);
     await page.reload();
-    await openDebug(page, "draw");
-    await page.selectOption("#dailyPlace", "diner");
-    await page.click("#moveDaily");
+    await moveTo(page, "diner");
     await page.reload();
     await expect(page.locator("#count")).toHaveText(since + " G");
     await page.keyboard.press("Space");
@@ -104,9 +102,7 @@ test("日常10地点を直接選択し、会話を表示して復元する", asy
       );
     }, s);
     await page.reload();
-    await openDebug(page, "draw");
-    await page.selectOption("#dailyPlace", place);
-    await page.click("#moveDaily");
+    await moveTo(page, place);
     await expect(page.locator("#stage")).toHaveText(title);
     await expect(page.locator("main")).toHaveAttribute("data-location", place);
     await forceNext(page, "miss");

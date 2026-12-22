@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
-import { selectFlag } from "./debug.ts";
+import { openConditions } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const legacy = /[cｃ][zｚ]|前兆|変換/iu;
@@ -80,19 +80,19 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
     ).toBeVisible();
   await labels(page, "#panel");
   await page.click("#panel .close-button");
-  await selectFlag(page, "practice16");
-  await expect(page.locator("#force option:checked")).toHaveText(
+  await openConditions(page, "flag:practice16");
+  await expect(page.locator("#drawSheetTitle")).toHaveText(
     "当選済み・ギター練習へ続行",
   );
   await labels(page, "#debugPanel");
-  await selectFlag(page, "cz");
-  await page.check("#useDetails");
-  await expect(page.locator("#force option")).toHaveText(names);
-  await labels(page, "#debugPanel");
-  await selectFlag(page, "boost");
-  await page.check("#useDetails");
+  for (const [i, flag] of ["cz", "high", "extra"].entries()) {
+    await openConditions(page, "flag:" + flag);
+    await expect(page.locator("#drawSheetTitle")).toHaveText(names[i]);
+    await labels(page, "#debugPanel");
+  }
+  await openConditions(page, "flag:boost");
   await expect(
-    page.locator('#draw-boostPhase option[value="stage"]'),
+    page.locator('#draw-boostPhase label:has([value="stage"])'),
   ).toHaveText("特訓場から");
 });
 

@@ -28,7 +28,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   });
 
   await page.click("#menu");
-  await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
+  await expect(page.locator("[data-draw], #auto, #setting")).toHaveCount(0);
   await page.click("#ok");
   await context.setOffline(true);
   await page.reload();

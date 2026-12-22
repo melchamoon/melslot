@@ -3,7 +3,7 @@ import { initial } from "../src/engine/game.ts";
 import { productionSetting } from "../src/engine/rules.ts";
 import { productionURL } from "./ports.ts";
 import { addSaveInitScript } from "./save-script.ts";
-import { forceDetails, openDebug } from "./debug.ts";
+import { choose, forceDetails, openDebug } from "./debug.ts";
 
 test.use({ hasTouch: true });
 test("公開版の小画面でSESSION当選からタッチ操作でBARを揃える", async ({
@@ -55,7 +55,7 @@ test("4倍速オートでBARを揃えて本回転を精算する", async ({ page
   await pullLever(page);
   for (const key of "123") await page.keyboard.press(key);
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "4");
+  await choose(page, "autoSpeed", 4);
   await page.selectOption("#autoPause", "never");
   await page.click("#auto");
   await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);

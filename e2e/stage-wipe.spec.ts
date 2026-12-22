@@ -2,7 +2,7 @@ import { dailyLocations } from "../src/daily-stage.ts";
 import type { Page, Request, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { forceNext, moveTo } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { diagnose } from "./diagnostics.ts";
 import { fixTalks } from "./talks.ts";
@@ -154,10 +154,7 @@ test("デバッグで別の場所の差分絵へ移動するときだけペー�
     daily: { place: "night", remaining: 40, pending: false },
   });
   for (const variant of ["alt", "normal"]) {
-    await openDebug(page, "draw");
-    await page.selectOption("#dailyPlace", "river");
-    await page.selectOption("#scenery", variant);
-    await page.click("#moveDaily");
+    await moveTo(page, "river", { scenery: variant });
     await expect(page.locator(cut)).toHaveAttribute(
       "data-cut",
       variant === "alt" ? "place" : "return",

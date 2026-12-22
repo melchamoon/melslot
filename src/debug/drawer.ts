@@ -1,7 +1,8 @@
 import { $, element } from "../dom.ts";
-import { markup, tabs, toggle } from "./view.ts";
+import { closeSheet, setupSheets } from "./sheet.ts";
+import { markup, type TabId, tabs, toggle } from "./view.ts";
 
-export function drawer(leaveFilms: () => void) {
+export function drawer(change: (from: TabId, to: TabId) => void) {
   const main = element("main");
   const panel = document.createElement("aside");
   panel.id = "debugPanel";
@@ -22,24 +23,27 @@ export function drawer(leaveFilms: () => void) {
   };
   let compact = inDrawer();
   document.body.classList.add("local-cabinet");
+  setupSheets(panel);
   const buttons = tabs.map(([id]) => $("tab-" + id));
   let active = 0;
   function select(index: number) {
-    if (active !== index && tabs[active][0] === "films") leaveFilms();
+    closeSheet();
+    const from = tabs[active][0];
     active = index;
     for (const [i, button] of buttons.entries()) {
       button.setAttribute("aria-selected", String(i === active));
       button.tabIndex = i === active ? 0 : -1;
       $("debug-" + tabs[i][0]).hidden = i !== active;
     }
+    change(from, tabs[active][0]);
   }
   for (const [index, button] of buttons.entries()) {
     button.onclick = () => select(index);
     button.onkeydown = (event) => {
       const size = buttons.length;
       const next: Record<string, number> = {
-        ArrowLeft: (index + size - 1) % size,
-        ArrowRight: (index + 1) % size,
+        ArrowUp: (index + size - 1) % size,
+        ArrowDown: (index + 1) % size,
         Home: 0,
         End: size - 1,
       };
@@ -49,12 +53,17 @@ export function drawer(leaveFilms: () => void) {
       buttons[active].focus();
     };
   }
-  select(0);
+  for (const [i, button] of buttons.entries()) {
+    button.setAttribute("aria-selected", String(!i));
+    button.tabIndex = i ? -1 : 0;
+    $("debug-" + tabs[i][0]).hidden = !!i;
+  }
 
   function show(open: boolean) {
     const small = compact;
     document.body.classList.toggle("compact-debug", small);
     const modal = small && open;
+    if (small && !open) closeSheet();
     const wasOpen = main.inert;
     main.inert = modal;
     panel.hidden = small && !open;

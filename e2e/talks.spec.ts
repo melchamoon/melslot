@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { talks } from "../src/talks.ts";
-import { openDebug } from "./debug.ts";
+import { choose, openDebug, openTalk } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { fixTalks, talkRolls } from "./talks.ts";
 
@@ -129,10 +129,7 @@ test("逆ポテト泥棒と、ライブで拾い直すポテトは、同じ操�
   // The live calls are rehearsed on a copy of the cabinet.
   const before = await saved(page);
   const call = talks.get("live.fries")!;
-  await openDebug(page, "draw");
-  await page.locator("#drawTalks > summary").click();
-  await page.fill("#talkSearch", call.id);
-  await expect(page.locator("#talkChoice option")).toHaveCount(1);
+  await openTalk(page, call.id);
   await page.click("#stepTalk");
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const [n, beat] of call.turns[0].entries()) {
@@ -192,13 +189,11 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
 }) => {
   await open(page, { games: 40, since: 40 });
   await page.clock.install();
-  await openDebug(page, "draw");
+  const words = "ナギ、ちょっとあっち見て";
   const before = await saved(page);
-  await page.locator("#drawTalks > summary").click();
-  await page.fill("#talkSearch", "ナギ、ちょっとあっち見て");
-  await expect(page.locator("#talkChoice option")).toHaveCount(1);
+  await openTalk(page, words);
   await expect(page.locator("#talkLines li")).toHaveCount(4);
-  await page.selectOption("#talkEnding", "all");
+  await choose(page, "talkEnding", "all");
   await expect(page.locator("#talkLines")).toContainText("やったー！");
   await page.click("#stepTalk");
   await page.clock.runFor(1200);
@@ -207,10 +202,11 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   await line(page, "N", "……もう全部食べていいよ。", "potato-caught");
   expect(await saved(page)).toEqual(before);
   if (!(await page.locator("#debugPanel").isVisible())) await openDebug(page);
-  await page.click("#endTalk");
+  await page.click("#endPreview");
   await line(page, "", "");
   await expect(page.locator("#count")).toHaveText("40 G");
-  await openDebug(page);
+  await openTalk(page, words);
+  await choose(page, "talkEnding", "all");
   await page.click("#playTalk");
   for (const text of [
     "ナギ、ちょっとあっち見て！",
@@ -223,8 +219,9 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   }
   expect(await saved(page)).toEqual(before);
   await openDebug(page);
-  await page.click("#endTalk");
-  await openDebug(page);
+  await page.click("#endPreview");
+  await openTalk(page, words);
+  await choose(page, "talkEnding", "all");
   await page.click("#reserveTalk");
   await lever(page);
   await line(page, "M", "ナギ、ちょっとあっち見て！", "potato-reach");

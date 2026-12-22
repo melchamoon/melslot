@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import { forceNext, forceDetails, openDebug, toggleAuto } from "./debug.ts";
+import {
+  choose,
+  forceDetails,
+  forceNext,
+  openDebug,
+  toggleAuto,
+} from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import {
@@ -405,7 +411,7 @@ for (const [kind, label, image] of [
         spin: selected.spin,
       });
       await openDebug(page, "run");
-      await page.selectOption("#autoSpeed", "1");
+      await choose(page, "autoSpeed", 1);
       await toggleAuto(page);
       await expect(page.locator("main")).toHaveAttribute("data-calm", "");
       await page.clock.runFor(96);

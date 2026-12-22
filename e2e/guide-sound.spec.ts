@@ -44,7 +44,7 @@ function observeGuide() {
 const read = (page: Page) => page.evaluate(() => window.guideVoices());
 const plate = ".lcd > .light-guide";
 async function preview(page: Page) {
-  await openDebug(page, "films");
+  await openDebug(page, "run");
   await page.click("#previewGuide");
 }
 test.beforeEach(async ({ page }) => {

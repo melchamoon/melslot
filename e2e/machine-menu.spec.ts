@@ -1,5 +1,5 @@
 import { acceptAward } from "./award-controls.ts";
-import { openDebug, forceNext, toggleAuto } from "./debug.ts";
+import { choose, chosen, forceNext, openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("設定内で各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
@@ -37,7 +37,10 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await page.screenshot({
     path: "test-results/" + info.project.name + "/strips.png",
   });
-  await expect(page.locator("#force")).toHaveValue("melon");
+  await expect(page.locator('[data-draw="flag:melon"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.keyboard.press("ArrowLeft");
   await expect(panel.getByRole("tab", { selected: true })).toHaveText("遊び方");
   await expect(page.locator("#howtoTab")).toBeFocused();
@@ -71,7 +74,6 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("クレジット");
   expect(await panel.boundingBox()).toEqual(bounds);
   await page.click("#ok");
-  await openDebug(page, "draw");
   await forceNext(page, "legend");
   await expect(panel).not.toBeVisible();
   await expect(page.locator("#queued")).toContainText("DUAL DRIVE");
@@ -81,7 +83,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await page.keyboard.press("2");
   await page.click("#menu");
   await expect(panel.getByRole("tab", { selected: true })).toHaveText("設定");
-  await expect(page.locator("#force")).toHaveValue("");
+  await expect(page.locator('[data-draw][aria-pressed="true"]')).toHaveCount(0);
   await page.click("#stripGuide");
   await expect(page.locator(".centerCell")).toHaveCount(1);
   const source = await page
@@ -219,13 +221,13 @@ test("下部で速度を切り替え、設定を復元して32倍速で10Gを消
   await page.goto("/");
   await page.click("#menu");
   await page.click("#ok");
-  await openDebug(page, "draw");
+  await openDebug(page, "role");
   const speed = page.locator("#autoSpeedStep");
   for (const n of [2, 4, 8, 16, 32, 1]) {
     await speed.click();
     await expect(speed).toContainText("×" + n);
-    await expect(page.locator("#autoSpeed")).toHaveValue(String(n));
-    await expect(page.locator("#tab-draw")).toHaveAttribute(
+    await expect(chosen(page, "autoSpeed")).toHaveValue(String(n));
+    await expect(page.locator("#tab-role")).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -235,10 +237,10 @@ test("下部で速度を切り替え、設定を復元して32倍速で10Gを消
     );
   }
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "16");
+  await choose(page, "autoSpeed", 16);
   await expect(speed).toContainText("×16");
-  await page.selectOption("#autoLimit", "10");
-  await openDebug(page, "draw");
+  await choose(page, "autoLimit", 10);
+  await openDebug(page, "role");
   await speed.click();
   await expect(speed).toContainText("×32");
   await page.reload();
@@ -249,11 +251,11 @@ test("下部で速度を切り替え、設定を復元して32倍速で10Gを消
   await expect(page.locator("#games")).toHaveText("10");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await openDebug(page, "run");
-  await expect(page.locator("#autoSpeed")).toHaveValue("32");
-  await expect(page.locator("#autoLimit")).toHaveValue("10");
+  await expect(chosen(page, "autoSpeed")).toHaveValue("32");
+  await expect(chosen(page, "autoLimit")).toHaveValue("10");
 });
 
-test("オート運転中も抽選タブの下部ボタンから速度を変更できる", async ({
+test("オート運転中もほかのタブの下部ボタンから速度を変更できる", async ({
   page,
 }) => {
   await page.addInitScript(() => (Math.random = () => 0.94));
@@ -262,7 +264,7 @@ test("オート運転中も抽選タブの下部ボタンから速度を変更�
   await page.clock.pauseAt(now + 60_000);
   await page.goto("/");
   await toggleAuto(page);
-  await openDebug(page, "draw");
+  await openDebug(page, "role");
   for (const n of [2, 4, 8, 16, 32]) {
     await page.click("#autoSpeedStep");
     await expect(page.locator("#autoSpeedStep")).toContainText("×" + n);

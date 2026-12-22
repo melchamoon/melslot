@@ -12,8 +12,8 @@ const hash = createHash("sha256").update(worker);
 // Refuse to publish local controls, even in an unreferenced chunk.
 const debugUI = new RegExp(
   [
-    "debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|強制フラグ|オート開始",
-    "data-force-group|drawFields|queueFlag|useDetails|drawSummary|previewCredit|previewGuide|cancelCreditPreview",
+    "debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|オート開始|元に戻す|debugMain",
+    "data-draw=|data-edit=|data-visit=|data-talk|drawFields|queueFlag|undoReset|drawSummary|previewCredit|previewGuide|cancelCreditPreview",
   ].join("|"),
 );
 // The game embeds its cabinet sounds. Never ship the originals or a loose bank.

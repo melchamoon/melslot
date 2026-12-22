@@ -1,11 +1,14 @@
 import { asset } from "../files.ts";
-import { element, $ } from "../dom.ts";
+import { $ } from "../dom.ts";
 import { shotFile } from "../cue-shot.ts";
 import { expressionFor } from "../expression.ts";
 import type { Beat, Talk } from "../talk-script.ts";
 import { type TalkChoice, talkArt, talks } from "../talks.ts";
 import type { DebugPreferences } from "./preferences.ts";
+import { segment, segments } from "./segments.ts";
+import { closeSheet, openSheet, sheetMarkup } from "./sheet.ts";
 import { talkGroups } from "./talk-stage.ts";
+import { icon } from "./tiles.ts";
 
 export type TalkAction = "reserve" | "play" | "step";
 export interface TalkRequest extends TalkChoice {
@@ -15,19 +18,20 @@ export interface TalkRequest extends TalkChoice {
 
 export function talkPane() {
   return (
-    '<details id="drawTalks"><summary>会話<small>台本から再生・予約</small></summary>' +
-    '<div class="scene-choices">' +
-    "<p>再生は複製した台で行い、メダル・履歴・進行を変えません。予約は台をリセットして、次のレバーで本番の会話として流します。</p>" +
-    '<label class="debug-row">場面<select id="talkGroup"></select></label>' +
-    '<input type="search" id="talkSearch" placeholder="ID・台詞で検索（全場面）" aria-label="会話を検索">' +
-    '<select id="talkChoice" size="6" aria-label="会話の候補" aria-describedby="talkLines"></select>' +
-    '<label class="debug-row">オチ<select id="talkEnding"></select></label>' +
-    '<ol id="talkLines"></ol>' +
-    '<div class="scene-actions"><button type="button" id="playTalk">通常速度で再生</button>' +
-    '<button type="button" id="stepTalk">停止ごとに確認</button>' +
-    '<button type="button" id="reserveTalk">この会話を予約</button>' +
-    '<button type="button" id="endTalk" disabled>再生を終了</button></div>' +
-    "</div></details>"
+    '<div class="talk-find"><select id="talkGroup" aria-label="場面"></select>' +
+    '<input type="search" id="talkSearch" placeholder="台詞・IDで検索" aria-label="会話を検索"></div>' +
+    '<ul id="talkList" aria-label="会話の候補"></ul>' +
+    "<p>押すと台を0Gに戻して予約します。再生ボタンは複製した台で流し、記録を変えません。</p>"
+  );
+}
+export function talkSheet() {
+  return sheetMarkup(
+    "talkSheet",
+    '<div class="sheet-body"><p id="talkId"></p><div class="draw-field" id="talkChoice"><span>オチ</span><div id="talkEndings"></div></div>' +
+      '<ol id="talkLines"></ol></div>' +
+      '<div class="sheet-actions"><button type="button" id="playTalk">再生</button>' +
+      '<button type="button" id="stepTalk">停止ごと</button>' +
+      '<button type="button" class="debug-gold" id="reserveTalk">この会話を予約</button></div>',
   );
 }
 
@@ -43,115 +47,172 @@ function words({ speaker, text, mood, art, aside }: Beat) {
   );
 }
 const stops = ["レバー", "第1停止", "第2停止", "第3停止"];
+const found = 60;
+
+function matches({ id, turns, endings }: Talk, word: string) {
+  return (
+    id.includes(word) ||
+    [...turns.flat(), ...endings.map(({ beat }) => beat)].some(
+      ({ text, aside }) => text.includes(word) || aside?.text.includes(word),
+    )
+  );
+}
 
 export function setupTalks(
   prefs: DebugPreferences,
+  place: () => string,
   act: (action: TalkAction, request: TalkRequest) => void,
-  end: () => void,
 ) {
-  const panel = element(HTMLDetailsElement, "#drawTalks");
-  const group = element(HTMLSelectElement, "#talkGroup");
-  const search = element(HTMLInputElement, "#talkSearch");
-  const choice = element(HTMLSelectElement, "#talkChoice");
-  const ending = element(HTMLSelectElement, "#talkEnding");
-  const actions = [
-    ["playTalk", "play"],
-    ["stepTalk", "step"],
-    ["reserveTalk", "reserve"],
-  ] as const;
-  for (const { id, title, talks: list } of talkGroups)
-    group.add(new Option(`${title}（${list.length}）`, id));
+  const group = $("talkGroup");
+  const search = $("talkSearch");
+  const list = $("talkList");
+  for (const { id, title, talks: entries } of talkGroups)
+    group.add(new Option(`${title}（${entries.length}）`, id));
 
+  let shown: Talk | undefined;
   function lines() {
-    const talk = talks.get(choice.value);
-    const list = $("talkLines");
-    list.replaceChildren();
-    for (const [id] of actions)
-      element(HTMLButtonElement, "#" + id).disabled = !talk;
-    if (!talk) return;
-    const chosen = talk.endings.find(({ id }) => id === ending.value);
-    for (const [turn, beats] of talk.turns.entries()) {
-      if (turn === 2 && ending.value !== "miss") continue;
+    const box = $("talkLines");
+    box.replaceChildren();
+    if (!shown) return;
+    const { value } = segment("talkEnding");
+    const chosen = shown.endings.find(({ id }) => id === value);
+    for (const [turn, beats] of shown.turns.entries()) {
+      if (turn === 2 && value !== "miss") continue;
       for (const [stop, beat] of beats.entries()) {
-        const shown = stop === 3 && chosen ? chosen.beat : beat;
-        const row = document.createElement("li");
+        const next = stop === 3 && chosen ? chosen.beat : beat;
+        const line = document.createElement("li");
         const label = document.createElement("small");
         label.textContent =
-          (talk.turns.length > 1 ? `${turn + 1}G目 ` : "") + stops[stop];
-        row.append(
+          (shown.turns.length > 1 ? `${turn + 1}G目 ` : "") + stops[stop];
+        line.append(
           label,
-          stop && shown === beats[stop - 1] ? "（保持）" : words(shown),
+          stop && next === beats[stop - 1] ? "（保持）" : words(next),
         );
-        list.append(row);
+        box.append(line);
       }
     }
-    for (const art of talkArt({ id: talk.id, ending: chosen?.id })) {
+    for (const art of talkArt({ id: shown.id, ending: chosen?.id })) {
       const image = document.createElement("img");
       image.alt = "";
       image.src = asset(shotFile(art));
-      list.append(image);
+      box.append(image);
     }
   }
-  function endings() {
-    const talk = talks.get(choice.value);
-    ending.replaceChildren(
-      ...(talk?.turns.length === 3
-        ? [new Option("特訓場へ", "enter"), new Option("見送り", "miss")]
+  function open(talk: Talk) {
+    shown = talk;
+    $("talkId").textContent = talk.id;
+    $("talkEndings").innerHTML = segments(
+      "talkEnding",
+      "オチ",
+      talk.turns.length === 3
+        ? [
+            ["enter", "特訓場へ"],
+            ["miss", "見送り"],
+          ]
         : [
-            new Option("通常のオチ", ""),
-            ...(talk?.endings.map(
-              ({ id }) => new Option("別オチ: " + id, id),
-            ) ?? []),
-          ]),
+            ["", "通常のオチ"],
+            ...talk.endings.map(({ id }) => [id, "別オチ: " + id] as const),
+          ],
     );
-    ending.disabled = ending.options.length < 2;
+    $("talkChoice").hidden = talk.turns.length < 3 && !talk.endings.length;
     lines();
+    openSheet("talkSheet", talkLabel(talk));
   }
-  function candidates(selected?: string) {
+  $("talkEndings").onchange = lines;
+  const plain = (talk: Talk): TalkRequest => ({ id: talk.id, enters: true });
+  for (const [id, action] of [
+    ["playTalk", "play"],
+    ["stepTalk", "step"],
+    ["reserveTalk", "reserve"],
+  ] as const)
+    $(id).onclick = () => {
+      if (!shown) return;
+      const { value } = segment("talkEnding");
+      const ending = shown.endings.some(({ id: key }) => key === value)
+        ? value
+        : undefined;
+      closeSheet();
+      act(action, {
+        id: shown.id,
+        ...(ending ? { ending } : {}),
+        enters: value !== "miss",
+      });
+    };
+
+  function button(className: string, label: string, action: () => void) {
+    const node = document.createElement("button");
+    node.type = "button";
+    node.className = className;
+    node.setAttribute("aria-label", label);
+    node.onclick = action;
+    return node;
+  }
+  function row(talk: Talk) {
+    const item = document.createElement("li");
+    const label = talkLabel(talk);
+    const main = button("talk-main", label + "を予約", () =>
+      act("reserve", plain(talk)),
+    );
+    main.dataset.talk = talk.id;
+    const id = document.createElement("small");
+    id.textContent = talk.id;
+    main.append(label, id);
+    const play = button("talk-key", label + "を再生", () =>
+      act("play", plain(talk)),
+    );
+    play.innerHTML = icon("films");
+    play.title = "複製した台で再生";
+    const more = button("talk-key", label + "の台詞とオチ", () => open(talk));
+    more.innerHTML = icon("run");
+    more.title = "台詞とオチを見て予約";
+    item.append(main, play, more);
+    return item;
+  }
+  function mark() {
+    const id = prefs.talk?.id ?? prefs.details?.boostTalk;
+    for (const node of list.querySelectorAll<HTMLElement>("[data-talk]"))
+      node.setAttribute("aria-pressed", String(node.dataset.talk === id));
+  }
+  function candidates() {
     const word = search.value.trim();
     const pool = word
-      ? [...talks.values()].filter(
-          ({ id, turns, endings: last }) =>
-            id.includes(word) ||
-            [...turns.flat(), ...last.map(({ beat }) => beat)].some(
-              ({ text, aside }) =>
-                text.includes(word) || aside?.text.includes(word),
-            ),
-        )
+      ? [...talks.values()].filter((talk) => matches(talk, word))
       : (talkGroups.find(({ id }) => id === group.value)?.talks ?? []);
-    choice.replaceChildren(
-      ...pool.map(
-        (talk) => new Option(talkLabel(talk) + "　" + talk.id, talk.id),
-      ),
-    );
-    choice.value = selected ?? pool[0]?.id ?? "";
-    endings();
+    list.replaceChildren(...pool.slice(0, found).map(row));
+    if (!pool.length || pool.length > found) {
+      const note = document.createElement("li");
+      note.className = "talk-note";
+      note.textContent = pool.length
+        ? `ほか${pool.length - found}件。言葉を足すと減らせます。`
+        : "この言葉を含む会話はありません。";
+      list.append(note);
+    }
+    list.scrollTop = 0;
+    mark();
   }
-  panel.ontoggle = () => {
-    if (panel.open && !choice.options.length) candidates();
-  };
   group.onchange = () => {
     search.value = "";
     candidates();
   };
-  search.oninput = () => candidates();
-  choice.onchange = endings;
-  ending.onchange = lines;
-  for (const [id, action] of actions)
-    $(id).onclick = () => {
-      const { value } = ending;
-      act(action, {
-        id: choice.value,
-        ...(value && value !== "enter" && value !== "miss"
-          ? { ending: value }
-          : {}),
-        enters: value !== "miss",
-      });
-    };
-  $("endTalk").onclick = end;
-  // The name shown while a conversation waits for the next lever.
-  return () => {
-    const talk = prefs.talk && talks.get(prefs.talk.id);
-    return talk ? "会話　" + talkLabel(talk) : "";
+  search.oninput = candidates;
+  let visited: string | undefined;
+  let last: string | undefined;
+  return {
+    // Start from the conversations of the place on screen. A group chosen by
+    // hand stays until the place changes.
+    enter() {
+      const here = place();
+      if (visited === here) return;
+      visited = here;
+      const id = here === "training-room" ? "studio" : "daily." + here;
+      if (talkGroups.some((entry) => entry.id === id)) group.value = id;
+      if (!search.value) candidates();
+    },
+    display() {
+      const id = prefs.talk?.id ?? prefs.details?.boostTalk;
+      if (id === last) return;
+      last = id;
+      mark();
+    },
   };
 }

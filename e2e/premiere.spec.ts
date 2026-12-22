@@ -41,7 +41,15 @@ test("プレミアは告知の文字が出てから初めて読み込み、同�
   page.on("request", (request) => {
     if (request.url().includes("/assets/premiere-")) asked.push(request.url());
   });
+  // The debug menu shows the same pictures as thumbnails. Keep them out of
+  // the cache so that the announcement has to ask for its own.
+  const pictures = "**/assets/premiere-*";
+  await page.route(pictures, (route) => route.abort());
   await forceDetails(page, "judge", { kind: "bonus", premiere: "studio" });
+  await openDebug(page, "role");
+  await page.reload();
+  await page.unroute(pictures);
+  asked.length = 0;
   await pull(page);
   await stop(page);
   expect(asked).toEqual([]);
@@ -111,7 +119,7 @@ for (const width of [390, 320])
     },
   );
 
-test("デバッグの演出タブで通常と3種を見比べても、台の記録は変わらない", async ({
+test("デバッグの試写タブで通常と3種を見比べても、台の記録は変わらない", async ({
   page,
 }) => {
   await openDebug(page, "films");

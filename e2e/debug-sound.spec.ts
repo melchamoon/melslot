@@ -3,7 +3,7 @@ import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { songTracks, tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
-import { forceDetails, openDebug, toggleAuto } from "./debug.ts";
+import { forceDetails, openDebug, reserveScene, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { diagnose } from "./diagnostics.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -366,7 +366,7 @@ test("ライブ開幕は実機の開演音。再生し直し・タブ離脱・�
   await expect(clip).toHaveJSProperty("paused", false);
   await expect.poll(progress).toBeGreaterThan(pausedAt);
   await expect(clip).toBeVisible();
-  await page.click("#tab-draw");
+  await page.click("#tab-role");
   await expect(page.locator(movie)).toBeHidden();
   expect(await keys(page)).toEqual(["stEntry", "stEntry", "stEntry"]);
   await song(page, 3840 / tracks.normal[1], 45);
@@ -414,6 +414,7 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   await preview(page, "live");
   await expect.poll(() => keys(page)).toEqual(["stEntry", "stEntry"]);
   await expect(page.locator(movie)).toHaveJSProperty("playbackRate", 1);
+  await openDebug(page, "run");
   await page.click("#previewCredit");
   await expect(page.locator("#creditPreviewNote")).toBeVisible();
   await expect(page.locator(movie)).toBeHidden();
@@ -475,16 +476,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
       await page.clock.pauseAt(epoch + 60000);
       await ready(page);
       if (route === "scene") {
-        await openDebug(page, "draw");
-        await page.click("#drawScenes summary");
-        const scenes = await page
-          .locator("#sceneChoice option")
-          .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("value")!));
-        expect(scenes).toHaveLength(27);
-        for (const scene of scenes)
-          await page.selectOption("#sceneChoice", scene);
-        await page.selectOption("#sceneChoice", "judge-blue");
-        await page.click("#reserveScene");
+        await reserveScene(page, "judge-blue");
       } else {
         await forceDetails(page, "judge", {
           kind: "blue",

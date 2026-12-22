@@ -18,6 +18,8 @@ export interface Highlight {
   flag: Flag;
   details: Draft;
   guide: string;
+  // Keep the chosen result: an ordinary role never rewrites it.
+  fixed?: true;
 }
 interface Group {
   name: string;
@@ -72,7 +74,7 @@ function section(phase: keyof typeof rushGames, name: string): Group {
     const length = lengths[id];
     return {
       id: phase + "-" + id,
-      label: left + "G・" + title,
+      label: name + "・" + title,
       image: "assets/st-move-" + move,
       flag: "hold",
       details: {
@@ -182,6 +184,26 @@ export function highlights(): Group[] {
     section("intro", "初回ST"),
     section("main", "前半ST"),
     section("st", "アンコールST"),
+    {
+      name: "STチャンス演出",
+      scenes: [
+        {
+          id: "st-fixed",
+          label: "必殺ライブチャレンジ・結果固定",
+          image: "assets/st-move-9",
+          flag: "hold",
+          details: {
+            phase: "main",
+            hold: "overturn",
+            move: "4",
+            cutIn: "normal",
+          },
+          guide:
+            "1G遊ぶと次のレバーから必殺技の演出へ。途中の小役で結果は変わりません。",
+          fixed: true,
+        },
+      ],
+    },
     {
       name: "LIVE JUDGE・特化",
       scenes: [

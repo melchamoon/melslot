@@ -2,11 +2,11 @@ import type { Page } from "@playwright/test";
 import { flags } from "../src/engine/rules.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
-import { forceNext, openDebug, toggleAuto } from "./debug.ts";
+import { chosen, forceNext, openDebug, toggleAuto } from "./debug.ts";
 
 const saved = (page: Page) =>
   page.evaluate(() => window.testSave.getItem("melslot.v3"));
-test("PCは右側に3タブを常設し、下段のボタンやキー入力が筐体と競合しない", async ({
+test("PCは右側に9タブを常設し、全フラグをタイルに並べる。下段のボタンやキー入力が筐体と競合しない", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -15,27 +15,14 @@ test("PCは右側に3タブを常設し、下段のボタンやキー入力が�
   await expect(tools).toBeVisible();
   await expect(page.locator("#debugToggle")).toBeHidden();
   await expect(page.locator(".deck,#fast,#start")).toHaveCount(0);
-  await expect(page.getByRole("tab")).toHaveCount(3);
-  await expect(page.getByText("全フラグから選ぶ")).toHaveCount(0);
-  await expect(page.locator("#queueFlag")).toBeDisabled();
-  const values: string[] = [];
-  for (const button of await page.locator("[data-force-group]").all()) {
-    await button.click();
-    const subset = await page
-      .locator("#force option")
-      .evaluateAll((options) =>
-        options.map((el) => el.getAttribute("value") ?? ""),
-      );
-    expect(subset.length).toBeGreaterThan(0);
-    expect(subset.length).toBeLessThan(Object.keys(flags).length);
-    values.push(...subset);
-  }
+  await expect(page.getByRole("tab")).toHaveCount(9);
+  const values = await page
+    .locator('[data-draw^="flag:"]')
+    .evaluateAll((tiles) =>
+      tiles.map((el) => el.getAttribute("data-draw")!.slice(5)),
+    );
   expect(values.sort()).toEqual(Object.keys(flags).sort());
-  await page.click('[data-force-group="cherry"]');
-  await expect(page.locator("#force option")).toHaveText([
-    "通常チェリー",
-    "中段チェリー",
-  ]);
+  await expect(page.locator('[data-draw^="scene:"]')).toHaveCount(28);
   await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
   for (const [width, height] of [
     [1366, 768],
@@ -58,16 +45,24 @@ test("PCは右側に3タブを常設し、下段のボタンやキー入力が�
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);
     expect(Math.abs(slot.y - panel.y)).toBeLessThan(1);
     expect(Math.abs(slot.height - panel.height)).toBeLessThan(1);
-    expect(
-      await tools.evaluate((node) => node.scrollWidth - node.clientWidth),
-    ).toBeLessThanOrEqual(1);
+    for (const tab of await page.getByRole("tab").all()) {
+      await tab.click();
+      const overflow = await tools.evaluate((node) => {
+        const pane = node.querySelector(".debug-pane:not([hidden])")!;
+        return Math.max(
+          ...[node, pane].map((el) => el.scrollWidth - el.clientWidth),
+        );
+      });
+      expect(overflow, await tab.innerText()).toBeLessThanOrEqual(1);
+    }
+    await page.click("#tab-role");
   }
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.screenshot({
     path: "test-results/" + info.project.name + "/debug.png",
   });
-  await page.locator("#tab-draw").press("ArrowRight");
-  await expect(page.locator("#tab-run")).toHaveAttribute(
+  await page.locator("#tab-role").press("ArrowDown");
+  await expect(page.locator("#tab-place")).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -76,13 +71,14 @@ test("PCは右側に3タブを常設し、下段のボタンやキー入力が�
     "data-action",
     "start",
   );
-  await page.locator("#tab-run").press("End");
-  await expect(page.locator("#debug-films")).toBeVisible();
-  await page.locator("#tab-films").press("Home");
+  await page.locator("#tab-place").press("End");
+  await expect(page.locator("#debug-run")).toBeVisible();
+  await page.locator("#tab-run").press("Home");
+  await expect(page.locator("#debug-role")).toBeVisible();
   await forceNext(page, "cz");
   await expect(page.locator("#debugQueue")).toHaveText("セッション");
   await page.click("#cancelFlag");
-  await expect(page.locator("#force")).toHaveValue("");
+  await expect(page.locator('[data-draw][aria-pressed="true"]')).toHaveCount(0);
   await expect(page.locator("#queued")).toBeEmpty();
   await expect(page.locator("#games")).toHaveText("0");
   await page.click("#menu");
@@ -105,7 +101,6 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#debugFast,#fast,#start")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.locator("#debugPanel")).toBeHidden();
-  await openDebug(page, "draw");
   await forceNext(page, "cherry", 6);
   await expect(page.locator("#lowerPanel")).toBeFocused();
   await expect(page.locator("#debugPanel")).toBeHidden();
@@ -114,7 +109,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
     "data-action",
     "stop",
   );
-  await openDebug(page, "draw");
+  await openDebug(page, "role");
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator("main")).toHaveJSProperty("inert", false);
   for (const [width, height] of [
@@ -145,9 +140,9 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#pay")).toHaveText("2");
   await page.reload();
-  await openDebug(page, "draw");
-  await expect(page.locator("#setting")).toHaveValue("6");
-  await expect(page.locator("#force")).toHaveValue("");
+  await openDebug(page, "run");
+  await expect(chosen(page, "setting")).toHaveValue("6");
+  await expect(page.locator('[data-draw][aria-pressed="true"]')).toHaveCount(0);
 });
 
 test.describe("全10演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
@@ -262,7 +257,7 @@ async function previewFilm(page: Page, name: string) {
     const result = page.locator("#awardArt:not([data-primed])");
     await expect(result).toBeVisible({ timeout: 9500 });
     await expect(result.locator("> div")).toHaveText(
-      (await tile.locator("span").innerText()) + " 突入！",
+      (await tile.innerText()).replace("突入", " 突入！"),
     );
     await expect(result.locator(".entry-dust i")).toHaveCount(13);
     await expect(film).toBeHidden();
@@ -378,3 +373,42 @@ test("再読み込み直後の最初の入力を取りこぼさず回転を再�
   await expect(page.locator(".stops button:enabled")).toHaveCount(2);
   await expect(page.locator("#coins")).toHaveText("497");
 });
+
+test("役は2クリックで予約でき、直前の予約は1クリックで繰り返せる", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/");
+  await page.click("#tab-st");
+  await page.click('[data-draw="flag:top"]');
+  await expect(page.locator("#debugQueue")).toHaveText("上位ST");
+  await expect(page.locator('[data-draw="flag:top"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#recentDraws")).toBeHidden();
+  await page.click("#cancelFlag");
+  await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
+  await page.reload();
+  await page.click("#recentDraws button");
+  await expect(page.locator("#debugQueue")).toHaveText("上位ST");
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+] as const)
+  test(`どのタブも縦スクロールなしで全項目を見渡せる ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await openDebug(page);
+    for (const tab of await page.getByRole("tab").all()) {
+      await tab.click();
+      const overflow = await page
+        .locator(".debug-pane:not([hidden])")
+        .evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(overflow, await tab.innerText()).toBeLessThanOrEqual(1);
+    }
+  });

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import type { Outing } from "../src/outing.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { forceNext, moveTo, openDebug, openTalk } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { fixTalks } from "./talks.ts";
 
@@ -196,8 +196,7 @@ test("転換の途中で次の絵が来ても、前の完了通知で新しい�
   await expect(page.locator(layer)).toHaveCount(1);
   await page.locator(layer).evaluate((node) => node.getAnimations()[0].pause());
   await stop(page);
-  await openDebug(page, "draw");
-  await page.selectOption("#dailyPlace", "outing");
+  await openDebug(page, "place");
   await page.click("#turnOuting");
   await lever(page);
   await expect(page.locator(layer)).toHaveCount(2);
@@ -293,10 +292,7 @@ test("場所を離れたら、遅れて届いた絵も転換の途中の絵も�
   await load(page, waiting);
   await lever(page);
   await stop(page);
-  await openDebug(page, "draw");
-  await page.selectOption("#dailyPlace", "river");
-  await page.selectOption("#outingArt", "grass");
-  await page.click("#moveDaily");
+  await moveTo(page, "river", { art: "0" });
   await expect(page.locator("#stage")).toHaveText("河川敷");
   deliver();
   await page.evaluate(async () => {
@@ -315,24 +311,29 @@ test("場所を離れたら、遅れて届いた絵も転換の途中の絵も�
 test("デバッグで絵を指定し、状態を見て、会話の後の静かなレバーで切り替える", async ({
   page,
 }) => {
-  await openDebug(page, "draw");
-  await page.selectOption("#dailyPlace", "training-room");
-  await expect(page.locator("#outingChoice")).toBeHidden();
-  await expect(page.locator("#outingTools")).toBeHidden();
-  await page.selectOption("#dailyPlace", "outing");
+  await moveTo(page, "training-room");
+  await openDebug(page, "place");
+  await expect(page.locator("#outingStatus")).toHaveText(
+    "秘密の特訓場にいます",
+  );
   await expect(page.locator("#turnOuting")).toBeDisabled();
   for (const [art, title] of [
     ["window", "雑貨屋"],
     ["bench", "公園でクレープ"],
     ["street", "街歩き"],
   ] as const) {
-    await page.selectOption("#outingArt", art);
-    await page.click("#moveDaily");
+    await moveTo(page, "outing", {
+      art: String(["street", "window", "bench"].indexOf(art)),
+    });
     await expect(page.locator("#outingStatus")).toContainText(
       `現在の絵：${title}（残り12G）`,
     );
     await expect(page.locator("main")).toHaveAttribute("data-outing", art);
-    await openDebug(page, "draw");
+    await openDebug(page, "place");
+    await expect(page.locator('[data-visit="outing"]')).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
   }
   await page.click("#turnOuting");
   await expect(page.locator("#outingStatus")).toContainText("切替待ち");
@@ -356,21 +357,19 @@ test("切替待ちでも専用の絵と会話を優先し、読み終えた後�
   page,
 }) => {
   await load(page, waiting);
-  await openDebug(page, "draw");
   const before = await saved(page);
-  await page.locator("#drawTalks > summary").click();
-  await page.fill("#talkSearch", "完璧に撮れた");
+  await openTalk(page, "完璧に撮れた");
   await page.click("#stepTalk");
   const shot = page.locator("#cueShot");
   await expect(shot).toHaveAttribute("data-art", "outing-selfie-1");
   await stop(page);
   await openDebug(page);
-  await page.click("#endTalk");
+  await page.click("#endPreview");
   // Leaving the rehearsal is not a new visit.
   expect(await saved(page)).toEqual(before);
   await expectSettled(page, "street", "daily-outing");
   await expect(page.locator(layer)).toHaveCount(0);
-  await openDebug(page);
+  await openTalk(page, "完璧に撮れた");
   await page.click("#reserveTalk");
   await lever(page);
   await expect(shot).toHaveAttribute("data-art", "outing-selfie-1");
@@ -392,11 +391,10 @@ test("切替待ちでも専用の絵と会話を優先し、読み終えた後�
 
 test("残り5G以下では、指定しても滞在の終わりまで絵を保つ", async ({ page }) => {
   await load(page, { ...waiting, remaining: 4 }, { remaining: 5 });
-  await openDebug(page, "draw");
-  await page.selectOption("#dailyPlace", "outing");
+  await openDebug(page, "place");
   await page.click("#turnOuting");
   await expect(page.locator("#outingStatus")).toContainText(
-    "滞在の終わりまで維持",
+    "場所を離れるまで維持",
   );
   await lever(page);
   await stop(page);
@@ -410,9 +408,7 @@ test("残り5G以下では、指定しても滞在の終わりまで絵を保つ
 test("専用絵の復帰と背景更新が重なれば雑貨屋へ一度で戻す", async ({ page }) => {
   await fixTalks(page, [0.98]);
   await load(page, waiting);
-  await openDebug(page, "draw");
-  await page.locator("#drawTalks > summary").click();
-  await page.fill("#talkSearch", "outing.mannequin");
+  await openTalk(page, "outing.mannequin");
   await page.click("#reserveTalk");
   await lever(page);
   await expect(page.locator("#cueShot")).toHaveAttribute(

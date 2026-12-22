@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { payingBonus } from "./bonus-entry.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { choose, forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 function game(s: GameState, flag: Flag) {
@@ -180,7 +180,7 @@ test("高速オートでは開始を待たせない", async ({ page }) => {
   );
   await page.reload();
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "2");
+  await choose(page, "autoSpeed", 2);
   await page.click("#auto");
   await page.clock.fastForward(170);
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
