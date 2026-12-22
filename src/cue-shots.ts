@@ -194,6 +194,9 @@ export function showCueShot(
   shot: CueShot | undefined,
   fresh: boolean,
 ) {
+  // The bubble settles with the line, before its picture has been decoded.
+  if (shot) screen.dataset.lineArt = shot.art;
+  else delete screen.dataset.lineArt;
   if (!shot || (document.hidden && !isDailyShot(shot.art))) {
     clear(fresh);
     return;

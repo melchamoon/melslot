@@ -433,3 +433,34 @@ test("専用絵の復帰と背景更新が重なれば雑貨屋へ一度で戻�
     "running",
   );
 });
+
+test("替わる途中に出た会話の吹き出しは、替わり終えても動かない", async ({
+  page,
+}) => {
+  await load(page, undefined, {
+    daily: {
+      place: "diner",
+      remaining: 40,
+      pending: false,
+      outing: { art: "seat", next: ["drinks"], remaining: 0 },
+    },
+  });
+  await lever(page);
+  const view = page.locator(layer);
+  await expect(view).toHaveAttribute("data-art", "drinks");
+  await view.evaluate((node) => node.getAnimations()[0].pause());
+  // Stand in for a line of the next game, reached before the fade is over.
+  await page.locator(".lcd > .lyric").evaluate((box) => {
+    box.innerHTML = '<b data-speaker="M"></b>氷、入れすぎた。';
+  });
+  const place = () =>
+    page.locator(".lcd > .lyric").evaluate((box) => {
+      const { left, right, maxWidth, fontSize } = getComputedStyle(box);
+      return { left, right, maxWidth, fontSize };
+    });
+  await page.evaluate(() => document.fonts.ready);
+  const before = await place();
+  await view.evaluate((node) => node.getAnimations()[0].finish());
+  await expectSettled(page, "drinks", "daily-diner-drinks");
+  expect(await place()).toEqual(before);
+});

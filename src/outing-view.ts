@@ -34,7 +34,7 @@ let visit: Visit | undefined;
 let now = { moment: "", lever: false };
 
 function paint(here: Visit, art: OutingArt) {
-  cabinet.dataset.outing = art;
+  cabinet.dataset.outing = cabinet.dataset.outingNext = art;
   const url = (name: string) =>
     'url("' +
     new URL(asset("assets/" + name + ".jpg"), document.baseURI).href +
@@ -124,6 +124,8 @@ function present(here: Visit) {
     paint(here, art);
     return;
   }
+  // The bubble makes room at once. The rest follows when the fade is over.
+  cabinet.dataset.outingNext = art;
   image.className = layers;
   image.dataset.art = art;
   image.onanimationend = () => {
@@ -144,6 +146,7 @@ function leave() {
   if (!visit) return;
   visit = undefined;
   delete cabinet.dataset.outing;
+  delete cabinet.dataset.outingNext;
   lcd.style.removeProperty("--daily-image");
   deck().removeAttribute("data-original");
   deck().style.removeProperty("--daylight");

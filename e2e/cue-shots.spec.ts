@@ -299,3 +299,69 @@ test("白線の途中の絵が欠けても最初の絵を保ち、靴の場面�
   await expect(page.locator(shot)).toHaveCount(0);
   await expect(page.locator(".cue-shot-under")).toHaveCount(0);
 });
+
+// The settings that decide where the bubble sits and how it wraps.
+async function placement(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  return page.locator(lyric).evaluate((box) => {
+    const { left, right, bottom, maxWidth, fontSize } = getComputedStyle(box);
+    return [left, right, bottom, maxWidth, fontSize].join();
+  });
+}
+
+// Each picture with the stops that lead to its line from the one before.
+for (const { talk, place, arts } of [
+  {
+    talk: "diner.potato",
+    place: "diner",
+    arts: [
+      ["potato-reach", ""],
+      ["potato-caught", "12"],
+    ],
+  },
+  { talk: "diner.ketchup", place: "diner", arts: [["diner-ketchup", ""]] },
+  {
+    talk: "walk.white-line",
+    place: "walk",
+    arts: [
+      ["walk-line-1", ""],
+      ["walk-line-2", "12"],
+      ["walk-line-3", "3"],
+    ],
+  },
+] as const)
+  test(
+    "絵の読み込みを待つ間も吹き出しを動かさない " + talk,
+    async ({ page }) => {
+      const gates = new Map<string, () => void>();
+      for (const [art] of arts) {
+        const pending = new Promise<void>((resolve) => {
+          gates.set(art, resolve);
+        });
+        await page.route("**/talk-" + art + ".jpg", async (route) => {
+          await pending;
+          await route.continue();
+        });
+      }
+      await fixTalks(page, talkRolls(talk, 0.999));
+      await load(page, "", {
+        since: 9,
+        games: 9,
+        daily: { place, remaining: 40, pending: false },
+      });
+      await lever(page);
+      try {
+        for (const [art, keys] of arts) {
+          await stop(page, keys);
+          await expect(page.locator(lyric)).not.toBeEmpty();
+          await expect(page.locator(shot)).toHaveCount(0);
+          const before = await placement(page);
+          gates.get(art)!();
+          await expect(page.locator(shot)).toHaveAttribute("data-art", art);
+          expect.soft(await placement(page), art).toBe(before);
+        }
+      } finally {
+        for (const open of gates.values()) open();
+      }
+    },
+  );
