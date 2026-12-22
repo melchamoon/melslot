@@ -9,7 +9,7 @@ import { stageVoices } from "./st-voices.ts";
 import { screenPlace } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
 import { parkLine } from "./night-park.ts";
-import { invitation } from "./training-room.ts";
+import { invitation, rareInvite } from "./training-room.ts";
 import { rareRole } from "./engine/rules.ts";
 import { inviting, storyBeat, talkPool } from "./talk-pool.ts";
 import { talkArt, talkBeat, validChoice } from "./talks.ts";
@@ -36,6 +36,15 @@ const scenes = {
     ["M", "今の、両足で踏めた！", "今のキック、響いたよ！"],
     ["N", "次の小節、見て！", "まだ上に行けるね！"],
   ],
+  // With a full gauge there is nothing left to gain, so only enjoy the show.
+  bonusFull: [
+    ["M", "今の一打、気持ちいい！", "奥の席まで届いてるよ。"],
+    ["N", "指が勝手に走ってく！", "そのまま、好きに弾いて！"],
+    ["M", "見て、客席が跳ねてる！", "床まで揺れてるね。"],
+    ["N", "このソロ、まだ続けたい。", "いいよ、リズムは守るから！"],
+    ["M", "いまの決め、揃ったね！", "目、合わせてなかったのに。"],
+    ["N", "める、ずっと笑ってる。", "だって、ずっと楽しいもん！"],
+  ],
 } as const satisfies Record<string, readonly Exchange[]>;
 
 // The dialogue reserved for the current rare role can be displaced by
@@ -58,14 +67,15 @@ export function rareNavigation(s: GameState): boolean {
     s.mode === "legend" ||
     (park && (park.quiet || park.tone === "normal")) ||
     s.hold?.story ||
-    practiceChange(s) ||
-    (s.mode === "normal" && s.cue && !inPractice(s.cue))
+    practiceChange(s)
   )
     return true;
   if (park) return false;
   // A fresh boost tease already announces the rare role. Its following
-  // exchanges belong to the earlier wager.
-  if (inviting(s)) return spin.boostView !== "first";
+  // exchanges and the songs keep their words and turn red instead.
+  if (inviting(s)) return spin.boostView !== "first" && !rareInvite(spin);
+  if (s.mode === "normal" && s.cue && !inPractice(s.cue))
+    return !rareRole(spin.role);
   return !storyBeat(s);
 }
 
@@ -84,7 +94,13 @@ for (const scene of Object.values(scenes))
 
 function talkStrong(s: GameState) {
   const { spin } = s;
-  return !!spin && (talkPool(s) === "breaks" || spin.role === "strong");
+  if (!spin) return false;
+  const pool = talkPool(s);
+  return (
+    pool === "breaks" ||
+    spin.role === "strong" ||
+    (!!pool?.startsWith("song.") && rareRole(spin.role))
+  );
 }
 
 // The words on screen when the last reel stops stay until the next lever.
@@ -177,7 +193,12 @@ function currentLine(s: GameState, settled = 3): Line {
   const park = parkDisplay(s);
   if (park)
     return park.quiet ? line() : parkLine(park, spin?.stopped.length ?? 3);
-  if (inviting(s)) return { ...line(), ...invitation(s, settled)?.beat };
+  if (inviting(s))
+    return {
+      ...line(),
+      ...invitation(s, settled)?.beat,
+      strong: spin ? rareInvite(spin) : !!s.boostRare,
+    };
   if (s.hold?.story && (spin || s.hold.left !== s.hold.total)) return line();
   if (practiceChange(s)) return line();
   if (!spin && s.mode === "normal" && s.cue && !inPractice(s.cue)) {
@@ -211,7 +232,8 @@ function currentLine(s: GameState, settled = 3): Line {
   const red =
     s.mode === "rush"
       ? !!spin.rush?.hold?.guaranteed
-      : spin.role === "strong" || (scene === "extra" && rareRole(spin.role));
+      : (spin.role === "strong" && scene !== "bonusFull") ||
+        (scene === "extra" && rareRole(spin.role));
   return spin.stopped.length < 2
     ? line(opening, speaker, red)
     : line(reply, speaker === "M" ? "N" : "M", red);

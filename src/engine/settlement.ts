@@ -335,6 +335,7 @@ export function advanceGame(s: GameState, spin: Spin) {
       s.boost = 0;
       s.boostView = "";
       delete s.boostTalk;
+      delete s.boostRare;
     }
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
     return announce(s, "bonus", "ボーナス確定！");

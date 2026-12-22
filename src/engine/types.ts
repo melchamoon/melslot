@@ -241,6 +241,8 @@ export interface GameState {
   boost: number;
   boostView: BoostPhase;
   boostTalk?: string;
+  // The words above were answered by a rare role, so they stay red.
+  boostRare?: true;
   common: boolean;
   mode: Mode;
   left: number;

@@ -315,3 +315,16 @@ main[data-calm] #orderTrails {
   .lyric:not(:empty) {
   bottom: 28cqw;
 }
+/* A failure card keeps its words through all three stops. Stay above them. */
+.lcd:has(#failure.failure-card[data-kind])
+  #bonusOrder[data-rare]:not([hidden]) {
+  bottom: 21cqw;
+}
+.lcd:has(#failure.failure-card[data-kind="song"])
+  #bonusOrder[data-rare]:not([hidden]) {
+  bottom: 23.5cqw;
+}
+.lcd:has(#failure.failure-card[data-story])
+  #bonusOrder[data-rare]:not([hidden]) {
+  bottom: 12cqw;
+}

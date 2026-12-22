@@ -47,12 +47,9 @@ export function storyBeat(s: GameState) {
     case "bonus":
       if (s.bonusType === "legend") return undefined;
       if (s.bonusType === "opening" && special) return "opening";
-      if (
-        spin.points &&
-        s.points < livePointLimit &&
-        (special || (role === "replay" && s.accel))
-      )
-        return "bonus";
+      if (!spin.points) return undefined;
+      if (s.points >= livePointLimit) return special ? "bonusFull" : undefined;
+      if (special || (role === "replay" && s.accel)) return "bonus";
   }
   return undefined;
 }

@@ -544,16 +544,101 @@ await test("びっくりナビは当該役の掛け合いを出せないゲー�
   }
   assert(!rareNavigation(draw({}, "cherry")));
   assert(!rareNavigation(draw({ mode: "cz", left: 5 }, "cherry")));
-  assert(
-    rareNavigation(
-      draw({ mode: "normal", boost: 20, boostView: "first" }, "cherry"),
-    ),
-  );
-  assert(
-    rareNavigation(
-      draw({ cue: { track: "drum", left: 2, prize: "cz" } }, "cherry"),
-    ),
-  );
+});
+
+await test("楽曲中と誘いの2G目のレア小役は、出ている言葉を赤くしてナビを出さない", (t) => {
+  t.after(fixTalkDraw(0).restore);
+  const rare = ["cherry", "melon", "chance", "strong"] as const;
+  for (const left of [3, 2, 1]) {
+    const cue = { track: "drum", left, prize: "" } as const;
+    const plain = playLine(draw({ cue }, "miss"));
+    assert(plain.text && !plain.strong);
+    for (const role of rare) {
+      const s = draw({ cue }, role);
+      for (const key of [1, 0]) {
+        assert(!rareNavigation(s));
+        assert(playLine(s).strong);
+        assert.deepEqual(playLine(structuredClone(s)), playLine(s));
+        assert(stop(s, key));
+      }
+      assert(playLine(s).strong);
+      assert.equal(playLine(draw({ cue }, role)).text, plain.text);
+    }
+    assert(rareNavigation(draw({ cue }, "middleCherry")));
+  }
+  const second = (role: Flag) => {
+    const s = draw({ since: 10 }, "cherry");
+    assert(!rareNavigation(s) && !playLine(s).strong);
+    for (const key of [0, 1, 2]) assert(stop(s, key));
+    assert(!playLine(s).strong);
+    assert(start(s, role, () => 0.98));
+    return s;
+  };
+  const plain = playLine(second("miss"));
+  assert(plain.text && !plain.strong);
+  for (const role of rare) {
+    const s = second(role);
+    assert.deepEqual(playLine(s), { ...plain, strong: true });
+    for (const key of [2, 0]) {
+      assert(!rareNavigation(s));
+      assert(playLine(restored(s)).strong);
+      assert(stop(s, key));
+    }
+    // The settled words stay red through a BET and a reload.
+    const { text, strong } = third(s, 1);
+    assert(text && strong);
+    assert(maxBet(s));
+    const saved = displayedScene(restored(s));
+    assert.deepEqual(
+      [playLine(saved).text, playLine(saved).strong],
+      [text, true],
+    );
+    assert(start(s, "miss", () => 0.98));
+    assert(!playLine(s).strong);
+    for (const key of [0, 1, 2]) assert(stop(s, key));
+    assert.equal(s.boostRare, undefined);
+  }
+  assert(rareNavigation(second("middleCherry")));
+});
+
+await test("ポイントが満タンのボーナスでは、レア小役にだけ専用の掛け合いを返す", () => {
+  const texts = new Set<string>();
+  for (const kind of ["bonus", "double", "blue"] as const) {
+    for (let games = 0; games < 6; games++) {
+      const full = (role: Flag) =>
+        draw(
+          {
+            mode: "bonus",
+            bonusType: kind,
+            points: 1000,
+            left: 90,
+            accel: 1,
+            games,
+          },
+          role,
+        );
+      for (const role of ["cherry", "melon", "chance", "strong"] as const) {
+        const s = full(role);
+        assert.equal(storyBeat(s), "bonusFull");
+        assert(!rareNavigation(s));
+        const first = playLine(s);
+        assert(stop(s, 0) && stop(s, 1));
+        const reply = playLine(s);
+        assert.notEqual(first.speaker, reply.speaker);
+        for (const { text, strong } of [first, reply]) {
+          assert(text.length > 0 && text.length <= 14 && !strong);
+          assert.doesNotMatch(text, /MAX|満タン|ポイント|当選|確定|[0-9]/);
+          texts.add(text);
+        }
+        assert.deepEqual(third(s, 2), reply);
+        assert.deepEqual(playLine(restored(s)), reply);
+      }
+      for (const role of ["replay", "miss"] as const)
+        assert.equal(playLine(full(role)).text, "");
+      assert(rareNavigation(full("middleCherry")));
+    }
+  }
+  assert.equal(texts.size, 12);
 });
 
 await test("LIVE JUDGEの確定と上乗せにレア役が成立した場合もナビを出す", () => {

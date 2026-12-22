@@ -5,6 +5,7 @@ import type { GameState } from "./types.ts";
 export function clearZone(s: GameState) {
   s.phase = s.bonusType = s.czFreeze = s.boostView = "";
   delete s.boostTalk;
+  delete s.boostRare;
   s.park = s.cue = s.stamps = s.legend = s.hold = s.rematch = null;
   s.boost = s.points = s.accel = s.accelLeft = 0;
   s.upper = s.high = s.upperTicket = false;
