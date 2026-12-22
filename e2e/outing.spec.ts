@@ -4,6 +4,7 @@ import type { GameState } from "../src/engine/types.ts";
 import type { Outing } from "../src/outing.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { fixTalks } from "./talks.ts";
 
 const layer = "#backdrop > .outing-view";
 const waiting = { art: "street", next: ["window", "bench"], remaining: 0 };
@@ -72,9 +73,19 @@ test("旧セーブは街歩きで再開し、B・Cは再読込で直接表示す
   await load(page);
   await expectSettled(page, "street", "daily-outing");
   await expect(page.locator(layer)).toHaveCount(0);
-  for (const art of ["window", "bench"] as const) {
-    await load(page, { art, next: [], remaining: 5 });
-    await expectSettled(page, art, "daily-outing-" + art);
+  for (const art of ["street", "window", "bench"] as const) {
+    const outing = {
+      art,
+      next: ["street", "window", "bench"].filter((id) => id !== art),
+      remaining: 5,
+    };
+    await load(page, outing);
+    expect((await saved(page)).daily.outing).toEqual(outing);
+    await expectSettled(
+      page,
+      art,
+      art === "street" ? "daily-outing" : "daily-outing-" + art,
+    );
     await expect(page.locator(layer)).toHaveCount(0);
   }
 });
@@ -309,8 +320,8 @@ test("デバッグで絵を指定し、状態を見て、会話の後の静か�
   await page.selectOption("#dailyPlace", "outing");
   await expect(page.locator("#turnOuting")).toBeDisabled();
   for (const [art, title] of [
-    ["window", "ショーウィンドウ"],
-    ["bench", "ベンチ"],
+    ["window", "雑貨屋"],
+    ["bench", "公園でクレープ"],
     ["street", "街歩き"],
   ] as const) {
     await page.selectOption("#outingArt", art);
@@ -392,4 +403,31 @@ test("残り5G以下では、指定しても滞在の終わりまで絵を保つ
     outing: { art: "street", remaining: 0 },
   });
   await expect(page.locator(layer)).toHaveCount(0);
+});
+
+test("専用絵の復帰と背景更新が重なれば雑貨屋へ一度で戻す", async ({ page }) => {
+  await fixTalks(page, [0.98]);
+  await load(page, waiting);
+  await openDebug(page, "draw");
+  await page.locator("#drawTalks > summary").click();
+  await page.fill("#talkSearch", "outing.mannequin");
+  await page.click("#reserveTalk");
+  await lever(page);
+  await expect(page.locator("#cueShot")).toHaveAttribute(
+    "data-art",
+    "outing-mannequin",
+  );
+  await page
+    .locator("#cueShot")
+    .evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => a.finish()),
+    );
+  await stop(page);
+  await lever(page);
+  await expectSettled(page, "window", "daily-outing-window");
+  await expect(page.locator(layer)).toHaveCount(0);
+  await expect(page.locator("#backdrop")).toHaveCSS(
+    "animation-play-state",
+    "running",
+  );
 });

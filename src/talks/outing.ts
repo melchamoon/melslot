@@ -5,19 +5,19 @@ next-shop | M 次、どのお店行く？ | = | N あの通り、見てみたい
 carry-bag | N 袋、持とうか？ | = | M 大丈夫、一緒に歩こ！
 holiday | M 休日って時間が早いな。 | = | N まだゆっくりできるよ。
 walked | N 今日はよく歩いたね。 | = | M ちょっと休んで帰ろ！
-selfie #photo | M:joy@outing-selfie-1 完璧に撮れた！ | N:doubt …… | N:focus もう一枚。 | M:panic@outing-selfie-2 今度は私が！？
+selfie #photo | M:joy@outing-selfie-1 完璧に撮れた！ | N:doubt …… | N:focus@outing-selfie-2 もう一枚。 | M:panic 今度は私が！？
 > keep *0.6 | N:laugh これ、待ち受けにする。
 > together *0.35 | M:joy@outing-selfie-3 待ち受けにする！ / N:shy ……私も。
 early | N 待ち合わせ、早すぎたかな。 | M:surprise ナギも！？ | = | N:laugh 三十分前だよ、二人とも。
 fitting #fitting | M:joy じゃーん！　どう？ | N …… | = | N:laugh 値札、鼻についてる。
 hat-shop | N:shy@outing-hats この帽子、変じゃない？ | = | M:joy かわいい！　三つ買お！ | N:panic 頭はひとつだよ。
 > two *0.35 | N:shy ……二つなら、いいかな。
-map-lost | M:smug 道なら任せて！ | N …… | N …… | N:doubt この噴水、三回目。
+map-lost | M:smug 道なら任せて！ | N …… | N …… | N:doubt 噴水の前、三回通ったよ。
 crepe #share | M:joy クレープ、どっちも食べたい！ | = | N:sly はい、もう片方。
 escalator | M:sly 右足から乗るって決めてる。 | = | N:panic ……言われたら乗れなくなった。
 stroll-dog | M:joy 犬の服、ナギと同じ色！ | = | N:shy ……目が合った。
-fountain | M:focus 噴水、次にどこが出るか…… | N:focus 右。 | = | M:surprise 当たった！
-bench #sleep | N 座ったら、立てなくなるね。 | M ……うん。 | = | M:joy 住もう、ここに！
+fountain | M:focus 噴水、どこが出たと思う？ | N:focus 右。 | = | M:surprise 当たり！
+bench #sleep | N 座ったら、立てなくなるね。 | M ……うん。 | = | M:joy ベンチに住もう！
 bookstore | N:shy 五分だけ、本屋寄っていい？ | = | M:sly ナギの五分は一時間！
 balloon | M:joy 風船もらった！ | N 大人もくれるんだ。 | = | M:shy ……子どものふりした。
 shoes-new | N:panic 新しい靴、足が痛い…… | = | M:focus はい、ばんそうこう。 | N:shy ……用意いいね。
@@ -26,7 +26,7 @@ keychain | M:sly おそろい、買っちゃった！ | N:surprise …… | = | 
 taste | M:joy 試食、おいしい！ | = | N:doubt 三周目だよ。
 mannequin | M:surprise@outing-mannequin ナギ、動かないで立ってる！ | N …… | = | N:sigh そっちは、お店の人形。
 street-music #tap | N 路上で太鼓叩いてる人だ。 | M:focus …… | = | M:joy 拍手、いちばん大きくする！
-window | N このお店、窓がきれい。 | = | M:joy 映ってる私たちもね！
+window | N さっきのお店の窓、きれいだったね。 | = | M:joy 映ってた私たちもね！
 stairs-tired #stairs | M:sad 階段か、坂か…… | = | N:sly 昇降機、後ろにあるよ。
 umbrella-share | N 雨、降ってきたね。 | = | M:joy 一本に二人、いける！ | N:laugh 半分ずつ濡れてる。
 plan | N 予定表、作ってきた。 | M:surprise 分刻み！ | = | N:shy ……「める迷子」も入れてある。

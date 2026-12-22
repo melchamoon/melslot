@@ -13,7 +13,7 @@ import { sceneMusic } from "./zone-music.ts";
 import { showRecap } from "./tour-view.ts";
 import { type Line, comingArt, playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
-import { showCueShot, warmShots } from "./cue-shots.ts";
+import { isOutingShot, showCueShot, warmShots } from "./cue-shots.ts";
 import { showJudge } from "./judge-view.ts";
 import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
@@ -98,7 +98,7 @@ function showExchange(
   if (park) lyric.dataset.park = park;
   else delete lyric.dataset.park;
   const cut =
-    visible &&
+    (visible || isOutingShot(spoken.art)) &&
     !recapVisible &&
     !showing() &&
     s.mode === "normal" &&

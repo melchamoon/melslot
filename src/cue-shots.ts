@@ -2,6 +2,9 @@ import { type CueShot, isMoment, shotFile } from "./cue-shot.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
 
+export const isOutingShot = (art?: string) =>
+  !!art && /^outing-(selfie-[123]|hats|mannequin|shades)$/.test(art);
+
 interface ShotView {
   frame: HTMLElement;
   art: string;
@@ -29,14 +32,25 @@ function rest(frame: HTMLElement, name: string) {
     photo.style.transform = transform;
     photo.style.transformOrigin = transformOrigin;
   }
+  frame.onanimationend = null;
   frame.removeAttribute("id");
   frame.className = name;
 }
 // Dissolve a finished close-up into the live background.
 function leave(frame: HTMLElement) {
   dropLeavingShot();
+  if (
+    frame.hasAttribute("data-outing-shot") &&
+    !frame.hasAttribute("data-follow")
+  )
+    frame.style.setProperty(
+      "--outing-edge",
+      getComputedStyle(frame).getPropertyValue("--outing-edge"),
+    );
   rest(frame, "cue-shot-leaving");
-  frame.onanimationend = dropLeavingShot;
+  frame.onanimationend = (event) => {
+    if (leaving === frame && event.target === frame) dropLeavingShot();
+  };
   leaving = frame;
 }
 function clear(fresh = false) {
@@ -81,7 +95,8 @@ function present(screen: HTMLElement, view: ShotView) {
   if (!frame.hasAttribute("data-arrive")) dropUnder();
   else
     frame.onanimationend = (event) => {
-      if (event.target === frame && !event.pseudoElement) dropUnder();
+      if (current === view && event.target === frame && !event.pseudoElement)
+        dropUnder();
     };
 }
 
@@ -90,6 +105,7 @@ function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
   frame.id = "cueShot";
   frame.dataset.kind = isMoment(art) ? art : "talk";
   frame.dataset.art = art;
+  frame.toggleAttribute("data-outing-shot", isOutingShot(art));
   frame.setAttribute("aria-hidden", "true");
   // Keep the entry decision made by the first stop, even when a reply
   // arrives while the picture is still decoding.
@@ -110,7 +126,10 @@ function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
       view.ready = true;
       present(screen, view);
     },
-    () => {},
+    () => {
+      if (current === view && frame.hasAttribute("data-outing-shot"))
+        dropUnder();
+    },
   );
   return view;
 }
@@ -120,7 +139,7 @@ export function showCueShot(
   shot: CueShot | undefined,
   fresh: boolean,
 ) {
-  if (!shot || document.hidden) {
+  if (!shot || (document.hidden && !isOutingShot(shot.art))) {
     clear(fresh);
     return;
   }

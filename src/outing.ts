@@ -1,11 +1,11 @@
 import type { Random } from "./engine/types.ts";
 
-// Three pictures of one afternoon on the same street. They promise nothing:
-// no wager, destination or conversation reads which of them is on screen.
+// Keep the original window and bench IDs in saves even as the pictures change.
+// No wager, destination or conversation reads which of them is on screen.
 export const outingArts = {
   street: "街歩き",
-  window: "ショーウィンドウ",
-  bench: "ベンチ",
+  window: "雑貨屋",
+  bench: "公園でクレープ",
 } as const;
 export type OutingArt = keyof typeof outingArts;
 export interface Outing {

@@ -285,3 +285,161 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに収ま
       .screenshot({ path: info.outputPath("longest-" + width + ".png") });
   }
 });
+
+const outing = {
+  place: "outing",
+  remaining: 40,
+  pending: false,
+  outing: { art: "bench", next: [], remaining: 10 },
+} satisfies GameState["daily"];
+
+for (const [roll, ending, photo] of [
+  [0, "通常", 2],
+  [0.7, "keep", 2],
+  [0.99, "together", 3],
+] as const) {
+  test(`休日の自撮りは第2停止で撮り直し、${ending}の写真をBETと復元でも保つ`, async ({
+    page,
+  }) => {
+    await fixTalks(page, talkRolls("outing.selfie", roll));
+    await open(page, { daily: outing });
+    await lever(page);
+    const frame = page.locator(shot);
+    await expect(frame).toHaveAttribute("data-art", "outing-selfie-1");
+    const push = await frame
+      .locator("img")
+      .evaluateHandle((el) => el.getAnimations()[0]);
+    await page.keyboard.press("1");
+    expect(
+      await frame
+        .locator("img")
+        .evaluate((el, a) => el.getAnimations().includes(a), push),
+    ).toBe(true);
+    await page.keyboard.press("2");
+    await expect(frame).toHaveAttribute("data-art", "outing-selfie-2");
+    await expect(frame.locator("img")).toHaveCSS("animation-name", "none");
+    await page.keyboard.press("3");
+    const art = "outing-selfie-" + photo;
+    await expect(frame).toHaveAttribute("data-art", art);
+    await page.keyboard.press("b");
+    await expect(frame).toHaveAttribute("data-art", art);
+    await page.reload();
+    await expect(frame).toHaveAttribute("data-art", art);
+    expect(await quiet(page)).toBe(0);
+    await expect(frame.locator("img")).toHaveCSS(
+      "transform",
+      "matrix(1.08, 0, 0, 1.08, 0, 0)",
+    );
+    await expect(page.locator("#backdrop")).toHaveCSS(
+      "animation-play-state",
+      "paused",
+    );
+  });
+}
+
+test("休日の寄りを途中で止めて戻し、同じ横移動を再開する", async ({ page }) => {
+  await fixTalks(page, talkRolls("outing.sunglasses"));
+  await open(page, { daily: outing });
+  const deck = page.locator("#backdrop");
+  const pan = await deck.evaluateHandle((el) => el.getAnimations()[0]);
+  await lever(page);
+  const photo = page.locator(shot + " > img");
+  await expect(deck).toHaveCSS("animation-play-state", "paused");
+  const x = await deck.evaluate((el) => getComputedStyle(el).transform);
+  const scales = await photo.evaluate((el) => {
+    const [a] = el.getAnimations();
+    a.pause();
+    return [0, 90, 240, 580, 300].map((t) => {
+      a.currentTime = t;
+      return new DOMMatrix(getComputedStyle(el).transform).a;
+    });
+  });
+  expect(scales[0]).toBe(1);
+  expect(scales[1]).toBeGreaterThan(scales[0]);
+  expect(scales[2]).toBeGreaterThan(scales[1]);
+  expect(scales[3]).toBeGreaterThan(scales[2]);
+  for (const key of "123") await page.keyboard.press(key);
+  await lever(page);
+  const leaving = page.locator(".cue-shot-leaving");
+  const held = await leaving.evaluate((el) => {
+    const [a] = el.getAnimations();
+    a.pause();
+    return [0, 100, 200].map((t) => {
+      a.currentTime = t;
+      return new DOMMatrix(getComputedStyle(el.querySelector("img")!).transform)
+        .a;
+    });
+  });
+  expect(held).toEqual(Array(3).fill(scales[4]));
+  await expect(deck).toHaveCSS("transform", x);
+  await leaving.evaluate((el) => el.getAnimations()[0].finish());
+  await expect(deck).toHaveCSS("animation-play-state", "running");
+  expect(
+    await deck.evaluate((el, a) => el.getAnimations().includes(a), pan),
+  ).toBe(true);
+});
+
+test("次の写真が届くまで前の写真を残し、失敗時は横移動を解放する", async ({
+  page,
+}) => {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  await page.route("**/talk-outing-selfie-2.jpg", async (route) => {
+    await promise;
+    await route.abort();
+  });
+  await fixTalks(page, talkRolls("outing.selfie"));
+  await open(page, { daily: outing });
+  await lever(page);
+  await expect(page.locator(shot)).toHaveAttribute(
+    "data-art",
+    "outing-selfie-1",
+  );
+  await page.keyboard.press("1");
+  await page.keyboard.press("2");
+  await expect(page.locator(".cue-shot-under")).toHaveAttribute(
+    "data-art",
+    "outing-selfie-1",
+  );
+  await expect(page.locator("#backdrop")).toHaveCSS(
+    "animation-play-state",
+    "paused",
+  );
+  resolve();
+  await expect(page.locator("[data-outing-shot]")).toHaveCount(0);
+  await expect(page.locator("#backdrop")).toHaveCSS(
+    "animation-play-state",
+    "running",
+  );
+});
+
+test("帽子の別オチでもメニューとタブ復帰で背景の位置を保つ", async ({
+  page,
+}) => {
+  await fixTalks(page, talkRolls("outing.hat-shop", 0.99));
+  await open(page, { daily: outing });
+  await lever(page);
+  const deck = page.locator("#backdrop");
+  const frame = page.locator(shot);
+  await expect(frame).toHaveAttribute("data-art", "outing-hats");
+  await expect(deck).toHaveCSS("animation-play-state", "paused");
+  const x = await deck.evaluate((el) => getComputedStyle(el).transform);
+  await page.click("#menu");
+  await expect(frame.locator("img")).toHaveCSS(
+    "animation-play-state",
+    "paused",
+  );
+  await page.click("#ok");
+  for (const hidden of [true, false]) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await expect(deck).toHaveCSS("animation-play-state", "paused");
+    await expect(deck).toHaveCSS("transform", x);
+  }
+  for (const key of "123") await page.keyboard.press(key);
+  await line(page, "N", "……二つなら、いいかな。", "outing-hats");
+});

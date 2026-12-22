@@ -117,3 +117,69 @@
 main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   display: none;
 }
+
+#cueShot[data-outing-shot] {
+  --push: 1.08;
+  --focus: 50% 38%;
+  &[data-art="outing-selfie-2"] {
+    --focus: 49% 40%;
+  }
+  &[data-art="outing-selfie-3"] {
+    --focus: 42% 45%;
+  }
+  &[data-art="outing-shades"] {
+    --focus: 37% 43%;
+  }
+  &[data-art="outing-hats"] {
+    --focus: 63% 31%;
+    --push: 1.1;
+  }
+  &[data-art="outing-mannequin"] {
+    --focus: 54% 42%;
+    --push: 1.09;
+  }
+  &[data-arrive]:not([data-kind="park"]) {
+    animation: outing-reveal 210ms ease-in-out both;
+    &:not([data-follow]) > img {
+      animation: lean-in 580ms var(--settle) both;
+    }
+    &[data-follow] {
+      animation-duration: 155ms;
+    }
+  }
+}
+.lcd > .cue-shot-leaving[data-outing-shot] {
+  animation: outing-return 210ms ease-in-out both;
+}
+
+.lcd:has(> #backdrop[data-held])
+  > :is(#cueShot, .cue-shot-leaving)[data-outing-shot],
+.lcd:has(> #backdrop[data-held])
+  > :is(#cueShot, .cue-shot-leaving)[data-outing-shot]
+  > img {
+  animation-play-state: paused;
+}
+
+/* A feathered edge limits how much of two faces can overlap at once. */
+@property --outing-edge {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 120%;
+}
+.lcd > :is(#cueShot, .cue-shot-leaving)[data-outing-shot] {
+  mask-image: linear-gradient(
+    100deg,
+    black calc(var(--outing-edge) - 10%),
+    transparent calc(var(--outing-edge) + 10%)
+  );
+}
+@keyframes outing-reveal {
+  from {
+    --outing-edge: -20%;
+  }
+}
+@keyframes outing-return {
+  to {
+    --outing-edge: -20%;
+  }
+}

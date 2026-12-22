@@ -80,6 +80,12 @@ function present(here: Visit) {
   const { image, art } = request;
   here.request = undefined;
   here.shown = art;
+  // The departing close-up supplies the dissolve on this lever.
+  if (cabinet.querySelector(".lcd > .cue-shot-leaving[data-outing-shot]")) {
+    for (const old of deck().querySelectorAll("." + layers)) old.remove();
+    cabinet.dataset.outing = art;
+    return;
+  }
   image.className = layers;
   image.dataset.art = art;
   image.onanimationend = () => {

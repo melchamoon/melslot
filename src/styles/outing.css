@@ -1,4 +1,4 @@
-/* A new picture of the same street dissolves in above the old one, inside the
+/* A new picture of the outing dissolves in above the old one, inside the
    moving camera. The light, HUD, dialogue and reels are never part of it. */
 .outing-view {
   position: absolute;
@@ -7,7 +7,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: outing-arrive 1.5s ease-in-out both;
+  animation: outing-arrive 1.5s cubic-bezier(0.85, 0, 0.15, 1) both;
 }
 #backdrop[data-held] > .outing-view,
 main[inert] .outing-view {

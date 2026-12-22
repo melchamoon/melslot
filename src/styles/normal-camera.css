@@ -126,3 +126,9 @@ main[inert] #backdrop[data-camera],
 main[inert] #backdrop[data-camera]::before {
   animation-play-state: paused;
 }
+
+/* Only decoded shots are attached. Hold the same pan through the last
+   frame of the return, independently of menu and playback pauses. */
+[data-location="outing"] .lcd:has(> [data-outing-shot]) #backdrop[data-camera] {
+  animation-play-state: paused;
+}
