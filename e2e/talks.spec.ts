@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { talks } from "../src/talks.ts";
@@ -49,6 +49,14 @@ const quiet = (page: Page) =>
       ...lcd.querySelectorAll("#cueShot, #aside, .lyric"),
     ].flatMap((el) => el.getAnimations({ subtree: true }));
     return length + moving.length;
+  });
+
+// The computed style says "paused" before the pause takes hold on a later
+// frame, and the pan still advances until then. Read where it comes to rest.
+const heldAt = (deck: Locator) =>
+  deck.evaluate(async (el) => {
+    await el.getAnimations()[0].ready;
+    return getComputedStyle(el).transform;
   });
 
 test("ポテト泥棒は本番のレバーで選ばれ、停止ごとに台詞と2枚の絵が進む。どの段階の再読込も同じ画面", async ({
@@ -395,7 +403,7 @@ test("休日の寄りを途中で止めて戻し、同じ横移動を再開す�
   await lever(page);
   const photo = page.locator(shot + " > img");
   await expect(deck).toHaveCSS("animation-play-state", "paused");
-  const x = await deck.evaluate((el) => getComputedStyle(el).transform);
+  const x = await heldAt(deck);
   const scales = await photo.evaluate((el) => {
     const [a] = el.getAnimations();
     a.pause();
@@ -485,7 +493,7 @@ test("帽子の別オチでもメニューとタブ復帰で背景の位置を�
   const frame = page.locator(shot);
   await expect(frame).toHaveAttribute("data-art", "outing-hats");
   await expect(deck).toHaveCSS("animation-play-state", "paused");
-  const x = await deck.evaluate((el) => getComputedStyle(el).transform);
+  const x = await heldAt(deck);
   await page.click("#menu");
   await expect(frame.locator("img")).toHaveCSS(
     "animation-play-state",
