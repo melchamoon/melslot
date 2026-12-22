@@ -111,6 +111,7 @@ await test("場面転換は描画済みの場所と、失敗から練習へ続�
     pending: false,
   };
   assert.equal(nextSceneCut(s, old, false, false), "place");
+  assert.equal(nextSceneCut(s, old, true, false), "return");
   assert.equal(nextSceneCut(s, sceneStage(s), true, false), "return");
   s.cue = {
     track: "drum",

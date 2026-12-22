@@ -75,7 +75,7 @@ test("公園から規定G直前の日常へ復帰しても新しい場所を選�
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("ゲームセンター");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(await savedDaily()).toEqual(selected);
+  expect(await savedDaily()).toEqual(selected);
 });
 
 test("日常10地点を直接選択し、会話を表示して復元する", async ({

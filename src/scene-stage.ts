@@ -31,7 +31,7 @@ export function nextSceneCut(
   if (next.zone === "normal") {
     if (next.location === "green-room" || next.location === "night-park")
       return old.location === next.location ? same : next.location;
-    if (old.zone !== next.zone) return "return";
+    if (old.zone !== next.zone || same) return "return";
     if (old.location !== next.location) return "place";
     if (s.spin?.boostView) return same;
   }
