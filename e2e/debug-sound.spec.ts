@@ -480,7 +480,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
         const scenes = await page
           .locator("#sceneChoice option")
           .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("value")!));
-        expect(scenes).toHaveLength(22);
+        expect(scenes).toHaveLength(24);
         for (const scene of scenes)
           await page.selectOption("#sceneChoice", scene);
         await page.selectOption("#sceneChoice", "judge-blue");

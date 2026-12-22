@@ -14,7 +14,6 @@ const montage = [
   "night-park",
   "rooftop",
   "cue-listen",
-  "cue-glance",
   "cue-hands",
   "cue-stick",
   "cue-park",
