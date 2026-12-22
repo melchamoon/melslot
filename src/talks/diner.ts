@@ -9,6 +9,7 @@ potato #potato | M:sly@potato-reach ナギ、ちょっとあっち見て！ | N:
 > all *0.7 | N:sigh ……もう全部食べていいよ。 / M:joy やったー！
 menu | M:focus メニュー、全部おいしそう。 | N …… | N …… | N:laugh 店員さん、三回目だよ。
 mix | M:smug 飲み物、混ぜてみた！ | N:doubt 何色なの、それ。 | = | M:panic ……味も、その色。
+> good *0.35 | N:surprise ……あ、おいしい。
 pepper | M:surprise 辛っ！ | = | N 水、もう置いてあるよ。 | M:shy 読まれてた！
 kids-flag | M:joy@diner-flag 旗、立ってる！ | = | N:doubt それ、お子さま用だよ。 | M:smug 心は旗つき！
 pancake | N:focus …… | M:surprise ナギ、切るの上手！ | = | N:smug 均等、大事だから。
@@ -36,6 +37,9 @@ birthday | M:joy 知らない人の誕生日だ！ | = | N:joy 一緒に拍手�
 crumb | N 口のまわり、パンくず。 | = | M:smug あとで食べる分！
 last-one #potato | N 最後の一本、どうぞ。 | M ナギこそ、どうぞ。 | N …… | M:laugh 冷めちゃうよ！
 hours | N もうこんな時間。 | = | M:surprise さっき座ったのに！
+potato-turn #potato *0.3 | N@potato-point める、ちょっとあっち見て。 | M:joy えっ、どこどこ？ | M:surprise@potato-stolen ……あっ。 | N:smug ……こうやるんだよ。
+karaage #share | M 最後の唐揚げ、ナギどうぞ。 | N:shy いや、めるが食べて。 | MN:panic@diner-karaage ……あ。 | N:laugh 半分に切ろうか。
+tired | M ナギ、今日ちょっと疲れてる？ | N:surprise …… | = | N:shy ……なんでわかるの。
 `;
 
 export const rare = `
@@ -61,4 +65,5 @@ whisper ~hot | N:shy ちょっと、近く来て。 | = | M:shy ……なに？ 
 sugar | M 角砂糖、一個だけ転がった！ || N:focus 出口のほうに行ったね。 || N:laugh 拾って、おしまい。
 lamp | N 照明、少し暗くなった？ || M:sly これから何か始まるんだ！ || N 雲が通っただけだね。
 clock-diner | M:surprise えっ、もうこの時間！ || N:sly まだ間に合うよ。 | = | M:joy だよね！ || M:shy 時計、止まってた。
+fryer ~near #potato | N 厨房で、いい音がしてる。 | = | M:focus 開演前の拍手みたい！ || N:sly 聞いてたら、動きたくなるね。 || M:joy まずポテト、冷めちゃうよ！
 `;

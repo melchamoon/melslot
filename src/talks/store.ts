@@ -15,11 +15,12 @@ rice-ball | N おにぎり、開け方きれいだね。 | = | M:smug 海苔の�
 steam-bun | M:joy 肉まん、あったかーい！ | N:shy …… | = | N:shy 半分、いい？
 receipt-long | M:surprise レシート、長い！ | = | N:doubt 何をそんなに買ったの。
 moth | M 虫も明るい所が好きだね。 | = | N:laugh ここに一匹、緑のが。
-magnet | N:doubt 一個だけって言ったよね。 | M:panic …… | = | M:shy かごが勝手に……
+magnet #basket | N:doubt 一個だけって言ったよね。 | M:panic …… | = | M:shy かごが勝手に……
 wet-umbrella | N 傘立て、いっぱいだね。 | = | M:joy 傘たちの集会だ！
 choco | N:focus …… | M ナギ、そっち限定だよ。 | N:focus …… | N:smug 三つ、確保した。
 chair-curb | M:joy この段差、特等席！ | = | N お尻、冷えるよ。
 coffee | M:smug 今日は大人の苦いやつ！ | M:panic …… | = | N はい、お砂糖。
+> both *0.35 | N:panic ……私のも、苦い。
 microwave | M:focus 温め中って、どきどきする。 | N …… | = | M:joy 鳴った！
 > ready *0.5 | N:laugh 電話だよ、それ。
 sauce | N 開け口、こっちだよ。 | M:smug 知ってる！ | = | M:panic ……飛んだ。
@@ -37,6 +38,10 @@ straw-short | M:sad ストローが沈んだ！ | = | N 釣り、始める？
 water | N 水だけ買ってきた。 | M …… | = | N:sly ……あと、めるのプリン。
 bag-back | M:joy 買い物袋、楽器みたいな音！ | = | N:sigh 卵、入ってるよ。
 turn-to-go | N 食べたら帰ろうか。 | = | M:sly ゆっくり食べよっと！
+oden | N:focus 大根、たまご、ちくわ…… | M:joy おでんの歌だ！ | = | N:shy ……注文だよ。
+magnet-nagi #basket *0.3 | M:doubt ナギ、かご山盛りだよ。 | N:panic …… | = | N:shy ……ぜんぶ、限定だったの。
+saucer #cat | N:focus この小さいお皿、ちょうどいいかも。 | = | M:sly ……あの子用？ | N:shy ……さあね。
+alone #ice | M:shy 一人だと、アイス選べないんだ。 | = | N:sly 二人でも選べてないよ。
 `;
 
 export const rare = `
@@ -62,4 +67,5 @@ hot-can | M:joy あったかい缶、当てるね！ || N:shy ……目が覚め
 light-line ~near | M:focus 明かり、道の奥まで続いてる。 || N:sly 端まで行ってみようか。 || N 三本目で、引き返したね。
 lid ~hot | M:focus ナギ。明日の分も食べて。 | = | N:surprise 力、いるの？ || M:joy すっごくいる！ || M:shy 全部、私が食べちゃった。
 door-open | N 誰もいないのに、扉が開いた。 || M:sly お先にどうぞ、だって！ || N:laugh める、足が出てたよ。
+gaze ~hot #signal | M:focus@invite-eyes …… | = | N:focus …… | N:sly ……食べ終わった？ || M:focus うん。いつでも！ || N:shy ……デザート、忘れてた。
 `;

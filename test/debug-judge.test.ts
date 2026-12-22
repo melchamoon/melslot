@@ -74,7 +74,7 @@ await test("赤7は種類だけ指定でき、Wは200枚から開始", () => {
   assert.equal(ready({ kind: "bonus" }).s.left, 100);
   {
     const { s, debug } = ready({ kind: "double" });
-    assert.deepEqual(debug.judge, { kind: "double" });
+    assert.deepEqual(debug.judge, { kind: "double", premiere: "auto" });
     assert.equal(s.left, 200);
     debug.force = "legend";
     assert(startDebug(s, debug));

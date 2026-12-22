@@ -22,6 +22,8 @@ import type {
   Points,
   Spin,
 } from "./engine/types.ts";
+import { restorePremiere } from "./premiere.ts";
+import { restoreScenery } from "./scenery.ts";
 import { validatePark } from "./engine/park.ts";
 import {
   restoreBoost,
@@ -363,6 +365,8 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreTalks(s, saved);
+  restoreScenery(s, saved);
+  restorePremiere(s, saved);
 }
 
 function restoreDisplay(s: GameState, saved: GameState) {

@@ -122,7 +122,8 @@ function announceRetry() {
 // Loading cannot block a lever press or hold the visual beyond the watchdog.
 function incomingStill() {
   const css = getComputedStyle(screen).backgroundImage;
-  const url = /^url\("(.+)"\)$/.exec(css)?.[1];
+  // The first layer is the picture on top.
+  const url = /^url\("(.+?)"\)/.exec(css)?.[1];
   if (!url) return undefined;
   const image = new Image();
   image.src = url;

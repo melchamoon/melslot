@@ -2,6 +2,7 @@ export const daily = `
 once-more | M あと一回！ | = | N:doubt それ、さっきも聞いた。
 right | N:focus 右、もうちょっと右。 | = | M 私が？
 take-home #plush | M この子、連れて帰りたい！ | = | N 部屋に置く場所ある？
+> mine *0.35 | N:sly ……私の部屋なら、ある。
 close | N 今の、惜しかったね。 | = | M もうほぼ取れたよ！
 waiting | N 順番待ち、ここでしよう。 | = | M:joy 見てるのも楽しいよね。
 looking #plush | M あの子、こっち見てる！ | = | N:laugh 昨日もそう言ってたよ。
@@ -12,6 +13,7 @@ arm | M:focus アーム、ぎゅっと！ | M:panic …… | = | N:sigh そっ�
 angle | N:focus 斜めから見ると、ずれてる。 | = | M:surprise 名探偵だ！
 coin #share | M 百円玉、あと一つ。 | N やめる？ | M:focus …… | M:shy ナギ、半分こしない？
 glass | M:focus@arcade-glass じーっ…… | = | N:laugh ガラスに、おでこの跡。
+> two *0.35 | N:shy ……隣の跡、私の。
 neighbor | N 隣の人、上手だね。 | = | M:focus 背中で学んでる！
 nagi-try | M:joy ナギもやってみて！ | N:focus …… | = | N:sad 手、離すの早かった。
 nagi-hot | N:focus もう一回。 | M:surprise …… | N:focus@arcade-hot もう一回。 | M:laugh ナギのほうが本気だ！
@@ -36,6 +38,8 @@ who-pulls | N:shy める、袖引っぱらないで。 | = | M:surprise 引っ�
 button | M:joy このボタン、押し心地いい！ | = | N:doubt 押しただけで終わったね。
 floor-light | M:joy 床の光、踏んで歩こ！ | = | N:focus ……青だけね。 | M:laugh ルールが増えた！
 sleeping #sleep | N このうさぎ、寝てるのかな。 | = | M ……しーっ。 | N:laugh 起こす気で来たのに。
+cheer | N:focus@arcade-cheer …… | M:joy フレー、フレー、ナギ！ | N:focus …… | N:shy ……旗、まぶしい。
+bear-name-nagi #plush *0.3 | N:focus ……クマ吉、もう少し右。 | M:surprise ナギ、名前で呼んだ！ | = | N:shy ……移っただけ。
 `;
 
 export const rare = `
@@ -61,4 +65,5 @@ closing | N お店、静かになってきた。 || M:sly 今なら独り占め�
 warm | M:joy ボタン、まだあったかい。 || N 誰か、いたんだね。 || M:laugh さっきの私だった！
 pocket ~near | N:sly ポケット、膨らんでるよ。 || M:joy ナギに渡すものがあるの！ || M:shy 帰ってから渡すね。
 breath ~hot | M:focus 深呼吸して。 | = | N:focus すー…… || M:joy よし、行ける顔だ！ || N:laugh くまの前で、何してるんだろ。
+bell ~near | M:surprise 景品の鈴、鳴ったよ！ | = | N:focus ……誰も触ってない。 || M:sly 呼ばれてるね、私たち。 || N:laugh 空調の風だったね。
 `;

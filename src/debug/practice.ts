@@ -4,6 +4,7 @@ import {
   type BoostPhase,
 } from "../engine/boost.ts";
 import { debugBuild } from "../build.ts";
+import { settleScenery } from "../scenery.ts";
 import { chooseTalk } from "../talk-draw.ts";
 import { inPractice, validCue } from "../engine/practice.ts";
 import type { Cue, Flag, GameState, Hint, Route } from "../engine/types.ts";
@@ -80,6 +81,7 @@ export function applyPracticeDetails(
     const drawn = spin.boostTalk;
     spin.boostView = phase === "miss" ? "first" : phase;
     // The stage chosen here has its own conversations.
+    settleScenery(s);
     chooseTalk(s);
     if (phase !== "stage") spin.boostTalk = details.boostTalk || drawn;
     if (phase === "miss") delete spin.boost;

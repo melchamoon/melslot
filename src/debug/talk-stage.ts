@@ -40,6 +40,7 @@ const groups = [
   ["unison", "超セッション"],
   ["breaks", "セッション・熱い役"],
   ["opening", "プロローグBONUS"],
+  ["live", "ライブRUSH"],
 ] as const;
 const inGroup = (group: string, pool: string) =>
   group.endsWith(".") ? pool.startsWith(group) : pool === group;
@@ -82,6 +83,7 @@ const roles: Partial<Record<string, Flag>> = {
   unison: "replay",
   breaks: "strong",
   opening: "cherry",
+  live: "replay",
 };
 
 // A rehearsal of the outing keeps the stay and picture already on screen.
@@ -107,9 +109,11 @@ export function placeTalk(s: GameState, id: string, previous = s.daily) {
   }
   const practice = practiceGame(pool);
   if (practice) s.cue = practiceCue(practice);
-  if (pool === "opening") {
+  if (pool === "opening" || pool === "live") {
     s.mode = "rush";
-    const { plan } = describe("at", { phase: "opening" });
+    const { plan } = describe("at", {
+      phase: pool === "live" ? "intro" : "opening",
+    });
     if (plan?.zone === "at") placeRush(s, plan);
     s.verdict = null;
   }

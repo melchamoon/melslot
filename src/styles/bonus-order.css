@@ -145,6 +145,20 @@ main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 1.45cqw;
 }
+/* The rare navigation answers a role, not a stop. It hangs from the top edge,
+   clear of both the headline and the faces. */
+.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
+  #bonusOrder[data-rare]:not([hidden]) {
+  top: 1.6cqw;
+  bottom: auto;
+}
+/* After a challenge its own words take the top left corner. */
+.lcd:has(#stStory[data-step="win"]:not([hidden])):has(
+    #awardArt[data-confirmed]:not([hidden], [data-primed])
+  )
+  #bonusOrder[data-rare]:not([hidden]) {
+  top: 9.8cqw;
+}
 /* The stopped rim gives a single glint, then sheds a few flecks of enamel.
    Retire the numeral before the dust, so only the next one has an arrow. */
 #orderTrails:empty,

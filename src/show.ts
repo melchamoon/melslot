@@ -5,6 +5,7 @@ import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import type { DriveCut } from "./drive-frame.ts";
 import { bonusSkills, finalGifts, showGifts } from "./gift-view.ts";
+import { altScenery } from "./scenery.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
 import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
@@ -161,6 +162,7 @@ export function setScene(
   cabinet.dataset.cue = next.practice === "song" ? cue?.track || "" : "";
   showTicket(s, settled, aligning);
   cabinet.dataset.location = location;
+  cabinet.toggleAttribute("data-scenery", altScenery(settled, location));
   rememberVerdict(settled, screen);
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("trainingRoom").hidden =

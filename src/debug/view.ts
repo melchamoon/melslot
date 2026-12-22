@@ -2,6 +2,7 @@ import { freezePanel } from "./freeze-panel.ts";
 import { challengeArt, isChallenge } from "../challenge-intro.ts";
 import { challenges } from "../engine/practice.ts";
 import { asset } from "../files.ts";
+import { premiereIds, premieres } from "../premiere.ts";
 import { drawPane } from "./draw-view.ts";
 import type { Film } from "../movie.ts";
 import { autoSpeeds, limits, pauses } from "./preferences.ts";
@@ -73,6 +74,25 @@ function previewPane() {
           '">' +
           poster(id) +
           "<span>" +
+          title +
+          "</span></button>",
+      )
+      .join("") +
+    "</div>" +
+    '<div class="debug-heading"><h3>ボーナス告知の絵</h3></div>' +
+    "<p>複製した台で、当選を告知するレバーまで進めます。告知の時点と文字は4つとも同じです。「再生停止」か次のレバーで元の台に戻ります。</p>" +
+    '<div class="debug-films">' +
+    [
+      ["none", "通常", "assets/bonus-celebrate"],
+      ...premiereIds.map((id) => [id, premieres[id].title, premieres[id].art]),
+    ]
+      .map(
+        ([id, title, art]) =>
+          '<button data-notice="' +
+          id +
+          '"><img alt="" loading="lazy" src="' +
+          asset(art + ".jpg") +
+          '"><span>' +
           title +
           "</span></button>",
       )

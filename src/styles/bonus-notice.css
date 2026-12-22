@@ -206,3 +206,21 @@ main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
   border: 0.25cqw solid white;
   mask: linear-gradient(90deg, #000, transparent 16% 84%, #000);
 }
+
+/* A rare picture blooms over the usual one, under the same words, frame and
+   stop order. It arrives by itself and never moves or darkens the card. */
+main #awardArt[data-confirmed] > img.award-premiere {
+  z-index: -2;
+  animation: none;
+}
+main:not([data-calm])
+  #awardArt[data-confirmed]:not([data-restored])
+  > img.award-premiere {
+  animation: premiere-bloom 900ms 260ms ease-out both;
+}
+@keyframes premiere-bloom {
+  from {
+    opacity: 0;
+    filter: brightness(1.5) saturate(0.8);
+  }
+}

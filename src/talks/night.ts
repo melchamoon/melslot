@@ -7,9 +7,11 @@ homework #homework | M 宿題、帰ったらやろ。 | = | N ふふ、忘れな
 tomorrow #goodbye | N 明日もここで待ってるね。 | = | M:joy うん、また明日！
 hush | M:focus@night-hush しーっ。静かにね！ | N:doubt …… | M:focus ……！ | N:laugh 顔が、いちばんうるさい。
 > giggle *0.6 | N:shy ……だめ、笑っちゃう。
-broom | M:joy@night-broom ほうき、ギターに見えない？ | = | N 持ち方、逆だよ。 | M:panic 弾けてたのに！
+> nagi-too *0.35 | N:panic ……！ / M:sly ……ナギもね。
+broom #broom | M:joy@night-broom ほうき、ギターに見えない？ | = | N 持ち方、逆だよ。 | M:panic 弾けてたのに！
 duty | N 今日の掃除当番、誰だっけ。 | M:panic …… | N:doubt ……める？ | M:sly 今から風になるところ！
 > done *0.5 | M:smug 実は、もう終わらせた！
+> nagi *0.35 | N:shy ……あ、私だった。
 doodle | M:surprise 机に落書き、見つけた！ | N なんて書いてある？ | M 「ねむい」だって。 | N:laugh 仲間だね。
 eraser | N 消しゴム、貸したままだよ。 | = | M:panic 小さくなって帰ってきます…
 bag #sticks | M:focus かばん、重い…… | = | N:doubt スティック何組入ってるの。 | M:smug 予備の予備まで！
@@ -36,6 +38,10 @@ last-out | M:sly 最後に出る人が電気係！ | N:doubt …… | M:focus �
 plane | M:joy 紙飛行機、よく飛ぶ！ | = | N:doubt それ、今日のプリント。 | M:panic 戻ってきてー！
 sleeve | N 袖、めくれてるよ。 | = | M:shy ありがと。……反対もお願い！
 quiet | N 誰もいない教室、好きだな。 | = | M ……うん。 | N:laugh める、静かにできるんだ。
+fake-sleep #sleep | N:doubt める、寝ちゃった？ | M …… | N:sly おやつ、開けるね。 | M:panic@night-sleep ……起きてません。
+broom-nagi #broom *0.3 | N:focus ……ほうき、いい重さ。 | M:surprise ナギが構えた！ | = | N:shy ……見なかったことにして。
+third-step #stairs | N:sly この三段目、踏んでみて。 | M:focus ……鳴らない！ | = | N:laugh 鳴るのは、あっちの階段だけだね。
+first-word | N 最初に話した日、覚えてる？ | M:joy 「消しゴム落ちたよ」！ | = | N:shy ……あれ、わざと落とした。
 `;
 
 export const rare = `
@@ -61,4 +67,5 @@ wish ~hot | N:shy める。今日、行きたい所がある。 | = | M:surprise
 ready ~hot | M:focus 心の準備、できた？ | = | N:focus 朝からできてる。 || M:joy さすが相棒！ || M:shy 準備だけで満足しちゃった。
 same-tune ~near #hum | M:surprise 鼻歌、二人とも同じだった！ || N:sly 続き、歌いながら行く？ || N 歌い終わったら昇降口だったね。
 button | M 落とし物のボタン、拾った。 || N 届けに行こうか。 || N:joy 無事、持ち主に戻ったね。
+gaze ~hot #signal | M:focus@invite-eyes …… | N:focus …… | = | M:focus ……ね。 || N:sly うん。……行こ。 || M:shy かばん、教室に忘れてた！
 `;

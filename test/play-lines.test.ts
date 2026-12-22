@@ -414,7 +414,8 @@ const stage = {
   track: "drum",
 } as const;
 
-await test("各STのリプレイは発展や当選の有無で台詞を変えない。アンコールは必ず発展し、Lv.2だけ赤く出る", () => {
+await test("各STのリプレイは発展や当選の有無で台詞を変えない。アンコールは必ず発展し、Lv.2だけ赤く出る", (t) => {
+  t.after(fixTalkDraw(0.999).restore);
   for (const phase of sections) {
     const state = { ...stage, phase };
     const miss = draw(state, "replay", 0.99);
@@ -441,6 +442,22 @@ await test("各STのリプレイは発展や当選の有無で台詞を変えな
       assert.deepEqual(playLine(restored(s)), reply);
     }
     const lv2 = draw({ ...state, skills: [2, 0, 0, 0] }, "replay");
+    assert(playLine(lv2).strong);
+  }
+});
+
+await test("ライブ中に日常の呼応が出ても、発展や当選の有無で会話を変えず、Lv.2の赤を優先する", (t) => {
+  t.after(fixTalkDraw(0.001).restore);
+  for (const phase of sections) {
+    const state = { ...stage, phase };
+    const [miss, ...others] = [0.99, 0.34, 0.04].map((roll) =>
+      draw(state, "replay", roll),
+    );
+    assert(miss.spin!.talk?.id.startsWith("live."));
+    assert(!playLine(miss).strong);
+    for (const s of others) assert.deepEqual(playLine(s), playLine(miss));
+    const lv2 = draw({ ...state, skills: [2, 0, 0, 0] }, "replay");
+    assert.equal(lv2.spin!.talk, undefined);
     assert(playLine(lv2).strong);
   }
 });
@@ -493,7 +510,8 @@ await test("STのV確定は中段チェリー、強セッション目、担当�
   }
 });
 
-await test("通常とVの各掛け合いは楽器と区間ごとに移り、役名や当落を語らず、返事の話者を保つ", () => {
+await test("通常とVの各掛け合いは楽器と区間ごとに移り、役名や当落を語らず、返事の話者を保つ", (t) => {
+  t.after(fixTalkDraw(0.999).restore);
   const unique = new Set<string>();
   for (const phase of sections) {
     for (const [role, count] of [

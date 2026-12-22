@@ -15,4 +15,8 @@ daily.invite.count #count | N カウント、どうやって出す？ || M 顔�
 
 export const key = `
 daily.key.borrowed | M こっそり鍵借りちゃった。 || N ふふっ。行く気まんまんだね。 || M ちょっと寄り道してこっか。
+daily.key.nagi | N:sly@key-nagi 今日は、私が借りてきた。 | = | M:surprise ナギが！？ || M:joy じゃあ、今日は隊長だね！ || N:shy ……先に、飲み物買おうか。
+daily.key.pocket | N:doubt@key-pocket ……今、ちゃりんって。 | = | M:shy ……気のせい！ || N:sly そのポケット、楽しみだね。 || M:laugh 小銭も一緒に鳴ってた！
+daily.key.palm | M:sly 鍵、どっちの手だ！ | N:focus …… | = | N:smug 右。 || M:joy 正解！　さ、行こっか！ || N:laugh もう一問、が終わらないね。
+daily.key.return | N:sly 返しに行く係、じゃんけんね。 | = | M:focus 負けないよ！ || M:joy その前に、使わなくちゃ！ || MN:laugh あいこが続いて、決まらない！
 `;

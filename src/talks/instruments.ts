@@ -7,11 +7,13 @@ grip | M グリップ、手になじむね。 | = | N 長く使えそうだね�
 looking | N 見るだけでも楽しい。 | = | M つい長居しちゃうね！
 price | N:smug@instruments-pose …… | M:joy 似合う！　すごく似合う！ | N:panic@instruments-price ……。 | N:shy そっと、戻そう。
 > dream *0.6 | N:focus ……いつか、迎えに来る。 / M:joy その日、ついてく！
+> coins *0.35 | M:focus@instruments-coins あと、いくら？ / N:shy ……ほぼ全部。
 cowbell | M:surprise この四角いの、なに！？ | = | N カウベルだよ。 | M:joy 牛、来るかな！
 > moo *0.5 | N:sly ……もー。 / M:laugh ナギが来た！
 tuner | N:focus …… | M ナギ、息してる？ | N:focus …… | N:joy 合った。
+> sneeze *0.35 | N:panic ……くしゃみ、出そう。
 sample-song | M:sly 試し弾き、あれ弾いて！ | N:shy お店では静かに。 | = | N:sly ……ちょっとだけ。
-cymbal | M:sly 一回だけ、しゃーんって…… | N:doubt 一回で済む？ | = | M:shy ……済みません。
+cymbal #cymbal | M:sly 一回だけ、しゃーんって…… | N:doubt 一回で済む？ | = | M:shy ……済みません。
 case | N このケース、丈夫そう。 | = | M:joy 私、入れそう！ | N:sigh 入らないで。
 tiny | M:joy 小さいギターだ！ | = | N ウクレレだね。 | M:sly ギターの赤ちゃん！
 rack | N 壁一面、ギターだ。 | M …… | N …… | M:laugh ナギ、まばたきして！
@@ -36,6 +38,8 @@ case-stamp | N ケースに貼るの、探してる。 | = | M:joy ナギの顔�
 string-gift | M:shy はい、弦。前に見てたやつ。 | N:surprise …… | = | N:shy ……切れないように弾く。
 stick-pair #sticks | M:focus この二本、親友だよ。 | = | N:doubt どうしてわかるの？ | M:smug 転がる速さが同じ！
 closing-shop | N そろそろ閉店だって。 | = | M:sad まだ半分も見てない！
+talking-drum | M:focus この太鼓、話しかけてくる。 | N …… | = | N:sly 「買って」って？
+cymbal-nagi #cymbal *0.3 | N:focus ……一回だけ。 | M:surprise ナギがシンバル！？ | N:focus …… | N:shy ……思ったより、響いた。
 `;
 
 export const rare = `
@@ -61,4 +65,5 @@ owner ~near | N 店長さん、今うなずいたね。 | = | M:surprise 何の�
 box | M 古い箱に「試すな」って！ || N:doubt 試したくなるね。 || N 割れ物だったよ。危ない。
 reflect | N 白いギターに夕日が映ってる。 || M:joy 今日の合図だ！ || N 沈むまで、見ちゃったね。
 swap-look | M …… | N …… | = | M:sly ……今、見てたでしょ。 || M:joy 同じ棚だったね！ || N:joy 二人とも、磨き布だった。
+strum | N:focus 弦が一本、勝手に鳴った。 | = | M:surprise 触ってないのに！ || M:joy 早く弾いてって言ってる！ || N 私の鼻歌につられただけだね。
 `;

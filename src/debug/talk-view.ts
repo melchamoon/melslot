@@ -3,7 +3,7 @@ import { element, $ } from "../dom.ts";
 import { shotFile } from "../cue-shot.ts";
 import { expressionFor } from "../expression.ts";
 import type { Beat, Talk } from "../talk-script.ts";
-import { type TalkChoice, talks } from "../talks.ts";
+import { type TalkChoice, talkArt, talks } from "../talks.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { talkGroups } from "./talk-stage.ts";
 
@@ -85,12 +85,12 @@ export function setupTalks(
         list.append(row);
       }
     }
-    const art = talk.turns.flat().find((beat) => beat.art)?.art;
-    if (!art) return;
-    const image = document.createElement("img");
-    image.alt = "";
-    image.src = asset(shotFile(art));
-    list.append(image);
+    for (const art of talkArt({ id: talk.id, ending: chosen?.id })) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.src = asset(shotFile(art));
+      list.append(image);
+    }
   }
   function endings() {
     const talk = talks.get(choice.value);

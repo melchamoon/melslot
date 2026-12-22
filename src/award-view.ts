@@ -7,6 +7,7 @@ import { asset } from "./files.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { guideClock, guideTone } from "./guide-timing.ts";
 import { sessionLanding, type Reveal } from "./reveal-timing.ts";
+import { premieres } from "./premiere.ts";
 import { playSessionEntry } from "./session-entry.ts";
 import { playStoryWin, settleStoryWin } from "./st-story-view.ts";
 import { symbolSource } from "./symbols.ts";
@@ -226,7 +227,25 @@ function removeCard() {
   award.hidden = true;
   presented = undefined;
   prepared = undefined;
-  award.querySelector(":scope > img")?.remove();
+  for (const image of award.querySelectorAll(":scope > img")) image.remove();
+}
+
+// Fetched only once the card with its confirmed words is on screen, so no
+// request or delay can precede the announcement. It dissolves over the usual
+// picture. Without it, or on a quick lever, that picture simply stays.
+function showPremiere(win: Win, id: GameState["premiere"]) {
+  if (!id) return;
+  const image = new Image();
+  image.alt = "";
+  image.className = "award-premiere";
+  image.dataset.premiere = id;
+  image.src = asset(premieres[id].art + ".jpg");
+  void image.decode().then(
+    () => {
+      if (win === presented) band.before(image);
+    },
+    () => {},
+  );
 }
 
 export function cancelAwardView(next?: Verdict) {
@@ -337,6 +356,7 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
         : playWagakkiAward(award, band, title, detail);
   else award.insertBefore(lights, band);
   award.hidden = false;
+  showPremiere(win, s.premiere);
   if (fresh && s.bonusNotice && win.story) playStoryWin();
   if (
     fresh &&

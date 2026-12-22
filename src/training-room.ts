@@ -3,9 +3,9 @@ import type { GameState, Spin } from "./engine/types.ts";
 import { rareRole } from "./engine/rules.ts";
 import { talkBeat, talks } from "./talks.ts";
 
-export const borrowedKey = "daily.key.borrowed";
-// Provisional share of the eligible levers. See docs/after-school.md.
-export const borrowedKeyRate = 0.125;
+// The share of the eligible levers for all the key talks together, never for
+// each of them. See docs/after-school.md.
+export const keyRate = 0.125;
 
 // An invitation spans two games, with a third line when it is declined.
 const turns = { first: 0, second: 1, miss: 2 } as const;

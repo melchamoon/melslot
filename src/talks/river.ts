@@ -7,15 +7,18 @@ walk-over | M 向こうまで歩いてみる？ | = | N ゆっくり行こう。
 wind-sound #wind | N 風の音、好きだな。 | = | M なんだか曲みたい。
 pigeons | M:joy@river-pigeons 初の野外ライブ、満員だよ！ | N:doubt …… | N:doubt 全員、ハトだね。 | M:smug 首でノッてる！
 > encore *0.6 | N:surprise ……今、拍手した？ / M:laugh 飛んでった！
+> front-row *0.35 | M:doubt@river-cat ……最前列、ちがうよ？
 skip-stone | M:focus 見てて、水切り！ | N …… | M:sad どぼん。 | N:laugh いい低音。
 > nagi *0.5 | N:smug ……四回。
 clover | N:focus …… | M 何か探してる？ | N:focus …… | N:shy ……四つ葉、はい。
-roll-down | M:joy 土手、転がってくる！ | = | N:sigh 上着、草まみれ。
+> hundred *0.35 | N:sigh ……三つ葉、百本目。
+roll-down #roll | M:joy 土手、転がってくる！ | = | N:sigh 上着、草まみれ。
 fish | M:surprise 魚、跳ねた！ | N どこ？ | = | M:joy もう一回お願いします！
 boat | N 笹舟、どっちが速いかな。 | M:focus …… | N:focus …… | M:laugh 仲良く引っかかった！
 duck | M:joy カモの行列だ！ | = | N:laugh いちばん後ろ、めるみたい。
 lie-down #sleep | N@river-sky 寝ころぶと、空しかないね。 | M ……うん。 | = | N:laugh 寝た。
 echo-river #echo | M:joy やっほー！ | N …… | = | N 山じゃないからね。
+> answer *0.35 | N:shy ……やっほー。
 bridge-train | M:joy 電車だ！　ごとん、ごとん！ | = | N 三連符だね。
 dandelion | M:focus ふーっ！ | = | N:doubt@river-dandelion ぜんぶ私に来た。 | M:laugh 春の人だ！
 kite | M:surprise 凧、高い！ | N …… | = | N:shy ……やってみたいな。
@@ -36,6 +39,10 @@ ice-water | N 水筒、飲む？ | = | M:joy ぷはー！　生き返る！
 gulls | M:sly 鳥に話しかけてみる。 | N うん。 | = | M:smug 「パンある？」だって。
 glove-hole | M:joy 土手の上、王様気分！ | = | N:sly では王様、お茶を。
 evening | N そろそろ冷えるね。 | M …… | = | M:shy あと、あの雲が通るまで。
+flat-stone | M:smug 最高に平らな石、見つけた！ | = | N:doubt それ、おせんべい。 | M:joy いただきます！
+roll-nagi #roll *0.3 | N:focus ……私も、転がってみる。 | M:surprise ナギが！？ | = | N:panic ……空が、三つある。
+same-answer #ice | M:focus 今、何味の気分？　せーの！ | MN:joy バニラ！ | = | N:laugh また、そろったね。
+someday | N:focus 小さい所でいいから、立ちたいね。 | M:focus うん。二人で。 | = | N:shy ……緊張したら、手、貸して。
 `;
 
 export const rare = `
@@ -61,4 +68,5 @@ clouds-part | N 雲の切れ目から光が来た。 || M:joy 舞台みたい！
 last-throw ~near | M:focus 五回跳ねたら、行く！ || N:surprise ……五回。跳ねた。 || M:sad 二回だった！
 bag-up ~hot | N:sly めるの荷物、もう持ったよ。 | = | M:surprise 準備がいい！ || N:joy 待ちきれなくて。 || N:shy ……おやつ、出そうと思って。
 song-river #hum | M:joy 川の歌、作った！ || N:sly 続きは、歩きながら？ || N 二番で終わったね。いい曲。
+grass-knock ~near | M:surprise 草が、二回だけ鳴った！ | = | N:focus 風、止んでるのにね。 || N:sly 帰り道、今日は別にする？ || N:laugh 犯人、カエルだったね。
 `;

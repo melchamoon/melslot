@@ -105,6 +105,36 @@ test("別オチのひと言は追加操作なしで出て、再読込では動�
   await expect(page.locator(aside)).toBeEmpty();
 });
 
+test("逆ポテト泥棒と、ライブで拾い直すポテトは、同じ操作で出て再読込でも同じ", async ({
+  page,
+}) => {
+  const turn = talks.get("diner.potato-turn")!;
+  await fixTalks(page, talkRolls(turn.id));
+  await open(page);
+  await lever(page);
+  for (const [n, beat] of turn.turns[0].entries()) {
+    if (n) await page.keyboard.press(String(n));
+    await line(page, beat.speaker, beat.text, beat.art);
+    await page.reload();
+    await line(page, beat.speaker, beat.text, beat.art);
+  }
+  // The live calls are rehearsed on a copy of the cabinet.
+  const before = await saved(page);
+  const call = talks.get("live.fries")!;
+  await openDebug(page, "draw");
+  await page.locator("#drawTalks > summary").click();
+  await page.fill("#talkSearch", call.id);
+  await expect(page.locator("#talkChoice option")).toHaveCount(1);
+  await page.click("#stepTalk");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const [n, beat] of call.turns[0].entries()) {
+    if (n) await page.keyboard.press(String(n));
+    await expect(page.locator(".spinning")).toHaveCount(3 - n);
+    await expect(page.locator(lyric)).toHaveText(beat.text);
+  }
+  expect(await saved(page)).toEqual(before);
+});
+
 test("早打ちでは最後の台詞だけを残し、遅れて届いた絵を次のゲームに出さない", async ({
   page,
 }) => {
@@ -157,7 +187,7 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   await openDebug(page, "draw");
   const before = await saved(page);
   await page.locator("#drawTalks > summary").click();
-  await page.fill("#talkSearch", "あっち見て");
+  await page.fill("#talkSearch", "ナギ、ちょっとあっち見て");
   await expect(page.locator("#talkChoice option")).toHaveCount(1);
   await expect(page.locator("#talkLines li")).toHaveCount(4);
   await page.selectOption("#talkEnding", "all");

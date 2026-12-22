@@ -7,10 +7,13 @@ long-road | M この道、いつもより長く感じる。 | = | N 話してた
 see-you #goodbye | N また明日ね。 | = | M うん！　気をつけて！
 white-line #step | M:joy@walk-line-1 白い線だけで帰るよ！ | N …… | M:panic@walk-line-2 ……切れてる。 | N:laugh 迂回路、こちらです。
 > bridge *0.6 | N:sly 足、置いとくね。 / M:joy 橋ができた！
+> shoes *0.35 | N:shy@walk-line-3 一歩だけ、どうぞ。
 shadow-long | M:joy 影、足ながーい！ | = | N:sly 本人は？ | M:doubt 聞かないで。
 shadow-hand | N:shy@walk-shadow 影だけ、手つないでる。 | = | M:joy ほんとだ！
+> only *0.35 | M:shy ……影だけ？
 pebble | M:focus この石、家まで蹴ってく。 | N …… | M:panic …… | N:laugh 溝に帰ったね。
-cat | M:surprise 猫！ | N:focus しーっ…… | = | M:sad 目が合ったのに行っちゃった。
+> next *0.35 | N:smug はい、次の石。
+cat #cat | M:surprise 猫！ | N:focus しーっ…… | = | M:sad 目が合ったのに行っちゃった。
 > follow *0.5 | N:shy ……私のほうに来た。
 dinner | N どこかの家、カレーだ。 | = | M:joy うちもカレーがいい！
 signal | N 赤だよ。 | = | M:focus 足踏みで待つ！ | N:laugh 青になったよ。
@@ -36,6 +39,10 @@ song-end | M 曲が終わるまで歩こ。 | N いいよ。 | = | N:sly ……�
 rain-drop | M:surprise 今、ぽつってきた！ | = | N:focus 走る？ | M:joy 濡れたら半分こ！
 sigh | N:sigh ふう…… | M:surprise 幸せ逃げるよ！ | = | N:laugh 吸い直した。
 pudding | M:focus 帰ったらプリンがある。 | = | N 走る理由、できたね。
+quiz | N:sly ここで問題です。 | M:focus はい！ | N:focus 私は今、何が食べたい？ | M:smug 私と同じもの！
+cat-nagi #cat *0.3 | N:shy ……にゃあ。 | M:surprise ナギが猫語！？ | N:panic …… | N:shy ……忘れて。
+half-listen | N:shy はい、片耳どうぞ。 | = | M:joy ……これ、好き！ | N:smug 知ってた。
+noisy | M:shy 私、うるさくない？ | N:sly うるさいよ。 | = | N:shy ……静かだと、ちょっと寂しいけど。
 `;
 
 export const rare = `
@@ -61,4 +68,5 @@ cloud | M:joy 雲が太鼓の形！ || N あっちはギターだね。 || N ほ
 secret ~near #signal | M:sly 耳、貸して。 | N …… | = | N:surprise ……ほんとに？ || M:sly しーっ。ついてきて。 || N:laugh 新しい花壇、教えてくれたね。
 twilight ~hot | M:focus ナギ、時間ある？　いっぱい。 | = | N:shy ……いっぱい、ある。 || M:joy じゃあ寄ってこ！ || M:shy 寄り道、立ち話で終わっちゃった。
 window | N あの窓から音がしたね。 || M:focus ピアノ……かな！ || N 練習中だ。静かに通ろう。
+gaze ~hot #signal | N:focus@invite-eyes …… | M:focus …… | = | N:focus ……まだ、帰らないよね。 || M:joy うん、帰らない！ || N:laugh まず、信号渡ろうか。
 `;

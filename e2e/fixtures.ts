@@ -55,7 +55,12 @@ export const test = base.extend({
           values.set([0, 0, 2 ** 31]);
           return values;
         }
-        return random(values);
+        random(values);
+        // The rare pictures and calls take the lowest rolls. They only
+        // appear in a spec that asks for them.
+        if (values instanceof Uint32Array && values.length === 1)
+          values[0] = 2 ** 29 + Math.floor((values[0] / 8) * 7);
+        return values;
       };
     });
     await context.addInitScript(watchPage, {

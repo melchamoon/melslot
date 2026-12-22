@@ -125,7 +125,13 @@ const debug = SLOT_LOCAL_DEBUG
   : undefined;
 const automatic = () => debug?.auto.running ?? false;
 function changeScreen(state: GameState, commit?: () => void) {
-  const change = captureSceneChange(state, paintedStage(), false, false);
+  const change = captureSceneChange(
+    state,
+    paintedStage(),
+    false,
+    // The same place with another picture dissolves as well.
+    !!state.scenery?.alt !== !!s.scenery?.alt,
+  );
   replaceState(state);
   commit?.();
   update();

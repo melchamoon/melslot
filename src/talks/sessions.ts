@@ -58,4 +58,15 @@ throat | N 喉、大丈夫？ | = | M:smug はちみつ、持ってきた！
 duet | M:sly ナギのパート、覚えちゃった。 | N:surprise …… | = | N:sly じゃあ私、めるのを歌う。
 hidden-talent | N:focus …… | M:surprise ナギ、こぶし回ってる！ | = | N:shy おばあちゃん直伝。
 extension | M:sly あと一時間、いいよね？ | = | N:laugh もう延長してあるよ。
+two-fries #potato | N:sly ポテト、二つ頼もう。 | = | M:shy 信用ないなあ！
+`;
+
+// Small calls between the songs of a live. They pick up something the two
+// of them share elsewhere, and still make sense when heard first here.
+export const live = `
+tap #tap | M:joy トントン、タン！ | = | N:joy トン！
+pigeons | M:joy 今日はみんな人間だね！ | = | N:sigh ……当たり前でしょ。
+pick #pick | N:sly ピック、今日はなくさないよ。 | = | M:joy 靴の裏も見てきた！
+fries #potato | M:joy 終わったら、ポテトね！ | = | N:sly 今日は、分けてあげる。
+fun | M:shy 今、いちばん楽しい。 | = | N:joy ……私も。
 `;

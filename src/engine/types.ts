@@ -5,6 +5,8 @@ import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
 import type { TalkChoice } from "../talks.ts";
 import type { TalkHistory } from "../talk-draw.ts";
+import type { Scenery } from "../scenery.ts";
+import type { Premiere } from "../premiere.ts";
 import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
@@ -228,6 +230,10 @@ export interface GameState {
   );
   // Conversations already shown. Optional, so older saves stay valid.
   talks?: TalkHistory;
+  // The picture chosen on arriving at the place on screen.
+  scenery?: Scenery;
+  // The picture behind an announced bonus, for that card only.
+  premiere?: Premiere;
   coins: number;
   loan: number;
   games: number;

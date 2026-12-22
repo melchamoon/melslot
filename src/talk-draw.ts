@@ -4,7 +4,7 @@ import { rareRole } from "./engine/rules.ts";
 import { smallTalk, talkPool } from "./talk-pool.ts";
 import type { Talk, Tone } from "./talk-script.ts";
 import { type TalkChoice, talkPools, talks, validChoice } from "./talks.ts";
-import { borrowedKey, borrowedKeyRate } from "./training-room.ts";
+import { keyRate } from "./training-room.ts";
 
 // Presentation only. These draws use their own source, never the game's
 // random stream, and their weights change no wager, stay or destination.
@@ -29,6 +29,9 @@ export const talkRates = {
   longRate: 0.75,
   limit: 14,
 };
+
+// The share of the ordinary replies in a live that become a longer call.
+export const liveRate = 0.1;
 
 // The visible role chooses the mood of an invitation. The result is not
 // read, so an eager line can still end in a detour.
@@ -116,7 +119,8 @@ function invite(s: GameState, rng: Random) {
   const { role } = s.spin!;
   if (!rareRole(role))
     return pickTalk(talkPools.get("invite")!, recent(s), rng).id;
-  if (rng() < borrowedKeyRate) return borrowedKey;
+  if (rng() < keyRate)
+    return pickTalk(talkPools.get("key")!, recent(s), rng).id;
   const tone = drawTone(role, rng());
   const pool = talkPools.get("invite." + s.daily.place)!;
   return pickTalk(
@@ -147,6 +151,8 @@ export function chooseTalk(s: GameState, rng: Random = display) {
   const pool = talkPool(s);
   const script = pool && talkPools.get(pool);
   if (!script || (smallTalk(pool) && !speaks(s, rng))) return;
+  // The short replies of a live keep their own words when this draw misses.
+  if (pool === "live" && rng() >= liveRate) return;
   spin.talk = pickTalk(script, recent(s), rng);
   remember(s, spin.talk.id);
 }

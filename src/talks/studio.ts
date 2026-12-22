@@ -5,13 +5,15 @@ entrance | M ここの入り、もう一回合わせてみる？ | = | N うん�
 string | N 弦、一本だけ気になる。 | = | M 今の、ちゃんと合ってたよ！
 second-room | M 第二音楽室のこの音が好き。 | = | N 響きが、ちょっと丸いよね。
 curtain #wind | N 風、気持ちいいね。 | = | M カーテンも裏拍で揺れてる！
-cat | M:surprise@studio-cat 先客がいる！ | N:focus しーっ…… | = | N:laugh ドラムの椅子、取られたね。
+cat #cat | M:surprise@studio-cat 先客がいる！ | N:focus しーっ…… | = | N:laugh ドラムの椅子、取られたね。
 > drummer *0.6 | M:sly 今日のドラムは、この子です！
+> chair *0.35 | M:doubt@studio-chair ナギ、それいつ買ったの？
 piano | N 古いピアノ、ひとつだけ鳴らない。 | = | M:joy そこ、私が手拍子する！
 stool | M:joy 椅子の高さ、決まった！ | N …… | = | N:doubt 昨日も同じこと言ってた。
 cable | N:panic ケーブル、からまった。 | = | M:joy@studio-cable あやとりなら任せて！ | N:doubt 増えてるよ。
 amp-hum #hum | N アンプ、温まってきたね。 | = | M:joy ぶーんって歌ってる！
 stick-spin #sticks | M:smug スティック回し、見てて！ | N:focus …… | M:panic …… | N:sigh はい、三本目。
+> nagi *0.35 | N:smug こうだよ。……あっ。
 tape | N 床に印、つけておいたよ。 | = | M:joy 立つ場所だ！ | N それ、椅子の場所。
 chalkboard | M 黒板に太鼓の絵、描いた！ | = | N:doubt おなべじゃなくて？ | M:sad ……おなべに見えてきた。
 snack | M:sly 休憩しよっか！ | N:doubt まだ一回も弾いてない。 | = | M:shy 心の準備休憩！
@@ -37,6 +39,8 @@ towel | N 汗、すごいよ。 | = | M:smug 頑張った印！ | N:sigh 今来�
 metro-walk | N:focus 歩きながら数えると、ずれない。 | = | M:joy じゃあ二周しよ！
 bag-pillow #sleep | M …… | N:doubt ……寝てる？ | M …… | M:joy 夢でも叩いてた！
 door-draft | N 扉、押さえておくね。 | = | M:joy 太鼓も入場しまーす！
+last-beat #tap | M:sly 最後だけお願い！ | = | N:focus ……トン。 | M:joy それそれ！　完璧！
+first-time | M:shy 最初、全然合わなかったよね。 | = | N うん。……でも、楽しかった。
 `;
 
 export const rare = `

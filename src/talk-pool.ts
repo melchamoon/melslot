@@ -62,6 +62,10 @@ const beatPools: Partial<
   unison: "unison",
   break: "breaks",
   opening: "opening",
+  // A V trigger has its own calls (…Peak), so none of these ever follows one.
+  intro: "live",
+  rush: "live",
+  encore: "live",
 };
 
 function practicePool({ target }: { target: 8 | 16 }, left: number) {
@@ -89,6 +93,12 @@ export function talkPool(s: GameState): string | undefined {
   if (s.mode === "normal" && cue && !inPractice(cue))
     return "song." + cue.track + (4 - cue.left);
   const beat = storyBeat(s);
+  // A strong role in a live keeps the reply that belongs to it.
+  if (
+    s.mode === "rush" &&
+    (spin.role === "strong" || spin.role === "middleCherry")
+  )
+    return undefined;
   if (beat) return beatPools[beat];
   if (spin.role !== "miss" || s.mode !== "normal") return undefined;
   if (cue)

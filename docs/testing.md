@@ -163,6 +163,7 @@ CI ではこの計測結果の表示・保存を省きます。
 会話は遊技とは別の乱数で選ぶため、`Math.random` を固定しても決まりません。
 
 - 単体テストでは [`fixTalkDraw`](/test/support.ts)、ブラウザテストでは [`fixTalks(page, talkRolls("diner.potato"))`](/e2e/talks.ts) で会話とオチを固定します。
+- [共通の fixture](/e2e/fixtures.ts) は表示用の乱数の下位12.5%を使わないため、背景の差分、プレミア告知、鍵の会話、ライブRUSHの差し替えは、`fixTalks` かデバッグで指定した試験にだけ出ます。
 - 会話を確かめない試験では、特定のセリフを期待値に書きません。誘いのどの組でもよい場合は `inviteWords` を使います。
 
 ## 時間切れの切り分け

@@ -1,5 +1,6 @@
 import type { GameState } from "../engine/types.ts";
 import { blueEnds, blueGuarantee } from "../engine/bonus-amount.ts";
+import { premiereIds, premieres } from "../premiere.ts";
 import type { Form } from "./draw-fields.ts";
 
 const auto = ["auto", "自動"] as const;
@@ -12,7 +13,13 @@ export function judgeDetails(f: Form, upper = false) {
     ["double", "赤7ダブル"],
     ["blue", "青7"],
   ]);
-  if (kind !== "blue") return { zone, kind } as const;
+  // Only the picture behind the confirmed words. It never changes the draw.
+  const premiere = f.pick("premiere", "告知の絵", [
+    auto,
+    ["none", "通常"],
+    ...premiereIds.map((id) => [id, premieres[id].title] as const),
+  ]);
+  if (kind !== "blue") return { zone, kind, premiere } as const;
   const outcome = f.pick("outcome", "枚数決定の開始条件", [
     ["auto", "1G目から通常抽選"],
     ["cross", "6G目・押し順ベルで50枚加算"],
@@ -29,7 +36,7 @@ export function judgeDetails(f: Form, upper = false) {
       : outcome === "cross"
         ? blueGuarantee - 1
         : blueGuarantee;
-  return { zone, kind, role, games } as const;
+  return { zone, kind, premiere, role, games } as const;
 }
 
 // Seed only the first debug round. Later stops use normal settlement.

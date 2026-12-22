@@ -6,6 +6,7 @@ import { flags } from "../engine/rules.ts";
 import { rushGames } from "../engine/rush.ts";
 import type { Flag, GameState, HoldStory, Party } from "../engine/types.ts";
 import { moves } from "../engine/hold-story.ts";
+import { premiereIds, premieres } from "../premiere.ts";
 import type { Draft } from "./draw-fields.ts";
 
 // These are drafts for the ordinary draw form. They never carry a second
@@ -215,6 +216,15 @@ export function highlights(): Group[] {
           guide:
             "1G遊び、確定画とLIVE JUDGEを各1G。次のレバーで赤7が2列に揃います。",
         },
+        ...premiereIds.map((id) => ({
+          id: "premiere-" + id,
+          label: "プレミア・" + premieres[id].title,
+          image: premieres[id].art,
+          flag: "judge" as const,
+          details: { kind: "bonus", premiere: id },
+          guide:
+            "1G遊ぶと次のレバーで通常どおりボーナス確定。告知の絵だけが少し遅れて替わります。",
+        })),
         {
           id: "drive",
           label: "DUAL DRIVE・開幕",

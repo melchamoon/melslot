@@ -4,6 +4,10 @@ main[data-zone="normal"][data-location="training-room"] .lcd {
   background-color: #d9b98d;
   background-image: url(/assets/training-room.jpg);
 }
+main[data-zone="normal"][data-location="training-room"][data-scenery] .lcd {
+  background-image:
+    url(/assets/training-room-2.jpg), url(/assets/training-room.jpg);
+}
 [data-location="training-room"] #backdrop[data-camera] {
   --pan: daily-drift 23s;
   --glow-time: 8.4s;

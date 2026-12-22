@@ -1,4 +1,7 @@
 import { enterDaily, isDailyPlace } from "../daily-stage.ts";
+import { stageLengths } from "../engine/boost.ts";
+import { drawScenery, hasScenery } from "../scenery.ts";
+import { beforeSettlement, holdScene } from "../scene-view.ts";
 import { bindFreeze } from "./freeze-panel.ts";
 import { freezePreview } from "./freeze-preview.ts";
 import { settings } from "../engine/settings.ts";
@@ -29,6 +32,7 @@ import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
 import { chosenArt, setupOuting } from "./outing.ts";
 import { startDebug, stopDebug } from "./draw.ts";
+import { describe } from "./draw-plans.ts";
 import { inviteDetails, placeTalk } from "./talk-stage.ts";
 import { setupTalks, type TalkRequest } from "./talk-view.ts";
 import { talks } from "../talks.ts";
@@ -137,17 +141,37 @@ export function setupDebug(host: Cabinet) {
   function rehearse(request: TalkRequest, playing: boolean) {
     const prefs = debugPreferences();
     const state = prepareTalk(prefs, request);
+    // Going to the third game shows the training room itself.
+    const games = talks.get(request.id)?.turns.length ?? 1;
+    perform(state, prefs, request.enters && games === 3 ? 2 : games, playing);
+  }
+  // The lever that announces an ordinary bonus, with a chosen picture.
+  function rehearseNotice(premiere: string) {
+    const prefs = debugPreferences();
+    const state = structuredClone(resetForScene(host.state()));
+    if (broke(state)) borrow(state);
+    prefs.force = "judge";
+    prefs.details = describe("judge", { kind: "bonus", premiere }).data;
+    prefs.skipParkGate = true;
+    if (!startDebug(state, prefs)) return;
+    delete state.reply;
+    const before = beforeSettlement(state);
+    for (const reel of state.spin?.nav ?? [0, 1, 2])
+      stopDebug(state, prefs, reel);
+    holdScene(state, before);
+    perform(state, prefs, 1, false);
+  }
+  function perform(
+    state: GameState,
+    prefs: DebugPreferences,
+    games: number,
+    playing: boolean,
+  ) {
     if (broke(state)) borrow(state);
     maxBet(state);
     host.sandbox(state);
     preview = "talk";
-    const run = {
-      prefs,
-      games: talks.get(request.id)?.turns.length ?? 1,
-      timer: 0,
-    };
-    // Going to the third game shows the training room itself.
-    if (request.enters && run.games === 3) run.games = 2;
+    const run = { prefs, games, timer: 0 };
     rehearsal = run;
     element(HTMLButtonElement, "#endTalk").disabled = false;
     host.unlock();
@@ -205,16 +229,31 @@ export function setupDebug(host: Cabinet) {
     host.state().setting = setting ?? defaultSetting;
     commit();
   };
+  const destination = element(HTMLSelectElement, "#dailyPlace");
+  const picture = element(HTMLSelectElement, "#scenery");
+  destination.onchange = () => {
+    picture.disabled = !hasScenery(destination.value);
+    if (picture.disabled) picture.value = "normal";
+  };
   $("moveDaily").onclick = () => {
-    const place = element(HTMLSelectElement, "#dailyPlace").value;
-    if (!isDailyPlace(place)) return;
+    const place = destination.value;
+    const studio = place === "training-room";
+    if (!studio && !isDailyPlace(place)) return;
     auto.stop();
     const state = host.state();
     const reset = needsSceneReset(state);
     const next = reset ? resetForScene(state) : { ...state };
     delete next.reply;
     delete next.scene;
-    next.daily = enterDaily(place, chosenArt());
+    if (studio) {
+      next.boost = stageLengths[0];
+      next.boostView = "stage";
+    } else next.daily = enterDaily(place, chosenArt());
+    // The record of this arrival, so the next lever does not draw again.
+    next.scenery =
+      picture.value === "auto"
+        ? drawScenery(place)
+        : { place, alt: picture.value === "alt" };
     if (reset) {
       const { autoSpeed, autoLimit, autoPause } = preferences;
       restore({ force: "", autoSpeed, autoLimit, autoPause });
@@ -359,6 +398,14 @@ export function setupDebug(host: Cabinet) {
     toCabinet();
   }
   $("endPreview").onclick = endPreview;
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-notice]",
+  ))
+    button.onclick = () => {
+      auto.stop("プレビューで停止");
+      endPreview();
+      rehearseNotice(button.dataset.notice ?? "none");
+    };
   for (const button of previews) {
     const id = button.dataset.preview;
     if (!id || !isPreview(id)) continue;

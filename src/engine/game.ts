@@ -18,6 +18,8 @@ import {
 import { normalCeiling } from "./ceiling.ts";
 import { startBlueAmount, stopBlueTurn } from "./bonus-amount.ts";
 import type { ParkPreset } from "./park.ts";
+import { drawPremiere } from "../premiere.ts";
+import { settleScenery } from "../scenery.ts";
 import { chooseTalk } from "../talk-draw.ts";
 import { debugBuild } from "../build.ts";
 import { countPreset } from "./session-cz.ts";
@@ -179,6 +181,8 @@ export function start(
   drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
   rewriteStoryFailure(s, verdict);
   beginDaily(s);
+  settleScenery(s);
+  drawPremiere(s);
   chooseTalk(s);
   turnOuting(s);
   return true;

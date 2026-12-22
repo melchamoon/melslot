@@ -13,6 +13,7 @@ listen-in | N:focus@records-listen …… | M ナギ、もう一時間経った�
 > peek *0.5 | N:shy ……半分、聴く？
 round | M:joy 丸くて黒くて、おいしそう！ | = | N:doubt 海苔じゃないよ。
 needle | N 針を落とす瞬間、好き。 | M:focus …… | N …… | M:joy 来た！　ぷつぷつ！
+> power *0.35 | N:shy ……電源、入れてない。
 hole | M 真ん中の穴、何のため？ | = | N のぞくためじゃないよ。
 spin-eye #dizzy | M:joy 回ってるの見てると…… | N …… | = | N:laugh 首も回ってるよ。
 owner-cat | N:shy 看板猫だ。 | M:joy どこ！？ | = | N:laugh 声で逃げた。
@@ -36,6 +37,9 @@ alphabet | M うたって、どこの棚？ | = | N:doubt まず、誰の歌か�
 recommend | N 店員さんのおすすめだって。 | = | M:sly 字がもう、ノリノリだね！
 drum-solo | M:joy この曲、太鼓が長いんだよ！ | = | N 十分ある……。 | M:joy 短いよ！
 last-song | N 閉店の曲、流れてきた。 | = | M:sad この曲も棚にあるかな。
+shelf-order | N:focus うちの棚、名前順にしたい。 | = | M:joy 私のは、色順だよ！ | N:panic ……今度、直しに行くね。
+hum-nagi #hum *0.3 | N:joy ふん、ふふーん。 | M:sly ナギ、声に出てるよ。 | N:panic …… | M:joy 止めないで！　続き！
+first-disc | N:shy この盤で、ギター始めたんだ。 | = | M:focus ……ありがとう、この盤。 | N:laugh なんで、めるがお礼言うの。
 `;
 
 export const rare = `
@@ -61,4 +65,5 @@ spin-coin | N レコードがまだ回ってる。 || M:focus 止まったほう
 label-heart ~near #signal | N 真ん中の絵、手の形だ。 | = | M:joy つなごうってこと！ || N:shy ……ここで？ || M:joy 握手だけしといた！
 bag-heavy ~hot | N:doubt 今日は買わないの？ | = | M:focus 両手、空けておきたいの。 || N:sly ……なるほどね。 || M:laugh やっぱり三枚買っちゃった！
 two-ears | M:joy 半分ずつ聴こ！ || N:focus ……続き、二人で鳴らせそう。 || N 最後まで、聴き入っちゃった。
+last-groove | N:focus 針、最後の溝を回ってる。 | = | M:focus ざっ、ざっ……足音みたい。 || M:sly ついてこいって言ってる！ || N 盤を裏返したら、長居しちゃった。
 `;

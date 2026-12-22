@@ -6,8 +6,13 @@ import { talkPools, talks } from "../src/talks.ts";
 export function talkRolls(id: string, last = 0) {
   const { pool } = talks.get(id)!;
   const list = talkPools.get(pool)!;
-  const pick = (list.findIndex((talk) => talk.id === id) + 0.5) / list.length;
-  return pool.startsWith("daily.") ? [0, pick, last] : [pick, last];
+  const sum = (part: typeof list) =>
+    part.reduce((total, { weight }) => total + weight, 0);
+  const at = list.findIndex((talk) => talk.id === id);
+  const pick = (sum(list.slice(0, at)) + list[at].weight / 2) / sum(list);
+  return pool.startsWith("daily.") || pool === "live"
+    ? [0, pick, last]
+    : [pick, last];
 }
 
 // Fix the live conversation draws of every page load. The final roll repeats.

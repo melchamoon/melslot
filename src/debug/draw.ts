@@ -5,9 +5,19 @@ import { start, stop, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { GameState, Random } from "../engine/types.ts";
 import { applyPracticeDetails } from "./practice.ts";
+import type { Draft } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { startTalk } from "./talk-stage.ts";
+
+// The picture chosen for the card that this lever has just published.
+function showPicture(s: GameState, details: Draft) {
+  if (s.bonusNotice?.kind !== "judge") return;
+  const { plan } = describe("judge", details);
+  if (plan?.zone !== "judge" || plan.premiere === "auto") return;
+  if (plan.premiere === "none") delete s.premiere;
+  else s.premiere = plan.premiere;
+}
 
 // A queued plan and the in-flight override are separate: choosing the next
 // draw while the reels are moving must never modify the current one.
@@ -65,6 +75,7 @@ export function startDebug(
   )
     return false;
   delete prefs.skipParkGate;
+  if (prefs.judge) showPicture(s, prefs.judge);
   if (amount) previewAmount(s, amount);
   if (decided || (!s.judge && !s.hold && !s.rematch)) delete prefs.judge;
   delete prefs.inFlight;

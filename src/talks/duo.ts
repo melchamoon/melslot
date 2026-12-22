@@ -10,6 +10,7 @@ audience #plush | M:smug@duo-audience 特等席、ぜんぶ埋まった！ | N �
 drawer | N:panic 引き出し、閉まらないよ。 | = | M:smug 閉まったら奇跡なの！
 tidy | M:smug 昨日、片づけたんだよ！ | N …… | = | N:doubt どの昨日？
 snack-box | M:sly おやつの隠し場所、教えないよ。 | = | N 枕の下でしょ。 | M:panic なんで！？
+> moved *0.35 | M:smug 残念、引っ越しました！
 bed | N:shy ベッド、ふかふかだね。 | = | M:joy 寝ていいよ！ | N:doubt 靴下が三足出てきた。
 photo-wall #photo | N この写真、私寝てる。 | = | M:joy お気に入り！
 window-cat | M:joy 窓の外、猫いる！ | N どこ？ | = | N:laugh 植木鉢だよ。
@@ -17,7 +18,7 @@ pad #tap | M:joy 練習パッド、叩いてみて！ | N:focus ……とん。 
 quilt #hide | M:sly@duo-quilt 布団に隠れたらわかる？ | N …… | N ツインテール、出てる。 | M:laugh しまい忘れた！
 headphone | N 首、ずっとヘッドホンだね。 | = | M:joy もう体の一部！
 plant | N 植木、元気だね。 | M:joy 毎朝話しかけてるの！ | = | N:sly それで眠れないんだ、この子。
-comic | N:focus …… | M ねえナギ、聞いてる？ | N:focus ……うん。 | M:laugh 漫画、逆さまだよ！
+comic #comic | N:focus …… | M ねえナギ、聞いてる？ | N:focus ……うん。 | M:laugh 漫画、逆さまだよ！
 > last-page *0.5 | N:sad ……最終巻、どこ？
 tea | M:joy お茶いれてきた！ | = | N:shy ありがと。……カップ、くま柄だ。
 alarm | M:panic 目覚まし、五個あるの！ | N 全部鳴る？ | = | M:shy 全部止めて寝てる。
@@ -37,6 +38,11 @@ mirror | M:smug@duo-mirror かっこいい顔の練習中！ | N …… | = | N:
 swap | N:shy パーカー、あったかい？ | = | M:joy ナギの匂いがする！ | N:shy ……返して。
 lost | M:panic スマホがない！ | N:focus 鳴らすね。 | = | N:sigh 手の中で鳴ってる。
 stay | N そろそろ帰ろうかな。 | = | M:sad …… | N:shy ……あと一曲だけね。
+dig-out #pick | M:surprise ベッドの下、宝の山だ！ | = | N:focus@duo-picks …… | N:sigh ぜんぶ、私のなくしたピック。
+comic-mel #comic *0.3 | M:sad …… | N:surprise 漫画で泣いてる？ | M:sad …… | M:panic 続き、買い忘れてた！
+family #plush | N:shy ……家族、増えたね。 | = | M:joy 紹介するね！ | N:shy ……よろしく。
+wallpaper #photo | N:surprise 待ち受け、この前の写真だ。 | = | M:smug いちばん変な顔のやつ！ | N:shy ……私のも、それ。
+first-visit | N 初めて来た日も、散らかってたね。 | = | M:smug 歓迎の飾りつけだよ！
 `;
 
 export const rare = `
@@ -62,4 +68,5 @@ wallet | M:focus 財布、よし。上着、よし。 || N:doubt ナギ、よし
 hat | N:shy その帽子、借りていい？ || M:joy お忍びごっこだ！ || N:shy 鏡の前で終わったね。
 hero ~hot | M:focus ナギ。今日の私、違うよ。 | = | N どこが？ || M:smug やる気が靴はいてる！ || N:laugh 靴、左右逆だよ。
 package | N 玄関で音がした。 || M:joy お客さんかな！ || N 届いたの、新しいクッションだ。
+clock-stop ~near | N:focus ……時計、止まってる。 | = | M:sly 時間、もらっちゃった！ || N:sly じゃあ、どこで使う？ || M:panic まず電池、買いに行かなくちゃ！
 `;

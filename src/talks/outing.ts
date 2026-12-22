@@ -7,9 +7,11 @@ holiday | M 休日って時間が早いな。 | = | N まだゆっくりでき�
 walked | N 今日はよく歩いたね。 | = | M ちょっと休んで帰ろ！
 selfie #photo | M:joy@outing-selfie-1 完璧に撮れた！ | N:doubt …… | N:focus もう一枚。 | M:panic@outing-selfie-2 今度は私が！？
 > keep *0.6 | N:laugh これ、待ち受けにする。
+> together *0.35 | M:joy@outing-selfie-3 待ち受けにする！ / N:shy ……私も。
 early | N 待ち合わせ、早すぎたかな。 | M:surprise ナギも！？ | = | N:laugh 三十分前だよ、二人とも。
-fitting | M:joy じゃーん！　どう？ | N …… | = | N:laugh 値札、鼻についてる。
+fitting #fitting | M:joy じゃーん！　どう？ | N …… | = | N:laugh 値札、鼻についてる。
 hat-shop | N:shy@outing-hats この帽子、変じゃない？ | = | M:joy かわいい！　三つ買お！ | N:panic 頭はひとつだよ。
+> two *0.35 | N:shy ……二つなら、いいかな。
 map-lost | M:smug 道なら任せて！ | N …… | N …… | N:doubt この噴水、三回目。
 crepe #share | M:joy クレープ、どっちも食べたい！ | = | N:sly はい、もう片方。
 escalator | M:sly 右足から乗るって決めてる。 | = | N:panic ……言われたら乗れなくなった。
@@ -36,6 +38,10 @@ found | N:focus 迷子の子、いる。 | M:focus 任せて！ | = | N:laugh �
 feet-photo #photo | M:joy 足だけ撮ろ！ | = | N 赤と黒、並んだね。
 bus | N バス、来たよ。 | M:focus 走れー！ | = | N:sigh 反対方向だったね。
 home-way #goodbye | N 楽しかったね。 | = | M:joy 次の休みの話、しよ！
+captain | N:smug 今日は私が案内する。 | M:joy ナギ隊長！ | N:focus …… | N:shy ……改札、どっち？
+fitting-nagi #fitting *0.3 | N:shy ……どう、かな。 | M:surprise …… | N:panic 何か言って。 | M:joy 言葉が家出した！
+crosswalk #step | M:joy 横断歩道は、白だけね！ | N:sly ……遅れないでよ。 | = | M:surprise ナギ、もう渡ってる！
+hairpin | M:sly このピン、ナギのと似てる！ | = | N:shy ……緑にも、似合うと思うよ。
 `;
 
 export const rare = `
@@ -61,4 +67,5 @@ star-tile #step | M:joy 星のタイル、三つ目！ || N 端までたどっ�
 rain-check | N 晴れてきたね。 || M:joy 傘をしまって、出発！ || N もう一回、降ってきたね。
 note-hand ~near | M:sly 手、出して。 | N ……？ | = | N:surprise 矢印、描いた？ || M:joy その指のほうに行くよ！ || N:shy 指、曲げたら迷ったね。
 last-stop ~near | N もう一か所だけ、いい？ | = | M:joy いくらでも！ || N:shy ……遅くなっても、平気？ || N 文房具、買い足したかったの。
+platform ~hot | N:focus 駅の音、鳴ってる。 | = | M:sly 乗ろうよ。行き先、見ないで！ || N:sly ……いいよ。はぐれないでね。 || M:laugh 次の駅で、降りちゃった！
 `;

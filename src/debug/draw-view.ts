@@ -1,4 +1,5 @@
 import { dailyLocations } from "../daily-stage.ts";
+import { locations } from "../story.ts";
 import { setupPreview } from "./st-preview.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
@@ -52,10 +53,15 @@ export function drawPane() {
     talkPane() +
     '<div class="debug-heading"><h3>日常ステージ</h3></div>' +
     '<label class="debug-row">場所<select id="dailyPlace">' +
-    Object.entries(dailyLocations)
+    Object.entries({
+      ...dailyLocations,
+      "training-room": locations["training-room"],
+    })
       .map(([id, title]) => '<option value="' + id + '">' + title + "</option>")
       .join("") +
-    "</select></label>" +
+    '</select></label><label class="debug-row">背景<select id="scenery" disabled>' +
+    '<option value="normal">通常</option><option value="alt">小さな変化</option>' +
+    '<option value="auto">抽選</option></select></label>' +
     outingChoice() +
     '<button type="button" id="moveDaily">この場所へ移動</button>' +
     outingTools() +
