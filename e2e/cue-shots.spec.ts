@@ -266,3 +266,36 @@ test("端末で動きを減らしていても差し込み絵を表示する", as
   await expect(frame).toHaveAttribute("data-arrive", "");
   expect(requests.some((url) => url.endsWith("/cue-hands.jpg"))).toBe(true);
 });
+
+test("白線の途中の絵が欠けても最初の絵を保ち、靴の場面から再開できる", async ({
+  page,
+}) => {
+  await page.route("**/talk-walk-line-2.jpg", (route) => route.abort());
+  await fixTalks(page, talkRolls("walk.white-line", 0.999));
+  await load(page, "", {
+    since: 9,
+    games: 9,
+    daily: {
+      place: "walk",
+      remaining: 40,
+      pending: false,
+      outing: { art: "bridge", next: ["town"], remaining: 0 },
+    },
+  });
+  await lever(page);
+  await expect(page.locator(shot)).toHaveAttribute("data-art", "walk-line-1");
+  await stop(page, "12");
+  await expect(page.locator(lyric)).toContainText("切れてる");
+  await expect(page.locator(".cue-shot-under")).toHaveAttribute(
+    "data-art",
+    "walk-line-1",
+  );
+  await stop(page, "3");
+  await expect(page.locator(shot)).toHaveAttribute("data-art", "walk-line-3");
+  await page.reload();
+  await expect(page.locator(shot)).toHaveAttribute("data-art", "walk-line-3");
+  await expect(page.locator(shot)).not.toHaveAttribute("data-arrive", "");
+  await lever(page);
+  await expect(page.locator(shot)).toHaveCount(0);
+  await expect(page.locator(".cue-shot-under")).toHaveCount(0);
+});

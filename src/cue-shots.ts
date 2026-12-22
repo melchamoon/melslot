@@ -2,8 +2,58 @@ import { type CueShot, isMoment, shotFile } from "./cue-shot.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
 
-export const isOutingShot = (art?: string) =>
-  !!art && /^outing-(selfie-[123]|hats|mannequin|shades)$/.test(art);
+const dailyFocus: Record<string, [number, number, number?]> = {
+  "night-curtain": [36, 91, 1.06],
+  "night-hush": [38, 38],
+  "night-run": [45, 37],
+  "night-broom": [42, 42],
+  "night-sleep": [45, 47],
+  "arcade-wave": [50, 45],
+  "arcade-hot": [44, 93, 1.05],
+  "arcade-cheer": [46, 38],
+  "arcade-glass": [56, 35],
+  "duo-quilt": [34, 92],
+  "duo-audience": [48, 50],
+  "duo-picks": [50, 94, 1.05],
+  "duo-order": [62, 38],
+  "duo-mirror": [34, 30],
+  "walk-line-1": [38, 95, 1.055],
+  "walk-line-2": [50, 32, 1.04],
+  "walk-line-3": [51, 88],
+  "walk-shadow": [52, 49],
+  "walk-map": [50, 42],
+  "walk-turn": [45, 37],
+  "diner-flag": [49, 72, 1.045],
+  "diner-glass": [55, 66],
+  "diner-karaage": [50, 81, 1.07],
+  "diner-ketchup": [51, 82, 1.06],
+  "potato-point": [45, 47],
+  "potato-reach": [70, 86, 1.05],
+  "potato-caught": [54, 70, 1.045],
+  "potato-stolen": [61, 42, 1.065],
+  "instruments-pose": [55, 44],
+  "instruments-price": [23, 69],
+  "instruments-coins": [50, 63, 1.1],
+  "instruments-stool": [42, 56],
+  "instruments-tambourine": [48, 45],
+  "records-pose": [44, 44],
+  "records-listen": [57, 32],
+  "records-swap": [50, 34],
+  "store-same": [49, 88],
+  "store-freeze": [48, 35],
+  "store-gum": [46, 44],
+  "store-softserve": [55, 5, 1.055],
+  "river-pigeons": [50, 68],
+  "river-cat": [52, 55],
+  "river-bug": [52, 59, 1.06],
+  "river-dandelion": [55, 38],
+  "river-sky": [48, 35],
+  "river-stand": [54, 43],
+};
+export const isDailyShot = (art?: string) =>
+  !!art &&
+  (Object.hasOwn(dailyFocus, art) ||
+    /^outing-(selfie-[123]|hats|mannequin|shades)$/.test(art));
 
 interface ShotView {
   frame: HTMLElement;
@@ -105,7 +155,13 @@ function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
   frame.id = "cueShot";
   frame.dataset.kind = isMoment(art) ? art : "talk";
   frame.dataset.art = art;
-  frame.toggleAttribute("data-outing-shot", isOutingShot(art));
+  frame.toggleAttribute("data-outing-shot", isDailyShot(art));
+  const focus = dailyFocus[art];
+  if (focus) {
+    const [x, y, push = 1.08] = focus;
+    frame.style.setProperty("--focus", x + "% " + y + "%");
+    frame.style.setProperty("--push", String(push));
+  }
   frame.setAttribute("aria-hidden", "true");
   // Keep the entry decision made by the first stop, even when a reply
   // arrives while the picture is still decoding.
@@ -127,8 +183,7 @@ function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
       present(screen, view);
     },
     () => {
-      if (current === view && frame.hasAttribute("data-outing-shot"))
-        dropUnder();
+      // A failed follow-up leaves the last decoded frame in place.
     },
   );
   return view;
@@ -139,7 +194,7 @@ export function showCueShot(
   shot: CueShot | undefined,
   fresh: boolean,
 ) {
-  if (!shot || (document.hidden && !isOutingShot(shot.art))) {
+  if (!shot || (document.hidden && !isDailyShot(shot.art))) {
     clear(fresh);
     return;
   }

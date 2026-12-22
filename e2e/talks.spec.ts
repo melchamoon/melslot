@@ -379,7 +379,7 @@ test("休日の寄りを途中で止めて戻し、同じ横移動を再開す�
   ).toBe(true);
 });
 
-test("次の写真が届くまで前の写真を残し、失敗時は横移動を解放する", async ({
+test("次の写真が欠けても前の写真を残し、次のゲームで横移動を解放する", async ({
   page,
 }) => {
   let resolve!: () => void;
@@ -407,7 +407,17 @@ test("次の写真が届くまで前の写真を残し、失敗時は横移動�
     "animation-play-state",
     "paused",
   );
+  const failure = page.waitForEvent("requestfailed", (req) =>
+    req.url().endsWith("talk-outing-selfie-2.jpg"),
+  );
   resolve();
+  await failure;
+  await page.keyboard.press("3");
+  await expect(page.locator(".cue-shot-under")).toHaveAttribute(
+    "data-art",
+    "outing-selfie-1",
+  );
+  await lever(page);
   await expect(page.locator("[data-outing-shot]")).toHaveCount(0);
   await expect(page.locator("#backdrop")).toHaveCSS(
     "animation-play-state",
