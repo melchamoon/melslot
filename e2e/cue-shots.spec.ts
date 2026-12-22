@@ -150,7 +150,6 @@ test("差し出した手を次の返事まで同じ絵でつなぐ。次のレ�
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("あったかい。ありがと！");
   await picture(page, "hands", "show");
-  await expect(frame).toHaveAttribute("data-answer", "");
   await expect(frame).toHaveAttribute("data-original", "");
   await sample(page, info, 640);
   await stop(page);
@@ -182,7 +181,7 @@ test("落とした？の答えは2停止まで絵で先に言わない", async (
   await expect(page.locator(shot)).toHaveCount(0);
 });
 
-test("夜の公園は二人の掛け声で寄り、次の一言で光を合わせる。二人分の吹き出しを保持", async ({
+test("夜の公園は二人の掛け声で寄り、次の一言まで同じ絵でつなぐ。二人分の吹き出しを保持", async ({
   page,
 }, info) => {
   await load(page, "", { since: 22 });
@@ -202,7 +201,6 @@ test("夜の公園は二人の掛け声で寄り、次の一言で光を合わ�
   await restored(page, "park", "count");
   await stop(page, "3");
   const frame = await picture(page, "park", "reply");
-  await expect(frame).toHaveAttribute("data-answer", "");
   await expect(frame).not.toHaveAttribute("data-arrive", "");
   await sample(page, info, 460);
   await stop(page, "1");

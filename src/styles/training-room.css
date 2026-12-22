@@ -20,8 +20,7 @@ main[data-zone="normal"][data-location="training-room"] .lcd {
   text-shadow: 0 0.2cqw 0.44cqw #5c0713;
 }
 
-/* Beat lamps down both edges stay after the title has gone. Red answers the
-   drums on the left, blue the guitar on the right, one beat apart. */
+/* A still, pale gold rim stays after the title has gone. */
 #trainingRoom:not([hidden]) {
   position: absolute;
   inset: 0;
@@ -31,43 +30,6 @@ main[data-zone="normal"][data-location="training-room"] .lcd {
   box-shadow:
     inset 0 0 0 0.34cqw #ffe9bfb0,
     inset 0 0 3.2cqw #ffce8652;
-}
-#trainingRoom > :is(i, b) {
-  position: absolute;
-  top: 13%;
-  bottom: 13%;
-  width: 2.4cqw;
-  background: radial-gradient(
-      circle closest-side,
-      var(--core) 22%,
-      var(--lamp) 40%,
-      transparent
-    )
-    center / 2.4cqw 5.2cqw repeat-y;
-  animation: beat-lamps calc(var(--beat) * 2) ease-out infinite;
-}
-#trainingRoom > i {
-  --core: #fff0dc;
-  --lamp: #ff6d55c7;
-  left: 0.5cqw;
-}
-#trainingRoom > b {
-  --core: #eefaff;
-  --lamp: #58b8ffc7;
-  right: 0.5cqw;
-  animation-delay: calc(var(--beat) * -1);
-}
-@keyframes beat-lamps {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  9% {
-    opacity: 1;
-  }
-}
-main:is([inert], [data-calm]) #trainingRoom > :is(i, b) {
-  animation-play-state: paused;
 }
 
 /* A bright dissolve out of the evening window. */

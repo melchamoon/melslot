@@ -123,7 +123,6 @@ for (const tone of ["red", "special"] as const) {
     if (tone === "special") {
       await page.evaluate(() => window.dispatchEvent(new Event("show-park")));
       await expect(photo).toHaveAttribute("data-beat", "reply");
-      await expect(photo).toHaveAttribute("data-answer", "");
       await expect(photo).not.toHaveAttribute("data-arrive", "");
       await marks(page, 0, "melon");
     }

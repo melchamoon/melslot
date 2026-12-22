@@ -133,38 +133,3 @@
     opacity: 0;
   }
 }
-/* Follow the players: a glow under the ride on the drum beats, then along
-   the strings beneath the picking hand. */
-.cymbal-gleam {
-  top: 38.4%;
-  left: 43.6%;
-  width: 11%;
-  height: 8%;
-  background: radial-gradient(ellipse, #fff3bfb8, transparent 70%);
-  animation: play-gleam calc(var(--beat) * 4) ease-out infinite;
-}
-.string-gleam {
-  top: 41%;
-  left: 71%;
-  width: 11%;
-  height: 11%;
-  background: radial-gradient(ellipse, #e2f6ffb3, transparent 68%);
-  animation: play-gleam calc(var(--beat) * 4) ease-out calc(var(--beat) * -2)
-    infinite;
-}
-@keyframes play-gleam {
-  0%,
-  52%,
-  100% {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  9% {
-    opacity: 0.85;
-    transform: none;
-  }
-  26% {
-    opacity: 0.5;
-    transform: scale(1.12);
-  }
-}

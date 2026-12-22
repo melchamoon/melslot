@@ -36,12 +36,11 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("通常12地点で固有の動きがカメラに追随し、狭い画面でも人物の前を通らない", async ({
+test("窓・明かり・葉などがある9地点で固有の動きがカメラに追随し、狭い画面でも人物の前を通らない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [place, since, detail, minX, maxX] of [
-    ["night", 2, "school-cloud", 0.08, 0.25],
     ["arcade", 18, "prize-glass", 0.09, 0.15],
     ["duo", 60, "bedroom-light", 0.08, 0.19],
     ["walk", 92, "walk-cloud", 0.08, 0.25],
@@ -49,8 +48,6 @@ test("通常12地点で固有の動きがカメラに追随し、狭い画面で
     ["instruments", 92, "instrument-glow", 0.08, 0.16],
     ["records", 92, "record-glow", 0.77, 0.86],
     ["store", 92, "store-glow", 0.12, 0.2],
-    ["river", 92, "river-wind", 0.15, 0.34],
-    ["outing", 92, "outing-cloud", 0.7, 0.85],
     ["training-room", 157, "window-dust", 0.1, 0.4],
     ["night-park", 100, "park-leaf-near", 0, 0.25],
   ] as const) {

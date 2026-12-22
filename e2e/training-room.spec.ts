@@ -307,7 +307,7 @@ test("見送りの3G目は日常の背景と曲名のまま。直前の2Gは突�
   expect(looks[0]).toEqual(looks[1]);
 });
 
-test("特訓場は狭い画面でも題名を顔の上に出してから左上へ戻す。題名が消えた後も装飾を残す", async ({
+test("特訓場は狭い画面でも題名を顔の上に出してから左上へ戻す。題名が消えた後も枠を残す", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -346,11 +346,6 @@ test("特訓場は狭い画面でも題名を顔の上に出してから左上�
   await finish(page, "1");
   await expect(page.locator(entering)).toHaveCount(0);
   await inRoom(page);
-  for (const lamp of ["i", "b"])
-    await expect(page.locator("#trainingRoom > " + lamp)).toHaveCSS(
-      "animation-name",
-      "beat-lamps",
-    );
 });
 
 test("特訓場からの誘いはスティックを掲げた絵で止まり、復元で開き直さず次のレバーで練習へ", async ({

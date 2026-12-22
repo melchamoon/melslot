@@ -17,33 +17,14 @@ main[inert] .normal-atmosphere > div {
   animation-play-state: paused;
 }
 
-/* Soft cloud and window reflections stay at the edge of the picture. */
-.school-cloud,
-.walk-cloud,
-.river-wind,
-.outing-cloud {
-  top: 0;
+/* The evening sky glows softly down the street. */
+.walk-cloud {
+  top: 5%;
   left: 2%;
   width: 26%;
   height: 17%;
-  background: radial-gradient(ellipse, #fff9e559, transparent 72%);
-  animation: daily-cloud 18s ease-in-out infinite alternate;
-}
-.walk-cloud {
-  top: 5%;
-  animation-duration: 23s;
   background: radial-gradient(ellipse, #ffdfac55, transparent 72%);
-}
-.river-wind {
-  top: 71%;
-  width: 38%;
-  height: 20%;
-  animation-duration: 13s;
-  background: radial-gradient(ellipse, #d9edb64b, transparent 72%);
-}
-.outing-cloud {
-  left: 62%;
-  animation-duration: 21s;
+  animation: daily-cloud 23s ease-in-out infinite alternate;
 }
 @keyframes daily-cloud {
   from {
@@ -55,6 +36,8 @@ main[inert] .normal-atmosphere > div {
     opacity: 0.8;
   }
 }
+
+/* Light only where the picture has a window, a lamp or a screen. */
 .prize-glass,
 .game-screen-glow,
 .diner-glow,

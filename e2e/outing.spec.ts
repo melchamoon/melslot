@@ -123,9 +123,6 @@ test("静かなレバーで旧絵の上に1.5秒で重ね、停止・BET・再�
   await load(page, waiting);
   const deck = page.locator("#backdrop");
   const pan = await deck.evaluateHandle((node) => node.getAnimations()[0]);
-  const cloud = await page
-    .locator(".outing-cloud")
-    .evaluateHandle((node) => node.getAnimations()[0]);
   await lever(page);
   const view = page.locator(layer);
   await expect(view).toHaveAttribute("data-art", "window");
@@ -169,14 +166,10 @@ test("静かなレバーで旧絵の上に1.5秒で重ね、停止・BET・再�
   );
   await view.evaluate((node) => node.getAnimations()[0].finish());
   await expectSettled(page, "window", "daily-outing-window");
-  // The camera and the light never started over.
-  for (const [target, motion] of [
-    [deck, pan],
-    [page.locator(".outing-cloud"), cloud],
-  ] as const)
-    expect(
-      await target.evaluate((n, a) => n.getAnimations().includes(a), motion),
-    ).toBe(true);
+  // The camera never started over.
+  expect(
+    await deck.evaluate((n, a) => n.getAnimations().includes(a), pan),
+  ).toBe(true);
   await stop(page, "1");
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);

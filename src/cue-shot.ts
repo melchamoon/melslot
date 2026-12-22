@@ -19,7 +19,7 @@ export function shotFor(
   return art ? { art, beat: "show" } : undefined;
 }
 
-// Moments shared by several stages keep their own light. The pictures of a
+// Moments shared by several stages keep their own framing. The pictures of a
 // single conversation are named after it.
 const moments = ["listen", "glance", "hands", "stick", "count", "park"];
 export const isMoment = (art: string) => moments.includes(art);

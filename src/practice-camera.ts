@@ -81,12 +81,10 @@ function closeUp(rows: PracticeRows) {
     reaction.append(portrait, layer("gleam"));
     node.append(reaction);
   }
-  const glint = layer("glint");
-  if (color === "blue") face.append(glint);
-  else {
+  if (color !== "blue") {
     const detail = layer("detail");
     if (color === "green" && player === "drum") detail.append(layer("pad"));
-    detail.append(crop("instrument"), glint);
+    detail.append(crop("instrument"));
     if (color === "red") detail.append(crop("hand"));
     node.append(detail, layer("edge"));
   }

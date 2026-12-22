@@ -70,25 +70,6 @@
   transform-origin: 0 0;
   transform: translate(-145%, -132.4%) scale(2.83);
 }
-.practice-take .practice-detail .practice-glint {
-  top: 21.5%;
-  left: 3%;
-  width: 20%;
-  rotate: 23deg;
-  animation-delay: 206ms;
-  z-index: 1;
-}
-.practice-take[data-player="drum"] .practice-detail .practice-glint::after {
-  animation-direction: reverse;
-}
-.practice-take[data-player="guitar"] .practice-detail .practice-glint {
-  top: 25%;
-  left: 10%;
-  rotate: -26deg;
-}
-.practice-detail .practice-glint::after {
-  animation-delay: 206ms;
-}
 .practice-edge {
   position: absolute;
   top: -1%;

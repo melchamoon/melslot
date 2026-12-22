@@ -1,7 +1,7 @@
 import type { screenPlace } from "./story.ts";
 
 const details = {
-  night: ["school-cloud"],
+  night: [],
   arcade: ["prize-glass", "game-screen-glow"],
   duo: ["bedroom-curtain", "bedroom-light", "bedroom-dust"],
   walk: ["walk-cloud"],
@@ -9,8 +9,8 @@ const details = {
   instruments: ["instrument-glow"],
   records: ["record-glow"],
   store: ["store-glow"],
-  river: ["river-wind"],
-  outing: ["outing-cloud"],
+  river: [],
+  outing: [],
   "night-park": [
     "lantern-pool",
     "park-leaf",
@@ -18,13 +18,7 @@ const details = {
     "park-firefly",
     "park-firefly-far",
   ],
-  "training-room": [
-    "room-curtain",
-    "window-dust",
-    "window-dust-far",
-    "cymbal-gleam",
-    "string-gleam",
-  ],
+  "training-room": ["room-curtain", "window-dust", "window-dust-far"],
 } satisfies Record<ReturnType<typeof screenPlace>, string[]>;
 
 function isPlace(place: string): place is keyof typeof details {

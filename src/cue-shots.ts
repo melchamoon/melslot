@@ -134,11 +134,7 @@ export function showCueShot(
       current = undefined;
     } else if (!under || !fresh) clear();
   }
-  if (current?.art !== art) {
-    current = prepare(screen, art, fresh);
-  } else if (fresh && (beat === "reply" || art === "hands")) {
-    current.frame.toggleAttribute("data-answer", true);
-  }
+  if (current?.art !== art) current = prepare(screen, art, fresh);
   current.frame.dataset.beat = beat;
   present(screen, current);
 }
