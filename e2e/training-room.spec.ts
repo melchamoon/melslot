@@ -267,15 +267,28 @@ test("見送りの3G目は日常の背景と曲名のまま。直前の2Gは突�
     ]) {
       await pull(page);
       await expect(page.locator(caption)).toHaveText(words);
+      await expect(page.locator(caption).locator("img")).toHaveAttribute(
+        "data-sheet",
+        "",
+      );
       look.push(
         await page.locator("main").evaluate((main) => {
+          // The attributes of a face are in another order when its sheet
+          // arrived after the line. Only what they say matters here.
+          const describe = (el: Element): unknown[] => [
+            el.tagName,
+            [...el.attributes].map((a) => a.name + "=" + a.value).sort(),
+            [...el.childNodes].map((node) =>
+              node instanceof Element ? describe(node) : node.textContent,
+            ),
+          ];
           const lcd = main.querySelector(".lcd")!;
           return [
             main.dataset.location,
             main.dataset.music,
             getComputedStyle(lcd).backgroundImage,
             lcd.querySelector("#stage")!.textContent,
-            lcd.querySelector(".lyric")!.outerHTML,
+            JSON.stringify(describe(lcd.querySelector(".lyric")!)),
           ].join("\n");
         }),
       );
