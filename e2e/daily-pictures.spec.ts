@@ -2,6 +2,7 @@ import { dailyLocations, isDailyPlace } from "../src/daily-stage.ts";
 import { initial } from "../src/engine/game.ts";
 import { pictures } from "../src/outing.ts";
 import { expect, test } from "./fixtures.ts";
+import { pictureLoaded } from "./pictures.ts";
 
 for (const place of Object.keys(dailyLocations).filter(isDailyPlace)) {
   test("通常背景を6方向に切り替えて復元 " + place, async ({ page }, info) => {
@@ -36,17 +37,15 @@ for (const place of Object.keys(dailyLocations).filter(isDailyPlace)) {
           state,
         );
         await page.reload();
+        const source = (name: string) =>
+          name + (alt && name === pictures[place][0][2] ? "-2" : "");
         const match = (name: string) =>
-          new RegExp(
-            "/" +
-              name +
-              (alt && name === pictures[place][0][2] ? "-2" : "") +
-              "[.]jpg",
-          );
+          new RegExp("/" + source(name) + "[.]jpg");
         await expect(deck).toHaveCSS("background-image", match(base));
         await expect(cabinet).toHaveAttribute("data-outing", art);
         if (art !== pictures[place][0][0])
           await expect(deck.locator(".normal-atmosphere")).toHaveCount(0);
+        await pictureLoaded(page, source(file));
         await page.keyboard.press("Space");
         const layer = deck.locator(".outing-view");
         await expect(layer).toHaveAttribute("data-art", to);

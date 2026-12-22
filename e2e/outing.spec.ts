@@ -4,6 +4,7 @@ import type { GameState } from "../src/engine/types.ts";
 import type { Outing } from "../src/outing.ts";
 import { forceNext, moveTo, openDebug, openTalk } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { pictureLoaded } from "./pictures.ts";
 import { fixTalks } from "./talks.ts";
 
 const layer = "#backdrop > .outing-view";
@@ -132,6 +133,7 @@ test("静かなレバーで旧絵の上に1.5秒で重ね、停止・BET・再�
   page,
 }) => {
   await load(page, waiting);
+  await pictureLoaded(page, "daily-outing-window");
   const deck = page.locator("#backdrop");
   const pan = await deck.evaluateHandle((node) => node.getAnimations()[0]);
   await lever(page);
@@ -192,6 +194,8 @@ test("転換の途中で次の絵が来ても、前の完了通知で新しい�
   page,
 }) => {
   await load(page, waiting);
+  await pictureLoaded(page, "daily-outing-window");
+  await pictureLoaded(page, "daily-outing-bench");
   await lever(page);
   await expect(page.locator(layer)).toHaveCount(1);
   await page.locator(layer).evaluate((node) => node.getAnimations()[0].pause());
@@ -220,6 +224,7 @@ test("転換の途中で次の絵が来ても、前の完了通知で新しい�
 
 test("メニューの間は転換も止まり、閉じた続きから終わる", async ({ page }) => {
   await load(page, waiting);
+  await pictureLoaded(page, "daily-outing-window");
   await lever(page);
   const view = page.locator(layer);
   await expect(view).toHaveCount(1);
@@ -245,11 +250,7 @@ test("画像の遅れで停止後に割り込まず、次の静かなレバー�
   expect((await saved(page)).daily.outing?.art).toBe("window");
   await stop(page, "1");
   deliver();
-  await page.evaluate(async () => {
-    const image = new Image();
-    image.src = "./assets/daily-outing-window.jpg";
-    await image.decode();
-  });
+  await pictureLoaded(page, "daily-outing-window");
   await stop(page, "23");
   await expect(page.locator(layer)).toHaveCount(0);
   await expectSettled(page, "street", "daily-outing");
@@ -295,11 +296,7 @@ test("場所を離れたら、遅れて届いた絵も転換の途中の絵も�
   await moveTo(page, "river", { art: "0" });
   await expect(page.locator("#stage")).toHaveText("河川敷");
   deliver();
-  await page.evaluate(async () => {
-    const image = new Image();
-    image.src = "./assets/daily-outing-window.jpg";
-    await image.decode();
-  });
+  await pictureLoaded(page, "daily-outing-window");
   await expect(page.locator(layer)).toHaveCount(0);
   await expect(page.locator("main")).toHaveAttribute("data-outing", "grass");
   await expect(page.locator("#backdrop")).toHaveCSS(
@@ -357,6 +354,7 @@ test("切替待ちでも専用の絵と会話を優先し、読み終えた後�
   page,
 }) => {
   await load(page, waiting);
+  await pictureLoaded(page, "daily-outing-window");
   const before = await saved(page);
   await openTalk(page, "完璧に撮れた");
   await page.click("#stepTalk");
@@ -408,6 +406,7 @@ test("残り5G以下では、指定しても滞在の終わりまで絵を保つ
 test("専用絵の復帰と背景更新が重なれば雑貨屋へ一度で戻す", async ({ page }) => {
   await fixTalks(page, [0.98]);
   await load(page, waiting);
+  await pictureLoaded(page, "daily-outing-window");
   await openTalk(page, "outing.mannequin");
   await page.click("#reserveTalk");
   await lever(page);
@@ -441,6 +440,7 @@ test("替わる途中に出た会話の吹き出しは、替わり終えても�
       outing: { art: "seat", next: ["drinks"], remaining: 0 },
     },
   });
+  await pictureLoaded(page, "daily-diner-drinks");
   await lever(page);
   const view = page.locator(layer);
   await expect(view).toHaveAttribute("data-art", "drinks");
