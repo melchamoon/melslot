@@ -1,7 +1,8 @@
 .PHONY: run audio-report introduction-movie
 
-# 依存関係を入れてから開発サーバーを起動する
+# 依存関係と非公開音源をそろえてから開発サーバーを起動する
 run: node_modules/.package-lock.json
+	python3 tools/private-assets.py
 	npm run dev
 
 introduction-movie: node_modules/.package-lock.json
