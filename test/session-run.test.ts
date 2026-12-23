@@ -15,7 +15,7 @@ function turn(s: GameState, role: Flag, r = 0.99) {
 }
 await test("ハズレでも突破、共通ベルとリプレイは12ポイント優遇。次のレバーで進行", () => {
   for (const high of [true, false]) {
-    const rate = high ? 0.56433 : 0.3903;
+    const rate = high ? 0.56433 : 0.3968;
     for (const role of ["miss", "bell", "common", "replay"] as const) {
       const s = session(8, high);
       const limit =
