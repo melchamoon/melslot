@@ -164,31 +164,16 @@
   --footlights: 0.55;
   --haze: 0.34;
   --sink: 1.4cqw;
-  --dusk: 0.32;
 }
 .st-concert-house:has(#stEnding[data-style="close"][data-stage="gather"]) {
   --footlights: 0.39;
   --haze: 0.21;
   --sink: 2.9cqw;
-  --dusk: 0.5;
 }
 .st-concert-house:has(#stEnding[data-style="close"][data-stage="last"]) {
   --footlights: 0.23;
   --haze: 0.07;
   --sink: 4.6cqw;
-  --dusk: 0.72;
-}
-.st-concert-house:has(#stEnding[data-style="close"])::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 65% 62% at 50% 39%,
-    transparent 24%,
-    #030517af
-  );
-  opacity: var(--dusk);
-  transition: opacity 650ms ease;
 }
 .st-concert-house:has(#stEnding[data-style="close"]) .concert-row {
   opacity: var(--footlights);
