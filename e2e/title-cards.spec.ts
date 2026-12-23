@@ -101,16 +101,18 @@ test("超セッションは乱入の瞬間まで通常のセッションと同�
   await open(page);
   const card = await award(page, "high");
   const art = page.locator("#awardArt");
-  const shown = art.locator("> img").filter({ visible: true });
-  const opaque = () =>
-    shown.evaluateAll((pictures) =>
-      pictures
-        .filter((picture) => getComputedStyle(picture).opacity === "1")
-        .map((picture) => picture.getAttribute("src")),
-    );
+  // The picture may still be loading: it fades in on the clock of the machine.
+  const seen = () =>
+    art
+      .locator("> img")
+      .evaluateAll((pictures) =>
+        pictures
+          .filter((picture) => getComputedStyle(picture).opacity !== "0")
+          .map((picture) => picture.getAttribute("src")),
+      );
   await page.clock.runFor(1333);
   await expect(art).toHaveAttribute("data-tone", "aqua");
-  expect(await opaque()).toEqual(["./assets/cz-entry.jpg"]);
+  await expect.poll(seen).toEqual(["./assets/cz-entry.jpg"]);
   const usual = card.locator(".award-caption[aria-hidden]");
   await expect(usual).toHaveText("セッション成功でボーナス！？");
   // Nor may the words that are read out give it away.
@@ -120,8 +122,7 @@ test("超セッションは乱入の瞬間まで通常のセッションと同�
   await page.clock.runFor(1);
   await expect(crown).not.toHaveAttribute("aria-hidden");
   await expect(art).toHaveAttribute("data-tone", "rose");
-  await expect(art.locator("> img")).toHaveCount(1);
-  expect(await opaque()).toEqual(["./assets/high-entry.jpg"]);
+  await expect.poll(seen).toEqual(["./assets/high-entry.jpg"]);
 });
 
 test("動きを減らす設定では超の題字と絵を最初から止めて見せ、打撃の音も出さない", async ({

@@ -88,6 +88,26 @@ export const test = base.extend({
       console.warn("failure diagnostics were not recorded:", error),
     );
   },
+  // The keys already work behind the loading screen, but a lever pulled there
+  // has no scene on screen to change from. Begin once the cabinet is shown.
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page);
+    const reload = page.reload.bind(page);
+    const started = () =>
+      page.locator("#startupLoading").waitFor({ state: "detached" });
+    page.goto = async (url, options) => {
+      const response = await goto(url, options);
+      // A spec that asks for less is there to see the loading screen.
+      if (options?.waitUntil !== "commit") await started();
+      return response;
+    };
+    page.reload = async (options) => {
+      const response = await reload(options);
+      await started();
+      return response;
+    };
+    await use(page);
+  },
 });
 export { expect };
 
