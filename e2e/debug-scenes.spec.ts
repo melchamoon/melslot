@@ -205,6 +205,8 @@ test("ボーナス中や回転中でも、ST・練習・特訓場はリセット
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
+  // The wider window opens the panel by itself and takes its button away.
+  await expect(page.locator("#debugPanel")).toBeVisible();
   await pressTile(page, "flag:judge");
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#undoText")).toHaveText(
