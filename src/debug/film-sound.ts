@@ -1,11 +1,11 @@
 import { bonusTracks, isBonusMusic, performanceRate } from "../bonus-track.ts";
-import { songTracks } from "../tracks.ts";
+import { songTracks, type Song } from "../tracks.ts";
 import type { Action } from "../dom.ts";
 import type { Preview } from "./view.ts";
 import type { Music } from "../zone-music.ts";
 
 interface Playback {
-  chime: (key: string) => void;
+  previewEntrance: (mode: Song) => Action;
   previewSample: (key: "stEntry" | "reveal" | "rise" | "jackpot") => Action;
   openTrial: () => Action;
   levels: { fx: number };
@@ -31,7 +31,7 @@ export function filmScore(clip: Preview, audio: Playback) {
     case "guitar":
     case "duo":
       track = songTracks[clip];
-      audio.chime(clip);
+      pending.push(audio.previewEntrance(songTracks[clip]));
       break;
     case "stage-drum":
     case "stage-guitar":

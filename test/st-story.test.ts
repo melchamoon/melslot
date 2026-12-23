@@ -29,7 +29,7 @@ await test("3区間で各操作の絵と枠を復元、判定Gは枠色を引き
           const attack = g === total - 1;
           assert.equal(
             storyCue(s),
-            attack ? "rapidStop" : g ? "overlayIntroAOne" : "",
+            attack ? "rapidStop" : ["", "chargeGreen", "chargeRed"][g],
           );
           for (let i = 0; i <= 3; i++) {
             if (i) assert(stop(s, [2, 0, 1][i - 1]));

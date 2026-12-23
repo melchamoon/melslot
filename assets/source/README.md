@@ -54,9 +54,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 長いイントロや終止の余韻を除き、拍を合わせて切り出します。ループの継ぎ目は短いクロスフェードで調整し、編集中の原本と中間ファイルは配布しません。
 
-## 効果音 99 点
+## 効果音 103 点
 
-`assets/source/se/` のうち 89 点を `assets/cabinet.sfx` の 89 音に収めます。
+`assets/source/se/` のうち 93 点を `assets/cabinet.sfx` の 93 音に収めます。
 旧確定音と未採用の 10 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -194,9 +194,11 @@ FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギタ
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 34 点
+### 自作の効果音 38 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
+楽曲チャレンジの開始音 `song-entry-drum.mp3` と `song-entry-duo.mp3` だけは、Gemini で生成した演奏から連打と決めの一打を切り出しました。
+課題曲は、この決めの一打（鳴り始めから0.553秒と0.565秒）に1拍目を合わせて始まります。
 ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は一律で50にします。パックにはVBR（V0）のMP3を収めます。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
 
@@ -236,3 +238,7 @@ FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギタ
 | `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                               |
 | `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の看板                      |
 | `finale-award.mp3`        | `award_a.wav`      | グランドフィナーレの締め                   |
+| `song-entry-drum.mp3`     | `songl_drum_c.wav` | ドラムの楽曲チャレンジの開始               |
+| `song-entry-duo.mp3`      | `songl_duo_c.wav`  | 二人の楽曲チャレンジの開始                 |
+| `charge-green.mp3`        | `chargec1.wav`     | ST チャージの枠が緑になるレバー            |
+| `charge-red.mp3`          | `chargec3.wav`     | ST チャージの枠が赤になるレバー            |

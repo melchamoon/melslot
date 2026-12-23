@@ -40,6 +40,10 @@ export const momentCues = [
   "rainbowCut",
   "victory",
   "bonusStart",
+  "drumEntry",
+  "duoEntry",
+  "chargeGreen",
+  "chargeRed",
 ] as const;
 export const packedCues = [
   "freeze",

@@ -147,6 +147,12 @@ export const cueScenes: Record<CabinetCue, string> = {
   rainbowCut: "STの復活技の第1停止で虹カットが出たとき。",
   victory: "STのV確定を知らせる停止。",
   bonusStart: "「BONUS START」の看板が出るレバー。0.25秒あとに鳴る。",
+  drumEntry:
+    "ドラムの楽曲チャレンジが始まるレバー。決めの一打に課題曲の1拍目が重なる。映像の試写にも使う。",
+  duoEntry:
+    "合奏の楽曲チャレンジが始まるレバー。決めの一打に課題曲の1拍目が重なる。映像の試写にも使う。",
+  chargeGreen: "STのチャージ2G目、枠が緑になるレバー。",
+  chargeRed: "STのチャージ3G目、枠が赤になるレバー。",
   bet: "MAX BET。リザルトを開くBETでは鳴らない。",
   finaleAward: "グランドフィナーレの映像の締めくくり。",
 };

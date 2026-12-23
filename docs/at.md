@@ -348,7 +348,7 @@ DUAL DRIVE、DUAL BONUS の毎ゲームの上乗せと、DUAL DRIVE の上乗せ
 
 逆回転中もST曲を流し、最初のチャージの絵に切り替わってから判定待ちまで専用曲「火花のユニゾン」（164 BPM、64拍、約23.41秒）をサビからループ再生する。
 失敗を告知するレバーでBGMを止め、第3停止・BET・再読み込みでも無音を保つ。次のレバーで復活技の絵に切り替われば専用曲を頭から再生し、通常のSTに戻ればST曲を再生する。
-[枠色が上がるレバー](/src/st-story.ts)で `overlay-intro-a-one.wav` を鳴らす。
+[枠色が上がるレバー](/src/st-story.ts)では、緑で `charge-green.mp3`、赤で `charge-red.mp3` を鳴らす。
 [必殺技の専用音](/src/engine/sound-cues.ts)は初回と復活で鳴らすタイミングが異なる。再読み込みでは鳴り直さない。
 
 - 初回は第1停止でカットインが出たときだけ鳴らす。通常は `cut-in-normal.mp3`、赤は `hot-cut.wav`。

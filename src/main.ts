@@ -74,6 +74,7 @@ import { tabSave, key } from "./storage.ts";
 import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
+import { songTracks } from "./tracks.ts";
 import {
   bonusSound,
   hasResultFanfare,
@@ -86,7 +87,7 @@ import {
   levels,
   playSevenLanding,
   playSample,
-  playTrainingEntry,
+  playEntrance,
   chime,
 } from "./audio.ts";
 import {
@@ -497,10 +498,10 @@ function play() {
   )
     return;
   if (!song && !movie && !practising && screenPlace(s) === "training-room")
-    playTrainingEntry();
+    playEntrance("training");
   if (movie) playMovie(movie, resume, { rolling: true });
   else if (song) {
-    chime(song);
+    playEntrance(songTracks[song]);
     if (!auto) showChallengeIntro(song);
   }
   update();

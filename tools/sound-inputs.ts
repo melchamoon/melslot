@@ -95,8 +95,8 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   overlayResultLargeB: ["overlay-result-large-b.wav", 13, 5],
   overlayResultRainbowA: ["overlay-result-rainbow-a.wav", 13, 5],
   overlayResultRainbowB: ["overlay-result-rainbow-b.wav", 13, 5],
-  // Synthesized for the game. The masters already sit at their loudness in the
-  // mix, so every one of them plays at half gain.
+  // Made for the game. The masters already sit at their loudness in the mix, so
+  // every one of them plays at half gain.
   practiceRed: ["practice-step-red.mp3", 50],
   replay: ["replay-win.mp3", 50],
   orderBell: ["order-bell.mp3", 50],
@@ -121,6 +121,10 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   rainbowCut: ["rainbow-cut.mp3", 50],
   victory: ["victory.mp3", 50],
   bonusStart: ["bonus-start.mp3", 50],
+  drumEntry: ["song-entry-drum.mp3", 50],
+  duoEntry: ["song-entry-duo.mp3", 50],
+  chargeGreen: ["charge-green.mp3", 50],
+  chargeRed: ["charge-red.mp3", 50],
   bet: ["bet.mp3", 50],
   finaleAward: ["finale-award.mp3", 50],
 };

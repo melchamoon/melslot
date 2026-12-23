@@ -11,7 +11,10 @@ function preview(clip: Preview, fx = 65, cabinetMusic: Music = "normal") {
       log.push("open");
       return () => log.push("close");
     },
-    chime: (key) => log.push("chime:" + key),
+    previewEntrance(mode) {
+      log.push("enter:" + mode);
+      return () => log.push("leave:" + mode);
+    },
     previewSample(key) {
       log.push(key);
       return () => log.push("stop:" + key);
@@ -24,9 +27,9 @@ function preview(clip: Preview, fx = 65, cabinetMusic: Music = "normal") {
 
 await test("演出プレビュー11種に現行の曲とST突入音を割り当てる", () => {
   const cases = {
-    drum: ["songDrum", "chime:drum"],
-    guitar: ["songGuitar", "chime:guitar"],
-    duo: ["songDuo", "chime:duo"],
+    drum: ["songDrum", "enter:songDrum"],
+    guitar: ["songGuitar", "enter:songGuitar"],
+    duo: ["songDuo", "enter:songDuo"],
     session: ["session", "reveal"],
     "high-session": ["session", "reveal"],
     "wa-session": ["festival", "reveal"],
@@ -59,6 +62,8 @@ await test("演出プレビュー11種に現行の曲とST突入音を割り当�
     score.dispose();
     if (["stEntry", "reveal", "jackpot"].includes(cue))
       assert.equal(log.at(-2), "stop:" + cue, clip);
+    if (cue.startsWith("enter:"))
+      assert.equal(log.at(-2), cue.replace("enter", "leave"), clip);
     assert.equal(log.at(-1), "close", clip);
   }
 });

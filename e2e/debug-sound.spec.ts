@@ -217,7 +217,10 @@ for (const [clip, length] of scores) {
       await expect(stop).toBeEnabled();
       await stop.click();
       await song(page, 3840 / tracks.normal[1], 27);
-      expect(await keys(page)).toEqual([]);
+      const entrance = { drum: ["drumEntry"], duo: ["duoEntry"] };
+      expect(await keys(page)).toEqual(
+        clip === "drum" || clip === "duo" ? entrance[clip] : [],
+      );
     },
   );
 }

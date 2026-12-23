@@ -53,7 +53,8 @@ export function storyCue(s: GameState) {
   const f = storyFrame(s, false);
   if (!f) return "";
   if (f.step === "final" && f.move) return "rapidStop";
-  return typeof f.step === "number" && f.step > 1 ? "overlayIntroAOne" : "";
+  if (typeof f.step !== "number" || f.step < 2) return "";
+  return f.step === 2 ? "chargeGreen" : "chargeRed";
 }
 
 // The gains of three stops, in any order, and the tickets each order holds.

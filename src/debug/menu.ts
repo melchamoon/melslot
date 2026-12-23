@@ -10,6 +10,7 @@ import {
   chime,
   levels,
   openTrial,
+  previewEntrance,
   previewSample,
 } from "../audio.ts";
 import { bonusSong, musicPlan } from "../zone-music.ts";
@@ -329,9 +330,9 @@ export function setupDebug(host: Cabinet) {
     host.unlock();
     preview = { id, title: films[id] };
     const score = filmScore(id, {
-      chime,
       levels,
       openTrial,
+      previewEntrance,
       previewSample,
       cabinetMusic: musicPlan(host.state()).mode,
     });

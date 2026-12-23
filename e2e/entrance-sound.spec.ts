@@ -1,0 +1,178 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { withStory } from "../src/engine/hold-story.ts";
+import { pickups, songTracks, tracks } from "../src/tracks.ts";
+import type { GameState } from "../src/engine/types.ts";
+import {
+  registerBufferStartObserver,
+  type OnBufferStart,
+} from "./buffer-start.ts";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+import { seedSave } from "./save.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
+
+// Both sides on the audio clock: when an entrance sounded, and the time its
+// loop was booked for.
+interface Downbeats {
+  decoded: number[];
+  cues: { key: string; at: number }[];
+  loops: { seconds: number; at: number; wait: number; offset: number }[];
+}
+declare global {
+  interface Window {
+    downbeats: Downbeats;
+  }
+}
+function observeDownbeats(onStart: OnBufferStart) {
+  const log: Downbeats = (window.downbeats = {
+    decoded: [],
+    cues: [],
+    loops: [],
+  });
+  const context = BaseAudioContext.prototype;
+  context.decodeAudioData = new Proxy(Reflect.get(context, "decodeAudioData"), {
+    apply(fn, ctx: BaseAudioContext, args: [ArrayBuffer]) {
+      const task: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
+      return task.then((buffer) => {
+        log.decoded.push(buffer.duration);
+        return buffer;
+      });
+    },
+  });
+  onStart((source, [when = 0, offset = 0]) => {
+    const now = source.context.currentTime;
+    const at = Math.max(now, when);
+    const key = window.takes.name(source.buffer);
+    if (source.loop)
+      log.loops.push({ seconds: source.loopEnd, at, wait: at - now, offset });
+    else if (key) log.cues.push({ key, at });
+  });
+}
+const read = (page: Page) => page.evaluate(() => window.downbeats);
+async function open(page: Page, state: Partial<GameState> = {}) {
+  await observeTakes(page);
+  await registerBufferStartObserver(page, observeDownbeats);
+  await seedSave(
+    page,
+    { s: { ...initial(), ...state }, sound: true, levels: {} },
+    0.98,
+  );
+  await page.goto("/");
+  await readyTakes(page);
+}
+async function turn(page: Page) {
+  await page.keyboard.press("Space");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const key of "123") await page.keyboard.press(key);
+}
+const span = (track: keyof typeof tracks) => 3840 / tracks[track][1];
+// A loop still decoding on the lever would start late on purpose.
+async function decoded(page: Page, track: keyof typeof tracks) {
+  await expect
+    .poll(async () =>
+      (await read(page)).decoded.some(
+        (seconds) => Math.abs(seconds - span(track)) < 0.08,
+      ),
+    )
+    .toBe(true);
+}
+async function loop(page: Page, track: keyof typeof tracks) {
+  const find = async () =>
+    (await read(page)).loops.find(
+      ({ seconds }) => Math.abs(seconds - span(track)) < 0.01,
+    );
+  await expect.poll(find).toBeDefined();
+  return (await find())!;
+}
+async function challenge(page: Page, track: keyof typeof songTracks) {
+  await forceDetails(page, "practice8", { game: "7", track });
+  for (let game = 0; game < 3; game++) await turn(page);
+  await decoded(page, songTracks[track]);
+  await page.keyboard.press("Space");
+  await expect(page.locator("main")).toHaveAttribute(
+    "data-music",
+    songTracks[track],
+  );
+  return loop(page, songTracks[track]);
+}
+
+for (const [track, cue] of [
+  ["drum", "drumEntry"],
+  ["duo", "duoEntry"],
+] as const)
+  test(`楽曲チャレンジ（${track}）は開始音の決めの一打に曲の1拍目を合わせる`, async ({
+    page,
+  }) => {
+    await open(page);
+    const song = await challenge(page, track);
+    const { cues } = await read(page);
+    const entrance = cues.filter(({ key }) => key === cue);
+    expect(entrance).toHaveLength(1);
+    expect(song.offset).toBe(0);
+    expect(song.at - entrance[0].at).toBeCloseTo(pickups[songTracks[track]], 2);
+    // A quick first stop keeps the ring. The next lever ends it.
+    await page.keyboard.press("1");
+    const take = async () =>
+      (await playLog(page)).find(({ key }) => key === cue)!;
+    expect((await take()).stop).toBeUndefined();
+    for (const key of "23") await page.keyboard.press(key);
+    await turn(page);
+    expect((await take()).stop).toBeDefined();
+    expect((await playLog(page)).filter(({ key }) => key === cue)).toHaveLength(
+      1,
+    );
+  });
+
+test("効果音の音量が0なら、課題曲は開始音を待たずに始まる", async ({
+  page,
+}) => {
+  await open(page);
+  await page.click("#menu");
+  await page.fill("#fx", "0");
+  await page.click("#ok");
+  const song = await challenge(page, "drum");
+  expect(song).toMatchObject({ wait: 0, offset: 0 });
+  expect((await read(page)).cues).toEqual([]);
+});
+
+test("特訓場は2拍のドラムの次の拍から専用曲が始まる", async ({ page }) => {
+  await open(page);
+  await forceDetails(page, "boost", { boostPhase: "first", boost: "2" });
+  await turn(page);
+  await forceNext(page, "miss");
+  await turn(page);
+  await decoded(page, "training");
+  await forceNext(page, "common");
+  await page.keyboard.press("Space");
+  const song = await loop(page, "training");
+  const { cues } = await read(page);
+  const entrance = cues.filter(({ key }) => key === "power");
+  expect(entrance).toHaveLength(1);
+  expect(song.offset).toBe(0);
+  expect(song.at - entrance[0].at).toBeCloseTo(pickups.training, 2);
+});
+
+test("チャージのレバーは緑と赤で別の音。青と必殺技では鳴らさない", async ({
+  page,
+}) => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "intro", left: 5 };
+  s.hold = withStory(s, { total: 4, left: 4, part: 1, move: 6, peak: 4 });
+  expect(start(s, "miss", () => 0.99)).toBe(true);
+  for (const reel of [0, 1, 2]) expect(stop(s, reel)).toBe(true);
+  await open(page, s);
+  const charges = async () =>
+    (await playLog(page))
+      .map(({ key }) => key)
+      .filter((key) => key.startsWith("charge"));
+  expect(await charges()).toEqual([]);
+  for (const heard of [
+    ["chargeGreen"],
+    ["chargeGreen", "chargeRed"],
+    ["chargeGreen", "chargeRed"],
+  ]) {
+    await forceNext(page, "miss");
+    await turn(page);
+    expect(await charges()).toEqual(heard);
+  }
+});
