@@ -10,9 +10,9 @@ export function createClimbCard(world: World): Card {
     middle: 400,
     steps: [
       { from: 0, pause: 0.42, tint: [1.15, 0.95, 0.6] },
-      { from: 1000, pause: 0.5, tint: [1.4, 1, 0.45] },
-      { from: 2400, pause: 0.7, tint: [1.5, 0.95, 0.4] },
-      { from: 4000, pause: 0.95, tint: [1.3, 1.1, 1.3] },
+      { from: 600, pause: 0.5, tint: [1.4, 1, 0.45] },
+      { from: 1000, pause: 0.7, tint: [1.5, 0.95, 0.4] },
+      { from: 1500, pause: 0.95, tint: [1.3, 1.1, 1.3] },
     ],
     draw({ open, hit, tint }) {
       const { time } = world;

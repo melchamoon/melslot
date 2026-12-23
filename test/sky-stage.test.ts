@@ -223,7 +223,7 @@ await test("上乗せの数字は300枚から虹になる", () => {
 });
 
 await test("上乗せの合計は、ゾーンと枚数にかかわらず専用の1音だけで鳴る", () => {
-  const totals = [300, 400, 450, 500, 1000, 2400, 4000, 9990];
+  const totals = [300, 400, 450, 500, 600, 1000, 1500, 9990];
   for (const zone of [mineZone, climbZone])
     for (const total of totals) {
       const stage = open(zone);
@@ -243,7 +243,7 @@ const idle = {
   stock: 0,
 };
 await test("300枚以上を加えて上昇するゲームは、枚数が決まってから上昇し、レバーで飛ばしても合計は合う", () => {
-  const gains = [50, 50, 500];
+  const gains = [50, 50, 300];
   for (const lever of [0, 300, 1200]) {
     const bench = open(climbZone);
     const { world, hud, scene, cues, run } = bench;
@@ -274,16 +274,17 @@ await test("300枚以上を加えて上昇するゲームは、枚数が決ま�
       run(lever);
       world.clear();
       world.still();
-      hud.set(600);
+      hud.set(400);
       scene.rest(view(3));
       bench.finish();
     }
-    assert.equal(hud.goal, 600, String(lever));
+    assert.equal(hud.goal, 400, String(lever));
   }
 });
 
 await test("月へは4拍かけて飛び、上昇では枚数が増えない。途中のレバーでも合計は合う", () => {
   const gains = [10, 20, 100];
+  const moonGains = [30, 50, 100];
   const view = (stops: number, stage = climbTop - 1): ClimbView => ({
     total: sum(gains.slice(0, stops)),
     heat: 0,
@@ -297,9 +298,9 @@ await test("月へは4拍かけて飛び、上昇では枚数が増えない。�
   });
   const moon = (stops: number): ClimbView => ({
     ...view(0, climbTop),
-    total: stops < 3 ? 130 : 430,
+    total: 130 + sum(moonGains.slice(0, stops)),
     stops,
-    turn: { ...idle, gains: [0, 0, 300] },
+    turn: { ...idle, gains: moonGains },
   });
   for (const lever of [0, 200, 900, 1900, 2600]) {
     const bench = open(climbZone);
@@ -324,16 +325,16 @@ await test("月へは4拍かけて飛び、上昇では枚数が増えない。�
     world.still();
     hud.set(130);
     scene.rest(view(3, climbTop));
-    // The moon adds one number after its third stop.
+    // The moon adds a number with every stop.
     scene.lever(moon(0), false);
     for (const stops of [1, 2]) {
       run(500);
       scene.stop(moon(stops), stops);
     }
-    run(500);
-    assert.equal(hud.goal, 130, String(lever));
+    run(900);
+    assert.equal(hud.goal, 210, String(lever));
     scene.stop(moon(3), 0);
     bench.finish();
-    assert.equal(hud.goal, 430, String(lever));
+    assert.equal(hud.goal, 310, String(lever));
   }
 });

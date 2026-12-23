@@ -17,6 +17,7 @@ import {
   drawClimb,
   flyOn,
   leastGain,
+  leastMoonGain,
   openClimb,
 } from "../src/engine/climb.ts";
 import { drawRole } from "../src/engine/draw-role.ts";
@@ -159,45 +160,43 @@ await test("終わるかもしれないゲームでは上昇せず、蓄えが�
       };
       const lent = mean({ stage, stock: 1 });
       assert(Math.abs(lent / mean({ stage: stage + 1, stock: 0 }) - 1) < 0.08);
-      assert(lent > 1.15 * mean({ stage, stock: 0 }));
+      // After the ten games the best tables meet the limit of 100.
+      assert(lent > (left ? 1.15 : 1.03) * mean({ stage, stock: 0 }));
     }
 });
-await test("月では第3停止後に1回だけ、100枚単位で300枚以上を加える", () => {
+await test("月では停止ごとに上乗せして1ゲーム100枚以上、10ゲームのあとは第3停止だけで加える", () => {
   const rng = dice(6);
   const climb = { ...openClimb(), stage: climbTop };
   for (const left of [climbGames, 1, 0])
     for (let i = 0; i < 1000; i++) {
       const rare = i % 4 === 0;
-      const { gains, rise } = drawClimb(
-        climb,
-        left,
-        rare ? "melon" : "bell",
-        rng,
-      );
+      const role = rare ? "melon" : "bell";
+      const { gains, rise } = drawClimb(climb, left, role, rng);
       assert(!rise);
-      assert.deepEqual(gains.slice(0, 2), [0, 0]);
-      assert.equal(gains[2] % 100, 0);
-      assert(gains[2] >= (rare ? 500 : 300));
+      if (left) assert(gains[0] >= 30 && gains[1] >= 30);
+      else assert.deepEqual(gains.slice(0, 2), [0, 0]);
+      assert(sum(gains) >= leastMoonGain);
+      if (rare) assert(gains[2] >= 200);
+      else if (!left) assert.equal(gains[2], 100);
     }
 });
-await test("月の枚数は大きいほど少しずつ出にくくなり、1000枚はめったに出ない", () => {
+await test("1回の停止で加えるのは、レア役なしで100枚、レア役で300枚まで", () => {
   const rng = dice(7);
-  const climb = { ...openClimb(), stage: climbTop };
-  const seen = new Map<number, number>();
-  const games = 60_000;
-  for (let i = 0; i < games; i++) {
-    const gain = drawClimb(climb, climbGames, "bell", rng).gains[2];
-    seen.set(gain, (seen.get(gain) ?? 0) + 1 / games);
+  for (const [role, most] of [
+    ["bell", 100],
+    ["melon", 300],
+  ] as const) {
+    let highest = 0;
+    for (let stage = 1; stage <= climbTop; stage++)
+      for (const left of [climbGames, 1, 0])
+        for (let i = 0; i < 2000; i++) {
+          const climb = { ...openClimb(), stage, stock: i % 2 };
+          const { gains } = drawClimb(climb, left, role, rng);
+          assert(Math.max(gains[0], gains[1]) <= 100);
+          highest = Math.max(highest, gains[2]);
+        }
+    assert.equal(highest, most);
   }
-  const shares = [300, 400, 500, 600, 700, 800, 900, 1000].map(
-    (gain) => seen.get(gain) ?? 0,
-  );
-  assert.equal(seen.size, shares.length);
-  for (const [i, share] of shares.slice(1).entries()) {
-    const drop = shares[i] - share;
-    assert(drop > 0 && drop < 0.045, `${i} ${drop}`);
-  }
-  assert(shares[7] < 0.05);
 });
 await test("レア役は、どの高さのどのゲームでもほかの役より多く加える", () => {
   const rng = dice(8);
@@ -212,8 +211,8 @@ await test("レア役は、どの高さのどのゲームでもほかの役よ�
     for (const left of stage > 1 ? [climbGames, 1, 0] : [climbGames])
       assert(mean(stage, left, "melon") > 1.25 * mean(stage, left, "bell"));
 });
-await test("1回の飛行は500枚以上で平均2400枚、月に着くのは4回に1回", () => {
-  const rng = dice(2400);
+await test("1回の飛行は500枚以上で平均1000枚、月に着くのは4回に1回", () => {
+  const rng = dice(1000);
   const flights = 40_000;
   let medals = 0;
   let moons = 0;
@@ -232,7 +231,7 @@ await test("1回の飛行は500枚以上で平均2400枚、月に着くのは4�
     medals += total;
     if (climb.stage === climbTop) moons++;
   }
-  assert(Math.abs(medals / flights - 2400) < 30, String(medals / flights));
+  assert(Math.abs(medals / flights - 1000) < 15, String(medals / flights));
   assert(Math.abs(moons / flights - 0.25) < 0.015, String(moons / flights));
 });
 await test("復活は、終わったように見せてから3G続ける", () => {

@@ -195,14 +195,13 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
     world.land(at, "clap");
     world.land(at, "crash", undefined, { gain: loud ? 1 : 0.7 });
     world.land(at, "boom", undefined, { gain: loud ? 0.9 : 0.55 });
-    if (value >= 500) world.land(at, "jackpot");
     world.land(at, cue, () => {
       boost(loud ? 2 : 1.3);
       world.flare([1, 0.94, 0.78], loud ? 0.5 : 0.28, 0.12);
       world.wave(big.x, big.y, loud ? 1.8 : 1.1);
       world.shake(loud ? 24 : 14);
       world.burst(big.x, big.y, loud ? 90 : 40, { speed: 1300 });
-      if (loud) world.confetti(value >= 500 ? 190 : 90);
+      if (loud) world.confetti(90);
     });
     hud.pop(value, big.x, big.y, {
       at,

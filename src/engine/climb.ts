@@ -10,6 +10,8 @@ export const comebackGames = 3;
 export const climbTop = 6;
 /** Each of the ten games adds at least this much, 500 medals in all. */
 export const leastGain = 50;
+/** A game on the moon adds at least this much. */
+export const leastMoonGain = 100;
 
 export type ClimbTurn = {
   /** Medals added by the first, second and third stop. */
@@ -45,122 +47,105 @@ export const openClimb = (): Climb => ({
   turn: null,
 });
 
-/** What one stop adds in every layer below the moon. */
+/** What one stop adds in every layer. Without a rare role it is 100 at most. */
 const stops: readonly Table[] = [
   [
-    [10, 40],
-    [20, 35],
-    [30, 25],
+    [10, 58],
+    [20, 32],
+    [30, 10],
   ],
   [
-    [10, 18],
-    [20, 28],
-    [30, 28],
-    [50, 20],
-    [100, 6],
+    [10, 46],
+    [20, 34],
+    [30, 16],
+    [50, 4],
   ],
   [
-    [20, 14],
-    [30, 26],
-    [50, 35],
-    [100, 22],
-    [200, 3],
+    [10, 28],
+    [20, 34],
+    [30, 24],
+    [50, 12],
+    [100, 2],
   ],
   [
-    [30, 12],
+    [10, 12],
+    [20, 30],
+    [30, 30],
+    [50, 21],
+    [100, 7],
+  ],
+  [
+    [20, 20],
+    [30, 32],
     [50, 33],
-    [100, 43],
-    [200, 10],
-    [300, 2],
+    [100, 15],
   ],
   [
-    [50, 18],
-    [100, 49],
-    [200, 26],
-    [300, 6],
-    [500, 1],
+    [30, 25],
+    [50, 45],
+    [100, 30],
   ],
 ];
-/** What a third stop adds alone: for every game on the moon and for a small
-    role after the ten games. */
+/** What a third stop adds alone, for a small role after the ten games. */
 const prizes: readonly Table[] = [
   [[50, 1]],
   [
-    [50, 30],
-    [100, 60],
-    [200, 10],
-  ],
-  [
-    [100, 60],
-    [200, 35],
-    [300, 5],
-  ],
-  [
+    [50, 85],
     [100, 15],
-    [200, 45],
-    [300, 33],
-    [500, 7],
   ],
   [
-    [200, 25],
-    [300, 40],
-    [500, 32],
-    [1000, 3],
+    [50, 60],
+    [100, 40],
   ],
   [
-    [300, 21],
-    [400, 18],
-    [500, 16],
-    [600, 14],
-    [700, 12],
-    [800, 9],
-    [900, 6],
-    [1000, 4],
+    [50, 30],
+    [100, 70],
   ],
+  [
+    [50, 10],
+    [100, 90],
+  ],
+  [[100, 100]],
 ];
-/** What the third stop of a rare role adds, whether they climb or not. */
+/** What the third stop of a rare role adds, whether they climb or not. It is
+    300 at most. */
 const rares: readonly Table[] = [
   [
-    [50, 30],
+    [50, 60],
+    [100, 40],
+  ],
+  [
+    [50, 40],
     [100, 55],
-    [200, 15],
+    [200, 5],
   ],
   [
-    [100, 60],
-    [200, 30],
-    [300, 10],
+    [100, 75],
+    [200, 22],
+    [300, 3],
   ],
   [
-    [200, 60],
-    [300, 30],
-    [500, 10],
+    [100, 50],
+    [200, 38],
+    [300, 12],
   ],
   [
-    [300, 65],
-    [500, 32],
-    [1000, 3],
+    [200, 65],
+    [300, 35],
   ],
   [
-    [300, 30],
-    [500, 60],
-    [1000, 10],
-  ],
-  [
-    [500, 8],
-    [600, 12],
-    [700, 18],
-    [800, 22],
-    [900, 20],
-    [1000, 20],
+    [200, 40],
+    [300, 60],
   ],
 ];
 /** Chance of the next layer in one game, from the second layer on. The first
     game always leaves the clouds. */
 const rises = [0.32, 0.3, 0.27, 0.22];
 const comeback = 0.1;
-/** Colours under the lever start at these numbers. The moon asks for more. */
-const promises = [50, 100, 300, 500];
-const moonPromises = [400, 500, 700, 1000];
+/** Colours under the lever start at these numbers. Below the moon one stop has
+    to reach them, on the moon the whole game. */
+const promises = [50, 100, 200, 300];
+const moonPromises = [150, 200, 250, 300];
 
 export function drawClimb(
   { stage, stock }: Climb,
@@ -180,19 +165,21 @@ export function drawClimb(
   // of the next layer.
   const level = open || !stock ? stage : Math.min(climbTop, stage + 1);
   const top = level === climbTop;
-  const once = extra || top;
   const stop = () => draw(rng, stops[level - 1]);
-  const first = once ? 0 : stop();
-  const second = once ? 0 : stop();
+  const first = extra ? 0 : stop();
+  const second = extra ? 0 : stop();
   let third = 0;
   if (!ends) {
     if (rare) third = draw(rng, rares[level - 1]);
-    else third = once ? draw(rng, prizes[level - 1]) : stop();
-    third = Math.max(third, leastGain - first - second);
+    else third = extra ? draw(rng, prizes[level - 1]) : stop();
+    const least = top ? leastMoonGain : leastGain;
+    third = Math.max(third, least - first - second);
   }
   const gains = [first, second, third];
   const rise = own || spent;
-  const best = tierOf(Math.max(...gains), top ? moonPromises : promises);
+  const best = top
+    ? tierOf(sum(gains), moonPromises)
+    : tierOf(Math.max(...gains), promises);
   return {
     gains,
     heat: ends

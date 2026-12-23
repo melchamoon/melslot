@@ -120,7 +120,7 @@ export function skipClimb(s: GameState, luck: ClimbLuck) {
   const { legend } = s;
   if (luck === "moon" || !legend?.climb || legend.climb.turn) return false;
   Object.assign(legend.climb, { stage: climbTop - 1, stay: 2, games: 10 });
-  Object.assign(legend, { total: 1840, gains: 10, value: 60 });
+  Object.assign(legend, { total: 760, gains: 10, value: 60 });
   s.left = 0;
   return true;
 }

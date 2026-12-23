@@ -37,7 +37,7 @@ const share = (part: number, whole: number) =>
 const totals: number[] = [];
 const reached = Array<number>(climbTop + 1).fill(0);
 // A colour keeps its promise when they climb, or when one stop adds 100
-// medals or more, 500 on the moon.
+// medals or more. On the moon the whole game has to add 200.
 const sky = Array.from({ length: 5 }, () => ({ shown: 0, kept: 0 }));
 const moon = structuredClone(sky);
 let games = 0,
@@ -60,7 +60,8 @@ for (let i = 0; i < flights; i++) {
     const top = stage === climbTop;
     const colour = (top ? moon : sky)[heat];
     colour.shown++;
-    if (rise || Math.max(...gains) >= (top ? 500 : 100)) colour.kept++;
+    const kept = top ? sum(gains) >= 200 : rise || Math.max(...gains) >= 100;
+    if (kept) colour.kept++;
   }
   games += climb.games;
   if (back) returned++;
