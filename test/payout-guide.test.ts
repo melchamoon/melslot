@@ -58,7 +58,7 @@ await test("弱・強セッション目は右のセッション柄を含む小�
 await test("チェリーと強セッション目は別の出目だけを点灯し、復帰後も1役分だけ集計する", () => {
   for (const [role, line, pay, cue] of [
     ["cherry", "------2--", 2, "cherry"],
-    ["strong", "667------", 1, "session"],
+    ["strong", "667------", 1, "strongSession"],
   ] as const) {
     const entry = payoutExamples.find((e) => e.key === role)!;
     const cells = payoutCells(entry);

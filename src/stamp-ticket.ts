@@ -1,4 +1,5 @@
 import { $, element } from "./dom.ts";
+import { playSample, stopSample } from "./audio.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import type { GameState } from "./engine/types.ts";
 import { playingResult } from "./verdict-still.ts";
@@ -65,6 +66,9 @@ export function releaseTicket() {
   held = false;
   card.removeAttribute("data-pending");
   card.removeAttribute("data-arriving");
+  // A card filed early never lands, so its strike must not follow.
+  if (arrival && Number(arrival.motion.currentTime) < landing * 1000)
+    stopSample("stampCard");
   arrival?.notice.remove();
   arrival?.motion.cancel();
   arrival = undefined;
@@ -72,6 +76,9 @@ export function releaseTicket() {
 
 // Lands the card large under the portraits, then files it in its usual
 // place. Measure that place instead of assuming the HUD layout.
+const travel = { duration: 1630, delay: 400 };
+const lands = 305;
+const landing = (travel.delay + lands) / 1000;
 const settle = "cubic-bezier(0.33, 1, 0.68, 1)";
 const tuck = "cubic-bezier(0.33, 0, 0.67, 1)";
 export function presentTicket() {
@@ -90,12 +97,9 @@ export function presentTicket() {
   screen.append(notice);
   card.toggleAttribute("data-arriving", true);
   card.removeAttribute("data-pending");
-  const motion = card.animate(arrive(), {
-    duration: 1630,
-    delay: 400,
-    fill: "both",
-  });
+  const motion = card.animate(arrive(), { ...travel, fill: "both" });
   arrival = { notice, motion };
+  playSample("stampCard", landing);
   motion.onfinish = () => {
     if (arrival?.motion === motion) releaseTicket();
   };
@@ -105,7 +109,7 @@ function arrive(): Keyframe[] {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches)
     return [
       { offset: 0, opacity: 0 },
-      { offset: 305 / 1630, opacity: 1 },
+      { offset: lands / travel.duration, opacity: 1 },
       { offset: 1, opacity: 1 },
     ];
   const lcd = screen.getBoundingClientRect();
@@ -117,9 +121,13 @@ function arrive(): Keyframe[] {
     `translate(${x}px, ${y + dy * unit}px) rotate(${turn}deg) scale(${scale})`;
   return [
     { offset: 0, opacity: 0, transform: at(4, -8, 1.14), easing: settle },
-    { offset: 305 / 1630, opacity: 1, transform: at(0, 0, 1.66) },
     {
-      offset: 1120 / 1630,
+      offset: lands / travel.duration,
+      opacity: 1,
+      transform: at(0, 0, 1.66),
+    },
+    {
+      offset: 1120 / travel.duration,
       opacity: 1,
       transform: at(0, 0, 1.66),
       easing: tuck,

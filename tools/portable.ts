@@ -7,11 +7,6 @@ import {
   bonusCredit,
   soundCredit,
   soundSource,
-  bellCredit,
-  bellSource,
-  navCredit,
-  navSource,
-  navLicense,
   rareNavCredit,
   rareNavSource,
   rareNavLicense,
@@ -73,8 +68,6 @@ function unpack(assets: Archive, styles: string) {
 const notices = [
   bonusCredit,
   soundCredit + " " + soundSource,
-  bellCredit + " " + bellSource,
-  navCredit + " (" + navLicense + ") " + navSource,
   rareNavCredit + " (" + rareNavLicense + ") " + rareNavSource,
   ...musicCredits.flatMap(({ label, songs }) => [
     label + " " + soundSource,

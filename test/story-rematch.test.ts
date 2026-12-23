@@ -100,7 +100,7 @@ await test("初回の失敗予定レバーで新規当選したら即成功し�
     assert(maxBet(t));
     const ready = reload(t);
     assert.equal(ready.bonusNotice?.kind, "judge");
-    assert.equal(lever(ready, "miss"), "rise");
+    assert.equal(lever(ready, "miss"), "judgeStart");
     assert.equal(ready.judge?.step, "live");
     assert.equal(ready.bonusNotice, null);
     finish(ready);

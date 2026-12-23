@@ -1,5 +1,5 @@
 import type { LeverAccent } from "./reveal-timing.ts";
-import { cutSounds, type Cue, type GainSound } from "./sample-bank.ts";
+import type { Cue, GainSound } from "./sample-bank.ts";
 import {
   playCue,
   playPreview,
@@ -153,7 +153,7 @@ const opening = stOpening((game) => {
   if (!target && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
-  if (key === "rise") return playSample(key);
+  if (key === "judgeStart") return playSample(key);
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
   if (!effectsOn()) return;
   target = null;
@@ -170,15 +170,13 @@ export const songBreath = () =>
     ? { context: ctx, gain: breath.gain }
     : undefined;
 export const cabinetSample = sampleOf;
-type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
-export function playSample(key: Effect | "seven") {
-  if (effectsOn()) playCue(key, fx);
+export type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
+export function playSample(key: Effect | "seven", after?: number) {
+  if (effectsOn()) playCue(key, fx, after);
 }
 export function playAdditionSound(key: GainSound) {
   if (effectsOn()) playGainSound(key, fx);
 }
-export const playFinalCut = (cut: keyof typeof cutSounds) =>
-  playSample(cutSounds[cut]);
 export const playSevenLanding = () => playSample("seven");
 export const previewSample = (key: Cue) =>
   effectsOn() ? playPreview(key, fx) : () => undefined;
@@ -514,15 +512,6 @@ export function lever() {
   tone(392, 0.22, 0.2, 0.06, 784);
 }
 export function chime(type: string) {
-  if (type === "replay") {
-    if (!levels.fx) return;
-    // A quick E–A–C♯ pickup. Only the last note has a glassy octave.
-    tone(1295, 0.21, 0.2, 0, 1319, "sine");
-    tone(1739, 0.205, 0.21, 0.062, 1760, "sine");
-    tone(2217, 0.185, 0.36, 0.13, 2217, "sine");
-    tone(4438, 0.032, 0.14, 0.13, 4434, "sine");
-    return;
-  }
   const notes = chimeNotes(type);
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) hiss(4700, 0.95, 0.25, 0.12);
@@ -531,7 +520,5 @@ export function chime(type: string) {
 // backgrounding the tab can't move the fanfare ahead of the picture.
 export function movieScore(cue: string) {
   if (!ctx || fanfare === "result" || cue !== "award") return;
-  tone(100, 0.7, 0.41, 0, 43, "sine");
-  hiss(3150, 0.8, 0.58);
-  [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
+  playSample("finaleAward");
 }

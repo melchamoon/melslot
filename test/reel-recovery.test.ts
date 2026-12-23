@@ -46,7 +46,7 @@ await test("強セッション目の自動停止は第1・第2停止からでも
       assert.equal(loaded.coins, 498);
       assert.equal(loaded.pay, 1);
     }
-    assert.equal(payoutCue(s, spin), "session");
+    assert.equal(payoutCue(s, spin), "strongSession");
   }
 });
 

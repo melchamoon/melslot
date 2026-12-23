@@ -1,3 +1,4 @@
+import { playSample } from "./audio.ts";
 import { spinCard } from "./spin-card.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
@@ -88,6 +89,8 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   }
   card.append(type, word);
   banner.mount(screen, card, s.spin, bannerMs);
+  // Both letterings land about 0.35 seconds after the lever.
+  playSample("bonusStart", 0.25);
 }
 
 // Rays, a flash and sparks behind BONUS START. A fixed pattern, so no draw

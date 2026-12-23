@@ -18,6 +18,8 @@ type Request<Output> = {
   key: Cue;
   output: Output;
   time: number;
+  // Seconds after the request, for a cue that answers another one.
+  after?: number;
   preview?: symbol;
   intro?: Cue;
 };
@@ -98,8 +100,11 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
   function ready(req: Request<Output>) {
     return samples.has(req.key) && (!req.intro || samples.has(req.intro));
   }
-  function playRequest(req: Request<Output>, late = 0, delay = 0) {
+  function playRequest(req: Request<Output>, waited = 0, delay = 0) {
     if (!ready(req)) return;
+    const { after = 0 } = req;
+    const late = Math.max(0, waited - after);
+    delay += Math.max(0, after - waited);
     if (req.intro) {
       // Schedule both attacks on the same audio clock. If either take is
       // still decoding, neither starts; the result can never lead its intro.
@@ -122,14 +127,14 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     queue({ key, output, time: clock(), preview });
     return () => stopSample(preview);
   }
-  function playCue(event: Cue | "seven", output: Output) {
+  function playCue(event: Cue | "seven", output: Output, after?: number) {
     // Keep the strike independent of the landing jingle. No V or flower
     // sound is reused here, including when animation is disabled.
-    if (event !== "seven") return playSingle(event, output);
+    if (event !== "seven") return playSingle(event, output, after);
     playSingle("reelStop", output);
     playSingle("jackpotHit", output);
   }
-  function playSingle(key: Cue, output: Output) {
+  function playSingle(key: Cue, output: Output, after?: number) {
     // The foreground effects share one voice. Cut-ins take over the
     // build-up, and the landing replaces the blue reversal, even on a
     // cold decode. Reel strikes, story progress and speech remain intact.
@@ -138,7 +143,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     } else if (key !== "reelStop") {
       stopSample(key);
     }
-    queue({ key, output, time: clock() });
+    queue({ key, output, time: clock(), after });
   }
   function queue(req: Request<Output>) {
     const { key } = req;

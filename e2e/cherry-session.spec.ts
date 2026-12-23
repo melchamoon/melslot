@@ -35,7 +35,14 @@ async function sounds(page: Page) {
   return (await playLog(page))
     .map(({ key }) => key)
     .filter((key) =>
-      ["reelStop", "cherry", "session", "bell", "melon"].includes(key),
+      [
+        "reelStop",
+        "cherry",
+        "session",
+        "strongSession",
+        "bell",
+        "melon",
+      ].includes(key),
     );
 }
 
@@ -101,7 +108,7 @@ test("未遊技の出目と現行セーブからの復帰で右下がりにセ�
 // over the lower cherry, even if the middle and right are already at rest.
 for (const [role, title, grid, lights, pay, sound] of [
   ["cherry", "通常チェリー", "665597254", "------2--", 2, "cherry"],
-  ["strong", "強セッション目", "667594256", "667------", 1, "session"],
+  ["strong", "強セッション目", "667594256", "667------", 1, "strongSession"],
   ["chance", "弱セッション目", "145667594", "---667---", 1, "session"],
 ] as const) {
   for (const resume of [false, true]) {

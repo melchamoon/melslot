@@ -59,7 +59,7 @@ await test("直撃・確定中と手動BETではサイレンなし。初回レ�
   s = restore(s);
   assert(maxBet(s));
   assert.equal(leverAccent(s), undefined);
-  assert.equal(lever(s, "miss"), "rise");
+  assert.equal(lever(s, "miss"), "judgeStart");
   land(s);
   s = restore(s);
   assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
@@ -87,11 +87,11 @@ await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS�
   assert.equal(lever(s, "common"), "jackpot");
   land(s);
   assert.equal(s.left, 1);
-  assert.equal(lever(s, "miss"), "rise");
+  assert.equal(lever(s, "miss"), "judgeStart");
   land(s);
   assert(decideJudge(s));
   assert.equal(lever(s, "strong"), undefined);
-  assert.equal(land(s, "overlayResultLargeB"), "session");
+  assert.equal(land(s, "overlayResultLargeB"), "strongSession");
   assert.equal(s.legend?.gains, 1);
   assert.equal(s.mode, "bonus");
   assert.equal(s.left, 300);
@@ -122,7 +122,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
       land(s);
       assert.equal(lever(s, "miss"), "jackpot");
       land(s);
-      assert.equal(lever(s, "miss"), "rise");
+      assert.equal(lever(s, "miss"), "judgeStart");
       land(s);
       assert(decideJudge(s));
       for (let i = 0; i < 7; i++) {
@@ -150,7 +150,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
     land(s);
     s = restore(s);
     assert.equal(s.legend?.total, 0);
-    assert.equal(lever(s, "miss"), "rise");
+    assert.equal(lever(s, "miss"), "judgeStart");
     land(s);
     s = restore(s);
     assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));

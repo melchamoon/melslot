@@ -79,19 +79,25 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
     lcd = page.locator(".lcd");
   const episode = page.locator(".st-episode");
   const gauge = page.getByRole("meter", { name: "必殺ゲージ" });
-  const gaugeHits = async () =>
-    (await playLog(page)).filter((t) => t.key === "overlayIntroDHalf");
+  // The first two stops keep the reel's own strike. The third, which adds the
+  // most to the gauge, strikes harder.
+  let entry = 3;
+  const strikes = async () =>
+    (await playLog(page))
+      .map((t) => t.key)
+      .filter((key) => key === "reelStop" || key === "judgeStop2")
+      .slice(entry);
+  const struck: string[] = [];
   let charge = 0;
-  let stopCount = 0;
   for (let n = 1; n <= 12; n++) {
     if (n % 4 === 1) {
       await pull();
       if (n === 1) await finishReveal(page);
     } else {
       await stop(page, "312"[(n - 2) % 4]);
-      stopCount++;
+      struck.push(n % 4 === 0 ? "judgeStop2" : "reelStop");
     }
-    expect(await gaugeHits()).toHaveLength(stopCount);
+    expect(await strikes()).toEqual(struck);
     await expect(art).toHaveAttribute(
       "src",
       new RegExp(
@@ -166,8 +172,8 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
     }
     if (n === 4 || n === 6) {
       await readyTakes(page);
-      stopCount = 0;
-      expect(await gaugeHits()).toHaveLength(0);
+      struck.length = entry = 0;
+      expect(await strikes()).toEqual([]);
       await expect(gauge.locator(".lit")).toHaveCount(charge);
       expect(
         await gauge.evaluate(
@@ -204,7 +210,10 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
       .toBeCloseTo([1.02, 1.02, 4.4][i], 3);
     await expect(page.locator("#stStory > b")).toHaveText("天空ハーモニクス");
   }
-  expect(await gaugeHits()).toHaveLength(stopCount);
+  // The special move's own stops never strike harder.
+  expect((await strikes()).filter((key) => key !== "reelStop")).toEqual(
+    struck.filter((key) => key !== "reelStop"),
+  );
   await expect(page.locator(".focus-lines")).toBeVisible();
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
   const shout = page.locator("#suspense[data-shout] svg");

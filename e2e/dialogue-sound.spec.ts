@@ -16,8 +16,9 @@ declare global {
     };
   }
 }
-// Identify get.mp3 separately from the cherry cue. Keep the actual decoder,
-// scheduling and zero-gain destination. Count starts, not DOM changes.
+// Identify get.mp3 and the red line's own cue separately from the payout cues.
+// Keep the actual decoder, scheduling and zero-gain destination. Count starts,
+// not DOM changes.
 function observeBubbles() {
   const active = new Set<AudioBufferSourceNode>();
   const ending = new WeakSet<AudioBufferSourceNode>();
@@ -40,10 +41,12 @@ function observeBubbles() {
       args: Parameters<AudioBufferSourceNode["start"]>,
     ) {
       const sample = node.buffer;
+      const cue = sample && window.chimes.name(sample);
       if (
-        sample?.numberOfChannels === 1 &&
-        window.chimes.name(sample) === "dialogue" &&
-        Math.abs(sample.duration - 1.28) < 0.09
+        cue === "hotDialogue" ||
+        (cue === "dialogue" &&
+          sample!.numberOfChannels === 1 &&
+          Math.abs(sample!.duration - 1.28) < 0.09)
       ) {
         const out = node.context.destination;
         muted &&= out instanceof GainNode && out.gain.value === 0;

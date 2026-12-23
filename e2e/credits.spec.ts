@@ -11,8 +11,6 @@ const bonusCredits = [
 ];
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";
-const bellCredit = "効果音：Springin’ Sound Stock";
-const bellSource = "https://www.springin.org/sound-stock/category/system/";
 const music = [
   ["hitoshi", "夜の公園　ループ#164", "loop164"],
   ["hitoshi", "練習　ループ#160", "loop160"],
@@ -56,20 +54,8 @@ for (const [edition, path] of [
       const panel = page.locator("#credits");
       const sound = panel.getByRole("link", { name: credit, exact: true });
       await expect(sound).toHaveAttribute("href", homepage);
-      await expect(
-        panel.getByRole("link", { name: bellCredit, exact: true }),
-      ).toHaveAttribute("href", bellSource);
-      if (standalone)
-        await expect(page.locator("#notices")).toContainText(
-          bellCredit + " " + bellSource,
-        );
-      await expect(
-        panel.getByRole("link", { name: /Video game treasure by Mixkit/ }),
-      ).toHaveAttribute("href", "https://mixkit.co/free-sound-effects/game/");
-      if (standalone)
-        await expect(page.locator("#notices")).toContainText(
-          "Video game treasure by Mixkit (Mixkit Free License)",
-        );
+      // Sources whose sounds have all been replaced are no longer listed.
+      await expect(panel).not.toContainText(/Springin|Mixkit/i);
       await expect(
         panel.getByRole("link", { name: /New Skill 02.wav by LilMati/ }),
       ).toHaveAttribute(
@@ -124,7 +110,7 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(music.length + 5);
+      await expect(links).toHaveCount(music.length + 3);
       await expect(panel).not.toContainText("ジングル#24");
       if (standalone)
         await expect(page.locator("#notices")).not.toContainText("jingle-24");

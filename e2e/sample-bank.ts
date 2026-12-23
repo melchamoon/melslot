@@ -134,7 +134,7 @@ export async function expectBank(page: Page) {
   await readyChimes(page);
   const before = await read();
   expect(before.loaded[0]).toBe(2);
-  for (const seconds of [0.888, 0.966, 1.279, 1.523, 3.97, 4.726]) {
+  for (const seconds of [1.279, 3.97, 4.726]) {
     expect(
       before.loaded.some((n) => n !== 4 && Math.abs(n - seconds) < 0.07),
     ).toBe(true);
@@ -166,6 +166,8 @@ export async function expectBank(page: Page) {
   await expect(page.locator("#count")).toHaveText("16 G");
   // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
   await page.evaluate(() => {
+    // The games above may have paid a replay. Count from here.
+    window.chimes.played.length = window.chimes.beforeAttack.length = 0;
     const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
     Math.random = () => draws.shift() ?? 0.99;
   });

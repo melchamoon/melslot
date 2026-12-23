@@ -54,10 +54,10 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 長いイントロや終止の余韻を除き、拍を合わせて切り出します。ループの継ぎ目は短いクロスフェードで調整し、編集中の原本と中間ファイルは配布しません。
 
-## 効果音 72 点
+## 効果音 99 点
 
-`assets/source/se/` のうち 63 点を `assets/cabinet.sfx` の 63 音に収めます。
-旧確定音と未採用の 9 点はパックへ収録せず、そのまま保管します。
+`assets/source/se/` のうち 89 点を `assets/cabinet.sfx` の 89 音に収めます。
+旧確定音と未採用の 10 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -76,59 +76,44 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ### PSV08
 
-| 現在のファイル名  | 元のファイル名                    | 用途                  |
-| ----------------- | --------------------------------- | --------------------- |
-| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着・DUAL 上乗せ  |
-| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）        |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の虹・赤カットほか |
-| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）        |
-| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始       |
-| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）        |
-| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転            |
-| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い                |
+| 現在のファイル名  | 元のファイル名                    | 用途                 |
+| ----------------- | --------------------------------- | -------------------- |
+| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着・DUAL 上乗せ |
+| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）       |
+| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カットほか    |
+| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）       |
+| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始      |
+| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）       |
+| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転           |
+| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い               |
 
 ### 従来の効果音
 
-| 現在のファイル名          | 元のファイル名           | 用途             |
-| ------------------------- | ------------------------ | ---------------- |
-| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止       |
-| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定     |
-| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V      |
-| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始     |
-| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転  |
-| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック     |
-| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始     |
-| `normal-cut.mp3`          | `power.mp3`              | ST の通常カット  |
-| `training-entry.mp3`      | `training-gemini.mp3`    | 特訓場への突入   |
-| `dialogue.mp3`            | `get.mp3`                | セリフの表示     |
-| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了     |
-| `session-accent.mp3`      | `power_up2.mp3`          | セッション目・ST |
-| `failure.mp3`             | `しょげる.mp3`           | 失敗画面         |
-| `koke.mp3`                | `koke.mp3`               | 宝箱が空のとき   |
-| `bell-win.mp3`            | `出題2.mp3`              | ベル入賞         |
-| `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞       |
-| `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞 |
-| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青         |
-| `practice-green.mp3`      | `get_4.mp3`              | 練習の緑         |
-| `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤         |
-| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管） |
-
-`bell-win.mp3` は Springin’ Sound Stock の `出題2.mp3` をステレオ44.1kHzのまま0、280、560ミリ秒の位置で加算し、ピークを0.92にそろえて320kbpsのMP3にしたものです。
+| 現在のファイル名          | 元のファイル名           | 用途                               |
+| ------------------------- | ------------------------ | ---------------------------------- |
+| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止                         |
+| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定                       |
+| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | セッション柄揃い                   |
+| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始                       |
+| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転                    |
+| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック                       |
+| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始                       |
+| `training-entry.mp3`      | `training-gemini.mp3`    | 特訓場への突入                     |
+| `dialogue.mp3`            | `get.mp3`                | セリフの表示                       |
+| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了                       |
+| `session-accent.mp3`      | `power_up2.mp3`          | 弱セッション目の入賞               |
+| `failure.mp3`             | `しょげる.mp3`           | 失敗画面                           |
+| `practice-red.mp3`        | `hanatsu (1).mp3`        | STAR MINE の打ち上げと赤・虹の予告 |
+| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）                   |
 
 `training-entry.mp3` は `training-gemini.mp3` の冒頭からスネアとハイハットの一打を切り出し、2拍（約0.83秒）に並べたステレオMP3です。専用曲はこの2拍が終わる拍から始まります。
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
-LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
 どの 7 も揃った瞬間に逆回転音を消し、停止音と `jackpot-hit.wav` を一度だけ鳴らします。
 ボーナス確定のセッション柄揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
-`session-accent.mp3` は弱・強セッション目の入賞と、ST の物語で縁が青・黄・緑・赤に変わるときに使います。
-赤から虹に進むレバーでは、代わりに `hot-cut.wav` を一度だけ鳴らします。
-
-決着のレバーでは縁の色を保ち、点灯音を重ねずに `build-up.wav` を一度鳴らします。
-第1停止でカットインが出たときは、通常は `normal-cut.mp3`、赤は `hot-cut.wav` に切り替えます。
-縁が虹のまま決着するときは当選が決まっているため、カットインを出さず、上昇音を続けます。
-練習の赤カットにも `hot-cut.wav` を使います。
+`session-accent.mp3` は弱セッション目の入賞に使います。
+第1停止でカットインが出たときは、通常は `cut-in-normal.mp3`、赤は `hot-cut.wav`、復活技の虹は `rainbow-cut.mp3` を鳴らします。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。
 
 DUAL DRIVE の暗転開始時に `drive-blackout.wav`、2.4 秒後のロゴ出現時に `siren-high.wav` を一度ずつ鳴らします。
@@ -149,14 +134,6 @@ DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加�
 | `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
 
 [演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
-
-### Mixkit
-
-| 現在のファイル名 | 元のファイル名 | 用途                         |
-| ---------------- | -------------- | ---------------------------- |
-| `nav-lever.wav`  | `2066.wav`     | 押し順ナビ出現時のレバーオン |
-
-[Video game treasure](https://mixkit.co/free-sound-effects/game/)（[Mixkit Free License](https://mixkit.co/license/modal/sfxFree/)）の原本 WAV です。
 
 ### Freesound
 
@@ -216,3 +193,46 @@ FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギタ
 ### 通常・超・和楽器セッションの巻き戻し
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
+
+### 自作の効果音 34 点
+
+シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
+ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は一律で50にします。パックにはVBR（V0）のMP3を収めます。
+作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
+
+| 現在のファイル名          | 元のファイル名     | 用途                                       |
+| ------------------------- | ------------------ | ------------------------------------------ |
+| `bell-pay.mp3`            | `bell_a.wav`       | ベル入賞                                   |
+| `melon-pay.mp3`           | `suika_a.wav`      | スイカ入賞                                 |
+| `cherry-pay.mp3`          | `cherry_a.wav`     | 通常チェリー入賞                           |
+| `practice-step-blue.mp3`  | `prac_blue.wav`    | 練習の青                                   |
+| `practice-step-green.mp3` | `prac_green.wav`   | 練習の緑                                   |
+| `cut-in-normal.mp3`       | `cut_a.wav`        | ST の通常カット                            |
+| `chest-empty.mp3`         | `miss_a.wav`       | 宝箱が空のとき                             |
+| `order-nav.mp3`           | `navi_a.wav`       | 押し順ナビ出現時のレバーオン               |
+| `practice-step-red.mp3`   | `prac_red.wav`     | 練習の赤                                   |
+| `bet.mp3`                 | `bet_a.wav`        | MAX BET                                    |
+| `replay-win.mp3`          | `replay_a.wav`     | リプレイ入賞                               |
+| `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                 |
+| `strong-session.mp3`      | `sesstrong_a.wav`  | 強セッション目の入賞                       |
+| `middle-cherry.mp3`       | `chudan_a.wav`     | 中段チェリーの入賞                         |
+| `gauge-max.mp3`           | `gaugemax_a.wav`   | ST の中段チェリーで必殺ゲージMAX           |
+| `practice-invite.mp3`     | `invite_a.wav`     | 練習への誘い                               |
+| `stamp-card.mp3`          | `stamp_a.wav`      | スタンプカードの獲得と満了                 |
+| `practice-start.mp3`      | `pstart_a.wav`     | 「練習開始！」の題字                       |
+| `practice-retry.mp3`      | `next_a.wav`       | 「もう一回！」の題字                       |
+| `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面             |
+| `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                           |
+| `hot-dialogue.mp3`        | `talkred_a.wav`    | 赤文字のセリフ                             |
+| `session-stop-one.mp3`    | `cz_stop1.wav`     | セッションの第1停止                        |
+| `session-stop-two.mp3`    | `cz_stop2.wav`     | セッションの第2停止                        |
+| `session-stop-three.mp3`  | `cz_stop3.wav`     | セッションの第3停止                        |
+| `part-clear.mp3`          | `part_b.wav`       | セッションのパート突破                     |
+| `judge-start.mp3`         | `judge_a.wav`      | LIVE JUDGE の開始                          |
+| `judge-stop-one.mp3`      | `judge_stop1.wav`  | LIVE JUDGE の第1停止                       |
+| `judge-stop-two.mp3`      | `judge_stop2.wav`  | LIVE JUDGE の第2停止、ST チャージの第3停止 |
+| `judge-stop-three.mp3`    | `judge_stop3.wav`  | LIVE JUDGE の第3停止                       |
+| `rainbow-cut.mp3`         | `rainbow_a.wav`    | ST の復活技の虹カット                      |
+| `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                               |
+| `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の看板                      |
+| `finale-award.mp3`        | `award_a.wav`      | グランドフィナーレの締め                   |

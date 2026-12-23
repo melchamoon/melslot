@@ -147,8 +147,8 @@ await test("アンコールの自然抽選は全対象で最終Gからも発展�
           role === "cherry" || role === "melon" || role === "middleCherry";
         assert.deepEqual(cues, [
           "",
-          v && onLeft ? "rise" : "",
-          v && !onLeft ? "rise" : "",
+          v && onLeft ? "victory" : "",
+          v && !onLeft ? "victory" : "",
         ]);
         assert.equal(enteringStory(first), hold.story);
         // Another lit role inside the story can upgrade its award, never nest one.

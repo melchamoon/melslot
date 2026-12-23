@@ -32,7 +32,9 @@ async function reload(page: Page) {
 async function rewards(page: Page) {
   return (await playLog(page))
     .map(({ key }) => key)
-    .filter((key) => rewardCues.some((cue) => cue === key));
+    .filter(
+      (key) => key === "practiceRed" || rewardCues.some((cue) => cue === key),
+    );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -131,12 +133,12 @@ test("押し順ミスは無音。15枚のナビ成功と順不問の共通ベル
   await expectChimes(page);
   await press(page, "1");
   expect(await game(page)).toMatchObject({ pay: 15, lastRole: "bell" });
-  await expectChimes(page, "bell");
+  await expectChimes(page, "orderBell");
   await pull(page, "common");
   expect((await game(page)).spin).toMatchObject({ nav: null, common: true });
   await press(page, "213");
   expect(await game(page)).toMatchObject({ pay: 15, common: true });
-  await expectChimes(page, "bell", "bell");
+  await expectChimes(page, "orderBell", "bell");
 });
 
 test("青・緑・赤は新しいマスが灯る第3停止だけ。白、前半の再表示、復元は無音", async ({
@@ -145,19 +147,19 @@ test("青・緑・赤は新しいマスが灯る第3停止だけ。白、前半�
   await pull(page, "practice16");
   await press(page);
   const sounds: string[] = [];
-  for (const [role, color] of [
-    ["skillUp", "blue"],
-    ["fullCombo", "green"],
-    ["excellent", "red"],
+  for (const [flag, sound, color] of [
+    ["skillUp", "skillUp", "blue"],
+    ["fullCombo", "fullCombo", "green"],
+    ["excellent", "practiceRed", "red"],
   ]) {
-    await pull(page, role);
+    await pull(page, flag);
     await press(page, "31");
     await expectChimes(page, ...sounds);
     await press(page, "2");
     await expect(
       page.locator("#practiceRail > span").nth(sounds.length),
     ).toHaveAttribute("data-color", color);
-    sounds.push(role);
+    sounds.push(sound);
     await expectChimes(page, ...sounds);
   }
   expect(await rewards(page)).toEqual(sounds);

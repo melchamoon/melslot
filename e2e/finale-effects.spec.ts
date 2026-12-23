@@ -43,7 +43,7 @@ test("フィナーレ中も通常ボーナスと同じくナビ・入賞の効�
     for (const i of live.spin.nav)
       await page.locator(".stops button").nth(i).click();
     await expect(page.locator("#reels [data-flashing]")).toHaveCount(3);
-    await lasting(page, "bell", round);
+    await lasting(page, "orderBell", round);
   }
 
   await forceNext(page, "chance");

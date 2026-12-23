@@ -155,33 +155,23 @@ async function practice(page: Page, game: number) {
   await expect(face).toHaveAttribute("data-cue", game < 8 ? "first" : "repeat");
   await marks(page, 0);
   expect(
-    (await playLog(page)).filter((t) => t.key === "excellent"),
+    (await playLog(page)).filter((t) => t.key === "practiceRed"),
   ).toHaveLength(1);
 }
 for (const game of [5, 12]) {
   test(
-    "練習" + game + "G。赤点灯時は従来音、手元から顔が見えた時に1度だけ鳴る",
+    "練習" +
+      game +
+      "G。赤点灯の音だけが鳴り、手元から顔が見えた時に別の音を足さない",
     async ({ page }) => {
       await practice(page, game);
-      await page.clock.runFor(252);
+      await page.clock.runFor(2553);
       await marks(page, 0);
-      await page.clock.runFor(1);
-      await marks(page, 1);
-      await page.clock.runFor(2300);
-      await marks(page, 1);
+      expect(
+        (await playLog(page)).filter((t) => t.key === "practiceRed"),
+      ).toHaveLength(1);
       await restore(page);
       await expect(page.locator(".practice-reaction")).toHaveCount(0);
     },
   );
 }
-
-test("練習の赤で顔を出す前に次レバーを引いたら、前の音は遅れて出ない", async ({
-  page,
-}) => {
-  await practice(page, 5);
-  await page.clock.runFor(170);
-  await lever(page);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await page.clock.runFor(2200);
-  await marks(page, 0);
-});

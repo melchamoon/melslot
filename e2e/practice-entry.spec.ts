@@ -15,7 +15,9 @@ const park = "今から練習しよう！";
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 const lines = async (page: Page) =>
-  (await playLog(page)).filter((take) => take.key === "dialogue").length;
+  (await playLog(page)).filter((take) =>
+    ["dialogue", "hotDialogue", "invitation"].includes(take.key),
+  ).length;
 const lever = (page: Page) => page.keyboard.press("Space");
 
 async function open(page: Page, options: Partial<GameState>) {
@@ -186,8 +188,16 @@ test("秘密の特訓場の強セッション目は入賞音と誘いを両立�
   await firstPractice(page);
   const sequence = (await playLog(page)).slice(start).map(({ key }) => key);
   expect(
-    sequence.filter((key) => key === "session" || key === "dialogue"),
-  ).toEqual(["session", "dialogue"]);
+    sequence.filter((key) =>
+      [
+        "session",
+        "strongSession",
+        "dialogue",
+        "hotDialogue",
+        "invitation",
+      ].includes(key),
+    ),
+  ).toEqual(["strongSession"]);
   expect(await saved(page)).toMatchObject({
     totalIn: 6,
     games: 43,
@@ -195,7 +205,7 @@ test("秘密の特訓場の強セッション目は入賞音と誘いを両立�
   });
 });
 
-test("公園の二人の掛け声から一人の練習の誘いへ。第3停止でだけ会話音とパワーアップ音を追加してBGMを止め、次レバーで消す", async ({
+test("公園の二人の掛け声から一人の練習の誘いへ。第3停止で誘いの音だけを鳴らしてBGMを止め、次レバーで消す", async ({
   page,
 }) => {
   await listen(page);
@@ -226,7 +236,11 @@ test("公園の二人の掛け声から一人の練習の誘いへ。第3停止�
   await expect(cut).toHaveCount(0);
   expect(await lines(page)).toBe(before + 1);
   const sequence = (await playLog(page)).slice(start).map(({ key }) => key);
-  expect(sequence.filter((key) => key === "session")).toEqual(["session"]);
+  expect(
+    sequence.filter((key) =>
+      ["dialogue", "hotDialogue", "invitation", "session"].includes(key),
+    ),
+  ).toEqual(["invitation"]);
   await expect
     .poll(() => page.evaluate(() => window.tails.length))
     .toBe(tails + 1);

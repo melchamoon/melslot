@@ -21,16 +21,19 @@ function play(s: GameState, flag: Flag, elapsed?: number) {
 }
 
 await test("弱・強セッション目は全20コマで入賞し、第3停止だけ専用音", () => {
-  for (const role of ["chance", "strong"] as const)
+  for (const [role, sound] of [
+    ["chance", "session"],
+    ["strong", "strongSession"],
+  ] as const)
     for (let i = 0; i < stopCount; i++) {
       const s = initial();
-      assert.equal(play(s, role, (i * period) / stopCount), "session");
+      assert.equal(play(s, role, (i * period) / stopCount), sound);
       assert.equal(s.lastRole, role);
       assert.equal(s.pay, 1);
     }
 });
 
-await test("チェリー・スイカは入賞時だけ専用音。中段チェリーや取りこぼしには付けない", () => {
+await test("チェリー・スイカは入賞時だけ専用音。中段チェリーも専用音で、取りこぼしには付けない", () => {
   for (const flag of ["cherry", "melon"] as const) {
     const pays = new Set<number>();
     for (let i = 0; i < stopCount; i++) {
@@ -42,8 +45,8 @@ await test("チェリー・スイカは入賞時だけ専用音。中段チェ�
     assert(pays.has(0));
     assert.equal(pays.size, 2);
   }
-  for (const flag of ["middleCherry", "miss"] as const)
-    assert.equal(play(initial(), flag), "");
+  assert.equal(play(initial(), "middleCherry"), "middleCherry");
+  assert.equal(play(initial(), "miss"), "");
   for (const flag of ["bell", "replay"] as const)
     assert.equal(play(initial(), flag), flag);
   assert.equal(play(initial(), "common"), "bell");
@@ -60,13 +63,13 @@ await test("当落保留の実入賞も鳴り、次のレバーのセッショ�
 await test("確定画でもボーナス中でも実際のセッション目の入賞音が鳴る", () => {
   const s = initial();
   assert.equal(play(s, "judge"), "");
-  assert.equal(play(s, "strong"), "session");
+  assert.equal(play(s, "strong"), "strongSession");
   assert(s.bonusNotice);
   assert.equal(s.pay, 1);
   assert.equal(play(s, "chance"), "session");
   assert(decideJudge(s, () => 0.99, "bonus"));
   s.left = 1;
-  assert.equal(play(s, "strong"), "session");
+  assert.equal(play(s, "strong"), "strongSession");
   assert.equal(s.pay, 1);
   assert.equal(s.left, 1);
   assert.equal(s.bonusResult, null);
@@ -171,12 +174,12 @@ await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同�
   practice("practice16", "");
   for (const target of [8, 16]) {
     assert.equal(s.cue?.course?.target, target);
-    for (const flag of ["skillUp", "fullCombo", "excellent"] as const)
-      practice(flag, flag);
+    for (const flag of ["skillUp", "fullCombo"] as const) practice(flag, flag);
+    practice("excellent", "practiceRed");
     practice("miss", "");
-    practice("chance", "excellent", "session");
+    practice("chance", "practiceRed", "session");
     practice("common", "skillUp", "bell");
-    practice("melon", "excellent", "melon");
+    practice("melon", "practiceRed", "melon");
     practice("bell", "", "bell");
   }
   assert.equal(s.cue?.left, 3);

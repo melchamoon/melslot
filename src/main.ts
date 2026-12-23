@@ -22,10 +22,11 @@ import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
 import { storyFrame } from "./st-story.ts";
 import { playStoryCut } from "./st-story-view.ts";
-import { victoryCue, storyStopCut } from "./engine/sound-cues.ts";
+import { stopCue, storyStopCut, victoryCue } from "./engine/sound-cues.ts";
 import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
+import { outgoingCues, type Outgoing } from "./win-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { enteringStory } from "./engine/hold-story.ts";
@@ -432,7 +433,7 @@ function play() {
   );
   strikeLever();
   if (previousPart && s.run && !s.spin?.sessionOrigin) {
-    if (previousPart.clear) playSample("rise");
+    if (previousPart.clear) playSample("partClear");
     else playSample("sessionRewind");
   }
   if (!auto) feedback(s, "lever");
@@ -537,17 +538,17 @@ function halt(i: number) {
   const storyStep = storyFrame(s, false)?.step;
   const before = thirdStop ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
-  const sessionStop = !!s.run || s.judge?.step === "live";
+  const outgoing = outgoingCues(s);
+  const strike = stopCue(s, typeof storyStep === "number");
   if (!(debug ? debug.stopReel(i, elapsed) : stop(s, i, elapsed))) return;
   // The SKY stage answers first. Its strike belongs to this very press.
   showSky(s);
   const cut = driveStopCut(s);
   stopCabinetSamples("stop");
-  if (!skyPlays()) playSample(sessionStop ? "session" : "reelStop");
-  if (typeof storyStep === "number") playSample("overlayIntroDHalf");
+  if (!skyPlays()) playSample(strike);
   if (thirdStop && storyStep === "final") playSample("bonusTitle");
   if (cut) playSample(cut.sound);
-  const payout = s.spin ? undefined : finishStop(spin, before, reply);
+  const payout = s.spin ? undefined : finishStop(spin, before, reply, outgoing);
   const victory = victoryCue(s, spin);
   if (victory) playSample(victory);
   save();
@@ -566,6 +567,7 @@ function finishStop(
   spin: Spin,
   before: SceneHold | undefined,
   reply: GameState["reply"],
+  outgoing: Outgoing,
 ) {
   // A live third stop only. A restored line or missed bell has no pulse.
   const award = paidRole(s);
@@ -578,7 +580,7 @@ function finishStop(
   keepReply(s, reply);
   bonusSound(s, true);
   syncSound(sound, s);
-  playSettledCues(s, spin, before);
+  playSettledCues(s, spin, before, outgoing);
   return payout;
 }
 const dialog = installCabinetPanel({
@@ -651,7 +653,7 @@ function bet() {
   if (hasResultFanfare(s)) {
     bonusSound(s, true);
     syncSound(sound, s);
-  } else if (!playDriveResultSound(s)) chime("bet");
+  } else if (!playDriveResultSound(s)) playSample("bet");
   save();
   update();
 }

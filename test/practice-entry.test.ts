@@ -42,10 +42,10 @@ await test("練習への誘いは規定G・特訓場・返事待ち・スタン�
     [{ since: 749 }, "miss", 0.6, "daily.night", 0, 0, ""],
     [{ since: 827 }, "bell", 0.98, "", 0, 15, "bell"],
     [room, "cherry", 0.2, "studio.rare", 0, 2, "cherry"],
-    [room, "strong", 0.98, "studio.rare", 0, 1, "session"],
+    [room, "strong", 0.98, "studio.rare", 0, 1, "strongSession"],
     [{ ...room, since: 827 }, "bell", 0.98, "", 0, 15, "bell"],
-    [{}, "strong", 0.98, "key", 0, 1, "session"],
-    [{ ...asked, boost: 14 }, "strong", 0.5, "key", 1, 1, "session"],
+    [{}, "strong", 0.98, "key", 0, 1, "strongSession"],
+    [{ ...asked, boost: 14 }, "strong", 0.5, "key", 1, 1, "strongSession"],
     [
       { ...asked, boostView: "second", since: 749 },
       "miss",

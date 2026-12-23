@@ -37,7 +37,7 @@ async function forceSmallGain(page: Page) {
 const strikes = async (page: Page) =>
   (await playLog(page))
     .map(({ key }) => key)
-    .filter((key) => key === "session" || key === "reelStop");
+    .filter((key) => ["session", "strongSession", "reelStop"].includes(key));
 
 const small = "overlayResultSmallB";
 const medium = "overlayResultMediumB";
@@ -312,7 +312,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   }
   const log = await playLog(page);
   expect(log.filter((play) => play.key === "bell")).toHaveLength(1);
-  expect(log.filter((play) => play.key === "session")).toHaveLength(1);
+  expect(log.filter((play) => play.key === "strongSession")).toHaveLength(1);
   expect(log.filter((play) => play.key === "reelStop")).toHaveLength(14);
 });
 

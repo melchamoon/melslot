@@ -89,7 +89,7 @@ function story(s: GameState, kind: JudgeKind) {
   assert.equal(s.verdict?.kind, "judge");
   assert.equal(lever(s, "common"), "jackpot");
   finish(s);
-  assert.equal(lever(s, "common"), "rise");
+  assert.equal(lever(s, "common"), "judgeStart");
   finish(s);
   // A high roll keeps a floored W from turning blue when red is requested.
   assert(decideJudge(s, () => 0.99, kind));
@@ -121,7 +121,7 @@ await test("和楽器の成功告知を精算した次のレバーで前半STが
     const upper = award === "extra";
     assert.equal(
       lever(u, "common"),
-      award === "legend" ? "rise" : upper ? "jackpot" : undefined,
+      award === "legend" ? "judgeStart" : upper ? "jackpot" : undefined,
     );
     const live = upper ? reload(u) : u;
     finish(live);
@@ -146,7 +146,7 @@ await test("LIVE JUDGEのレバー音は開始時だけ。7着地音にレバー
     const next = reload(s);
     assert(maxBet(next));
     assert.equal(leverAccent(next), undefined);
-    assert.equal(lever(next, "common"), "rise");
+    assert.equal(lever(next, "common"), "judgeStart");
     assert.equal(next.judge?.step, "live");
     assert.equal(start(next, "common"), false);
     finish(next);
@@ -311,7 +311,7 @@ await test("LIVE JUDGEから消化後のSTへ。残りGや上位によらず結�
     assert.equal(s.hold?.total, 4);
     for (let i = 0; i < 4; i++) play("miss");
     assert.equal(play("miss"), "jackpot");
-    assert.equal(play("miss"), "rise");
+    assert.equal(play("miss"), "judgeStart");
     assert(decideJudge(s, () => 0.98, kind));
     for (let i = 0; i < 90 && s.mode === "bonus"; i++)
       assert.equal(play("bell"), undefined);
@@ -351,7 +351,7 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
     if (path === "legend") {
       assert.equal(lever(s, "common", 0.25), "jackpot");
       finish(s);
-      assert.equal(lever(s, "miss"), "rise");
+      assert.equal(lever(s, "miss"), "judgeStart");
       finish(s);
       assert(decideJudge(s));
       for (let i = 0; i < 7; i++) {

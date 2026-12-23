@@ -1,6 +1,7 @@
 import { paintSkills } from "./gift-reveal.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import type { SceneView } from "./scene-view.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import type { DriveCut } from "./drive-frame.ts";
@@ -64,7 +65,7 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
 let lastGame: GameState | undefined;
 let lastStop: number | undefined;
 function showExchange(
-  s: GameState,
+  s: SceneView,
   aligning: boolean,
   game: GameState,
   recapVisible: boolean,
@@ -112,15 +113,20 @@ function showExchange(
   );
   // Film dialogue has its own clock.
   if (showing()) return;
-  if (!speaker || !visible || recapVisible || (changed && !advanced))
+  if (!speaker || !visible || recapVisible || (changed && !advanced)) {
     stopSample("dialogue");
-  else if (changed) playSample("dialogue");
+    stopSample("hotDialogue");
+    // The invitation has a sound of its own on the same third stop.
+  } else if (changed && !s.practiceNext) {
+    stopSample(strong ? "dialogue" : "hotDialogue");
+    playSample(strong ? "hotDialogue" : "dialogue");
+  }
 }
 let stage: SceneStage | undefined;
 export const paintedStage = () => stage;
 
 export function setScene(
-  s: GameState,
+  s: SceneView,
   { active: aligning, sevenLanded }: { active: boolean; sevenLanded: boolean },
   settled: GameState,
   {

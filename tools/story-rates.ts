@@ -214,7 +214,7 @@ export function sampleStories(
       const revivalCut = storyStopCut(s, cutRoll);
       assert.equal(retry.move, 9);
       assert.equal(revivalCut?.color, "rainbow");
-      assert.equal(revivalCut?.sound, "hotCut");
+      assert.equal(revivalCut?.sound, "rainbowCut");
       finish(s);
       assert(!s.rematch);
       assert(s.verdict?.won);

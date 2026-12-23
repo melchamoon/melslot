@@ -10,7 +10,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 interface SessionLog {
   muted: boolean;
-  samples: { offset: number; leading: number }[];
+  samples: { key: string; offset: number; leading: number }[];
   oldTones: number[];
 }
 declare global {
@@ -29,7 +29,12 @@ function monitor() {
   source.start = new Proxy(Reflect.get(source, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
       const data = node.buffer;
-      if (data && !node.loop && window.takes.name(data) === "session") {
+      const key = window.takes.name(data);
+      if (
+        data &&
+        !node.loop &&
+        (key === "session" || key === "strongSession")
+      ) {
         const output = node.context.destination;
         log.muted &&= output instanceof GainNode && output.gain.value === 0;
         const offset = args[1] ?? 0;
@@ -39,7 +44,11 @@ function monitor() {
             channel.findIndex((v) => Math.abs(v) >= 0.05),
           ),
         );
-        log.samples.push({ offset, leading: first / data.sampleRate - offset });
+        log.samples.push({
+          key,
+          offset,
+          leading: first / data.sampleRate - offset,
+        });
       }
       return Reflect.apply(fn, node, args);
     },
@@ -65,7 +74,9 @@ async function count(page: Page, total: number) {
   await expect.poll(async () => (await read(page)).samples.length).toBe(total);
   const { samples, muted } = await read(page);
   expect(muted).toBe(true);
-  for (const { offset, leading } of samples) {
+  for (const { key, offset, leading } of samples) {
+    // The strong cue attacks from its first sample. Nothing to skip.
+    if (key === "strongSession") continue;
     expect(offset).toBeGreaterThan(0);
     expect(offset).toBeLessThan(0.1);
     expect(leading).toBeCloseTo(0.001, 4);
@@ -96,6 +107,10 @@ test("弱・強は第3停止で無音部分を飛ばして1回。途中復元と
   await count(page, 1);
   await stop(page, "33");
   await count(page, 2);
+  expect((await read(page)).samples.map(({ key }) => key)).toEqual([
+    "session",
+    "strongSession",
+  ]);
   await page.reload();
   await page.click("#menu");
   await page.click("#ok");
@@ -302,7 +317,7 @@ for (const move of ["1", "6"]) {
               "moveTitle",
               "normalCut",
               "hotCut",
-              "overlayResultMediumA",
+              "rainbowCut",
               "overlayResultRainbowA",
               "buildUp",
               "revivalTitle",
@@ -346,7 +361,7 @@ for (const move of ["1", "6"]) {
         "revivalTitle",
         "moveTitle",
         "overlayResultRainbowA",
-        "hotCut",
+        "rainbowCut",
       ]);
       await stop(page, "1");
       expect(await cues()).toEqual([
@@ -355,7 +370,7 @@ for (const move of ["1", "6"]) {
         "revivalTitle",
         "moveTitle",
         "overlayResultRainbowA",
-        "hotCut",
+        "rainbowCut",
       ]);
       await page.reload();
       await readyTakes(page);

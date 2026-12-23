@@ -14,17 +14,20 @@ declare global {
 }
 
 // Encoded lengths distinguish the exact bank entries even when a decoder
-// pads a mono cherry to almost the same duration as a dialogue bubble.
+// pads two short cues to almost the same duration.
 // Label the original AudioBuffers, without replacing the decoder or mixer.
 export function observeChimes() {
   const sizes: Record<number, string> = {
     8455: "dialogue",
-    100353: "bell",
-    27682: "melon",
-    21412: "cherry",
-    12504: "skillUp",
-    36041: "fullCombo",
-    23502: "excellent",
+    30483: "bell",
+    53341: "orderBell",
+    43842: "melon",
+    49375: "cherry",
+    20825: "replay",
+    31888: "skillUp",
+    41467: "fullCombo",
+    69260: "practiceRed",
+    32568: "hotDialogue",
   };
   const names = new WeakMap<AudioBuffer, string>();
   const log: Window["chimes"] = (window.chimes = {
@@ -43,7 +46,7 @@ export function observeChimes() {
       return task.then((buffer) => {
         names.set(buffer, cue);
         if (
-          buffer.numberOfChannels === (cue === "bell" ? 2 : 1) &&
+          buffer.numberOfChannels === (cue === "dialogue" ? 1 : 2) &&
           buffer.sampleRate === 44100
         )
           log.ready.push(cue);
@@ -56,7 +59,7 @@ export function observeChimes() {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
       const sample = node.buffer;
       const cue = sample && names.get(sample);
-      if (cue && cue !== "dialogue") {
+      if (cue && cue !== "dialogue" && cue !== "hotDialogue") {
         const output = node.context.destination;
         log.muted &&= output instanceof GainNode && output.gain.value === 0;
         log.played.push(cue);
@@ -82,9 +85,12 @@ export async function readyChimes(page: Page) {
       "bell",
       "cherry",
       "dialogue",
-      "excellent",
       "fullCombo",
+      "hotDialogue",
       "melon",
+      "orderBell",
+      "practiceRed",
+      "replay",
       "skillUp",
     ]);
 }
@@ -96,5 +102,10 @@ export async function expectChimes(page: Page, ...expected: string[]) {
   });
   expect(log.played).toEqual(expected);
   expect(log.muted).toBe(true);
-  for (const time of log.beforeAttack) expect(time).toBeCloseTo(0.001, 4);
+  // Playback skips to 1 ms before the attack, or to the very top of a clip
+  // that attacks sooner than that.
+  for (const time of log.beforeAttack) {
+    expect(time).toBeGreaterThanOrEqual(0);
+    expect(time).toBeLessThan(0.00105);
+  }
 }

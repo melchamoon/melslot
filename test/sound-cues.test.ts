@@ -33,7 +33,7 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       for (const i of order) {
         const spin = s.spin!;
         assert(stop(s, i, 0));
-        assert.equal(victoryCue(s, spin), i === 0 && matched ? "rise" : "");
+        assert.equal(victoryCue(s, spin), i === 0 && matched ? "victory" : "");
         assert.equal(
           storyFrame(s, false)?.step,
           matched && spin.stopped.includes(0) ? "v" : undefined,
@@ -83,9 +83,9 @@ await test("スキルVの点灯や当選だけでは無音。Vの対応役を引
   for (const [role, lv, sound] of [
     ["miss", 2, ""],
     ["replay", 0, ""],
-    ["replay", 2, "rise"],
-    ["chance", 2, "rise"],
-    ["strong", 2, "rise"],
+    ["replay", 2, "victory"],
+    ["chance", 2, "victory"],
+    ["strong", 2, "victory"],
   ] as const) {
     const s = initial();
     s.mode = "rush";

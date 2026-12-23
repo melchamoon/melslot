@@ -19,6 +19,7 @@ import {
   stageCues,
   readBank,
   attackOffset,
+  momentCues,
   rewardCues,
   readStrike,
   strikeFrames,
@@ -42,14 +43,14 @@ const checksums = {
     "27d11289a84ee3be659d8de686d8ddd7b2a717cf5e1563c8f4c52594a8378a76",
   moveTitle: "5778b594ae685eed406c5549e8751778424ad01ff67ff1e12204ee7391325f5e",
   rareNav: "6c2316d7cd27f53daee61222bc7d62d5bd17bcbfd6edbe82913f678225356441",
-  navLever: "655d1d38b88be9b96ccb37a41b4b95fc88b16c142fae2fd64490dc1112b8d834",
+  navLever: "629fd69d14a197ffc21c02fed08853a79b9f394a5cb75fbb4e92312e018cd574",
   failure: "ad4bea612eb57a5fa1be846a4c1bdcb9da27d1c61e512a9b851df40ab28df214",
-  giftMiss: "e17ebc1d34dd0ac2ea63299bd96e6cb06172dab916125ea55d47a2d5d0249d0a",
-  bell: "6031ec91922de74432221e0110c04b9cd8945e03ede9435f1e611b3ea2f522f1",
-  melon: "63a7f262e1e3c6c95c9c6b9913ac8f73e41ce4510e8d71484131f8e0f8db7865",
-  cherry: "b7745625512292576271edbf4962351bc75981ed5c28698fea45565021a3b4c2",
-  skillUp: "7f6728798c45c8fe3dcb1e106611d440176ce7a68d7b9389abb55cdb7c6f5291",
-  fullCombo: "261968b3d39cd7cf04d88aa151811bfb504a5dce54a2541d66599afae6fa0ae8",
+  giftMiss: "ac3b8818d151a23dadc137420ef60f2b53129ad873ff6c79e971450313862dba",
+  bell: "c9ff4290e8c47d3b506687a0096d0e16c27f2aa450b3d21be0d828fc138b4fd4",
+  melon: "e2ba46fd75538ab8cd54fc1d6705a3ea2eaca0d1f7400f4ca3269626b890ac05",
+  cherry: "b7f1fd80f1557d5d97a8bfaed6d5274486f2d8b1c0fcac34402a564d0891135a",
+  skillUp: "5b67d936e2839673e6293544621a4a9f65074f116b057cf399bb9d9299fd941b",
+  fullCombo: "487ddae151921f4e0a2aaa28911c92234a1ae121c9347ef40b800292d7954c7c",
   excellent: "36873a7e96fec169204043bc4e11d4f425fa40d3b1381117974aae261058e255",
   freeze: "51965bf163520d8c0ff1a9ff39113338491305ea8351a1868b6a71d2e727eabc",
   reveal: "71981adcb934a01d57fc6c5d28342747997ba38a922cea0753135f6a3c828939",
@@ -63,7 +64,7 @@ const checksums = {
   stEntry: "4ab8d4a23638b719f99be8a6513d8cde046e2ee5cd0144487e0e3bdfdf8ffc63",
   rise: "b548e16712c9d459593486cd41368c7ffc1c470e2810bedeb139e9255018c86d",
   buildUp: "96dbd9244451fbdecfa51755dc4d092ada681ee3e4af72324d233ac191141a13",
-  normalCut: "eb41ad78df16e50eb4335a3943532c7f410ee3777e2494654f09c2c4ced95b78",
+  normalCut: "d3a14794226cd921a20c10d4beeb030ee3fe1dfeaae146ab7bd4eb725ce74d3a",
   hotCut: "54507aff6f1fe4df532271bbf5f3d9a9a7ad6b6d885746c6e3dc1f2fd19db5bb",
   mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
   jackpotHit:
@@ -118,6 +119,46 @@ const checksums = {
   skyCrackle:
     "0241c2e445fe4dedbdc20894769a4b008248bd8ba7ea27922f5185aff30170b3",
   skyChime: "557871ce9fce5eac247aaa4b174f983a459fdc899309e7c14a37a04a6f6929d8",
+  practiceRed:
+    "227449129872b9a36acf320ff09b3006c7dc4d33024a056a221fe47c3d4a5e0c",
+  replay: "d0eac43e166425bd8f986cc1b2e7709c7efd12a4e6fd8beba16a4c50dbcfe19c",
+  orderBell: "bde14567ef994614a82f8d6eec328d6e1437d4a46765b29f2318fb8d47f52a58",
+  strongSession:
+    "df2ce255314de8ae1f5c39327d32ffa91839c1fea5b4561dc64f9b2ef0002cca",
+  middleCherry:
+    "d4534b5137eceb2d39105dcb7f7d5d3a736522375f99ab67a94a7a073bf52d90",
+  gaugeMax: "5ac733d6ff44db3407d668ff55831b015fb2c6f126461363122ed74b3420df1e",
+  invitation:
+    "5f8323de1babc1132736b240af4f083a442d4b715f5321ed26603ce56e6040a5",
+  stampCard: "9503e3663045d512d1941833d13c9479aa98d12451bd3d98a75e71fec690ebbd",
+  practiceStart:
+    "a6e2d7ed9979bb217751a4694a0274f992ebe8e4051e9dd0d509b7378ffcee5a",
+  practiceRetry:
+    "171c898b075ce7fcdbbd7151d9cad9ea4c37a4059c5e5b18150dc35d9d06dfa9",
+  question: "34ade88d1427c2f660e4cc2d4a0dc491697adb7035f3bff7a1077313a3ac7181",
+  nightPark: "b761194a4492291ba33d81a32c0eb52ff23da7cd6789496b88d28c442934b774",
+  hotDialogue:
+    "3e8d9f0bfc2f1de504447ca1a891a5d53b7e0dd80b78fc619af64fb55b5964f6",
+  czStop1: "e2120348f0e7a9f961540d4e64d324b8b0f09bfb169b748e0b63ccde852ff343",
+  czStop2: "c6e8ce0b7c90d11bc3c370ad1f2162095d0c2fd3f0394df7003e7035631533dd",
+  czStop3: "fb9afcca8b9b35f4394369e18d62a3e919527b5f3a38c9760c6e2f67311a75a8",
+  partClear: "42aa444ebf3374c3e18af0b115d4a7f72d8a14768689340cbd2215cad6a77fde",
+  judgeStart:
+    "f141332e0278757e269ea169108d2cf618bc2a147d5d030698a6e8321e8bf5fe",
+  judgeStop1:
+    "140ee82d65d48beab6949921d7b4c1ce2b7ba888dcf52719f6d5f1809c57bf48",
+  judgeStop2:
+    "2cc85f3ce1ae5e393be5c304b048da765b20133df32276898386cf414f261482",
+  judgeStop3:
+    "1e5f55a887859d804aa6412a7ad9b97722bc8382ba8089f47481d727a4849284",
+  rainbowCut:
+    "25299d1705eba53cbcdd5aab774a7949137e20440863966d594448f909f2f029",
+  victory: "43c7e5976458864af13711c0c0adcd3534a2fa8747ed0807a35c0ba11fc1500c",
+  bonusStart:
+    "ba95020ac4f06da45e0780123d716299cf6afeacca898234b8997dee4ec220e3",
+  bet: "4066facedcbb7c5d54b00d02ed0a6695db3d89a65a36c5313f39745fe4a19adf",
+  finaleAward:
+    "75602afe0e49d2f161f585d521362cfb9b958762e04c184f3f99d80565f3b54b",
 };
 
 const wav = [
@@ -176,9 +217,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ63音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ89音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 63);
+  assert.equal(bank.size, 89);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -213,7 +254,7 @@ await test("必殺技タイトルは120ms間隔の4打、90msからフェード�
   assert.ok(pcm.subarray((lead + 4 * interval) * 4).some((v) => v !== 0));
 });
 
-await test("演出とレア入賞の16音を3〜4dB上げ、ベル入賞を約1dB上げる", () => {
+await test("購入した演出音を元の割り当てから3〜4dB上げ、自作の音は原音で音量を決めて一律0.5倍で鳴らす", () => {
   // Historical levels are independent of the packer's current inputs.
   const before: Partial<Record<Cue, number>> = {
     freeze: 21,
@@ -226,32 +267,35 @@ await test("演出とレア入賞の16音を3〜4dB上げ、ベル入賞を約1d
     jackpot: 14,
     rise: 12,
     stEntry: 18,
-    bell: 22,
-    melon: 17,
-    cherry: 30,
-    skillUp: 20,
-    fullCombo: 21,
     excellent: 14,
     buildUp: 9,
     hotCut: 12,
     mechanism: 10,
     jackpotHit: 13,
   };
-  const unchanged = ["reelStop", "dialogue", "result", "melon", "cherry"];
+  const unchanged = ["reelStop", "dialogue", "result"];
   for (const key of cues) {
     const previous = before[key];
     if (previous === undefined) continue;
     const gain = bank.get(key)!.level;
     if (unchanged.includes(key)) {
       assert.equal(gain, previous / 100, key);
-    } else if (key === "bell") {
-      assert.equal(gain, 0.25);
     } else {
       const db = 20 * Math.log10(gain / (previous / 100));
       assert.ok(db >= 3 && db <= 4, key + " " + db + " dB");
       assert.equal(gain, Math.floor(previous * 1.5) / 100, key);
     }
   }
+  for (const key of [
+    ...momentCues,
+    ...rewardCues.filter((id) => id !== "excellent"),
+    "normalCut",
+    "giftMiss",
+    "navLever",
+    "bet",
+    "finaleAward",
+  ] as const)
+    assert.equal(bank.get(key)!.level, 0.5, key);
 });
 
 await test("7揃いの実PCMは停止音と専用大当り音が重なっても出力圧縮の開始レベルに達しない", () => {
@@ -368,7 +412,6 @@ await test("一部の音源を再生できなくても他の効果音は使え�
         cues.indexOf("overlayIntroAHalf"),
         cues.indexOf("driveBlackout") + 1,
       ),
-      "navLever",
       "moveTitle",
       "rapidStop",
       "bonusTitle",
@@ -461,10 +504,10 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
   assert.equal(attackOffset("session", audio), 0);
 });
 
-await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
+await test("入賞・練習・自作の音はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
-    [0.25, 0.17, 0.3, 0.3, 0.31, 0.21],
+    [0.5, 0.5, 0.5, 0.5, 0.5, 0.21],
   );
   for (const sampleRate of [22050, 44100, 48000]) {
     const data = new Float32Array(sampleRate / 5);
@@ -477,7 +520,12 @@ await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上が�
     data[first - 5] = 0.001;
     data[first] = -0.006;
     data[first + 90] = 0.1;
-    for (const key of rewardCues)
+    for (const key of [
+      ...rewardCues,
+      ...momentCues,
+      "bet",
+      "finaleAward",
+    ] as const)
       assert.equal(attackOffset(key, audio), first / sampleRate - 0.001);
     assert.equal(
       attackOffset("session", audio),

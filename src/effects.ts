@@ -1,4 +1,4 @@
-import { rewardCues, stageCues } from "./sample-bank.ts";
+import { momentCues, rewardCues, stageCues } from "./sample-bank.ts";
 import { stopSample, stopGainSound } from "./audio.ts";
 
 export function stopCabinetSamples(
@@ -20,12 +20,12 @@ export function stopCabinetSamples(
     stopSample("episodeHit");
     stopSample("pageTurn");
     stopSample("revivalTitle");
-    stopSample("overlayIntroDHalf");
     stopSample("power");
     stopSample("failure");
     stopSample("session");
     stopSample("overlayResultRainbowA");
     for (const id of rewardCues) stopSample(id);
+    for (const id of momentCues) stopSample(id);
     for (const id of stageCues) stopSample(id);
   }
 }

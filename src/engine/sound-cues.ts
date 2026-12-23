@@ -19,8 +19,21 @@ export function payoutCue(s: GameState, spin: Spin) {
     return s.replay && (!s.verdict || rematch || !!s.run) ? "replay" : "";
   }
   if (!s.pay) return "";
-  if (role === "chance" || role === "strong") return "session";
-  return role === "bell" || role === "cherry" || role === "melon" ? role : "";
+  if (role === "chance") return "session";
+  if (role === "strong") return "strongSession";
+  const own = ["bell", "cherry", "melon", "middleCherry"] as const;
+  return own.find((id) => id === role) ?? "";
+}
+
+const judgeStops = ["judgeStop1", "judgeStop2", "judgeStop3"] as const;
+const sessionStops = ["czStop1", "czStop2", "czStop3"] as const;
+// Read before the stop settles. The three stops of a session part and of
+// LIVE JUDGE grow heavier. A charge only presses down on its last stop.
+export function stopCue(s: GameState, charging: boolean) {
+  const n = s.spin?.stopped.length ?? 0;
+  if (s.judge?.step === "live") return judgeStops[n];
+  if (s.run) return sessionStops[n];
+  return charging && n === 2 ? "judgeStop2" : "reelStop";
 }
 
 const gainSounds = {
@@ -57,11 +70,11 @@ export function victoryCue(s: GameState, spin: Spin) {
   if (s.bonusResult || s.bonusNotice || (prior && (prior.won || !prior.story)))
     return "";
   if (spin.rush?.hold?.guaranteed && leftVictoryRole(spin.role))
-    return spin.stopped.at(-1) === 0 && leftVictory(s, spin) ? "rise" : "";
+    return spin.stopped.at(-1) === 0 && leftVictory(s, spin) ? "victory" : "";
   return spin.stopped.length === 3 &&
     announcedVictory(s.hold) &&
     enteringStory(s)
-    ? "rise"
+    ? "victory"
     : "";
 }
 
@@ -98,16 +111,17 @@ export function storyStopCut(s: GameState, random: () => number) {
   const face = { count: "drum", answer: "string", unison: "duo" } as const;
   const color = h.pursuit ? "red" : (h.cutIn ?? firstCut(s, random()));
   if (color === "none") return undefined;
+  const shown = h.move === 9 ? "rainbow" : color;
   return {
-    color: h.move === 9 ? "rainbow" : color,
+    color: shown,
     face: face[h.story],
-    sound: cutSounds[color],
+    sound: cutSounds[shown],
   } as const;
 }
 
 // Compare the current row before and after this stop. Restored lamps,
 // a checkpoint and a previous row carried into guitar practice are silent.
-const practiceSounds = ["", "skillUp", "fullCombo", "excellent"] as const;
+const practiceSounds = ["", "skillUp", "fullCombo", "practiceRed"] as const;
 export function practiceCue(s: GameState, before?: Cue) {
   const next = s.cue;
   if (

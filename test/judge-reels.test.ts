@@ -217,14 +217,14 @@ await test("逆回転中と着地後の非表示は時間に含めず、結果�
   assert.equal(sevenLanding.blue, 3250);
 });
 
-await test("LIVE JUDGEは残り50Gでも昇格音のみ。メダル0枚・手動BETでも7揃いまで判明レバーは1回だけ", () => {
+await test("LIVE JUDGEは残り50Gでも開始音のみ。メダル0枚・手動BETでも7揃いまで判明レバーは1回だけ", () => {
   const s = initial();
   s.coins = 9;
   const action = (reveal = false) => buttonAction(s, { reveal, movie: false });
   for (const [flag, accent] of [
     ["judge", undefined],
     ["miss", "jackpot"],
-    ["miss", "rise"],
+    ["miss", "judgeStart"],
   ] as const) {
     assert.equal(action(), "start");
     assert(maxBet(s));

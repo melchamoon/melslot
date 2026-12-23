@@ -5,7 +5,7 @@ import { sceneStill, lastFrame } from "./scene-still.ts";
 import { dressCut } from "./stage-wipe.ts";
 import { dropLeavingShot } from "./cue-shots.ts";
 import { portraitCut } from "./portrait-cut.ts";
-import { playFinalCut, playSample } from "./audio.ts";
+import { playSample } from "./audio.ts";
 import { holdTicket, presentTicket, releaseTicket } from "./stamp-ticket.ts";
 import "./styles/scene-change.css";
 import "./styles/training-room.css";
@@ -69,7 +69,8 @@ function startCut() {
   if (current.kind === "place") {
     current.born = performance.now();
     playSample("pageTurn");
-  }
+  } else if (current.kind === "night-park") playSample("nightPark");
+  else if (current.kind === "practice") playSample("practiceStart");
   let wait = 0;
   if (current.kind === "retry") {
     wait = Math.max(0, retryWipe - (performance.now() - current.born));
@@ -128,8 +129,8 @@ function announceRetry() {
     if (event.target === cut) cut.remove();
   };
   layer.append(shade, cut, title);
-  // The same sound as the ST closing cut-in, once per accepted lever.
-  playFinalCut("normal");
+  // The rewind turns into a rise that peaks as the title lands.
+  playSample("practiceRetry", 0.55);
   title.onanimationend = (event) => {
     if (event.animationName === "retry-title" && announcement === layer)
       clearAnnouncement();

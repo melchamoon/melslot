@@ -286,7 +286,8 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUD
   await expect(panel).toHaveAttribute("data-action", "start");
   await page.keyboard.press("b");
   const bet = await onlyEffects(page, paid);
-  expect((await read(page)).tones.slice(-3)).toEqual([1318, 1568, 1760]);
+  expect((await read(page)).tones).toEqual(beforeBell);
+  expect((await playLog(page)).map(({ key }) => key)).toContain("bet");
   await judgeInSilence(page, bet);
 });
 // The LIVE JUDGE lever and its stops keep the music off. Only the lever
@@ -295,18 +296,18 @@ async function judgeInSilence(page: Page, before: string[]) {
   const view = page.locator("#judgeView");
   await page.click("#lowerPanel");
   await expect(view).toHaveAttribute("data-step", "live");
-  // Each LIVE JUDGE stop strikes the session accent, not the reel stop.
+  // Each LIVE JUDGE stop has a strike of its own, not the reel stop.
   const strikes = async (from: number) =>
     (await playLog(page))
       .slice(from)
       .map(({ key }) => key)
-      .filter((key) => key === "session" || key === "reelStop");
+      .filter((key) => key.startsWith("judgeStop") || key === "reelStop");
   const taken = (await playLog(page)).length;
   await stops(page);
   await expect(view).toHaveAttribute("data-step", "ready");
   await expect
     .poll(() => strikes(taken))
-    .toEqual(["session", "session", "session"]);
+    .toEqual(["judgeStop1", "judgeStop2", "judgeStop3"]);
   await expect.poll(async () => (await read(page)).active).toEqual([]);
   expect((await read(page)).starts.slice(before.length)).not.toContain("bgm");
   await page.click("#lowerPanel");
@@ -335,11 +336,11 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
   for (const index of await bellOrder(page))
     await page.keyboard.press(String(index + 1));
   await expect(page.locator("#pay")).toHaveText("15");
-  await expectChimes(page, "bell");
+  await expectChimes(page, "orderBell");
   expect((await read(page)).starts).not.toContain("result");
   await page.click("#lowerPanel");
   const started = await jingle(page, "result");
-  await expectChimes(page, "bell");
+  await expectChimes(page, "orderBell");
   expect((await read(page)).reelStops).toBe(3);
   expect(
     started.filter((type) => type === "jackpot" || type === "result"),
@@ -517,7 +518,7 @@ test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経�
   );
   expect(replay).toBe(true);
   await onlyEffects(page, started);
-  expect((await read(page)).tones.slice(-4)).toEqual([1295, 1739, 2217, 4438]);
+  expect((await playLog(page)).map(({ key }) => key)).toContain("replay");
   await judgeInSilence(page, started);
 });
 

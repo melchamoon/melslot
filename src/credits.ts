@@ -10,14 +10,6 @@ const bonusSongs = [
 export const bonusCredit = bonusSongs.join("\n");
 export const soundCredit = "効果音：hitoshi by Senses Circuit";
 export const soundSource = "https://www.senses-circuit.com/";
-export const bellCredit = "効果音：Springin’ Sound Stock";
-export const bellSource =
-  "https://www.springin.org/sound-stock/category/system/";
-
-export const navCredit = "効果音：Video game treasure by Mixkit";
-export const navSource = "https://mixkit.co/free-sound-effects/game/";
-
-export const navLicense = "Mixkit Free License";
 
 export const rareNavCredit = "効果音：New Skill 02.wav by LilMati";
 export const rareNavSource =
@@ -67,8 +59,6 @@ export function credits() {
     bonusSongs.map((line) => "<span>" + line + "</span>").join("") +
     "</div>" +
     creditLink(soundSource, soundCredit) +
-    creditLink(bellSource, bellCredit) +
-    creditLink(navSource, navCredit, navLicense) +
     creditLink(rareNavSource, rareNavCredit, rareNavLicense) +
     musicCredits
       .map(

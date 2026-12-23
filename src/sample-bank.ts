@@ -14,6 +14,33 @@ export const stageCues = [
   "mechanism",
   "jackpotHit",
 ] as const;
+// One moment each: a win, a stop, a title or a cut. The next lever ends them.
+export const momentCues = [
+  "practiceRed",
+  "replay",
+  "orderBell",
+  "strongSession",
+  "middleCherry",
+  "gaugeMax",
+  "invitation",
+  "stampCard",
+  "practiceStart",
+  "practiceRetry",
+  "question",
+  "nightPark",
+  "hotDialogue",
+  "czStop1",
+  "czStop2",
+  "czStop3",
+  "partClear",
+  "judgeStart",
+  "judgeStop1",
+  "judgeStop2",
+  "judgeStop3",
+  "rainbowCut",
+  "victory",
+  "bonusStart",
+] as const;
 export const packedCues = [
   "freeze",
   "reveal",
@@ -74,6 +101,10 @@ export const packedCues = [
   "skySoar",
   "skyCrackle",
   "skyChime",
+  ...momentCues,
+  // The button click and the film accent outlast the next lever.
+  "bet",
+  "finaleAward",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
@@ -86,7 +117,11 @@ export const gainIntros = {
 export type GainSound = keyof typeof gainIntros;
 export const gainIntroSeconds = 0.5;
 // The game and the offline recorder use the same cut and reel accents.
-export const cutSounds = { normal: "normalCut", red: "hotCut" } as const;
+export const cutSounds = {
+  normal: "normalCut",
+  red: "hotCut",
+  rainbow: "rainbowCut",
+} as const;
 export const sevenApproach = {
   bonus: "reveal",
   double: "reveal",
@@ -235,8 +270,9 @@ export function attackOffset(
     "sampleRate" | "numberOfChannels" | "getChannelData"
   >,
 ) {
+  const soft = [...rewardCues, ...momentCues, "bet", "finaleAward"];
   const threshold =
-    key === "session" ? 0.05 : rewardCues.some((id) => key === id) ? 0.005 : 0;
+    key === "session" ? 0.05 : soft.some((id) => key === id) ? 0.005 : 0;
   if (!threshold) return undefined;
   const limit = Math.round(audio.sampleRate / 10);
   let first = limit;
