@@ -259,10 +259,16 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
           Math.abs(box("#pay").right - box(".reel:last-child").right) < 1 &&
           !document.querySelector("#sessionLamp"),
         below: arm.bottom <= box(".console").top + 1,
+        seated: arm.bottom <= box(".bay").bottom + 1,
         height: box(".stops button").height,
       };
     });
-    expect(positions).toMatchObject({ above: true, inside: true, below: true });
+    expect(positions).toMatchObject({
+      above: true,
+      inside: true,
+      below: true,
+      seated: true,
+    });
     expect(positions.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({
       animations: "disabled",
