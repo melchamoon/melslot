@@ -1,4 +1,5 @@
 import { element } from "../dom.ts";
+import { drawing } from "../picture-quality.ts";
 import { drawsInSoftware } from "./gl.ts";
 import { glyphMaker, glyphsOf, loadFonts, type GlyphName } from "./glyphs.ts";
 import { clamp } from "./math.ts";
@@ -40,7 +41,7 @@ async function prepare(gl: WebGL2RenderingContext) {
   const [renderer] = await Promise.all([createRenderer(gl), loadFonts()]);
   if (!renderer || own !== build) return;
   const { stage, add, frame } = renderer;
-  const timing = (clock = pace(gl));
+  const timing = (clock = pace(gl, () => drawing.quality));
   const { shape, close } = glyphMaker();
   const made = new Set<GlyphName>();
   const next = () =>
@@ -63,7 +64,8 @@ async function prepare(gl: WebGL2RenderingContext) {
           time,
           calm,
           shake: calm ? { x: 0, y: 0 } : shaking(time, shakes),
-          scale: timing.scale,
+          // One still picture has no time to lose.
+          scale: calm && drawing.quality === "auto" ? 1 : timing.scale,
         });
       // The driver finishes its programs on their first use. Use them now
       // instead of on the lever, and give the canvas back to its title.
@@ -128,6 +130,11 @@ function tremble(
     shake.currentTime = elapsed;
     return shake;
   });
+}
+
+/** A title that holds still would keep the quality it was drawn in. */
+export function repaintTitle() {
+  current?.paint();
 }
 
 /** A still copy of a title. */

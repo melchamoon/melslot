@@ -79,6 +79,22 @@ test("全画面の開始と解除。非対応のブラウザでは項目を表�
   await expect(page.locator("#panel")).not.toBeVisible();
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
 });
+test("演出の画質は自動調整から始まり、選んだモードを再読み込み後も保つ", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.click("#menu");
+  const modes = page.getByRole("radiogroup", { name: "演出の画質" });
+  const mode = (name: string) => modes.getByRole("radio", { name });
+  await expect(modes.getByRole("radio")).toHaveCount(3);
+  await expect(mode("自動調整")).toBeChecked();
+  for (const name of ["高画質モード", "軽量モード"]) {
+    await mode(name).check();
+    await page.reload();
+    await page.click("#menu");
+    await expect(mode(name)).toBeChecked();
+  }
+});
 test("省電力などで点灯を維持できない場合はゲームを続行し設定に表示", async ({
   page,
 }) => {

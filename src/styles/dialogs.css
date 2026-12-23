@@ -103,7 +103,14 @@ dialog dd {
   font-weight: 700;
   min-height: 40px;
 }
+.switch small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #c1b6dc;
+}
 .switch input {
+  flex-shrink: 0;
   accent-color: #f73c96;
   width: 22px;
   height: 22px;

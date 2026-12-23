@@ -2,6 +2,7 @@ import { validDaily } from "./daily-stage.ts";
 import { debugBuild } from "./build.ts";
 import { debugPreferences } from "./debug/preferences.ts";
 import type { Levels, Snapshot } from "./engine/types.ts";
+import { restoreQuality } from "./picture-quality.ts";
 import { restoreGameState } from "./save-state.ts";
 import { openRecord, sealRecord } from "./save-codec.ts";
 
@@ -28,6 +29,7 @@ function normalize(saved: Snapshot): Snapshot {
     s,
     levels,
     sound: unmuted(saved.sound),
+    quality: restoreQuality(saved.quality),
     ...(debugBuild ? { debug: debugPreferences(saved) } : {}),
   };
 }

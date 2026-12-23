@@ -65,6 +65,20 @@ await test("誤ファイルと破損した抽選値は書き戻さない", () =>
     assert.throws(() => readTransfer(bad));
 });
 
+await test("演出の画質を引き継ぎ、指定がないか誤っていれば自動調整にする", () => {
+  const saved = snapshot(initial());
+  for (const quality of ["auto", "high", "light"] as const)
+    assert.equal(
+      readTransfer(writeTransfer({ ...saved, quality })).quality,
+      quality,
+    );
+  for (const quality of [undefined, null, "best", true])
+    assert.equal(
+      readTransfer(malformed({ ...saved, quality })).quality,
+      "auto",
+    );
+});
+
 await test("新しい乱数で暗号化し、改ざん・形式変更・用途変更を拒否する", () => {
   const state = snapshot(initial());
   const raw = writeTransfer(state);

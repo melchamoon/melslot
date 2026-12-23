@@ -1,5 +1,6 @@
 // One canvas of the glass with its world. The stages in the sky fill the glass
 // with it, and DUAL BONUS lays it over the film.
+import { drawing } from "../picture-quality.ts";
 import type { Words } from "./faces.ts";
 import { pressed } from "./press.ts";
 import * as sound from "./sound.ts";
@@ -7,6 +8,8 @@ import { createWorld, type World } from "./world.ts";
 
 // A drawn frame reaches the eye about this much later, in ms.
 const lag = 30;
+/** The picture shrinks to this share in three steps. */
+const smallest = 0.75 ** 3;
 /** The browser may take the picture away. Do not insist forever. */
 let losses = 0;
 
@@ -36,8 +39,12 @@ export function openGlass(
   if (!world) return undefined;
   layer.prepend(canvas);
   // Sharp on a phone, and never more pixels than the pictures have.
-  let quality = 1;
+  let paced = 1;
+  const wanted = () =>
+    ({ auto: paced, high: 1, light: smallest })[drawing.quality];
+  let quality = wanted();
   const resize = () => {
+    quality = wanted();
     const scale = Math.min(2.5, devicePixelRatio) * quality;
     world.painter.resize(Math.min(1280, layer.clientWidth * scale || 780));
   };
@@ -59,10 +66,12 @@ export function openGlass(
       const gap = now - clock;
       clock = now;
       slow = Math.max(0, slow + (gap > 26 && gap < 200 ? 1 : -0.5));
-      if (slow <= 24 || quality < 0.5) return;
-      slow = 0;
-      quality *= 0.75;
-      resize();
+      if (drawing.quality !== "auto") slow = 0;
+      if (slow > 24 && paced > smallest) {
+        slow = 0;
+        paced *= 0.75;
+      }
+      if (quality !== wanted()) resize();
     },
     close() {
       open = false;

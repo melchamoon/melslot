@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import bonusTracks from "../src/bonus-tracks.json" with { type: "json" };
+import type { Quality } from "../src/picture-quality.ts";
 import { cell, distanceField, em, farCell } from "../src/titles/field.ts";
 import { shaking } from "../src/titles/motion.ts";
 import { pace } from "../src/titles/pace.ts";
@@ -252,23 +253,26 @@ await test("文字の輪郭からの距離を画素より細かく測り、WebGL
     }
 });
 
-function driver() {
+function driver(quality?: () => Quality) {
   let finished = false;
   let fences = 0;
-  const clock = pace({
-    SIGNALED: 0x9119,
-    SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
-    SYNC_STATUS: 0x9114,
-    getSyncParameter: () => (finished ? 0x9119 : 0x9118),
-    fenceSync() {
-      fences++;
-      return {};
+  const clock = pace(
+    {
+      SIGNALED: 0x9119,
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+      SYNC_STATUS: 0x9114,
+      getSyncParameter: () => (finished ? 0x9119 : 0x9118),
+      fenceSync() {
+        fences++;
+        return {};
+      },
+      deleteSync() {
+        fences--;
+      },
+      flush: () => undefined,
     },
-    deleteSync() {
-      fences--;
-    },
-    flush: () => undefined,
-  });
+    quality,
+  );
   // Sends a frame that takes the driver a while, and waits for it.
   function frame(start: number, takes: number) {
     finished = false;
@@ -304,6 +308,76 @@ await test("描画が追いつかない端末では解像度を下げ、半分�
   for (let i = 0; i < 30; i++) now = frame(now, 40);
   assert.equal(clock.scale, 0.5);
   assert.equal(open(), 0);
+});
+
+await test("混雑が終わると解像度を1段ずつ100%まで戻す", () => {
+  const { clock, frame } = driver();
+  let now = 0;
+  const run = (frames: number, takes: number) => {
+    for (let i = 0; i < frames; i++) now = frame(now, takes);
+  };
+  run(12, 40);
+  const seen = [clock.scale];
+  for (let i = 0; i < 3 * 120; i++) {
+    run(1, 5);
+    if (seen.at(-1) !== clock.scale) seen.push(clock.scale);
+  }
+  assert.deepEqual(seen, [0.5, 0.64, 0.8, 1]);
+  // A late frame now and then does not add up while a title stays.
+  for (let i = 0; i < 20; i++) {
+    run(1, 40);
+    run(120, 5);
+  }
+  assert.equal(clock.scale, 1);
+});
+
+await test("遅い端末では間に合う解像度に落ち着き、上げ直す間隔を延ばす", () => {
+  const { clock, frame } = driver();
+  let now = 0;
+  let tries = 0;
+  let late = 0;
+  const minutes = (count: number) => {
+    const end = now + count * 60000;
+    tries = late = 0;
+    while (now < end) {
+      const { scale } = clock;
+      // Only the two smaller pictures are ready for the next frame.
+      const takes = 26 * scale;
+      if (takes > 1000 / fps) late++;
+      now = frame(now, takes);
+      if (clock.scale > scale) tries++;
+    }
+  };
+  minutes(5);
+  assert.equal(clock.scale, 0.64);
+  minutes(10);
+  assert.equal(clock.scale, 0.64);
+  assert.ok(tries >= 5 && tries <= 10, tries + " tries");
+  assert.equal(late, tries * 3);
+});
+
+await test("高画質モードと軽量モードは、描画の速さによらず解像度を変えない", () => {
+  let quality: Quality = "auto";
+  const { clock, frame } = driver(() => quality);
+  let now = 0;
+  const run = (frames: number, takes: number) => {
+    for (let i = 0; i < frames; i++) now = frame(now, takes);
+  };
+  for (const [fixed, scale] of [
+    ["high", 1],
+    ["light", 0.5],
+  ] as const) {
+    quality = fixed;
+    for (const takes of [40, 5]) {
+      run(500, takes);
+      assert.equal(clock.scale, scale);
+    }
+  }
+  // Neither mode leaves a trace on the automatic choice.
+  quality = "auto";
+  assert.equal(clock.scale, 1);
+  run(3, 40);
+  assert.equal(clock.scale, 0.8);
 });
 
 await test("描画の完了を返さない端末でも250ミリ秒で次のコマへ進む", () => {

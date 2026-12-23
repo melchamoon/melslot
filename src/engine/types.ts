@@ -1,4 +1,5 @@
 import type { DailyStage } from "../daily-stage.ts";
+import type { Quality } from "../picture-quality.ts";
 import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
 import type { Climb } from "./climb.ts";
@@ -326,6 +327,7 @@ export interface Snapshot {
   s: GameState;
   levels: Partial<Levels>;
   sound: boolean;
+  quality?: Quality;
   recovered?: boolean;
   debug?: DebugPreferences;
 }

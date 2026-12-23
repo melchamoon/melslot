@@ -13,6 +13,7 @@ import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward } from "./award-view.ts";
 import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
 import { prepareTitles } from "./titles/player.ts";
+import { drawing, restoreQuality } from "./picture-quality.ts";
 import { prepareMemo } from "./memo-title.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
@@ -165,6 +166,7 @@ function applySnapshot(saved: Snapshot) {
   bonusSound(s, false);
   debug?.restore(saved.debug);
   Object.assign(levels, saved.levels);
+  drawing.quality = restoreQuality(saved.quality);
 }
 const saves = tabSave(() => localStorage);
 function load(onlyChanged = false, startup = false) {
@@ -193,7 +195,8 @@ function snapshot(): Snapshot {
   // A resumed spin starts at the real reels. The transient alignment and
   // the outgoing artwork do not replay after a reload or transfer.
   const state = s.spin && s.scene ? { ...s, scene: undefined } : s;
-  return { s: state, sound, levels, debug: debug?.preferences };
+  const { quality } = drawing;
+  return { s: state, sound, levels, quality, debug: debug?.preferences };
 }
 function save() {
   if (resting) return;
