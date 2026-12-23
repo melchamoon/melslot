@@ -1,5 +1,6 @@
 import { element } from "./dom.ts";
 import { asset } from "./files.ts";
+import { cameraPath } from "./daily-camera.ts";
 import type { DailyPlace } from "./daily-stage.ts";
 import { showAtmosphere } from "./normal-atmosphere.ts";
 import { pictures, type OutingArt } from "./outing.ts";
@@ -33,7 +34,12 @@ interface Visit {
 let visit: Visit | undefined;
 let now = { moment: "", lever: false };
 
+function aim(art: OutingArt) {
+  for (const [name, value] of Object.entries(cameraPath(art)))
+    lcd.style.setProperty(name, value + "%");
+}
 function paint(here: Visit, art: OutingArt) {
+  aim(art);
   cabinet.dataset.outing = cabinet.dataset.outingNext = art;
   const url = (name: string) =>
     'url("' +
@@ -139,18 +145,22 @@ function present(here: Visit) {
     image.dataset.settled = "";
   };
   deck().append(image);
+  // The camera eases into the next path under the dissolve.
+  aim(art);
 }
 const deck = () => element("#backdrop");
 
 function leave() {
   if (!visit) return;
-  visit = undefined;
   delete cabinet.dataset.outing;
   delete cabinet.dataset.outingNext;
   lcd.style.removeProperty("--daily-image");
+  for (const name of Object.keys(cameraPath(visit.shown)))
+    lcd.style.removeProperty(name);
   deck().removeAttribute("data-original");
   deck().style.removeProperty("--daylight");
   for (const old of deck().querySelectorAll("." + layers)) old.remove();
+  visit = undefined;
 }
 
 // The state has already chosen. Painting it again changes nothing.

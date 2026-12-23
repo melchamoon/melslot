@@ -5,7 +5,7 @@ main[data-zone="normal"][data-location="night-park"] .lcd {
 }
 [data-location="night-park"] #backdrop[data-camera] {
   /* The loop is a locked camera. A pan would sway the whole park again. */
-  --pan: none;
+  animation: none;
   --glow-time: 6.4s;
   --illumination:
     radial-gradient(ellipse 10% 17% at 22.5% 20.2%, #ffdf8385, transparent),

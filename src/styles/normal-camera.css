@@ -1,8 +1,12 @@
 /* Inherit the exact still from the LCD. The unscaled copy behind the camera
    also covers subpixel seams. The HUD, dialogue and reel deck are siblings. */
 #backdrop[data-camera] {
+  --turn: cubic-bezier(0.37, 0, 0.63, 1) alternate infinite;
   background: inherit;
-  animation: var(--pan) ease-in-out -3s alternate infinite;
+  transform-origin: 50% var(--crop);
+  animation:
+    daily-sweep 16s -5s var(--turn),
+    daily-sway 16s -13s var(--turn);
 }
 #backdrop[data-camera]::before {
   content: "";
@@ -12,9 +16,7 @@
   animation: ambient-light var(--glow-time) ease-in-out alternate infinite;
 }
 
-/* A steady crop with a slow lateral drift keeps the faces in frame. */
 [data-location="night"] #backdrop[data-camera] {
-  --pan: daily-drift 18s;
   --glow-time: 9s;
   --illumination: radial-gradient(
     ellipse at 18% 0%,
@@ -23,7 +25,6 @@
   );
 }
 [data-location="arcade"] #backdrop[data-camera] {
-  --pan: daily-drift 17s;
   --glow-time: 5.7s;
   --illumination: radial-gradient(
     ellipse at 13.7% 28.5%,
@@ -32,7 +33,6 @@
   );
 }
 [data-location="duo"] #backdrop[data-camera] {
-  --pan: daily-drift 23s;
   --glow-time: 10s;
   --illumination: radial-gradient(
     ellipse at 12% 14%,
@@ -41,7 +41,6 @@
   );
 }
 [data-location="walk"] #backdrop[data-camera] {
-  --pan: daily-drift 22s;
   --glow-time: 12s;
   --illumination: radial-gradient(
     ellipse at 10% 7%,
@@ -50,7 +49,6 @@
   );
 }
 [data-location="diner"] #backdrop[data-camera] {
-  --pan: daily-drift 24s;
   --glow-time: 9s;
   --illumination: radial-gradient(
     ellipse at 90% 12%,
@@ -59,7 +57,6 @@
   );
 }
 [data-location="instruments"] #backdrop[data-camera] {
-  --pan: daily-drift 19s;
   --glow-time: 8s;
   --illumination: radial-gradient(
     ellipse at 26% 4%,
@@ -68,7 +65,6 @@
   );
 }
 [data-location="records"] #backdrop[data-camera] {
-  --pan: daily-drift 26s;
   --glow-time: 11s;
   --illumination: radial-gradient(
     ellipse at 80% 4%,
@@ -77,7 +73,6 @@
   );
 }
 [data-location="store"] #backdrop[data-camera] {
-  --pan: daily-drift 20s;
   --glow-time: 7s;
   --illumination: radial-gradient(
     ellipse at 62% 7%,
@@ -86,7 +81,6 @@
   );
 }
 [data-location="river"] #backdrop[data-camera] {
-  --pan: daily-drift 28s;
   --glow-time: 12s;
   --illumination: radial-gradient(
     ellipse at 30% 0%,
@@ -95,7 +89,6 @@
   );
 }
 [data-location="outing"] #backdrop[data-camera] {
-  --pan: daily-drift 21s;
   --glow-time: 10s;
   --illumination: radial-gradient(
     ellipse at 66% 0%,
@@ -103,13 +96,57 @@
     transparent 52%
   );
 }
-@keyframes daily-drift {
+/* A steady crop keeps the faces in frame. Each picture has its own sweep, and
+   the sway is a quarter turn behind, so the camera never comes to a stop. */
+@keyframes daily-sweep {
   from {
-    transform: translateX(-1.4%) scale(1.04);
+    translate: var(--sweep-x) var(--sweep-y);
   }
   to {
-    transform: translateX(1.4%) scale(1.04);
+    translate: calc(var(--sweep-x) * -1) calc(var(--sweep-y) * -1);
   }
+}
+@keyframes daily-sway {
+  from {
+    transform: translate(var(--sway-x), var(--sway-y)) scale(1.12);
+  }
+  to {
+    transform: translate(calc(var(--sway-x) * -1), calc(var(--sway-y) * -1))
+      scale(1.12);
+  }
+}
+
+/* The LCD holds the path and the deck follows it. Firefox and Safari do not
+   ease a variable used by the keyframes of the same element. */
+@property --sweep-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 4.6%;
+}
+@property --sweep-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@property --sway-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@property --sway-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 2.489%;
+}
+@property --crop {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+/* Only a change of picture within one stay eases into the next path. */
+.lcd:has(> #backdrop > .outing-view) {
+  transition: 3s ease-in-out;
+  transition-property: --sweep-x, --sweep-y, --sway-x, --sway-y, --crop;
 }
 
 @keyframes ambient-light {

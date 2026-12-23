@@ -15,10 +15,20 @@
   }
 }
 
-/* Every close-up dissolves in and only ever moves closer. The last frame of
-   the push is also the resting frame, so a restored shot looks the same. */
+/* Every close-up dissolves in and only ever moves closer: a quick push, with
+   a slow lean on top that keeps the drawing alive while the line is read. The
+   last frame is also the resting frame, so a restored shot looks the same. */
 #cueShot {
   --push: 1.05;
+  --near: 1;
+  --drop: 0%;
+  --lean: lean-on 12.6s cubic-bezier(0.2, 0.4, 0.6, 1) both;
+  > img {
+    /* Just over halfway to the limit of 1.1, wherever the lean starts. */
+    scale: max(var(--near), var(--near) + (1.1 - var(--near)) * 0.55);
+    /* Give back at the top what the lean takes from the heads. */
+    translate: 0 calc(var(--drop) * 0.055);
+  }
   &:not([data-kind="park"]) > img {
     transform-origin: var(--focus);
     transform: scale(var(--push));
@@ -26,7 +36,9 @@
   &:not([data-kind="park"])[data-arrive] {
     animation: cut-to-talk 300ms ease-out both;
     > img {
-      animation: lean-in 1500ms var(--settle) both;
+      animation:
+        lean-in 1500ms var(--settle) both,
+        var(--lean);
     }
   }
 }
@@ -40,14 +52,23 @@
     transform: none;
   }
 }
+@keyframes lean-on {
+  from {
+    scale: var(--near);
+    translate: none;
+  }
+}
 
 /* A picture made for one conversation. The next picture of the same talk
    dissolves over the last one without giving back its distance. */
 #cueShot[data-kind="talk"] {
   --focus: 50% 40%;
 }
+#cueShot[data-art="key-pocket"] {
+  --focus: 50% 12%;
+}
 #cueShot[data-follow][data-arrive] > img {
-  animation: none;
+  animation: var(--lean);
 }
 
 /* Where each picture leans in. The people and what they hold never glow. */
@@ -82,7 +103,9 @@
   &[data-arrive] {
     animation: over-the-city 460ms var(--settle) both;
     > img {
-      animation: meet-in-time 1510ms var(--settle) both;
+      animation:
+        meet-in-time 1510ms var(--settle) both,
+        var(--lean);
     }
   }
 }
@@ -141,7 +164,9 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   &[data-arrive]:not([data-kind="park"]) {
     animation: outing-reveal 210ms ease-in-out both;
     &:not([data-follow]) > img {
-      animation: lean-in 580ms var(--settle) both;
+      animation:
+        lean-in 580ms var(--settle) both,
+        var(--lean);
     }
     &[data-follow] {
       animation-duration: 155ms;
@@ -156,7 +181,8 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   > :is(#cueShot, .cue-shot-leaving)[data-outing-shot],
 .lcd:has(> #backdrop[data-held])
   > :is(#cueShot, .cue-shot-leaving)[data-outing-shot]
-  > img {
+  > img,
+.lcd:has(> #backdrop[data-held]) > #cueShot > img {
   animation-play-state: paused;
 }
 

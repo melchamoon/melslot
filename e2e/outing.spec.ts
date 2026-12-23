@@ -190,6 +190,54 @@ test("静かなレバーで旧絵の上に1.5秒で重ね、停止・BET・再�
   await expect(view).toHaveCount(0);
 });
 
+test("絵が替わるときはカメラが跳ばず、次の絵の軌道へ3秒でなめらかに移る", async ({
+  page,
+}) => {
+  await load(page, waiting);
+  await pictureLoaded(page, "daily-outing-window");
+  const deck = page.locator("#backdrop");
+  // Hold the camera away from the centre, where the two paths differ most.
+  const place = (held: boolean) =>
+    deck.evaluate((node, hold) => {
+      if (hold)
+        for (const move of node.getAnimations()) {
+          move.pause();
+          move.currentTime = 11000;
+        }
+      const box = node.getBoundingClientRect();
+      return [box.x, box.y];
+    }, held);
+  const before = await place(true);
+  await lever(page);
+  await expect(page.locator(layer)).toHaveAttribute("data-art", "window");
+  const seekPath = (ms: number) =>
+    page.locator(".lcd").evaluate((lcd, t) => {
+      const eases = lcd
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition);
+      for (const ease of eases) {
+        ease.pause();
+        ease.currentTime = t;
+      }
+      return eases.length;
+    }, ms);
+  expect(await seekPath(0)).toBe(5);
+  const [x, y] = await place(false);
+  expect(x).toBeCloseTo(before[0], 1);
+  expect(y).toBeCloseTo(before[1], 1);
+  await seekPath(1500);
+  const middle = await place(false);
+  await seekPath(2999);
+  const after = await place(false);
+  expect(after).not.toEqual(before);
+  for (const i of [0, 1]) {
+    const low = Math.min(before[i], after[i]);
+    const high = Math.max(before[i], after[i]);
+    expect(middle[i]).toBeGreaterThan(low);
+    expect(middle[i]).toBeLessThan(high);
+  }
+});
+
 test("転換の途中で次の絵が来ても、前の完了通知で新しい絵を消さない", async ({
   page,
 }) => {
@@ -425,7 +473,7 @@ test("専用絵の復帰と背景更新が重なれば雑貨屋へ一度で戻�
   await expect(page.locator(layer)).toHaveCount(0);
   await expect(page.locator("#backdrop")).toHaveCSS(
     "animation-play-state",
-    "running",
+    "running, running",
   );
 });
 

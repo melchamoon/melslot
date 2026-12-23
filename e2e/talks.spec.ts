@@ -59,8 +59,21 @@ const quiet = (page: Page) =>
 // frame, and the pan still advances until then. Read where it comes to rest.
 const heldAt = (deck: Locator) =>
   deck.evaluate(async (el) => {
-    await el.getAnimations()[0].ready;
-    return getComputedStyle(el).transform;
+    await Promise.all(el.getAnimations().map((a) => a.ready));
+    const { x, y } = el.getBoundingClientRect();
+    const lcd = el.parentElement!.getBoundingClientRect();
+    return [x - lcd.x, y - lcd.y];
+  });
+// Firefox settles a paused pan by a few thousandths of a pixel later on.
+async function expectHeld(deck: Locator, place: number[]) {
+  const now = await heldAt(deck);
+  for (const i of [0, 1]) expect(now[i]).toBeCloseTo(place[i], 1);
+}
+// How close a picture has come, the push and the slow lean together.
+const closeness = (photo: Locator) =>
+  photo.evaluate((el) => {
+    const { transform, scale } = getComputedStyle(el);
+    return new DOMMatrix(transform).a * Number(scale);
   });
 
 test("ポテト泥棒は本番のレバーで選ばれ、停止ごとに台詞と2枚の絵が進む。どの段階の再読込も同じ画面", async ({
@@ -439,9 +452,29 @@ for (const [roll, ending, photo] of [
         .locator("img")
         .evaluate((el, a) => el.getAnimations().includes(a), push),
     ).toBe(true);
+    await frame.locator("img").evaluate((el) => {
+      for (const a of el.getAnimations()) a.pause();
+    });
+    const reached = await closeness(frame.locator("img"));
     await page.keyboard.press("2");
     await expect(frame).toHaveAttribute("data-art", "outing-selfie-2");
-    await expect(frame.locator("img")).toHaveCSS("animation-name", "none");
+    // No second push. It takes over at the same distance and leans on.
+    await expect(frame.locator("img")).toHaveCSS("animation-name", "lean-on");
+    const [from, to] = await frame.locator("img").evaluate((el) => {
+      const [lean] = el.getAnimations();
+      const time = lean.currentTime;
+      lean.pause();
+      const scales = [0, 12600].map((t) => {
+        lean.currentTime = t;
+        const { transform, scale } = getComputedStyle(el);
+        return new DOMMatrix(transform).a * Number(scale);
+      });
+      lean.currentTime = time;
+      lean.play();
+      return scales;
+    });
+    expect(from).toBeCloseTo(Math.max(1.08, reached), 3);
+    expect(to).toBeGreaterThan(from);
     await page.keyboard.press("3");
     const art = "outing-selfie-" + photo;
     await expect(frame).toHaveAttribute("data-art", art);
@@ -454,6 +487,8 @@ for (const [roll, ending, photo] of [
       "transform",
       "matrix(1.08, 0, 0, 1.08, 0, 0)",
     );
+    // Restored at the end of the lean, without playing it again.
+    await expect(frame.locator("img")).toHaveCSS("scale", "1.055");
     await expect(page.locator("#backdrop")).toHaveCSS(
       "animation-play-state",
       "paused",
@@ -469,19 +504,23 @@ test("休日の寄りを途中で止めて戻し、同じ横移動を再開す�
   await lever(page);
   const photo = page.locator(shot + " > img");
   await expect(deck).toHaveCSS("animation-play-state", "paused");
-  const x = await heldAt(deck);
+  const place = await heldAt(deck);
   const scales = await photo.evaluate((el) => {
-    const [a] = el.getAnimations();
-    a.pause();
-    return [0, 90, 240, 580, 300].map((t) => {
-      a.currentTime = t;
-      return new DOMMatrix(getComputedStyle(el).transform).a;
+    const moves = el.getAnimations();
+    for (const a of moves) a.pause();
+    return [0, 90, 240, 580, 6000, 12600, 300].map((t) => {
+      for (const a of moves) a.currentTime = t;
+      const { transform, scale } = getComputedStyle(el);
+      return new DOMMatrix(transform).a * Number(scale);
     });
   });
   expect(scales[0]).toBe(1);
   expect(scales[1]).toBeGreaterThan(scales[0]);
   expect(scales[2]).toBeGreaterThan(scales[1]);
   expect(scales[3]).toBeGreaterThan(scales[2]);
+  // The slow lean goes on after the push has settled.
+  expect(scales[4]).toBeGreaterThan(scales[3] + 0.02);
+  expect(scales[5]).toBeGreaterThan(scales[4]);
   for (const key of "123") await page.keyboard.press(key);
   // The picture dissolves in 210ms, which a busy page can spend before the
   // next read arrives. Hold it in the very task that lets it go.
@@ -499,14 +538,14 @@ test("休日の寄りを途中で止めて戻し、同じ横移動を再開す�
     const [a] = el.getAnimations();
     return [0, 100, 200].map((t) => {
       a.currentTime = t;
-      return new DOMMatrix(getComputedStyle(el.querySelector("img")!).transform)
-        .a;
+      const { transform, scale } = getComputedStyle(el.querySelector("img")!);
+      return new DOMMatrix(transform).a * Number(scale);
     });
   });
-  expect(held).toEqual(Array(3).fill(scales[4]));
-  await expect(deck).toHaveCSS("transform", x);
+  for (const scale of held) expect(scale).toBeCloseTo(scales[6], 4);
+  await expectHeld(deck, place);
   await leaving.evaluate((el) => el.getAnimations()[0].finish());
-  await expect(deck).toHaveCSS("animation-play-state", "running");
+  await expect(deck).toHaveCSS("animation-play-state", "running, running");
   expect(
     await deck.evaluate((el, a) => el.getAnimations().includes(a), pan),
   ).toBe(true);
@@ -554,7 +593,7 @@ test("次の写真が欠けても前の写真を残し、次のゲームで横�
   await expect(page.locator("[data-outing-shot]")).toHaveCount(0);
   await expect(page.locator("#backdrop")).toHaveCSS(
     "animation-play-state",
-    "running",
+    "running, running",
   );
 });
 
@@ -568,7 +607,7 @@ test("帽子の別オチでもメニューとタブ復帰で背景の位置を�
   const frame = page.locator(shot);
   await expect(frame).toHaveAttribute("data-art", "outing-hats");
   await expect(deck).toHaveCSS("animation-play-state", "paused");
-  const x = await heldAt(deck);
+  const place = await heldAt(deck);
   await page.click("#menu");
   await expect(frame.locator("img")).toHaveCSS(
     "animation-play-state",
@@ -581,7 +620,7 @@ test("帽子の別オチでもメニューとタブ復帰で背景の位置を�
       document.dispatchEvent(new Event("visibilitychange"));
     }, hidden);
     await expect(deck).toHaveCSS("animation-play-state", "paused");
-    await expect(deck).toHaveCSS("transform", x);
+    await expectHeld(deck, place);
   }
   for (const key of "123") await page.keyboard.press(key);
   await line(page, "N", "……二つなら、いいかな。", "outing-hats");

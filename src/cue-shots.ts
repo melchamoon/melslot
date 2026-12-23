@@ -2,7 +2,10 @@ import { type CueShot, isMoment, shotFile } from "./cue-shot.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
 
-const dailyFocus: Record<string, [number, number, number?]> = {
+// The point each push closes in on, in % of the picture, and its scale. The
+// slow lean that follows closes in on the same point, unless a fourth number
+// gives the height it holds still, to keep the heads above low hands or shoes.
+const dailyFocus: Record<string, [number, number, number?, number?]> = {
   "night-curtain": [36, 91, 1.06],
   "night-hush": [38, 38],
   "night-run": [45, 37],
@@ -12,34 +15,34 @@ const dailyFocus: Record<string, [number, number, number?]> = {
   "arcade-hot": [44, 93, 1.05],
   "arcade-cheer": [46, 38],
   "arcade-glass": [56, 35],
-  "duo-quilt": [34, 92],
+  "duo-quilt": [34, 92, 1.08, 20],
   "duo-audience": [48, 50],
-  "duo-picks": [95, 94, 1.05],
+  "duo-picks": [95, 94, 1.05, 20],
   "duo-order": [62, 38],
   "duo-mirror": [34, 30],
-  "walk-line-1": [38, 95, 1.055],
+  "walk-line-1": [38, 95, 1.055, 20],
   "walk-line-2": [50, 32, 1.04],
-  "walk-line-3": [51, 88],
+  "walk-line-3": [51, 88, 1.08, 10],
   "walk-shadow": [52, 49],
   "walk-map": [50, 42],
   "walk-turn": [45, 37],
   "diner-flag": [19, 49, 1.045],
   "diner-glass": [55, 66],
-  "diner-karaage": [46, 66, 1.07],
-  "diner-ketchup": [42, 95, 1.06],
+  "diner-karaage": [46, 66, 1.07, 10],
+  "diner-ketchup": [42, 95, 1.06, 20],
   "potato-point": [45, 47],
   "potato-reach": [70, 86, 1.05],
-  "potato-caught": [54, 70, 1.045],
+  "potato-caught": [54, 70, 1.045, 20],
   "potato-stolen": [61, 42, 1.065],
   "instruments-pose": [55, 44],
-  "instruments-price": [23, 69],
+  "instruments-price": [23, 69, 1.08, 10],
   "instruments-coins": [50, 63, 1.1],
   "instruments-stool": [42, 56],
   "instruments-tambourine": [48, 45],
   "records-pose": [44, 44],
   "records-listen": [57, 32],
   "records-swap": [50, 34],
-  "store-same": [49, 88],
+  "store-same": [49, 88, 1.08, 10],
   "store-freeze": [48, 35],
   "store-gum": [46, 44],
   "store-softserve": [55, 5, 1.055],
@@ -78,13 +81,23 @@ function dropUnder() {
 function rest(frame: HTMLElement, name: string) {
   const photo = frame.firstElementChild;
   if (photo instanceof HTMLImageElement) {
-    const { transform, transformOrigin } = getComputedStyle(photo);
+    const { transform, transformOrigin, scale, translate } =
+      getComputedStyle(photo);
     photo.style.transform = transform;
+    photo.style.scale = scale;
+    photo.style.translate = translate;
     photo.style.transformOrigin = transformOrigin;
   }
   frame.onanimationend = null;
   frame.removeAttribute("id");
   frame.className = name;
+}
+// How close a held picture had come, both moves together.
+function closeness(frame: HTMLElement) {
+  const photo = frame.firstElementChild;
+  if (!(photo instanceof HTMLElement)) return 1;
+  const { transform, scale } = photo.style;
+  return new DOMMatrix(transform).a * (Number(scale) || 1);
 }
 // Dissolve a finished close-up into the live background.
 function leave(frame: HTMLElement) {
@@ -142,6 +155,11 @@ function present(screen: HTMLElement, view: ShotView) {
     return;
   }
   under.after(frame);
+  const push = Number(getComputedStyle(frame).getPropertyValue("--push"));
+  frame.style.setProperty(
+    "--near",
+    String(Math.max(1, closeness(under) / push)),
+  );
   if (!frame.hasAttribute("data-arrive")) dropUnder();
   else
     frame.onanimationend = (event) => {
@@ -158,9 +176,10 @@ function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
   frame.toggleAttribute("data-outing-shot", isDailyShot(art));
   const focus = dailyFocus[art];
   if (focus) {
-    const [x, y, push = 1.08] = focus;
+    const [x, y, push = 1.08, still = y] = focus;
     frame.style.setProperty("--focus", x + "% " + y + "%");
     frame.style.setProperty("--push", String(push));
+    frame.style.setProperty("--drop", y - still + "%");
   }
   frame.setAttribute("aria-hidden", "true");
   // Keep the entry decision made by the first stop, even when a reply

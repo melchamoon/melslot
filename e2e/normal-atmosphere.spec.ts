@@ -134,7 +134,7 @@ test("ゲームセンターへページをめくり、ケースと筐体の明�
     }
     await expect(page.locator("#backdrop")).toHaveCSS(
       "animation-name",
-      "daily-drift",
+      "daily-sweep, daily-sway",
     );
   };
   await checkLights();

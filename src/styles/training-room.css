@@ -3,13 +3,16 @@
 main[data-zone="normal"][data-location="training-room"] .lcd {
   background-color: #d9b98d;
   background-image: url(/assets/training-room.jpg);
+  --sweep-x: 4.6%;
+  --sweep-y: -1%;
+  --sway-x: 0.17%;
+  --sway-y: 2.47%;
 }
 main[data-zone="normal"][data-location="training-room"][data-scenery] .lcd {
   background-image:
     url(/assets/training-room-2.jpg), url(/assets/training-room.jpg);
 }
 [data-location="training-room"] #backdrop[data-camera] {
-  --pan: daily-drift 23s;
   --glow-time: 8.4s;
   --illumination: radial-gradient(
     ellipse 42% 74% at 20% 20%,
