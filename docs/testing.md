@@ -186,6 +186,12 @@ CI ではこの計測結果の表示・保存を省きます。
 CI で検査するのは、シェーダーのリンクと、文字だけの見出しです。
 `src/rush-title/` を変えたら、GPU のある手元の環境でこの試験を実行し、動きは[演出の撮影](/docs/testing.md#演出を撮って確かめる)で確かめます。
 
+## ゾーンを予約して検査する
+
+デバッグメニューで ST やボーナスを押すと、当選までの1Gを飛ばして移動します。
+当選するゲームの停止や「つながるか…!?」への変化を調べる試験では、[補助関数](/e2e/debug.ts)の `forceNext` と `forceDetails` を使います。小役と目盛りはメニューから、それ以外はセーブを通して次のレバーに予約します。
+メニューの動作を調べる試験では、`pressTile`、`pressScene`、`submitDetails` で実際に押します。
+
 ## 時間切れの切り分け
 
 特定の表示を待って失敗したら、その前の入力が受理されたか、短い表示を見逃していないかを調べます。
@@ -217,7 +223,7 @@ CI の Chrome では上の試験も通ります。
 ```ts
 export default async (t) => {
   await t.open({ random: 0.95, state: { since: 50 } }); // 乱数とセーブを指定して開く
-  await t.forceDetails("cz", { game: "8", result: "now" }); // デバッグ予約
+  await t.forceDetails("cz", { game: "8", result: "now" }); // 次のレバーに予約
   await t.closeDebug();
   await t.lever();
   await t.stop("231");
