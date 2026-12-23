@@ -98,9 +98,9 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   overlayResultRainbowA: ["overlay-result-rainbow-a.wav", 13, 5],
   overlayResultRainbowB: ["overlay-result-rainbow-b.wav", 13, 5],
   // Made for the game. The masters already sit at their loudness in the mix, so
-  // every one of them plays at half gain.
+  // they play at half gain. The replay is heard often, so it sits lower.
   practiceRed: ["practice-step-red.mp3", 50],
-  replay: ["replay-win.mp3", 50],
+  replay: ["replay-win.mp3", 38],
   orderBell: ["order-bell.mp3", 50],
   strongSession: ["strong-session.mp3", 50],
   middleCherry: ["middle-cherry.mp3", 50],
