@@ -93,6 +93,7 @@ await test("高確前兆・見送り・公園では切替待ちを消化せず�
   assert.notEqual(screenPlace(s), "duo");
   turn(s);
   const p = initial({ place: "walk", remaining: 0, pending: true });
+  p.liveEnded = true;
   for (let i = 0; i < 32; i++) {
     assert(start(p, "", () => 0.98));
     assert.equal(screenPlace(p), "night-park");

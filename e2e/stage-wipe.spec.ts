@@ -170,6 +170,7 @@ test("デバッグで別の場所の差分絵へ移動するときだけペー�
 test("夜の公園は街灯から開き、人物を二重に写さない。途中の復元で再演しない", async ({
   page,
 }, info) => {
+  await load(page, { liveEnded: true });
   await enter(page, "lantern");
   await expect(page.locator("#stage")).toHaveText("夜の公園");
   const frames = new Set<string>();

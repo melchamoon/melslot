@@ -1,6 +1,11 @@
 import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { normalCeiling } from "./ceiling.ts";
-import { boostDuration, maxStageGames, stageLengths } from "./boost.ts";
+import {
+  boostDuration,
+  maxStageGames,
+  nextBoostPhase,
+  stageLengths,
+} from "./boost.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { clearZone } from "./zone.ts";
 import { highRoll, practiceEntry, validCue } from "./practice.ts";
@@ -30,6 +35,9 @@ export interface Park {
   // A rare role speaks in red, even in a pause. Its lamp may be missed, so
   // the settled screen cannot read it from the reels.
   rare?: true;
+  // The first visit after a reset stays on the daily screen. Its draws and
+  // its way to the practice are those of any other visit.
+  hidden?: true;
 }
 
 // Only the current line is public. Never infer the destination or remaining
@@ -44,7 +52,7 @@ export function parkDisplay(
   if (interrupted)
     return { quiet: true, tone: "normal" as const, line: 0, turn: interrupted };
   const p = s.spin ? s.spin.park : s.park;
-  if (!p) return null;
+  if (!p || p.hidden) return null;
   const special = p.tone === "special";
   const red = !special && !!p.rare;
   return {
@@ -60,7 +68,9 @@ export function interruptedPark(s: Pick<GameState, "mode" | "park" | "spin">) {
   const event = s.spin?.event;
   if (!event || ["boost", "stamp", "prelude", "hold"].includes(event))
     return undefined;
-  return p?.left && s.mode === "normal" ? p.total - p.left + 1 : undefined;
+  return p?.left && !p.hidden && s.mode === "normal"
+    ? p.total - p.left + 1
+    : undefined;
 }
 
 const cards = { 1: 0.047, 101: 0.098, 251: 0.204, 401: 0.098, 601: 0.047 };
@@ -187,9 +197,20 @@ export function parkDraw(
     previous && gap ? previous.line : nextLine(previous, tone, rng());
   spin.park = { gate, total, left, cue, tone, line, gap };
   if (rareRole(spin.role)) spin.park.rare = true;
-  spin.boostView = "";
+  const hidden = previous
+    ? previous.hidden
+    : gate === 1 && !preset && !spin.sessionOrigin && !s.liveEnded;
+  if (hidden) spin.park.hidden = true;
+  spin.boostView = hidden ? hiddenCall(s, spin) : "";
   spin.stamps = stamps;
   return true;
+}
+
+// On the daily screen a rare role is answered by the usual invitation, which
+// ends in a detour. The practice still follows at the end of the visit.
+function hiddenCall(s: GameState, spin: Spin) {
+  const phase = nextBoostPhase(s);
+  return rareRole(spin.role) && phase !== "second" ? "first" : phase;
 }
 
 function previewLength(left: number) {
@@ -213,6 +234,8 @@ function validPark(p: Park, running: boolean) {
     p.left <= p.total - (running ? 0 : 1) &&
     [0, 1, 2].includes(p.gap) &&
     [undefined, true].includes(p.rare) &&
+    [undefined, true].includes(p.hidden) &&
+    (!p.hidden || p.gate === 1) &&
     (!p.gap ||
       (p.tone === "normal" &&
         p.left > (running ? 2 : 1) &&
@@ -262,6 +285,7 @@ export function validatePark(s: GameState) {
         (p.left !== next.left ||
           p.total !== next.total ||
           p.gate !== next.gate ||
+          p.hidden !== next.hidden ||
           (p.cue && !next.cue) ||
           (p.cue?.prize && !next.cue?.prize) ||
           (p.cue?.prize === "high" && next.cue?.prize !== "high"))))

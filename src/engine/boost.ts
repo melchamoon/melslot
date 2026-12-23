@@ -23,7 +23,8 @@ export function validBoostPhase(value: unknown): value is BoostPhase {
 export function boostPhase(
   s: Pick<GameState, "mode" | "cue" | "spin" | "boostView">,
 ): BoostPhase {
-  if (s.mode !== "normal" || s.cue || s.spin?.park) return "";
+  if (s.mode !== "normal" || s.cue) return "";
+  if (s.spin?.park && !s.spin.park.hidden) return "";
   if (s.spin?.boostView !== undefined) return s.spin.boostView;
   return s.boostView;
 }

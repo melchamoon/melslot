@@ -348,6 +348,7 @@ function restoreCabinet(s: GameState) {
 
 function restorePendingPlay(s: GameState, saved: GameState) {
   if (!isInstrument(s.track)) s.track = "drum";
+  if (saved.liveEnded === true) s.liveEnded = true;
   validatePark(s);
   restoreBoost(s);
   restoreTalk(s, saved);

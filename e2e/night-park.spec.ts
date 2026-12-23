@@ -21,7 +21,12 @@ async function stop(page: Page, keys = "213") {
 }
 
 async function from(page: Page, since: number) {
-  const s = { ...initial(), since, games: since + 800 };
+  const s: GameState = {
+    ...initial(),
+    since,
+    games: since + 800,
+    liveEnded: true,
+  };
   await page.evaluate(
     (state) =>
       window.testSave.setItem(
@@ -68,18 +73,32 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("初遊技と101・251・401・601回転目の当該レバーで公園と3リールを同時に開始", async ({
+test("リセット後の1回転目は日常のまま。公園の絵も曲名も出さない", async ({
+  page,
+}) => {
+  await expect(page.locator("#stage")).toHaveText("放課後");
+  await lever(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#count")).toHaveText("1 G");
+  expect((await saved(page)).spin?.park).toMatchObject({ hidden: true });
+  await expect(page.locator(location + ", " + speech)).toHaveCount(0);
+  await expect(page.locator("#stage")).toHaveText("放課後");
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(location)).toHaveCount(0);
+  await stop(page);
+  await expect(page.locator(location)).toHaveCount(0);
+});
+
+test("ライブ後の1回転目と101・251・401・601回転目の当該レバーで公園と3リールを同時に開始", async ({
   page,
 }) => {
   for (const game of [1, 101, 251, 401, 601]) {
+    await from(page, Math.max(0, game - 2));
     if (game !== 1) {
-      await from(page, game - 2);
       await lever(page);
       await expect(page.locator("#count")).toHaveText(game - 1 + " G");
       await stop(page);
-    } else {
-      await expect(page.locator("#stage")).toHaveText("放課後");
-      await expect(page.locator("#coins")).toHaveText("500");
     }
     await expect(page.locator(location)).toHaveCount(0);
     await lever(page);

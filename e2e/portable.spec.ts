@@ -75,7 +75,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   ).toHaveAttribute("data-symbol", "2");
   await test.step("再読込を挟んで当選動画とボーナス曲を確認", () =>
     expectOfflineAward(page));
-  await test.step("再読込後に夜の公園から特訓場・練習まで音源を確認", () =>
+  await test.step("再読込後に日常から特訓場・練習まで音源を確認", () =>
     expectBank(page));
   await test.step("オフラインで引き継ぎ、赤7シングルを判定して専用曲を再生", () =>
     expectOfflineSingle(page));

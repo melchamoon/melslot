@@ -120,6 +120,7 @@ await test("公園の全ゲームと再読込で68拍の専用曲を表に出し
     [0.98, "normal"],
   ] as const) {
     let s = initial();
+    s.liveEnded = true;
     assert.equal(musicPlan(s).mode, "normal");
     assert(start(s, "", () => r));
     for (;;) {
@@ -140,6 +141,7 @@ await test("公園の全ゲームと再読込で68拍の専用曲を表に出し
 
 await test("公園での直撃は当落待ちの途中で復元しても曲を維持する", () => {
   const s = initial();
+  s.liveEnded = true;
   assert(start(s, "", () => 0.98));
   for (const i of [0, 1, 2]) assert(stop(s, i));
   assert(start(s, "middleCherry", () => 0.8));

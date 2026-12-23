@@ -146,6 +146,7 @@ function finishAT(s: GameState) {
   s.doubleNext = false;
   resetGifts(s);
   closeLive(s);
+  s.liveEnded = true;
   s.since = 0;
   s.returning = s.upper;
   s.ceiling =

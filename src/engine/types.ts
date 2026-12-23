@@ -243,6 +243,9 @@ export interface GameState {
   ceiling: (typeof ceilings)[number] | null;
   returning: boolean;
   park: Park | null;
+  // A live has ended since the last reset, so the next first game opens in
+  // the park. Optional, so older saves stay valid.
+  liveEnded?: true;
   boost: number;
   boostView: BoostPhase;
   boostTalk?: string;

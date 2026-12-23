@@ -183,6 +183,7 @@ test("小役・ハズレ・途中停止でも筐体の明かりを作り直さ�
 test("公園で途中停止から復元。練習の背景に移ったら直前の装飾を残さない", async ({
   page,
 }) => {
+  await load(page, 100);
   await page.click("#lowerPanel");
   await expect(page.locator(air)).toHaveAttribute("data-place", "night-park");
   await page.keyboard.press("1");

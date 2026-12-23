@@ -93,8 +93,8 @@ function recordBank() {
 }
 
 export async function expectBank(page: Page) {
-  // A real opening walk, entirely offline. Replay, no direct award,
-  // 16 games in the park and an ordinary exit. No developer controls.
+  // A real opening, entirely offline. Replay, no direct award, 16 games at
+  // a daily place that hide the park visit, and an ordinary exit. No developer controls.
   await page.addInitScript(observeChimes);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -153,7 +153,7 @@ export async function expectBank(page: Page) {
   for (let game = 1; game <= 16; game++) {
     await page.keyboard.press("Space");
     if (game === 1) {
-      await expect(page.locator("#stage")).toHaveText("夜の公園");
+      await expect(page.locator("#stage")).not.toHaveText("夜の公園");
       await page.locator(".lcd").evaluate(async (lcd) => {
         const art = new Image();
         const url = getComputedStyle(lcd).backgroundImage;

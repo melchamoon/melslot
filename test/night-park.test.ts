@@ -5,6 +5,9 @@ import type { Flag, GameState } from "../src/engine/types.ts";
 import { parkDisplay, parkGates } from "../src/engine/park.ts";
 import { boostPhase } from "../src/engine/boost.ts";
 import { startDebug } from "../src/debug/draw.ts";
+import { resetForScene } from "../src/debug/scenes.ts";
+import { isDailyPlace } from "../src/daily-stage.ts";
+import { screenPlace } from "../src/story.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import {
@@ -34,9 +37,12 @@ function preview(s: GameState, data: Record<string, string>) {
   return s;
 }
 
+// The first game opens in the park only after a live.
+const afterLive = (): GameState => ({ ...initial(), liveEnded: true });
+
 await test("1・101・251・401・601Gで入園。旧規定Gは通常、特訓場より公園・練習と天井は優先", () => {
   for (const gate of parkGates) {
-    const s = initial();
+    const s = afterLive();
     if (gate !== 1) {
       s.since = gate - 2;
       spin(s, "miss", 0.02);
@@ -87,7 +93,7 @@ await test("16〜32Gの全長で行き先は入口だけ。停止・再開・最
     [0.8, 28],
     [0.92, 32],
   ]) {
-    let s = initial();
+    let s = afterLive();
     let plan;
     let prior = 0;
     let previous = -1;
@@ -146,6 +152,75 @@ await test("16〜32Gの全長で行き先は入口だけ。停止・再開・最
     assert.equal(s.park, null);
     assert.equal(s.cue?.left, plan ? 7 : undefined);
   }
+});
+
+await test("リセット後の1G目は日常のまま。内部の公園を消化し、練習へ移行する", () => {
+  for (const [rate, total] of [
+    [0.18, 16],
+    [0.92, 32],
+  ]) {
+    let s = initial();
+    const visible = afterLive();
+    for (let turn = 1; turn <= total; turn++) {
+      for (const state of [s, visible])
+        assert(
+          start(state, turn === 1 ? "" : "miss", () =>
+            turn === 1 ? rate : 0.98,
+          ),
+        );
+      assert.equal(parkDisplay(s), null);
+      assert(isDailyPlace(screenPlace(s)));
+      // Only the screen differs from the visit after a live.
+      const { hidden, ...draw } = s.spin!.park!;
+      assert.equal(hidden, true);
+      assert.deepEqual(draw, visible.spin?.park);
+      s = reload(s);
+      const before = beforeSettlement(s);
+      finish(s);
+      finish(visible);
+      holdScene(s, before);
+      s = reload(s);
+      assert(isDailyPlace(screenPlace(displayedScene(s))));
+      delete s.scene;
+    }
+    assert.deepEqual(s.cue, visible.cue);
+    assert.equal(!!s.cue, total === 16);
+    spin(s);
+    assert.equal(s.park, null);
+    assert.equal(s.cue?.left, total === 16 ? 7 : undefined);
+  }
+});
+
+await test("公園を隠した滞在のレア役は日常の誘いから見送りへ。予定の練習は残る", () => {
+  const s = initial();
+  spin(s, "", 0.98);
+  assert.equal(s.park?.cue, null);
+  spin(s, "strong", 0.2);
+  assert.equal(boostPhase(s), "first");
+  assert(s.boostTalk);
+  for (const phase of ["second", "miss", ""]) {
+    assert(start(s, "miss", () => 0.98));
+    assert.equal(boostPhase(reload(s)), phase);
+    assert(isDailyPlace(screenPlace(s)));
+    finish(s);
+  }
+  assert.equal(s.boost, 0);
+  while (s.park?.left) spin(s);
+  assert.equal(s.cue?.left, 8);
+});
+
+await test("ライブ終了後の1G目は公園。デバッグのリセットで日常からに戻る", () => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "st", left: 1 };
+  spin(s);
+  assert.equal(s.mode, "normal");
+  assert.equal(s.since, 0);
+  const next = reload(s);
+  assert(start(next, "", () => 0.98));
+  assert.equal(parkDisplay(next)?.turn, 1);
+  const reset = resetForScene(next);
+  assert(start(reset, "", () => 0.98));
+  assert.equal(parkDisplay(reset), null);
+  assert.equal(reset.spin?.park?.hidden, true);
 });
 
 await test("レア役とスタンプは予定を短縮せず昇格。最終ゲームの昇格も有効", () => {
@@ -248,7 +323,7 @@ await test("通常戻りと失敗で上位の引き戻しを終了。101Gより�
 });
 
 await test("直撃の煽り中は公園の背景だけを残す。通常時の予約へ戻らない", () => {
-  const s = initial();
+  const s = afterLive();
   spin(s, "", 0.98);
   assert(start(s, "middleCherry", () => 0.8));
   const p = parkDisplay(s);
@@ -280,6 +355,7 @@ await test("不正な公園残数・セリフ・ルート・進行の改変を�
     { cue: { track: "duo", left: 3, prize: "cz" } },
     { gap: 1, tone: "red" },
     { rare: 1 },
+    { hidden: 1 },
   ]) {
     assert.throws(() =>
       readTransfer(

@@ -29,6 +29,7 @@ for (const setting of [1, 6] as const) {
         const visit = pair();
         entry: for (let sample = 0; sample < 10000; sample++) {
           const s = initial();
+          s.liveEnded = true;
           s.setting = setting;
           s.since = gate - 1;
           const speech: ParkTone[] = [];
