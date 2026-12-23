@@ -66,6 +66,17 @@ async function covered(page: Page, selector: string, art: RegExp) {
   for (const state of states) expect(state).toEqual(["1", "none", true, true]);
 }
 
+// The picture's own crop: the camera's pan and the question's zoom together.
+async function crop(picture: Locator) {
+  return picture.evaluate((el) => {
+    const lcd = el.closest(".lcd")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return [box.x - lcd.x, box.y - lcd.y, box.width / lcd.width].map((n) =>
+      Number(n.toFixed(2)),
+    );
+  });
+}
+
 async function postpone(page: Page, name: string) {
   let release!: () => void;
   const loaded = new Promise<void>((done) => {
@@ -130,13 +141,21 @@ for (const game of ["8", "16"] as const) {
       await song(page, game, game === "8" ? "short" : "retry");
       if (game === "16") await page.reload();
       await pin(page);
+      const backdrop = page.locator("#backdrop");
+      await expect(backdrop).toHaveCSS("scale", "1.08");
+      const framed = await crop(backdrop);
       await page.click("#lowerPanel");
       const failure = page.locator("#failure");
       await expect(failure).toContainText("もう一歩…");
+      const outgoing = failure.locator(".failure-outgoing");
+      expect(await crop(outgoing)).toEqual(framed);
+      await expect(outgoing).toHaveCSS("background-image", /backstage[.]jpg/);
+      await expect(outgoing).toHaveCSS("opacity", "1");
       await page
         .locator(".lcd")
         .screenshot({ path: info.outputPath("first.png") });
       await covered(page, "#failure", /backstage[.]jpg/);
+      await expect(outgoing).toHaveCSS("opacity", "0");
       await expect(page.locator(".scene-cut")).toHaveCount(0);
       await page
         .locator(".lcd")

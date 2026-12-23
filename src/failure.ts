@@ -1,5 +1,5 @@
 import { playSample } from "./audio.ts";
-import { playingResult, useVerdictStill } from "./verdict-still.ts";
+import { framingOf, playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
 import { asset } from "./files.ts";
 import { primePortraits } from "./portrait-cut.ts";
@@ -64,6 +64,14 @@ export function showFailure(s: GameState, fresh: boolean, held: boolean) {
   layer.toggleAttribute("data-restored", sameCard || !fresh);
   useVerdictStill(layer, verdict);
   if (verdict.kind === "song") {
+    const framing = framingOf(verdict);
+    if (framing) {
+      const outgoing = document.createElement("i");
+      outgoing.className = "failure-outgoing";
+      outgoing.setAttribute("aria-hidden", "true");
+      Object.assign(outgoing.style, framing);
+      layer.append(outgoing);
+    }
     challengeCard(layer, ...captions.song);
     screen.append(layer);
     visible = { verdict, layer, key };

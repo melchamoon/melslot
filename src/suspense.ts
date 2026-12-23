@@ -1,6 +1,6 @@
 import { pendingSession } from "./engine/session-signal.ts";
 import { shout } from "./st-shout.ts";
-import { playingResult } from "./verdict-still.ts";
+import { playingResult, rememberFraming } from "./verdict-still.ts";
 import { questionCut } from "./question-cut.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
@@ -21,6 +21,7 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
     (playingResult(s) && !aligning) ||
     (!s.verdict && !(aligning && s.spin?.verdict))
   ) {
+    if (!card.hidden) rememberFraming(s);
     card.hidden = true;
     return false;
   }

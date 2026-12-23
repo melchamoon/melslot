@@ -1,4 +1,5 @@
 import type { GameState, Technique, Verdict } from "./engine/types.ts";
+import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 
 // Only retain the picture, never the old question, counters or controls.
@@ -18,6 +19,21 @@ export function rememberVerdict(s: GameState, screen: HTMLElement) {
   if (!verdict || verdict.story || s.bonusResult || stills.has(verdict)) return;
   stills.set(verdict, getComputedStyle(screen).backgroundImage);
 }
+
+// The question's camera leaves in the same update as its words. Keep the crop
+// of that moment, so the curtain falls on the picture exactly as it was framed.
+type Framing = Pick<
+  CSSStyleDeclaration,
+  "scale" | "transform" | "transformOrigin"
+>;
+const framings = new WeakMap<Verdict, Framing>();
+export function rememberFraming(s: GameState) {
+  const verdict = playingResult(s);
+  if (verdict?.kind !== "song") return;
+  const { scale, transform, transformOrigin } = getComputedStyle($("backdrop"));
+  framings.set(verdict, { scale, transform, transformOrigin });
+}
+export const framingOf = (verdict: Verdict) => framings.get(verdict);
 
 // CSS resolves a custom property's relative URL against the stylesheet
 // using it. Resolve against the HTML page before handing it to either layer.
