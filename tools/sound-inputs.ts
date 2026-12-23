@@ -42,7 +42,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   rapidStop: ["rapid-stop.wav", 26, 4],
   bonusTitle: ["bonus-title.wav", 26, 5],
   sessionChime: ["session-chime.mp3", 18],
-  pageTurn: ["stage-scratch.mp3", 31],
+  pageTurn: ["stage-scratch.mp3", 45],
   // -18.2 LUFS before gain. Plays alone on the revival lever.
   revivalTitle: ["revival-title.mp3", 100],
   // Killy（効果音ラボ）「ドーン」don-1.mp3, audition mix at -21 LUFS.
