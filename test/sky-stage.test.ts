@@ -67,6 +67,17 @@ function open(zone: Zone = mineZone) {
   };
 }
 
+await test("突入の見出しが液晶を覆う間は四隅の表示を隠し、去ると0.25秒で現れる", () => {
+  const { hud } = open(climbZone);
+  assert.equal(hud.clear, 1);
+  hud.step(0.016, true);
+  assert.equal(hud.clear, 0);
+  hud.step(0.125);
+  assert.equal(hud.clear, 0.5);
+  hud.step(0.2);
+  assert.equal(hud.clear, 1);
+});
+
 await test("予約した音の打点と、数字が当たる瞬間のずれは半フレーム以内", () => {
   const { world, booked, run } = open();
   const seen: number[] = [];

@@ -271,7 +271,8 @@ function frame(now: number) {
   if (view?.over && !world.busy && !closing.open) closing.begin(view.total);
   scene.step(dt);
   closing.step(dt);
-  hud.step(dt);
+  // The title of DUAL DRIVE needs the whole glass until it flies off.
+  hud.step(dt, !!document.getElementById("driveEntry"));
   world.begin();
   if (!closing.covering) scene.draw();
   closing.draw();

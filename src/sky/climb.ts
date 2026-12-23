@@ -304,7 +304,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
   /** Games to go. Its end must not show before the guitar itself moves off. */
   function drawCount(next: ClimbView) {
     const { time } = world;
-    const alpha = gone ? 0 : 1 - span(time, exit, 0.25);
+    const alpha = gone ? 0 : hud.clear * (1 - span(time, exit, 0.25));
     drawLeft(next, { time, alpha, pulse: decay(world.beat() % 1, 0.18) });
   }
 

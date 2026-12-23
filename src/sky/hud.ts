@@ -68,6 +68,8 @@ export function createHud(world: World) {
   /** Height at which the total stands in the middle. */
   let middle = 360;
   let entrance = { at: -9, leave: -9, words: "" };
+  /** 0 behind a title that covers the glass, 1 when it is gone. */
+  let clear = 1;
   /** Rises faster and faster, so that it strikes its place on the way in. */
   const lifted = () => {
     const share = span(world.time, lift.at, lift.length);
@@ -147,6 +149,10 @@ export function createHud(world: World) {
     get goal() {
       return goal;
     },
+    /** How much of the corners is to be seen. */
+    get clear() {
+      return clear;
+    },
     /** Shows a settled total. */
     set(value: number) {
       goal = shown = value;
@@ -208,7 +214,8 @@ export function createHud(world: World) {
       // The game rests only when its last number has reached the total.
       world.stay(at + hold + travel);
     },
-    step(dt: number) {
+    step(dt: number, covered = false) {
+      clear = covered ? 0 : Math.min(1, clear + dt / 0.25);
       const gap = goal - shown;
       if (gap > 0)
         shown = Math.min(goal, shown + Math.max(dt * 60, gap * dt * 13));
@@ -273,6 +280,7 @@ export function createHud(world: World) {
     },
     drawTotal() {
       const { painter, numerals, faces, time, shapes } = world;
+      if (!clear) return;
       const hit = decay(time - bump, 0.07);
       const text = String(Math.round(shown));
       const { share, x, y, height } = place(text);
@@ -283,7 +291,7 @@ export function createHud(world: World) {
         width: length + mix(420, 760, share),
         height: height * mix(3, 2.5, share),
         tint: [0.1, 0.2, 0.42],
-        alpha: mix(0.34, 0.5, share),
+        alpha: clear * mix(0.34, 0.5, share),
       });
       if (share > 0.02)
         painter.draw(shapes.glow, {
@@ -303,6 +311,7 @@ export function createHud(world: World) {
           x: mix(beside, centre.x, share),
           y: mix(y + 22, y - height * 0.5 - 40, share),
           size,
+          look: { alpha: clear },
         });
       }
       if (!numerals) return;
@@ -311,7 +320,7 @@ export function createHud(world: World) {
         y,
         height: height * (1 + hit * mix(0.16, 0.1, share)),
         finish: rich(Number(text)) ? "prism" : "gold",
-        look: { tint: [1 + hit * 1.4, 1 + hit * 1.2, 1 + hit] },
+        look: { alpha: clear, tint: [1 + hit * 1.4, 1 + hit * 1.2, 1 + hit] },
       });
     },
     /** Name of the stage in its corner, or on the way there. Returns how far
@@ -320,7 +329,11 @@ export function createHud(world: World) {
       const { painter, faces, time } = world;
       const home = smooth(span(time, entrance.leave, 0.3));
       if (faces.label && home >= 1)
-        write(painter, faces.label, title, { ...titleAt, align: "left" });
+        write(painter, faces.label, title, {
+          ...titleAt,
+          align: "left",
+          look: { alpha: clear },
+        });
       if (home < 1) drawEntrance(home);
       return home;
     },
