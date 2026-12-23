@@ -70,8 +70,11 @@
         cursor: pointer;
         white-space: nowrap;
       }
-      button:hover,
-      button[aria-pressed="true"] {
+      button:disabled {
+        cursor: default;
+        opacity: 0.5;
+      }
+      button:hover {
         border-color: var(--gold);
         color: var(--gold);
       }
@@ -125,7 +128,7 @@
         flex: 1;
         min-width: 220px;
       }
-      .volume {
+      .pair {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -189,6 +192,22 @@
         color: var(--muted);
         overflow-wrap: anywhere;
       }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0 0 4px;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .tags span {
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 0 6px;
+      }
+      .tags [data-kind] {
+        color: var(--gold);
+      }
       .unavailable {
         color: var(--muted);
         font-size: 12px;
@@ -236,6 +255,9 @@
           <p>ゲームの BGM・効果音のファイル名、使用場面、単体試聴。</p>
           <p>再生ボタンを押すたびに、音源の先頭から試聴できます。</p>
           <p>
+            停止音や小役の入賞音のように多くの場面で鳴る音は、場面の「共通」に入っています。
+          </p>
+          <p>
             試聴音量は -21 LUFS
             を目標に調整しています。ピーク上限により一部の音は小さくなる場合があります。
           </p>
@@ -250,15 +272,25 @@
             placeholder="曲名・ファイル名・使用場面で検索"
             aria-label="音源を検索"
           />
-          <button type="button" data-category="all" aria-pressed="true">
-            すべて
-          </button>
-          <button type="button" data-category="music" aria-pressed="false">
-            BGM
-          </button>
-          <button type="button" data-category="effects" aria-pressed="false">
-            効果音
-          </button>
+          <div class="pair">
+            <label for="kind">種類</label>
+            <select id="kind">
+              <option value="">すべての種類</option>
+              <option value="BGM">BGM</option>
+              <option value="効果音">効果音すべて</option>
+              <optgroup label="効果音の種類">
+                <!-- KINDS -->
+              </optgroup>
+            </select>
+          </div>
+          <div class="pair">
+            <label for="place">場面</label>
+            <select id="place">
+              <option value="">すべての場面</option>
+              <!-- PLACES -->
+            </select>
+          </div>
+          <button id="reset" type="button">解除</button>
         </div>
         <div class="toolbar">
           <label for="interval">3回試聴の間隔</label>
@@ -275,7 +307,7 @@
             preload="none"
             aria-label="試聴プレーヤー"
           ></audio>
-          <div class="volume">
+          <div class="pair">
             <label for="volume">全体音量（0〜200%）</label>
             <input id="volume" type="range" min="0" max="200" value="100" />
             <output id="level" for="volume"></output>
@@ -285,7 +317,7 @@
       </div>
       <p id="results" aria-live="polite"></p>
       <p id="empty" role="status" hidden>該当する音源がありません。</p>
-      <section aria-labelledby="music" data-section="music">
+      <section aria-labelledby="music" data-section="BGM">
         <h2 id="music">BGM</h2>
         <table>
           <thead>
@@ -300,7 +332,7 @@
           </tbody>
         </table>
       </section>
-      <section aria-labelledby="effects" data-section="effects">
+      <section aria-labelledby="effects" data-section="効果音">
         <h2 id="effects">効果音</h2>
         <table>
           <thead>
@@ -327,6 +359,9 @@
     </main>
     <script>
       const search = document.querySelector("#filter");
+      const kind = document.querySelector("#kind");
+      const place = document.querySelector("#place");
+      const reset = document.querySelector("#reset");
       const empty = document.querySelector("#empty");
       const status = document.querySelector("#status");
       const player = document.querySelector("#player");
@@ -378,10 +413,21 @@
       const sections = Array.from(document.querySelectorAll("[data-section]"));
       const rows = Array.from(document.querySelectorAll("tbody tr"));
       const searchable = rows.map((row) => row.textContent.toLowerCase());
-      const categories = Array.from(
-        document.querySelectorAll("[data-category]"),
+      const names = (row, tag) =>
+        Array.from(row.querySelectorAll(tag), (item) => item.textContent);
+      const facets = rows.map((row) => ({
+        kinds: [
+          row.closest("[data-section]").dataset.section,
+          ...names(row, "[data-kind]"),
+        ],
+        places: names(row, "[data-place]"),
+      }));
+      const labels = new Map(
+        [...kind.options, ...place.options].map((option) => [
+          option,
+          option.textContent,
+        ]),
       );
-      let category = "all";
       let selected;
       let timer;
       let generation = 0;
@@ -430,38 +476,46 @@
 
       function filter() {
         const terms = search.value.toLowerCase().trim().split(/\s+/);
-        rows.forEach((row, index) => {
-          const section = row.closest("[data-section]").dataset.section;
-          row.hidden =
-            (category !== "all" && category !== section) ||
-            !terms.every((term) => searchable[index].includes(term));
-        });
+        const found = (kindName, placeName) =>
+          rows.filter(
+            (_, index) =>
+              (!kindName || facets[index].kinds.includes(kindName)) &&
+              (!placeName || facets[index].places.includes(placeName)) &&
+              terms.every((term) => searchable[index].includes(term)),
+          );
+        const visible = new Set(found(kind.value, place.value));
+        for (const row of rows) row.hidden = !visible.has(row);
+        // Each choice shows how many sounds it would leave with the other
+        // filter and the search text as they are.
+        for (const [option, label] of labels) {
+          const { length } =
+            option.closest("select") === kind
+              ? found(option.value, place.value)
+              : found(kind.value, option.value);
+          option.textContent = label + "（" + length + "）";
+          option.disabled = !length && !option.selected;
+        }
+        reset.disabled = !search.value && !kind.value && !place.value;
         for (const section of sections)
           section.hidden = !section.querySelector("tbody tr:not([hidden])");
         if (selected?.hidden) stop();
-        const count = rows.filter((row) => !row.hidden).length;
+        const count = visible.size;
         empty.hidden = count > 0;
         document.querySelector("#results").textContent =
           count + " 件表示 / 全 " + rows.length + " 件";
       }
 
       document.querySelector("#total").textContent = rows.length;
-      for (const button of categories) {
-        const value = button.dataset.category;
-        if (value !== "all")
-          button.textContent +=
-            " " +
-            rows.filter(
-              (row) => row.closest("[data-section]").dataset.section === value,
-            ).length;
-        button.addEventListener("click", () => {
-          category = value;
-          for (const item of categories)
-            item.setAttribute("aria-pressed", String(item === button));
-          filter();
-        });
-      }
-      search.addEventListener("input", filter);
+      for (const control of [search, kind, place])
+        control.addEventListener("input", filter);
+      reset.addEventListener("click", () => {
+        search.value = kind.value = place.value = "";
+        filter();
+        search.focus();
+      });
+      // Chrome puts the previous choices back after this script has run when
+      // the user returns to the page.
+      window.addEventListener("pageshow", filter);
       document.querySelector("#stop").addEventListener("click", stop);
       document.addEventListener("click", (event) => {
         const button = event.target.closest("[data-play]");

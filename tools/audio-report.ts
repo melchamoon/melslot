@@ -27,8 +27,13 @@ import { partNames, padding, readScore, scoreRate } from "../src/zone-score.ts";
 import {
   bonusScenes,
   cueScenes,
+  kindList,
   partScenes,
+  placeList,
   trackScenes,
+  type Kind,
+  type Place,
+  type Use,
 } from "./audio-report-scenes.ts";
 import { bonusInputs, loopInputs, sampleInputs } from "./sound-inputs.ts";
 
@@ -44,6 +49,8 @@ type Entry = {
   original?: string;
   key?: string;
   source: string;
+  kinds?: Kind[];
+  places: Place[];
   scene: string;
   preview?: Asset;
 };
@@ -152,7 +159,7 @@ function originalName(file: string) {
 async function musicEntries(): Promise<Entry[]> {
   const score = await readScore(Uint8Array.from(readLocal(scorePath)).buffer);
   const loops = partNames.map((key) => {
-    const [title, scene] = partScenes[key];
+    const [title, places, scene] = partScenes[key];
     const file = loopInputs[key];
     const { encoded, frames } = score.get(key)!;
     // Trim the circular padding and use a format supported by local browsers.
@@ -185,6 +192,7 @@ async function musicEntries(): Promise<Entry[]> {
       key,
       original: originalName(file),
       source: scorePath,
+      places,
       scene,
       preview: { file: key + ".mp3", bytes },
     };
@@ -192,6 +200,7 @@ async function musicEntries(): Promise<Entry[]> {
   const bonus = await Promise.all(
     bonusKeys.map(async (key) => {
       const { title, archive } = bonusTracks[key];
+      const [places, scene] = bonusScenes[key];
       const file = bonusInputs[key];
       const source = "assets/" + archive;
       const bytes = Buffer.from(
@@ -206,7 +215,8 @@ async function musicEntries(): Promise<Entry[]> {
         key,
         original: originalName(file),
         source,
-        scene: bonusScenes[key],
+        places,
+        scene,
         preview: { file, bytes },
       };
     }),
@@ -214,11 +224,13 @@ async function musicEntries(): Promise<Entry[]> {
   const loose = trackNames.map((key) => {
     const file = key + ".mp3";
     const source = "public/audio/" + file;
+    const [places, scene] = trackScenes[key];
     return {
       title: tracks[key][0],
       file,
       key,
-      scene: trackScenes[key],
+      places,
+      scene,
       source,
       preview: asset(source),
     };
@@ -247,25 +259,43 @@ function gainScene(amount: string) {
   );
 }
 
-function sampleScene(key: Cue) {
+function sampleUse(key: Cue): Use {
   if (isCabinetCue(key)) return cueScenes[key];
-  if (key === "overlayIntroAHalf")
-    return gainScene("1〜99枚") + "の導入音。宝箱の当たりの導入音にも使う。";
+  const gain = (scene: string, ...places: Place[]): Use => [
+    ["上乗せ・獲得"],
+    places,
+    scene,
+  ];
   if (key === "overlayResultSmallA")
-    return "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。STAR MINEの100枚未満の花火が開いた瞬間にも使う。";
+    return gain(
+      "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。STAR MINEの100枚未満の花火が開いた瞬間にも使う。",
+      "ボーナス",
+      "SKY BONUS",
+    );
   if (key === "overlayResultLargeA")
-    return "STAR MINEの100枚の花火、150枚か200枚の締めの大玉、449枚までの合計が出たとき。";
+    return gain(
+      "STAR MINEの100枚の花火、150枚か200枚の締めの大玉、449枚までの合計が出たとき。",
+      "SKY BONUS",
+    );
   for (const [result, amount] of gains) {
-    if (key === gainIntros[result]) return gainScene(amount) + "の導入音。";
-    if (key === result)
-      return (
-        gainScene(amount) +
-        "の導入音から " +
-        gainIntroSeconds +
-        " 秒後に鳴る結果音。"
+    const role =
+      key === gainIntros[result]
+        ? "の導入音。" +
+          (key === "overlayIntroAHalf" ? "宝箱の当たりの導入音にも使う。" : "")
+        : key === result
+          ? "の導入音から " + gainIntroSeconds + " 秒後に鳴る結果音。"
+          : "";
+    if (role)
+      return gain(
+        gainScene(amount) + role,
+        "ボーナス",
+        "DUAL DRIVE・DUAL BONUS",
       );
   }
-  return "HSS02 の予備バリエーション。現行のゲーム内では使用場面なし。";
+  return gain(
+    "HSS02 の予備バリエーション。現行のゲーム内では使用場面なし。",
+    "使用なし",
+  );
 }
 
 async function effectEntries(): Promise<Entry[]> {
@@ -276,6 +306,7 @@ async function effectEntries(): Promise<Entry[]> {
   );
   const effects = cues.map((key) => {
     const [file] = sampleInputs[key];
+    const [kinds, places, scene] = sampleUse(key);
     const sample = bank.get(key);
     if (!sample) throw new Error(bankPath + " に音源がありません: " + key);
     return {
@@ -283,7 +314,9 @@ async function effectEntries(): Promise<Entry[]> {
       file,
       key,
       original: originalName(file),
-      scene: sampleScene(key),
+      kinds,
+      places,
+      scene,
       source: bankPath,
       preview: { file, bytes: sample.buffer },
     };
@@ -295,12 +328,21 @@ async function effectEntries(): Promise<Entry[]> {
   ]);
   const stored = Array.from(originals)
     .filter(([file]) => !used.has(file))
-    .map(([file, { original, scene }]) => {
+    .map(([file, { original, scene }]): Entry => {
       const source = "assets/source/se/" + file;
       const preview = existsSync(new URL("../" + source, import.meta.url))
         ? asset(source)
         : undefined;
-      return { title: file, file, original, scene, source, preview };
+      return {
+        title: file,
+        file,
+        original,
+        source,
+        kinds: ["保管素材"],
+        places: ["使用なし"],
+        scene,
+        preview,
+      };
     });
   return [...effects, ...stored];
 }
@@ -313,8 +355,20 @@ function escape(value: string) {
     .replaceAll('"', "&quot;");
 }
 
+function tags(filter: "kind" | "place", names: readonly string[] = []) {
+  return names
+    .map((name) => `<span data-${filter}>${escape(name)}</span>`)
+    .join("");
+}
+
+function options(names: readonly string[]) {
+  return names
+    .map((name) => `<option value="${escape(name)}">${escape(name)}</option>`)
+    .join("");
+}
+
 function row(
-  { title, file, original, key, source, scene, preview }: Entry,
+  { title, file, original, key, source, kinds, places, scene, preview }: Entry,
   repeat: boolean,
   directory: string,
 ) {
@@ -331,7 +385,10 @@ function row(
       ${original ? `<code>${escape(original)}</code>` : ""}
       ${key ? `<code>${escape(key)}</code>` : ""}
     </th>
-    <td>${escape(scene)}<code>${escape(source)}</code></td>
+    <td>
+      <p class="tags">${tags("kind", kinds)}${tags("place", places)}</p>
+      ${escape(scene)}<code>${escape(source)}</code>
+    </td>
     <td>${player}</td>
   </tr>`;
 }
@@ -365,6 +422,8 @@ let report: string;
 try {
   report = readLocal("tools/audio-report-template.html")
     .toString("utf8")
+    .replace("<!-- KINDS -->", () => options(kindList))
+    .replace("<!-- PLACES -->", () => options(placeList))
     .replace("<!-- MUSIC -->", () =>
       music.map((entry) => row(entry, false, directory)).join("\n"),
     )
