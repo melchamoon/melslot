@@ -33,7 +33,7 @@ sing-along #hum | M:joy ふんふーん！ | N:shy …… | = | N:sly お店の�
 memory | N これ、家にあったな。 | = | M:joy ちっちゃいナギも聴いてた？ | N:shy ……踊ってたらしい。
 tall-shelf | M:focus あと……ちょっと…… | N …… | N:smug はい、これ。 | M:shy 背伸びした分、返して！
 empty-sleeve | M:surprise 中身が入ってない！ | = | N 見本だよ。 | M:sad 音、逃げたかと思った。
-alphabet | M うたって、どこの棚？ | = | N:doubt まず、誰の歌か教えて。
+alphabet | M 「あの歌」って、どこの棚？ | = | N:doubt まず、誰の歌か教えて。
 recommend | N 店員さんのおすすめだって。 | = | M:sly 字がもう、ノリノリだね！
 drum-solo | M:joy この曲、太鼓が長いんだよ！ | = | N 十分ある……。 | M:joy 短いよ！
 last-song | N 閉店の曲、流れてきた。 | = | M:sad この曲も棚にあるかな。

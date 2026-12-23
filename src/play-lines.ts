@@ -80,10 +80,11 @@ export function rareNavigation(s: GameState): boolean {
   return !storyBeat(s);
 }
 
+// Any of the song's exchanges can come before these, so they only react.
 const bridges = {
-  drum: ["足はこのまま！", "次は右だよ！"],
+  drum: ["このまま、乗ってくよ！", "次の頭、合わせるね！"],
   guitar: ["リフが返ってきた！", "まだ弦が震えてる…"],
-  duo: ["ナギ、聞こえた！", "次は同じ音で！"],
+  duo: ["ナギ、息ぴったり！", "最後は、同じ音で！"],
 };
 
 // These replies need information from the spin (including missed roles) that

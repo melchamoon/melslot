@@ -18,7 +18,7 @@ bag #sticks | M:focus かばん、重い…… | = | N:doubt スティック何�
 window | N 窓、閉めたっけ。 | M:smug 閉めたよ！ | = | N:sigh ……風、吹いてるけど。
 blackboard | M:joy 黒板、きれいに消せた！ | = | N:laugh 鼻、白いよ。
 shoes | M:panic 靴が片方ない！ | = | N:doubt もう片方、手に持ってる。 | M:shy ……あった。
-nap #sleep | N:sly 五時間目、船こいでたね。 | M:shy 見てたの？ | = | N:laugh 私も途中まで。
+nap #sleep | N:sly 五時間目、船こいでたね。 | M:shy 見てたの？ | = | N:laugh 途中まで。私も寝ちゃった。
 umbrella | M:surprise 傘、置きっぱなしだ！ | = | N:sigh 三本とも、めるのだよ。
 seat | N その席、落ち着く？ | = | M:joy ナギの席、窓が近くていい！
 chalk | M:sly チョークって太鼓の…… | N:doubt だめ。 | = | M:sad まだ何も言ってない！
@@ -33,7 +33,7 @@ slip | N:panic 床、つるつるだから…… | M:joy すいー！ | = | N:si
 memo | N 手に何か書いてある。 | M:focus 忘れちゃだめなこと！ | = | N:doubt 「わすれない」だけ？
 curtain #hide | M:sly@night-curtain カーテンに隠れるね。 | N …… | N:doubt 足、見えてる。 | M:panic 足だけ置いてきた！
 pencil | M:smug 鉛筆、回せるようになった！ | = | N:smug こう？ | M:sigh 先に極めてた……
-stripe | N 机に光の線ができてる。 | = | M:joy またいで座ろ！
+stripe | N 机に光の線ができてる。 | = | M:joy こっちが私の国ね！
 last-out | M:sly 最後に出る人が電気係！ | N:doubt …… | M:focus …… | N:laugh 同時に出よっか。
 plane | M:joy 紙飛行機、よく飛ぶ！ | = | N:doubt それ、今日のプリント。 | M:panic 戻ってきてー！
 sleeve | N 袖、めくれてるよ。 | = | M:shy ありがと。……反対もお願い！

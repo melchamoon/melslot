@@ -10,7 +10,7 @@ same-ice #ice | M:focus …… | N:focus …… | MN:surprise@store-same これ�
 bag-hold | M 袋、片方持って！ | = | N ブランコじゃないよ。 | M:joy ……ちょっとだけ！
 > swing *0.5 | N:shy ……せーの。
 brain-freeze #ice | M:panic きーんって来た！ | = | N 急いで食べるから。 | N:panic@store-freeze ……来た。
-stick-win | M:focus 棒に何か書いてある…… | N …… | = | M:sad 「はずさないで」？　前歯の跡だ。
+stick-win | M:focus 棒に何か書いてある…… | N …… | = | M:sad ……私の歯形だった。
 rice-ball | N おにぎり、開け方きれいだね。 | = | M:smug 海苔の職人なの！
 steam-bun | M:joy 肉まん、あったかーい！ | N:shy …… | = | N:shy 半分、いい？
 receipt-long | M:surprise レシート、長い！ | = | N:doubt 何をそんなに買ったの。

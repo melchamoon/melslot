@@ -27,7 +27,7 @@ gloves | M:smug 手袋、かっこいい！ | N …… | = | N:doubt 値札、�
 staff | N:shy 店員さん、詳しいね。 | = | M:joy ナギ、一時間しゃべってたよ！
 bargain | M:surprise 半額の箱だ！ | = | N:focus どいて。 | M:surprise ナギが速い！
 whisper-amp | N この音、柔らかいね。 | = | M うん。毛布みたい。
-sheet | M おたまじゃくしがいっぱい！ | = | N:sly 踊ってるのは、めるの字だよ。
+sheet | M おたまじゃくしがいっぱい！ | = | N:sly 泳ぎだしたら、教えてね。
 metronome | M:focus …… | N 何見てるの？ | M:focus …… | M:panic 目が、左右に……！
 bongo #tap | M:joy ぽこぽこ、いい音！ | N:focus ……ぽこ。 | = | M:joy 参加した！
 polish | N:focus 磨き布、どれにしよう。 | = | M:sly くま柄あるよ。 | N:shy ……それ。

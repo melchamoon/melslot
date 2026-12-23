@@ -11,10 +11,10 @@ wave #plush | M:joy@arcade-wave あ、こっちに手を振ってる！ | = | N 
 bear-name #plush | M:joy くまに名前つけよ！ | N まだ取れてないよ。 | = | M:smug 先に呼んでおくの。クマ吉！
 arm | M:focus アーム、ぎゅっと！ | M:panic …… | = | N:sigh そっと離したね。
 angle | N:focus 斜めから見ると、ずれてる。 | = | M:surprise 名探偵だ！
-coin #share | M 百円玉、あと一つ。 | N やめる？ | M:focus …… | M:shy ナギ、半分こしない？
+coin #share | M 百円玉、あと一つ。 | N やめる？ | M:focus …… | M:joy 横は私、奥はナギね！
 glass | M:focus@arcade-glass じーっ…… | = | N:laugh ガラスに、おでこの跡。
 > two *0.35 | N:shy ……隣の跡、私の。
-neighbor | N 隣の人、上手だね。 | = | M:focus 背中で学んでる！
+neighbor | N 隣の人、上手だね。 | = | M:focus 背中を見て学んでる！
 nagi-try | M:joy ナギもやってみて！ | N:focus …… | = | N:sad 手、離すの早かった。
 nagi-hot | N:focus もう一回。 | M:surprise …… | N:focus@arcade-hot もう一回。 | M:laugh ナギのほうが本気だ！
 rabbit #plush | N:shy 白うさぎ、目が合った。 | = | M:sly 好きになったでしょ。 | N:shy ……少しだけ。
@@ -53,7 +53,7 @@ hand ~near | N:shy 混んできた。手、貸して。 || M:joy このまま、
 last-coin ~near | M:focus 最後の一枚、使わない！ | = | N:surprise 使わないの？ || M:sly もっといいこと思いついた！ || M:shy ……やっぱり使っちゃった。
 rabbit-ear | N うさぎの耳、片方立ってる。 || M:joy 何か聞こえたんだ！ || N:laugh 折れてるほうも、かわいいね。
 crowd | M 人だかりができてる！ || N:talk のぞいてみる？ || M:joy 知らない人と喜んじゃった！
-reflection | N:surprise ガラスに誰か映ってる。 || M:sly 後ろ、見ないで。……せーの！ || N:laugh 映ってたの、私たちだね。
+reflection | N:surprise ガラスに誰か映ってる。 || M:sly 後ろ、まだ見ないで。せーの！ || N:laugh 映ってたの、私たちだね。
 arrow | M:joy 床の矢印、外向いてる！ || N:sly 従ってみる？ || M:laugh 一周して戻ってきた！
 quit ~hot | N:focus める。ここまでにしよう。 | = | M:surprise えっ、もう？ || N:sly 次に行く所、あるから。 || N:shy ……の前に、あと一回だけ。
 dash ~hot | M:focus ナギ、荷物持った？ | = | N:focus 持った。 || M:joy じゃあ、出発！ || M:panic どこ行くか決めてなかった！
