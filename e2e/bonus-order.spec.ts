@@ -1,5 +1,5 @@
 import { addSaveInitScript } from "./save-script.ts";
-import { finishDriveJudge } from "../test/support.ts";
+import { finishDriveJudge, flyDrive } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
@@ -7,6 +7,7 @@ import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { seedSave } from "./save.ts";
+import { flightView } from "./sky-stage.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -304,7 +305,8 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   const hiddenOrder = await page.evaluate(
     () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.nav,
   );
-  expect(hiddenOrder).toEqual([2, 1, 0]);
+  // The flight draws the bells of the daily play, which have no order to show.
+  expect(hiddenOrder).toBeNull();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(order).toBeHidden();
   await expect(order).not.toHaveAttribute("aria-label");
@@ -320,31 +322,36 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#orderTrails")).toBeEmpty();
   await expect(page.locator("#pay")).toHaveText("0");
-  for (let i = 0; i < 6; i++) {
-    await forceNext(page, "common");
+  // Nine more games are certain. The miss after them ends the flight.
+  for (let i = 0; i < 10; i++) {
+    await forceNext(page, i < 9 ? "common" : "miss");
     for (let j = 0; j < 4; j++) await page.click("#lowerPanel");
   }
+  await expect(page.locator(flightView)).toHaveAttribute(
+    "data-state",
+    "total",
+    { timeout: 15_000 },
+  );
   await forceNext(page, "bell");
-  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
   await expect(page.locator(".lyric")).toBeEmpty();
 });
 
-for (const [phase, rounds, expected] of [
-  ["ボーナス確定", 0, [0, 1]],
-  ["上乗せ中", 1, [0, 1]],
-  ["DUAL BONUS", 8, [2, 1]],
+for (const [phase, expected] of [
+  ["ボーナス確定", [0, 1]],
+  ["上乗せ中", [0, 1]],
+  ["DUAL BONUS", [2, 1]],
 ] as const) {
   test(`${phase} のオートはナビがなければ順押しする`, async ({ page }) => {
     const s = initial();
     play(s, "legend");
-    if (rounds) {
+    if (phase !== "ボーナス確定") {
       play(s, "miss");
       finishDriveJudge(s);
     }
-    for (let i = 1; i < rounds; i++) play(s, "miss");
+    if (phase === "DUAL BONUS") flyDrive(s, 0.92);
     expect(start(s, "orderBell", () => 0.92)).toBe(true);
     expect(s.spin?.nav).toEqual([2, 1, 0]);
 

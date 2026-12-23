@@ -211,7 +211,7 @@ for (const result of ["now", "auto"]) {
       result === "auto" ? "DUAL DRIVE" : "上位ライブRUSH",
     );
     await press(page);
-    expect((await read(page)).left).toBe(result === "auto" ? 7 : 50);
+    expect((await read(page)).left).toBe(result === "auto" ? 10 : 50);
   });
 }
 test("BONUSの期待演出からレバーでセッション柄を揃える", async ({ page }) => {

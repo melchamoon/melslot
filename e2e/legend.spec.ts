@@ -2,7 +2,12 @@ import { acceptAward, previewFilm } from "./award-controls.ts";
 import { forceNext, pressScene } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
+import { sum } from "../src/engine/sky.ts";
 import { test, expect } from "./fixtures.ts";
+import { driveAward } from "./award-state.ts";
+import { savedGame, seedSave } from "./save.ts";
+import { flightView, stageReady } from "./sky-stage.ts";
+import { finishDriveJudge, playGame } from "../test/support.ts";
 const shot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
@@ -20,7 +25,7 @@ const spin = async (page: Page, role: string) => {
   await page.locator("#lowerPanel").click();
   await stopAll(page);
 };
-test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用ボーナスへ", async ({
+test("DUAL DRIVEで途中復旧し、合計の画面から専用ボーナスへ", async ({
   page,
 }, info) => {
   // Keep the full playthrough and both reloads in the same playthrough.
@@ -35,6 +40,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await spin(page, "strong");
   // The confirmation spin pays its role but does not add to the total.
   const card = page.locator("#awardArt[data-confirmed][data-kind=legend]");
+  const flight = page.locator(flightView);
   await expect(card).toBeVisible();
   await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
   await expect(card.locator(":scope > img")).toHaveAttribute(
@@ -46,8 +52,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#count")).toBeEmpty();
   await expect(card.locator(":scope > div > b")).toBeHidden();
   await expect(page.locator("#event")).toBeEmpty();
-  await expect(page.locator("#driveTotal")).toBeHidden();
-  await expect(page.locator("#driveStage, #driveScore")).toHaveCount(0);
+  await expect(flight).toBeHidden();
   await spin(page, "miss");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
@@ -57,90 +62,120 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#driveEntry")).toBeVisible();
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
   await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(flight).toBeVisible();
+  await expect(flight).toHaveAttribute("data-total", "0");
+  await expect(card).toBeHidden();
+  const { games, coins } = await savedGame(page);
+  expect(await savedGame(page)).toMatchObject({ left: 10, spin: null });
+
+  // The first game leaves the clouds. A rare role puts a climb in stock.
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
-  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#count")).toBeHidden();
-  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
-  await expect(page.locator("#driveTotal")).toBeVisible();
-  const remaining = page.locator(".lcd > .award-games");
-  await expect(remaining).toHaveText("LAST 6G");
-  await stopAll(page);
-  await expect(remaining).toHaveText("LAST 6G");
-  await expect(page.locator("#count")).toBeHidden();
-  await expect(card).toBeHidden();
-  await expect(page.locator("#segments")).toHaveCount(0);
-  await expect(page.locator("#event")).toHaveText(/^＋[0-9]+枚！/);
-  await spin(page, "strong");
-  await expect(remaining).toHaveText("LAST 5G");
-  await expect(page.locator("#awardArt")).toBeHidden();
-  await expect(page.locator("#count")).toBeHidden();
-  await expect(page.locator("#event")).toHaveText(/^＋[0-9]+枚！/);
-  await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
-  await expect(page.locator("#driveScore")).toHaveText(/^＋[0-9]+$/);
+  const { turn } = (await savedGame(page)).legend!.climb!;
+  expect(turn).toMatchObject({ rise: true, ends: false, stock: 1 });
+  for (const step of [1, 2, 3]) {
+    await stopNext(page, step);
+    await expect(flight).toHaveAttribute(
+      "data-total",
+      String(sum(turn!.gains.slice(0, step))),
+    );
+  }
+  expect((await savedGame(page)).legend).toMatchObject({
+    climb: { stage: 2, games: 1, stock: 1 },
+    total: sum(turn!.gains),
+  });
   await shot(page, info, "dual");
+
+  // A reload in the middle of a game shows what has been stopped, no more.
   await page.evaluate(() => {
     Math.random = () => 0.92;
   });
-  await forceNext(page, "bell");
+  await forceNext(page, "orderBell");
   await page.click("#lowerPanel");
   const order = page.locator("#bonusOrder");
   await stopNext(page, 1);
-  await expect(remaining).toHaveText("LAST 4G");
   await expect(order).toBeHidden();
   await shot(page, info, "dualspin");
+  const halfway = await savedGame(page);
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);
-  await expect(remaining).toHaveText("LAST 4G");
+  await expect(flight).toHaveAttribute("data-state", "play");
+  await expect(flight).toHaveAttribute(
+    "data-total",
+    String(halfway.legend!.total),
+  );
   await expect(page.locator("#count")).toBeHidden();
   await expect(order).toBeHidden();
   await expect(order).not.toHaveAttribute("aria-label");
+  expect((await savedGame(page)).legend).toEqual(halfway.legend);
   await stopNext(page, 2);
   await stopNext(page, 3);
   await expect(page.locator("#pay")).toHaveText("0");
-  // 0.25–0.875 are natural DUAL bell draws with different stop orders.
-  // Avoid reopening the debug drawer. The next reload resets RNG.
-  for (let game = 2; game <= 5; game++) {
-    await page.evaluate((roll) => {
-      Math.random = () => roll;
-    }, game / 8);
-    await page.locator("#lowerPanel").click();
-    await expect(remaining).toHaveText(`LAST ${5 - game}G`);
+  // Avoid reopening the debug drawer. This roll never climbs, never draws a
+  // role and never comes back.
+  await page.evaluate(() => {
+    Math.random = () => 0.98;
+  });
+  let climb = (await savedGame(page)).legend!.climb!;
+  for (; !climb.turn?.ends; climb = (await savedGame(page)).legend!.climb!) {
+    await page.click("#lowerPanel");
     await stopAll(page);
-    await expect(remaining).toHaveText(`LAST ${5 - game}G`);
   }
-  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  const state = () =>
-    page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
-  const saved = await state();
-  // Trigger, notice and LIVE JUDGE add nothing. Two strong hits (at least 300 each),
-  // the restored bell (at least 50), then four more games.
-  expect(saved.games).toBe(10);
-  expect(saved.legend.gains).toBe(7);
-  expect(saved.left).toBeGreaterThanOrEqual(850);
+  expect(climb).toMatchObject({ games: 11, turn: { returns: false } });
+  await expect(flight).toHaveAttribute("data-state", "total", {
+    timeout: 15_000,
+  });
+  const saved = await savedGame(page);
+  expect(saved).toMatchObject({ mode: "bonus", games: games + 11 });
+  expect(saved.coins).toBeGreaterThan(coins - 33);
+  expect(saved.left).toBe(saved.legend!.total);
+  expect(saved.left).toBeGreaterThanOrEqual(500);
+  await expect(flight).toHaveAttribute("data-total", String(saved.left));
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
-  );
-  await page.click("#lowerPanel");
-  await expect(remaining).toBeHidden();
-  await expect(page.locator("#driveScore[data-phase=finish]")).toHaveText(
-    String(saved.left),
+    "start",
   );
   await shot(page, info, "dualend");
   await page.reload();
-  await expect(page.locator("#driveScore[data-phase=finish]")).toBeVisible();
+  await expect(flight).toHaveAttribute("data-state", "total");
+  await expect(flight).toHaveAttribute("data-total", String(saved.left));
   await expect(page.locator("#stage")).toBeHidden();
   await expect(page.locator("#count")).toBeHidden();
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expect(flight).toBeHidden();
   await expect(page.locator("#count")).toBeVisible();
   await expect(page.locator("#count")).toHaveText(`LAST ${saved.left}`);
   await expect(order).toBeVisible();
   await stopAll(page);
-  expect((await state()).left).toBe(saved.left - 15);
+  expect((await savedGame(page)).left).toBe(saved.left - 15);
   expect(errors).toEqual([]);
+});
+
+test("ギターが去る途中のレバーは合計を完成させ、その次のレバーで払い出しへ進む", async ({
+  page,
+}) => {
+  const s = driveAward("miss", 0.98);
+  finishDriveJudge(s);
+  while (s.left) playGame(s, "bell", 0.98);
+  await seedSave(page, { s, sound: false }, 0.98);
+  await page.goto("/");
+  const flight = page.locator(flightView);
+  await stageReady(page);
+  await page.click("#lowerPanel");
+  await stopAll(page);
+  const { left } = await savedGame(page);
+  await expect(flight).not.toHaveAttribute("data-state", "total");
+  await page.click("#lowerPanel");
+  await expect(flight).toHaveAttribute("data-state", "total");
+  await expect(flight).toHaveAttribute("data-total", String(left));
+  expect((await savedGame(page)).spin).toBeNull();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
 });
 test("ライブ開幕映像と字幕が最後まで再生されてから操作を再開", async ({
   page,

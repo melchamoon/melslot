@@ -3,6 +3,7 @@ import { test, expect, pullLever } from "./fixtures.ts";
 import { spinAfterReveal } from "./award-controls.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
+import { flightView } from "./sky-stage.ts";
 import { tracks } from "../src/tracks.ts";
 
 async function turn(page: Page, flag?: string) {
@@ -22,6 +23,10 @@ async function verifyLooseLoop(page: Page, seconds: number) {
   ).toBeLessThanOrEqual(1);
   expect(loop.loop).toBe(loop.seconds);
 }
+const flightTotal = (page: Page) =>
+  expect(page.locator(flightView)).toHaveAttribute("data-state", "total", {
+    timeout: 15_000,
+  });
 // After the LIVE JUDGE win and its confirmed card, play the live game and
 // land a red single seven. The next lever is its first paid game.
 async function decideSeven(page: Page) {
@@ -206,7 +211,7 @@ test("課題曲の取得に失敗しても練習曲を止め、通信復帰後�
   await verifyLooseLoop(page, 3840 / 156);
 });
 
-test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルトまで専用曲、払い出しのレバーで従来曲", async ({
+test("DUAL DRIVEの確定中は先読みだけ。合計の画面まで専用曲、払い出しのレバーで従来曲", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -234,18 +239,10 @@ test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルト�
   await checkSong(page, "driveBonus");
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 165 + "ms");
   const heard = await played(page);
-  await expect(page.locator("#driveTotal")).toBeVisible();
-  for (let i = 0; i < 6; i++) await turn(page, "bell");
-  await expect(page.locator("#lowerPanel")).toHaveAttribute(
-    "data-action",
-    "bet",
-  );
-  expect(await played(page)).toEqual(heard);
-  await page.keyboard.press("b");
-  await expect(page.locator("#driveScore")).toHaveAttribute(
-    "data-phase",
-    "finish",
-  );
+  await expect(page.locator(flightView)).toBeVisible();
+  for (let i = 0; i < 9; i++) await turn(page, "bell");
+  await turn(page, "miss");
+  await flightTotal(page);
   expect(await played(page)).toEqual(heard);
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
@@ -272,9 +269,8 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   await page.click("#lowerPanel");
   await expect(page.locator("#driveEntry")).toBeVisible();
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
-  await turn(page, "common");
-  for (let i = 1; i < 6; i++) await turn(page, "common");
-  await forceNext(page, "common");
+  for (let i = 0; i < 10; i++) await turn(page, "common");
+  await forceNext(page, "miss");
   await page.click("#lowerPanel");
   await page.locator(".stops button").nth(0).click();
   await page.reload();
@@ -284,15 +280,10 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   const restored = await played(page);
   expect(restored.filter((loop) => loop.seconds > 100)).toHaveLength(1);
   await page.locator(".stops button").nth(1).click();
-  await expect(page.locator("#lowerPanel")).toHaveAttribute(
-    "data-action",
-    "bet",
-  );
+  await flightTotal(page);
   expect(await played(page)).toEqual(restored);
   await page.reload();
-  await expect(page.locator("#driveScore[data-phase=finish]")).toHaveCount(0);
-  await page.keyboard.press("b");
-  await expect(page.locator("#driveScore[data-phase=finish]")).toBeVisible();
+  await flightTotal(page);
   await forceNext(page, "common");
   await page.click("#lowerPanel");
   await checkSong(page, "originalBonus");

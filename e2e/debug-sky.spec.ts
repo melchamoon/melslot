@@ -1,7 +1,7 @@
 import { choose, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { savedGame } from "./save.ts";
-import { skyView, stageReady } from "./sky-stage.ts";
+import { flightView, skyView, stageReady } from "./sky-stage.ts";
 
 test("「ボーナス」タブから青7揃いへ移り、次のレバーで STAR MINE が始まる。元の遊技にも戻せる", async ({
   page,
@@ -67,6 +67,49 @@ test("「終了」は合計のあとのレバーで払い出しへ移り、「�
       expect(left).toBeGreaterThanOrEqual(300);
       await expect(page.locator("#bonusStart")).toBeVisible();
       await expect(stage).toBeHidden();
+    }
+  }
+});
+
+test("DUAL DRIVE の「終了」は払い出しへ移り、「復活」は同じ場面から3ゲーム続く", async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto("/");
+  const flight = page.locator(flightView);
+  for (const luck of ["end", "back"]) {
+    await openDebug(page, "bonus");
+    await choose(page, "climbLuck", luck);
+    await page.click("#climbStart");
+    await expect(page.locator("#judgeView")).toHaveAttribute(
+      "data-step",
+      "ready",
+    );
+    await page.click("#lowerPanel");
+    await expect(page.locator("#driveEntry")).toHaveCount(1);
+    await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
+    await stageReady(page);
+    await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const key of "123") await page.keyboard.press(key);
+    // Nothing tells one from the other before the lever.
+    await expect(flight).toHaveAttribute("data-state", "total", {
+      timeout: 15_000,
+    });
+    const { legend } = await savedGame(page);
+    await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    const { left, mode } = await savedGame(page);
+    if (luck === "back") {
+      expect([mode, left]).toEqual(["legend", 3]);
+      expect((await savedGame(page)).legend!.climb!.stage).toBe(
+        legend!.climb!.stage,
+      );
+      await expect(flight).toHaveAttribute("data-state", "play");
+    } else {
+      expect([mode, left]).toEqual(["bonus", legend!.total]);
+      await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+      await expect(flight).toBeHidden();
     }
   }
 });

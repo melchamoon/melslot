@@ -1,4 +1,4 @@
-import { finishDriveJudge } from "../test/support.ts";
+import { finishDriveJudge, flyDrive } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -246,8 +246,10 @@ test("DUAL BONUSの最終リザルトは専用背景の下部に実払い出し�
   settle(s, "legend");
   settle(s, "miss");
   finishDriveJudge(s);
-  for (let i = 0; i < 7; i++) settle(s, "miss", 0.02);
+  flyDrive(s, 0.4);
   const target = s.left;
+  // The bells of the flight are paid out as well.
+  const flown = s.bonusProgress!.paid;
   expect(s).toMatchObject({ mode: "bonus", bonusType: "legend" });
   while (s.left > 15) settle(s, "bell", 0.98);
   expect(start(s, "bell", () => 0.98)).toBe(true);
@@ -266,7 +268,7 @@ test("DUAL BONUSの最終リザルトは専用背景の下部に実払い出し�
       return [image.naturalWidth, image.naturalHeight];
     }),
   ).toEqual([1344, 756]);
-  const paid = Math.ceil(target / 15) * 15;
+  const paid = flown + Math.ceil(target / 15) * 15;
   await expect(result).toHaveText(`TOTAL${paid}枚`);
   await expect(result).toHaveCSS("align-content", "end");
   await expect(result.locator("i")).toBeHidden();

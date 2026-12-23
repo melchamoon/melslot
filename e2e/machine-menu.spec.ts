@@ -1,6 +1,7 @@
 import { acceptAward } from "./award-controls.ts";
 import { choose, chosen, forceNext, openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { flightView } from "./sky-stage.ts";
 test("設定内で各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
 }, info) => {
@@ -105,9 +106,8 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   );
   // The confirmation has no DUAL spoiler, even after the film delay.
   await page.clock.runFor(1500);
-  await expect(page.locator("#awardArt video, #driveStage video")).toHaveCount(
-    0,
-  );
+  await expect(page.locator("#awardArt video")).toHaveCount(0);
+  await expect(page.locator(flightView)).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("ボーナス");
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
@@ -148,9 +148,6 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
   const films = page.locator(".lcd video:not([hidden])");
-  await expect(
-    page.locator("#driveStage canvas[data-scene=drive]"),
-  ).toBeVisible();
   await expect(page.locator("#driveEntry strong")).toHaveText("DUAL DRIVE");
   await page.clock.runFor(2399);
   await expect(page.locator("#driveEntry")).toHaveCSS(
@@ -190,7 +187,6 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   }
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await expect(page.locator("#driveEntry")).toHaveAttribute("data-strike", "");
-  await expect(page.locator("#driveTotal")).toBeHidden();
   await page.keyboard.press("Space");
   await page.keyboard.press("1");
   await page.clock.runFor(2599);
@@ -205,7 +201,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   for (const selector of [".stops", ".diamonds"])
     await expect(page.locator(selector)).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await expect(page.locator("#driveTotal")).toBeVisible();
+  await expect(page.locator(flightView)).toBeVisible();
   await expect(films).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(films).toHaveCount(0);

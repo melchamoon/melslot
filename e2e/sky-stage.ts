@@ -7,6 +7,8 @@ import { expect } from "./fixtures.ts";
 import { savedGame } from "./save.ts";
 
 export const skyView = "#skyView";
+/** The same glass while the guitar of DUAL DRIVE flies. */
+export const flightView = skyView + '[data-zone="climb"]';
 const roll = 0.98;
 
 /** The blue sevens have landed. The next lever opens STAR MINE. */

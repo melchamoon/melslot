@@ -1,4 +1,4 @@
-import { finishDriveJudge, playGame } from "../test/support.ts";
+import { finishDriveJudge, flyDrive, playGame } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { driveAward } from "./award-state.ts";
@@ -7,7 +7,8 @@ import { expect, test } from "./fixtures.ts";
 import { spinAfterReveal } from "./award-controls.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { savedGame, seedSave } from "./save.ts";
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { flightView, stageReady } from "./sky-stage.ts";
+import { observeTakes, playLog, readyTakes, strikeLog } from "./takes.ts";
 
 function announced() {
   const s = driveAward("strong", 0.2);
@@ -27,59 +28,27 @@ const lever = (page: Page) => page.click("#lowerPanel");
 const button = (page: Page, reel: number) =>
   page.locator(".stops button").nth(reel);
 
-async function forceSmallGain(page: Page) {
-  await forceNext(page, "miss");
-  await page.evaluate(() => {
-    Math.random = () => 0.02;
-  });
-}
-
-const strikes = async (page: Page) =>
+/** The cabinet's own sounds. A stage in the sky strikes its own. */
+const cabinet = async (page: Page) =>
   (await playLog(page))
     .map(({ key }) => key)
-    .filter((key) => ["session", "strongSession", "reelStop"].includes(key));
-
-const small = "overlayResultSmallB";
-const medium = "overlayResultMediumB";
-const large = "overlayResultLargeB";
-const introductions = new Map([
-  [small, "overlayIntroAHalf"],
-  [medium, "overlayIntroBHalf"],
-  [large, "overlayIntroCHalf"],
-] as const);
+    .filter((key) =>
+      ["bell", "session", "strongSession", "cherry", "reelStop"].includes(key),
+    );
+const strikes = async (page: Page) =>
+  (await strikeLog(page)).map(({ cue }) => cue);
 
 async function sound(page: Page, ...expected: string[]) {
   // Both sirenHigh and stEntry last seven seconds. playLog identifies
   // the actual decoded sample and independently checks its gain.
-  const cues = (await playLog(page)).filter(({ key }) =>
-    [
-      "driveBlackout",
-      "sirenHigh",
-      "stEntry",
-      "jackpot",
-      "buildUp",
-      "hotCut",
-      "overlayResultRainbowA",
-      "overlayResultRainbowB",
-      small,
-      medium,
-      large,
-      ...introductions.values(),
-    ].includes(key),
+  const cues = (await playLog(page)).filter(
+    ({ key }) =>
+      ["driveBlackout", "sirenHigh", "stEntry", "jackpot"].includes(key) ||
+      ["buildUp", "hotCut"].includes(key) ||
+      key.startsWith("overlay"),
   );
-  expect(cues.map(({ key }) => key)).toEqual(
-    expected.flatMap((key) => {
-      const intro = [...introductions].find(([result]) => result === key)?.[1];
-      return intro ? [intro, key] : [key];
-    }),
-  );
-  for (const [i, item] of cues.entries()) {
-    expect(item.offset).toBe(0);
-    if (item.key === small || item.key === medium || item.key === large) {
-      expect(item.at - cues[i - 1].at).toBeGreaterThan(450);
-      expect(item.at - cues[i - 1].at).toBeLessThan(550);
-    }
-  }
+  expect(cues.map(({ key }) => key)).toEqual(expected);
+  for (const { offset } of cues) expect(offset).toBe(0);
 }
 
 async function stopReel(page: Page, index: number) {
@@ -95,7 +64,7 @@ async function finish(page: Page) {
 
 test.use({ viewport: { width: 1280, height: 820 } });
 
-test("暗転後のロゴと同時にサイレン、全停止で通常停止音、第3停止で50枚の上乗せ音", async ({
+test("暗転後のロゴと同時にサイレン、上乗せ中は停止音の代わりに舞台の音を鳴らす", async ({
   page,
 }) => {
   const state = announced();
@@ -117,7 +86,6 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   await lever(page);
   await expect(card).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await sound(page, "driveBlackout");
   const panel = page.locator(".faceplate");
   const wheel = page.locator("#reels");
@@ -174,30 +142,30 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
   ).toBeGreaterThanOrEqual(2550);
-  await forceSmallGain(page);
+  // The first lever opens the flight with a sound of its own.
+  await stageReady(page);
+  expect(await strikes(page)).toEqual([]);
+  await forceNext(page, "bell");
   await lever(page);
-  await stopReel(page, 0);
-  await page.keyboard.press("1");
-  await expect(page.locator(".spinning")).toHaveCount(2);
-  expect(await strikes(page)).toEqual(["reelStop"]);
-  await stopReel(page, 2);
-  expect(await strikes(page)).toEqual(["reelStop", "reelStop"]);
-  await sound(page, "driveBlackout", "sirenHigh");
-  await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
-  await stopReel(page, 1);
-  await expect(page.locator("#driveScore")).toHaveText("＋50");
-  await sound(page, "driveBlackout", "sirenHigh", small);
-  expect(await strikes(page)).toEqual(["reelStop", "reelStop", "reelStop"]);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect.poll(() => strikes(page)).toContain("title");
+  for (const [index, drum] of [
+    [0, "tomMid"],
+    [2, "tomMid"],
+    [1, "tomLow"],
+  ] as const) {
+    const before = (await strikes(page)).length;
+    await stopReel(page, index);
+    await expect.poll(async () => (await strikes(page))[before]).toBe(drum);
+  }
+  // Neither the reels nor the bell of the cabinet add anything to it.
+  expect(await cabinet(page)).toEqual([]);
+  await expect.poll(() => strikes(page)).toContain("large");
+  const show = await strikes(page);
   await page.click("#menu");
   await page.click("#ok");
-  await sound(page, "driveBlackout", "sirenHigh", small);
-  await forceNext(page, "replay");
-  await page.keyboard.press("b");
-  await lever(page);
-  await sound(page, "driveBlackout", "sirenHigh", small);
-  await finish(page);
-  await expect(page.locator("#driveScore")).toHaveText("＋100");
-  await sound(page, "driveBlackout", "sirenHigh", small, "hotCut", medium);
+  await sound(page, "driveBlackout", "sirenHigh");
+  expect(await strikes(page)).toEqual(show);
 });
 
 test("突入中の再読込はサイレンを繰り返さず、次のレバーで1G目を始める", async ({
@@ -225,6 +193,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
     games: s.games,
     totalIn: s.totalIn,
     legend: { gains: 0, total: 0 },
+    left: 10,
   });
   await page.reload();
   await readyTakes(page);
@@ -236,81 +205,80 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   );
   for (const lamp of lamps) await expect(lamp).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await sound(page);
-  await forceSmallGain(page);
+  await stageReady(page);
   await lever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await finish(page);
-  await sound(page, small);
-});
-
-test("300枚の虹カットイン音は最初に止めたリールで一度だけ鳴る", async ({
-  page,
-}) => {
-  const s = announced();
-  finishDriveJudge(s);
-  await enter(page, s);
-  await forceNext(page, "melon");
-  await lever(page);
   await sound(page);
-  await stopReel(page, 2);
-  await sound(page, "overlayResultRainbowA");
-  expect(await strikes(page)).toEqual(["reelStop"]);
-  await stopReel(page, 0);
-  await sound(page, "overlayResultRainbowA");
-  await stopReel(page, 1);
-  await expect(page.locator("#driveScore")).toHaveText("＋300");
-  await sound(page, "overlayResultRainbowA", large);
+  await expect.poll(() => strikes(page)).toContain("title");
 });
 
-test("最終ゲームの途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100・500枚を区別", async ({
+test("合計は確定音を一度だけ鳴らし、復元では繰り返さない。DUAL BONUSの0・30・100・500枚を区別", async ({
   page,
 }) => {
   const s = announced();
   finishDriveJudge(s);
-  for (let i = 0; i < 6; i++) playGame(s, "miss", 0.02);
+  while (s.left) playGame(s, "bell", 0.2);
   await enter(page, s);
-  await forceNext(page, "replay");
+  await stageReady(page);
+  await forceNext(page, "miss");
   await lever(page);
   await stopReel(page, 0);
-  await sound(page, "hotCut");
-  expect(await strikes(page)).toEqual(["reelStop"]);
+  await stopReel(page, 2);
   await page.reload();
   await readyTakes(page);
-  await expect(page.locator(".spinning")).toHaveCount(2);
-  await stopReel(page, 2);
+  await stageReady(page);
+  await expect(page.locator(".spinning")).toHaveCount(1);
   await sound(page);
+  expect(await strikes(page)).toEqual([]);
   await stopReel(page, 1);
-  await expect(page.locator("#driveScore")).toHaveText("＋100");
-  await sound(page, medium);
-  await page.keyboard.press("b");
-  await expect(page.locator("#driveScore")).toHaveText("400");
-  await sound(page, medium, "overlayResultRainbowB");
-  await page.keyboard.press("b");
-  await sound(page, medium, "overlayResultRainbowB");
+  const flight = page.locator(flightView);
+  await expect(flight).toHaveAttribute("data-state", "total", {
+    timeout: 15_000,
+  });
+  const ending = await strikes(page);
+  expect(ending.filter((cue) => cue === "finale")).toHaveLength(1);
+  expect(ending.at(-1)).toBe("finale");
+  expect(await cabinet(page)).toEqual([]);
+  await page.reload();
+  await readyTakes(page);
+  await stageReady(page);
+  await expect(flight).toHaveAttribute("data-state", "total");
+  expect(await strikes(page)).toEqual([]);
 
-  const heard = [medium, "overlayResultRainbowB"];
+  // A game without medals sounds like any other bonus game. The rest belong
+  // to the glass over the film.
+  const glass = page.locator("#driveNotes canvas");
   for (const [flag, value, cue] of [
     ["common", 0, ""],
-    ["cherry", 30, small],
-    ["strong", 100, medium],
-    ["middleCherry", 500, large],
+    ["cherry", 30, "small"],
+    ["strong", 100, "large"],
+    ["middleCherry", 500, "rainbow"],
   ] as const) {
     await forceNext(page, flag);
     await lever(page);
     await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
-    await stopReel(page, 0);
-    await stopReel(page, 2);
-    await sound(page, ...heard);
-    await stopReel(page, 1);
+    await expect(glass).toHaveAttribute("data-ready", "", { timeout: 15_000 });
+    const before = await strikes(page);
+    const own = await cabinet(page);
+    for (const reel of [0, 2, 1]) await stopReel(page, reel);
     expect((await savedGame(page)).legend?.value).toBe(value);
-    if (cue) heard.push(cue);
-    await sound(page, ...heard);
+    if (cue) {
+      await expect
+        .poll(async () => (await strikes(page)).slice(before.length))
+        .toContain(cue);
+      expect(await cabinet(page)).toEqual(own);
+    } else {
+      expect(await strikes(page)).toEqual(before);
+      expect((await cabinet(page)).slice(own.length)).toEqual([
+        "reelStop",
+        "reelStop",
+        "reelStop",
+        "bell",
+      ]);
+    }
   }
-  const log = await playLog(page);
-  expect(log.filter((play) => play.key === "bell")).toHaveLength(1);
-  expect(log.filter((play) => play.key === "strongSession")).toHaveLength(1);
-  expect(log.filter((play) => play.key === "reelStop")).toHaveLength(14);
+  await sound(page);
 });
 
 for (const clip of ["legend", "finale"] as const) {
@@ -319,12 +287,12 @@ for (const clip of ["legend", "finale"] as const) {
     async ({ page }) => {
       const s = announced();
       finishDriveJudge(s);
-      for (let i = 0; i < 7; i++)
-        playGame(
-          s,
-          clip === "finale" ? "strong" : "miss",
-          clip === "finale" ? 0.999 : 0,
-        );
+      if (clip === "legend") flyDrive(s, 0.4);
+      else {
+        // Every strong draw climbs, up to the moon.
+        while (s.left) playGame(s, "strong", 0.98);
+        playGame(s, "miss", 0.98);
+      }
       while (s.mode === "bonus" && s.left > 15) playGame(s, "bell", 0.98);
       playGame(s, "bell", 0);
       expect(s.bonusResult?.kind).toBe("legend");
@@ -367,13 +335,13 @@ for (const clip of ["legend", "finale"] as const) {
       await expect(page.locator("#awardArt[data-confirmed] strong")).toHaveText(
         "ボーナス確定",
       );
-      await expect(page.locator("#driveTotal")).toBeHidden();
+      await expect(page.locator(flightView)).toBeHidden();
       await sound(page, "jackpot");
       await finish(page);
       await sound(page, "jackpot");
       expect(await savedGame(page)).toMatchObject({
         bonusNotice: { kind: "legend", clip },
-        left: 7,
+        left: 10,
         legend: { gains: 0, total: 0 },
       });
       await forceNext(page, "miss");
@@ -382,7 +350,7 @@ for (const clip of ["legend", "finale"] as const) {
         "data-step",
         "live",
       );
-      await expect(page.locator("#driveTotal")).toBeHidden();
+      await expect(page.locator(flightView)).toBeHidden();
       await finish(page);
       await expect(page.locator("#judgeView")).toHaveAttribute(
         "data-step",
@@ -391,23 +359,23 @@ for (const clip of ["legend", "finale"] as const) {
       await sound(page, "jackpot");
       const before = await savedGame(page);
       await lever(page);
-      await expect(page.locator("#driveTotal")).toBeVisible({ timeout: 8000 });
+      await expect(page.locator("#driveEntry")).toHaveCount(1);
       await expect(page.locator("#driveEntry")).toHaveCount(0, {
         timeout: 8000,
       });
+      await expect(page.locator(flightView)).toBeVisible();
       await sound(page, "jackpot", "driveBlackout", "sirenHigh");
       const after = await savedGame(page);
       expect([after.games, after.totalIn, after.left, after.spin]).toEqual([
         before.games,
         before.totalIn,
-        7,
+        10,
         null,
       ]);
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await forceSmallGain(page);
       await lever(page);
       await finish(page);
-      await sound(page, "jackpot", "driveBlackout", "sirenHigh", small);
+      await sound(page, "jackpot", "driveBlackout", "sirenHigh");
     },
   );
 }
@@ -431,11 +399,16 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await expect(page.locator("#driveEntry")).toHaveCount(0, {
         timeout: 8000,
       });
-      await forceSmallGain(page);
+      await stageReady(page);
+      await forceNext(page, "bell");
       await lever(page);
       await finish(page);
-      await expect(page.locator("#driveScore")).toHaveText("＋50");
+      await expect(page.locator(flightView)).not.toHaveAttribute(
+        "data-total",
+        "0",
+      );
       expect(await playLog(page)).toEqual([]);
+      expect(await strikes(page)).toEqual([]);
       if (mute === "SEゼロ") {
         await page.click("#menu");
         await page.fill("#fx", "55");
@@ -448,10 +421,12 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
         );
       }
       await sound(page);
+      expect(await strikes(page)).toEqual([]);
       await forceNext(page, "replay");
       await lever(page);
       await finish(page);
-      await sound(page, "hotCut", medium);
+      await expect.poll(() => strikes(page)).toContain("tomLow");
+      await sound(page);
     },
   );
 }

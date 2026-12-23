@@ -7,6 +7,7 @@ import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
+import { flightView } from "./sky-stage.ts";
 
 declare global {
   interface Window {
@@ -142,7 +143,7 @@ export async function expectBank(page: Page) {
   for (const [seconds, total] of [
     [2, 9],
     [4, 3],
-    [5, 10],
+    [5, 11],
     [6, 1],
     [7, 2],
     [10, 2],
@@ -249,8 +250,7 @@ export async function expectOfflineAward(page: Page) {
   await page.click("#lowerPanel");
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
   await checkSong(page, "driveBonus");
-  const art = page.locator("#driveStage canvas[data-scene=drive]");
-  await expect(art).toBeVisible();
+  await expect(page.locator(flightView)).toBeVisible();
   await expect(page.locator(".lcd video:not([hidden])")).toHaveCount(0);
   expect(await sirens()).toHaveLength(1);
   expect(await bonusLoops()).toHaveLength(1);

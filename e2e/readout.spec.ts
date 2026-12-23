@@ -1,5 +1,5 @@
 import { addSaveInitScript } from "./save-script.ts";
-import { finishDriveJudge, fixTalkDraw } from "../test/support.ts";
+import { finishDriveJudge, fixTalkDraw, flyDrive } from "../test/support.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
@@ -8,6 +8,7 @@ import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { flightView } from "./sky-stage.ts";
 
 function play(s: GameState, flag: Flag, random = 0.93) {
   start(s, flag, () => random);
@@ -45,7 +46,7 @@ test("LASTの上部の枚数表示は4桁までラベルと数字の左端を固
   play(s, "legend");
   play(s, "miss");
   finishDriveJudge(s);
-  for (let round = 0; round < 7; round++) play(s, "miss", 0.7);
+  flyDrive(s);
   play(s, "bell");
   await openSaved(page, s);
   const counter = page.locator("#count");
@@ -100,7 +101,7 @@ test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を
     await expect(page.locator("#phrase")).toHaveCount(0);
     if (mode === "legend") {
       await expect(count).toBeHidden();
-      await expect(page.locator("#driveTotal")).toBeVisible();
+      await expect(page.locator(flightView)).toBeVisible();
       continue;
     }
     await expect(count).toBeVisible();
@@ -134,7 +135,6 @@ function collisions(lcd: HTMLElement) {
     "#points b",
     "#stamp",
     "#skills",
-    "#driveTotal",
     "#stStory > b",
     "#gifts",
     "#practiceBoard",
