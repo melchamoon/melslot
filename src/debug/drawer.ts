@@ -64,7 +64,6 @@ export function drawer(change: (from: TabId, to: TabId) => void) {
     const small = compact;
     document.body.classList.toggle("compact-debug", small);
     const modal = small && open;
-    if (small && !open) closeSheet();
     const wasOpen = main.inert;
     main.inert = modal;
     panel.hidden = small && !open;

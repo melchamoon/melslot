@@ -6,7 +6,7 @@ import type { Beat, Talk } from "../talk-script.ts";
 import { type TalkChoice, talkArt, talks } from "../talks.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { segment, segments } from "./segments.ts";
-import { closeSheet, openSheet, sheetMarkup } from "./sheet.ts";
+import { openSheet, sheetMarkup } from "./sheet.ts";
 import { talkGroups } from "./talk-stage.ts";
 import { icon } from "./tiles.ts";
 
@@ -70,6 +70,12 @@ export function setupTalks(
     group.add(new Option(`${title}（${entries.length}）`, id));
 
   let shown: Talk | undefined;
+  let visited: string | undefined;
+  function request(action: TalkAction, choice: TalkRequest) {
+    act(action, choice);
+    // A reservation may move the cabinet. That keeps the group chosen here.
+    if (action === "reserve") visited = place();
+  }
   function lines() {
     const box = $("talkLines");
     box.replaceChildren();
@@ -131,8 +137,7 @@ export function setupTalks(
       const ending = shown.endings.some(({ id: key }) => key === value)
         ? value
         : undefined;
-      closeSheet();
-      act(action, {
+      request(action, {
         id: shown.id,
         ...(ending ? { ending } : {}),
         enters: value !== "miss",
@@ -151,14 +156,14 @@ export function setupTalks(
     const item = document.createElement("li");
     const label = talkLabel(talk);
     const main = button("talk-main", label + "を予約", () =>
-      act("reserve", plain(talk)),
+      request("reserve", plain(talk)),
     );
     main.dataset.talk = talk.id;
     const id = document.createElement("small");
     id.textContent = talk.id;
     main.append(label, id);
     const play = button("talk-key", label + "を再生", () =>
-      act("play", plain(talk)),
+      request("play", plain(talk)),
     );
     play.innerHTML = icon("films");
     play.title = "複製した台で再生";
@@ -195,7 +200,6 @@ export function setupTalks(
     candidates();
   };
   search.oninput = candidates;
-  let visited: string | undefined;
   let last: string | undefined;
   return {
     // Start from the conversations of the place on screen. A group chosen by

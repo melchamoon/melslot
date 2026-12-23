@@ -474,3 +474,42 @@ for (const [width, height] of [
     await expect(sheet).toHaveCount(0);
     await expect(page.locator('[data-edit="flag:at"]')).toBeFocused();
   });
+
+for (const [width, height] of [
+  [1366, 768],
+  [320, 568],
+] as const)
+  test(`予約しても条件・会話の詳細・分類を保ち、続けて予約できる ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await openDebug(page, "st");
+    await page.click('[data-edit="flag:at"]');
+    const group = page.locator("#drawGroups button").last();
+    await group.click();
+    for (let i = 0; i < 2; i++) {
+      await page.click("#queueFlag");
+      await expect(page.locator("#lowerPanel")).toBeFocused();
+      await openDebug(page);
+      await expect(page.locator("#drawSheet")).toBeVisible();
+      await expect(group).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#debugQueue")).toHaveText("通常ST");
+      await page.click("#cancelFlag");
+      await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
+    }
+    await openDebug(page, "talk");
+    // A conversation of another place moves the cabinet there.
+    await page.selectOption("#talkGroup", "daily.river");
+    await page.locator("#talkList .talk-key").nth(1).click();
+    const words = await page.locator("#talkSheetTitle").innerText();
+    for (let i = 0; i < 2; i++) {
+      await page.click("#reserveTalk");
+      await openDebug(page);
+      await expect(page.locator("#talkSheet")).toBeVisible();
+      await expect(page.locator("#talkSheetTitle")).toHaveText(words);
+    }
+    await openDebug(page, "st");
+    await openDebug(page, "talk");
+    await expect(page.locator("#talkGroup")).toHaveValue("daily.river");
+  });

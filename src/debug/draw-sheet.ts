@@ -5,7 +5,7 @@ import { categoryOf, type Draft } from "./draw-fields.ts";
 import { describe, firstPracticeEnd, practiceEnd } from "./draw-plans.ts";
 import { lastDetails } from "./recent.ts";
 import { segments } from "./segments.ts";
-import { closeSheet, openSheet, sheetMarkup } from "./sheet.ts";
+import { openSheet, sheetMarkup } from "./sheet.ts";
 
 type Field = ReturnType<typeof describe>["fields"][number];
 const colorNames = ["白", "青", "緑", "赤"];
@@ -231,7 +231,6 @@ export function setupDrawSheet(
       return;
     }
     const { data } = describe(tile.flag, readDraft(form));
-    closeSheet();
     reserve(tile, data);
   };
   return (next: Tile) => {

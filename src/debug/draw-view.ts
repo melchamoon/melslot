@@ -11,7 +11,6 @@ import { detailSummary, setupDrawSheet } from "./draw-sheet.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { type Recent, recents } from "./recent.ts";
 import { needsSceneReset } from "./scenes.ts";
-import { closeSheet } from "./sheet.ts";
 import { talkLabel } from "./talk-view.ts";
 import { resetMark } from "./tiles.ts";
 
@@ -67,7 +66,6 @@ export function setupDraw(
   $("undoReset").onclick = () => booking.undo();
   $("cancelFlag").onclick = () => {
     booking.cancel();
-    closeSheet();
     commit();
   };
   function again(entry: Recent) {

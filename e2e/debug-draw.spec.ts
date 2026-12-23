@@ -57,6 +57,7 @@ test("条件は予約を消化しても残り、同じ条件や一部を変え�
   await expect(page.locator("#debugPanel")).toBeVisible();
   await forceDetails(page, "boost", { boost: "18" });
   const boost = page.locator("#draw-boost");
+  await expect(boost).toHaveValue("18");
   await page.click("#lowerPanel");
   await expect(page.locator("#queued")).toBeEmpty();
   await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
@@ -68,7 +69,11 @@ test("条件は予約を消化しても残り、同じ条件や一部を変え�
   expect((await read(page)).debug?.details?.boost).toBe("18");
   await play(page);
   await expect(page.locator("#queued")).toBeEmpty();
-  await page.click('[data-edit="flag:boost"]');
+  // The conditions stay open: the same ones go again with one press.
+  await expect(boost).toHaveValue("18");
+  await page.click("#queueFlag");
+  expect((await read(page)).debug?.details?.boost).toBe("18");
+  await page.click("#cancelFlag");
   await expect(boost).toHaveValue("18");
   await boost.fill("17");
   await page.click("#queueFlag");

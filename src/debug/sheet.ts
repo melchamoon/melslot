@@ -14,7 +14,7 @@ export function sheetMarkup(id: SheetId, content: string) {
 let opener: HTMLElement | null = null;
 
 // A sheet covers the tiles, which keep their place underneath. The tabs stay
-// in reach.
+// in reach. Reserving leaves it open, so the same conditions can run again.
 export function openSheet(id: SheetId, title: string) {
   if (document.activeElement instanceof HTMLElement && $(id).hidden)
     opener = document.activeElement;
