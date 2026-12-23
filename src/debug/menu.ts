@@ -47,6 +47,7 @@ import {
 import { autoSpeeds, debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
+import { keepSelection } from "./selection.ts";
 import styles from "./menu.css?inline";
 
 interface Cabinet {
@@ -220,6 +221,7 @@ export function setupDebug(host: Cabinet) {
     commitDraw,
   );
   const displaySky = setupSky(preferences, () => booking.takeSky(), commit);
+  keepSelection();
   $("resetState").onclick = () => booking.reset();
   setting.group.onchange = () => {
     host.state().setting =

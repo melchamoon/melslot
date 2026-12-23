@@ -1,4 +1,5 @@
 import { $, element } from "../dom.ts";
+import { remembered } from "./selection.ts";
 // Display policy belongs to the current device and tab. A save imported
 // from another device must never enable a wake lock.
 let enabled = false;
@@ -59,6 +60,8 @@ export function setupScreen(active: () => boolean) {
   if (!navigator.wakeLock) return;
   $("wakeOption").hidden = false;
   const checkbox = element(HTMLInputElement, "#keepAwake");
+  const last = remembered("screen", () => ({ awake: String(enabled) }));
+  enabled = checkbox.checked = last.awake === "true";
   showNote("");
   checkbox.onchange = () => {
     enabled = checkbox.checked;

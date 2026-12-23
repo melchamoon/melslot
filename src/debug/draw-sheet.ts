@@ -1,10 +1,17 @@
 import { $, element } from "../dom.ts";
 import type { Flag } from "../engine/types.ts";
-import { hasConditions, isPreset, presetOf, type Tile } from "./catalog.ts";
+import {
+  hasConditions,
+  isPreset,
+  presetOf,
+  type Tile,
+  tiles,
+} from "./catalog.ts";
 import { categoryOf, type Draft } from "./draw-fields.ts";
 import { startsAtLever } from "./draw.ts";
 import { describe, firstPracticeEnd, practiceEnd } from "./draw-plans.ts";
 import { lastDetails } from "./recent.ts";
+import { remembered } from "./selection.ts";
 import { segments } from "./segments.ts";
 import { openSheet, sheetMarkup } from "./sheet.ts";
 
@@ -234,15 +241,8 @@ export function setupDrawSheet(
     const { data } = describe(tile.flag, readDraft(form));
     reserve(tile, data);
   };
-  return (next: Tile) => {
-    if (!hasConditions(next)) return;
+  function open(next: Tile, details?: Draft, from?: HTMLElement) {
     tile = next;
-    part = "開始";
-    const waiting = reserved();
-    const details =
-      waiting.tile?.key === next.key && waiting.details
-        ? waiting.details
-        : (lastDetails(next.key) ?? presetOf(next));
     show(next.flag, details);
     const { plan } = describe(next.flag, details);
     $("drawGuide").textContent =
@@ -250,7 +250,31 @@ export function setupDrawSheet(
       (startsAtLever(next.flag, plan)
         ? "遊技をリセットし、次のレバーから指定した場面を始めます。"
         : "遊技をリセットし、指定した状態へすぐに移ります。");
-    openSheet("drawSheet", next.label);
+    openSheet("drawSheet", next.label, from);
+  }
+  const visible = () => !$("drawSheet").hidden;
+  const last = remembered("sheet", () =>
+    tile && visible() ? { key: tile.key, part } : {},
+  );
+  const draft = remembered("draft", () => (visible() ? readDraft(form) : {}));
+  const opened = tiles.get(last.key ?? "");
+  if (opened && hasConditions(opened)) {
+    part = groupNames.find((name) => name === last.part) ?? part;
+    const button = document.querySelector<HTMLElement>(
+      `[data-edit="${opened.key}"]`,
+    );
+    open(opened, describe(opened.flag, draft).data, button ?? $("debugPanel"));
+  }
+  return (next: Tile) => {
+    if (!hasConditions(next)) return;
+    part = "開始";
+    const waiting = reserved();
+    open(
+      next,
+      waiting.tile?.key === next.key && waiting.details
+        ? waiting.details
+        : (lastDetails(next.key) ?? presetOf(next)),
+    );
   };
 }
 

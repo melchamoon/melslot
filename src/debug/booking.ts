@@ -10,6 +10,7 @@ import { enterZone } from "./draw.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
+import { remembered } from "./selection.ts";
 import { prepareSky } from "./sky.ts";
 import { inviteDetails, placeTalk } from "./talk-stage.ts";
 import type { TalkRequest } from "./talk-view.ts";
@@ -73,6 +74,8 @@ export function prepareTalk(
 export function setupBooking(desk: Desk) {
   const { preferences: prefs, state: current } = desk;
   let origin: string | undefined;
+  // The save read at startup keeps the conditions but not the pressed tile.
+  let reloaded = remembered("booking", () => ({ origin: origin ?? "" })).origin;
   let before:
     | {
         text: string;
@@ -231,7 +234,8 @@ export function setupBooking(desk: Desk) {
     },
     forget() {
       before = undefined;
-      origin = undefined;
+      origin = reloaded;
+      reloaded = undefined;
     },
   };
 }

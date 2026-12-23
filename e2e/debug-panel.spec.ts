@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { flags } from "../src/engine/rules.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
-import { chosen, forceNext, openDebug, toggleAuto } from "./debug.ts";
+import { choose, chosen, forceNext, openDebug, toggleAuto } from "./debug.ts";
 
 const saved = (page: Page) =>
   page.evaluate(() => window.testSave.getItem("melslot.v3"));
@@ -522,4 +522,60 @@ for (const [width, height] of [
     await openDebug(page, "st");
     await openDebug(page, "talk");
     await expect(page.locator("#talkGroup")).toHaveValue("daily.river");
+  });
+
+for (const [width, height] of [
+  [1366, 768],
+  [390, 844],
+] as const)
+  test(`再読み込みしてもタブ・条件・会話・背景の選択を保つ ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await openDebug(page, "place");
+    await choose(page, "outingArt", 1);
+    await choose(page, "scenery", "alt");
+    await openDebug(page, "st");
+    await page.click('[data-edit="flag:at"]');
+    const left = page.locator("#draw-left");
+    await left.fill("30");
+    const group = page.locator("#drawGroups button").last();
+    await group.click();
+    await page.reload();
+    // The keys still belong to the cabinet.
+    await expect(page.locator("body")).toBeFocused();
+    await openDebug(page);
+    await expect(page.locator("#tab-st")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.locator("#drawSheet")).toBeVisible();
+    await expect(group).toHaveAttribute("aria-pressed", "true");
+    await expect(left).toHaveValue("30");
+    await page.click("#drawSheet .sheet-back");
+    await expect(page.locator('[data-edit="flag:at"]')).toBeFocused();
+    await openDebug(page, "place");
+    await expect(chosen(page, "outingArt")).toHaveValue("1");
+    await expect(chosen(page, "scenery")).toHaveValue("alt");
+
+    await openDebug(page, "talk");
+    await page.selectOption("#talkGroup", "daily.river");
+    await page.locator("#talkList .talk-key").nth(1).click();
+    const words = await page.locator("#talkSheetTitle").innerText();
+    await page.locator("#talkEndings input").last().check();
+    const ending = await chosen(page, "talkEnding").inputValue();
+    await page.reload();
+    await openDebug(page);
+    await expect(page.locator("#talkSheetTitle")).toHaveText(words);
+    await expect(chosen(page, "talkEnding")).toHaveValue(ending);
+    await openDebug(page, "talk");
+    await expect(page.locator("#talkSheet")).toBeHidden();
+    await expect(page.locator("#talkGroup")).toHaveValue("daily.river");
+    await page.fill("#talkSearch", "ポテト");
+    const count = await page.locator("#talkList [data-talk]").count();
+    await page.reload();
+    await openDebug(page);
+    await expect(page.locator("#talkSearch")).toHaveValue("ポテト");
+    await expect(page.locator("#talkList [data-talk]")).toHaveCount(count);
   });

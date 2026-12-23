@@ -1,4 +1,5 @@
 import { $, element } from "../dom.ts";
+import { remembered } from "./selection.ts";
 import { closeSheet, setupSheets } from "./sheet.ts";
 import { markup, type TabId, tabs, toggle } from "./view.ts";
 
@@ -25,7 +26,11 @@ export function drawer(change: (from: TabId, to: TabId) => void) {
   document.body.classList.add("local-cabinet");
   setupSheets(panel);
   const buttons = tabs.map(([id]) => $("tab-" + id));
-  let active = 0;
+  const last = remembered("tab", () => ({ id: tabs[active][0] }));
+  let active = Math.max(
+    0,
+    tabs.findIndex(([id]) => id === last.id),
+  );
   function select(index: number) {
     // The focus belongs to the pressed tab, not to a tile about to be hidden.
     closeSheet({ refocus: false });
@@ -55,9 +60,9 @@ export function drawer(change: (from: TabId, to: TabId) => void) {
     };
   }
   for (const [i, button] of buttons.entries()) {
-    button.setAttribute("aria-selected", String(!i));
-    button.tabIndex = i ? -1 : 0;
-    $("debug-" + tabs[i][0]).hidden = !!i;
+    button.setAttribute("aria-selected", String(i === active));
+    button.tabIndex = i === active ? 0 : -1;
+    $("debug-" + tabs[i][0]).hidden = i !== active;
   }
 
   function show(open: boolean) {

@@ -11,6 +11,7 @@ import { pictures } from "../outing.ts";
 import { sceneryRates } from "../scenery.ts";
 import { locations, screenPlace } from "../story.ts";
 import type { Visit } from "./booking.ts";
+import { remembered } from "./selection.ts";
 import { segment, segments } from "./segments.ts";
 import { picture, resetMark, seamed, tileGrid } from "./tiles.ts";
 
@@ -80,6 +81,12 @@ export function setupPlaces(
 ) {
   const art = segment("outingArt");
   const scenery = segment("scenery");
+  const last = remembered("place", () => ({
+    art: art.value,
+    scenery: scenery.value,
+  }));
+  if (last.art) art.value = last.art;
+  if (last.scenery) scenery.value = last.scenery;
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-visit]");
   const chosen = (place: DailyPlace) =>
     art.value ? pictures[place][Number(art.value)]?.[0] : undefined;

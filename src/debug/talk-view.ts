@@ -5,6 +5,7 @@ import { expressionFor } from "../expression.ts";
 import type { Beat, Talk } from "../talk-script.ts";
 import { practiceBeat, type TalkChoice, talks } from "../talks.ts";
 import type { DebugPreferences } from "./preferences.ts";
+import { remembered } from "./selection.ts";
 import { segment, segments } from "./segments.ts";
 import { openSheet, sheetMarkup } from "./sheet.ts";
 import {
@@ -119,7 +120,7 @@ export function setupTalks(
       box.append(image);
     }
   }
-  function open(talk: Talk) {
+  function open(talk: Talk, from?: HTMLElement, ending?: string) {
     shown = talk;
     $("talkId").textContent = talk.id;
     const [usual, ...routes] = talkRoutes(talk);
@@ -130,8 +131,9 @@ export function setupTalks(
     ];
     $("talkEndings").innerHTML = segments("talkEnding", "オチ", choices);
     $("talkChoice").hidden = choices.length < 2;
+    if (ending) segment("talkEnding").value = ending;
     lines();
-    openSheet("talkSheet", talkLabel(talk));
+    openSheet("talkSheet", talkLabel(talk), from);
   }
   $("talkEndings").onchange = lines;
   const plain = (talk: Talk): TalkRequest => ({ id: talk.id, route: "" });
@@ -201,6 +203,23 @@ export function setupTalks(
     candidates();
   };
   search.oninput = candidates;
+  const kept = remembered("talk", () => ({
+    group: group.value,
+    search: search.value,
+    ...(visited ? { visited } : {}),
+    ...(shown && !$("talkSheet").hidden
+      ? { id: shown.id, ending: segment("talkEnding").value }
+      : {}),
+  }));
+  if (kept.visited) {
+    visited = kept.visited;
+    if (talkGroups.some(({ id }) => id === kept.group))
+      group.value = kept.group ?? "";
+    search.value = kept.search ?? "";
+    candidates();
+  }
+  const opened = kept.id && talks.get(kept.id);
+  if (opened) open(opened, $("tab-talk"), kept.ending);
   let last: string | undefined;
   return {
     // Start from the conversations of the place on screen. A group chosen by
