@@ -135,20 +135,15 @@ DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加�
 1〜99 枚なら `build-up.wav`、100 枚以上なら `hot-cut.wav` を 1 回鳴らします。
 合計枚数は判定に使いません。上乗せがなければ上乗せ音は鳴りません。
 
-### キラキラ効果音工房
-
-| 現在のファイル名    | 元のファイル名       | 用途                                                                                     |
-| ------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
-| `session-chime.mp3` | `free_sound1063.mp3` | SESSIONランプの告知音（[キュイン4](https://kirakira-soundeffect.com/soundeffect13.php)） |
-
 ### 効果音ラボ
 
-| 現在のファイル名    | 元のファイル名        | 用途                                                             |
-| ------------------- | --------------------- | ---------------------------------------------------------------- |
-| `stage-scratch.mp3` | `dj-scratch1.mp3`     | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
-| `revival-title.mp3` | `sceneswitch1.mp3`    | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
-| `episode-hit.mp3`   | `don-1.mp3`           | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
-| `move-title.wav`    | `metal-title-one.mp3` | ST 必殺技タイトル                                                |
+| 現在のファイル名    | 元のファイル名          | 用途                                                             |
+| ------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `vinyl-rewind.mp3`  | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）             |
+| `stage-scratch.mp3` | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
+| `revival-title.mp3` | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
+| `episode-hit.mp3`   | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
+| `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
 
 [演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
 
@@ -192,3 +187,7 @@ SKY BONUS で使う組み合わせは[効果音の説明](/docs/balance.md#遊�
 | `overlay-result-large-b.wav`   | `HSS02_016_上乗せ_結果_大_B.wav`  | 結果 大 B          |
 | `overlay-result-rainbow-a.wav` | `HSS02_017_上乗せ_結果_虹_A.wav`  | 結果 虹 A          |
 | `overlay-result-rainbow-b.wav` | `HSS02_018_上乗せ_結果_虹_B.wav`  | 結果 虹 B          |
+
+### 通常・超・和楽器セッションの巻き戻し
+
+`vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
