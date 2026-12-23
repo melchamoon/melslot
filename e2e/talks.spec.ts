@@ -483,11 +483,20 @@ test("休日の寄りを途中で止めて戻し、同じ横移動を再開す�
   expect(scales[2]).toBeGreaterThan(scales[1]);
   expect(scales[3]).toBeGreaterThan(scales[2]);
   for (const key of "123") await page.keyboard.press(key);
+  // The picture dissolves in 210ms, which a busy page can spend before the
+  // next read arrives. Hold it in the very task that lets it go.
+  await page.locator(".lcd").evaluate((lcd) => {
+    new MutationObserver((_, watch) => {
+      const frame = lcd.querySelector(".cue-shot-leaving");
+      if (!frame) return;
+      frame.getAnimations()[0].pause();
+      watch.disconnect();
+    }).observe(lcd, { attributeFilter: ["class"], subtree: true });
+  });
   await lever(page);
   const leaving = page.locator(".cue-shot-leaving");
   const held = await leaving.evaluate((el) => {
     const [a] = el.getAnimations();
-    a.pause();
     return [0, 100, 200].map((t) => {
       a.currentTime = t;
       return new DOMMatrix(getComputedStyle(el.querySelector("img")!).transform)
