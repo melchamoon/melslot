@@ -63,6 +63,12 @@ await test("直撃・確定中と手動BETではサイレンなし。飛行中�
   assert.equal(lever(s, "", 0), undefined);
   assert.equal(s.spin?.role, "middleCherry");
   land(s);
+  for (let game = 0; game < 3; game++) {
+    assert.equal(s.verdict, null);
+    s = restore(s);
+    assert.equal(lever(s, "miss"), undefined);
+    land(s);
+  }
   assert.equal(s.verdict?.kind, "legend");
   assert.equal(lever(s, "common"), "jackpot");
   assert.equal(land(s), "bell");

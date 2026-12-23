@@ -200,12 +200,23 @@ export async function expectBank(page: Page) {
   await expect.poll(async () => (await read()).music.at(-1)).toBe(1451521);
 }
 
-// The natural middle cherry has paid out. The confirmation and LIVE JUDGE
-// spins precede the lever that announces DUAL DRIVE.
+// The natural middle cherry has paid out. Three games of the promise, the
+// confirmation and LIVE JUDGE precede the lever that announces DUAL DRIVE.
 export async function expectOfflineAward(page: Page) {
+  await expect(page.locator("#coins")).toHaveText("512");
+  await page.evaluate(() => {
+    Math.random = () => 0.99;
+  });
+  for (const art of ["vow-drum", "vow-guitar", "vow-duo"]) {
+    await page.click("#lowerPanel");
+    await expect(page.locator("#cueShot")).toHaveAttribute("data-kind", art);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const key of "123") await page.keyboard.press(key);
+    await expect(page.locator(".spinning")).toHaveCount(0);
+  }
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
-  await expect(page.locator("#coins")).toHaveText("512");
+  await expect(page.locator("#coins")).toHaveText("503");
   await page.reload();
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
@@ -223,7 +234,7 @@ export async function expectOfflineAward(page: Page) {
   expect((await counts()).jackpots).toBe(1);
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#coins")).toHaveText("509");
+  await expect(page.locator("#coins")).toHaveText("500");
   await expect(page.locator(".spinning")).toHaveCount(3);
   // Let all three stops arrive together even on a cold offline reload.
   for (const key of "123") await page.keyboard.press(key);
