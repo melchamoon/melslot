@@ -374,7 +374,7 @@ test("公園で通信に失敗した場合は無音、オンライン復帰で�
     if (++requests === 1) await route.abort();
     else await route.continue();
   });
-  await turn(page);
+  await turn(page, "park");
   await expect.poll(() => requests).toBe(1);
   const before = await played(page);
   await expect
