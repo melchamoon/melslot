@@ -11,13 +11,7 @@ const details = {
   store: ["store-glow"],
   river: [],
   outing: [],
-  "night-park": [
-    "lantern-pool",
-    "park-leaf",
-    "park-leaf-near",
-    "park-firefly",
-    "park-firefly-far",
-  ],
+  "night-park": ["lantern-pool", "park-firefly", "park-firefly-far"],
   "training-room": ["room-curtain", "window-dust", "window-dust-far"],
 } satisfies Record<ReturnType<typeof screenPlace>, string[]>;
 
