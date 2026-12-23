@@ -259,9 +259,11 @@ function gameMusicAction(s: GameState, waiting: boolean) {
     return fanfare === "drive" ? "drive" : "fanfare";
   if (trial) return "trial";
 
-  // The displayed loss survives settlement, BET and reload. Only the
-  // next accepted lever can choose the revival track or the ST loop.
-  if (s.resultNotice?.kind === "hold") return "failure";
+  // The displayed loss survives settlement, BET and reload. A song or a story
+  // can still revive on the next accepted lever, so the silence until then
+  // must not tell.
+  const lost = s.resultNotice?.kind;
+  if (lost === "hold" || lost === "song") return "failure";
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
   // Landed blue sevens wait quietly for the lever that opens their stage.

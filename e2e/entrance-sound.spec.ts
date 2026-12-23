@@ -3,6 +3,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { withStory } from "../src/engine/hold-story.ts";
 import { pickups, songTracks, tracks } from "../src/tracks.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { parts } from "../src/zone-score.ts";
 import {
   registerBufferStartObserver,
   type OnBufferStart,
@@ -152,6 +153,65 @@ test("特訓場は2拍のタムの次の拍から専用曲が始まる", async (
   expect(entrance).toHaveLength(1);
   expect(song.offset).toBe(0);
   expect(song.at - entrance[0].at).toBeCloseTo(pickups.training, 2);
+});
+
+/** What the lamps around the LCD and the reels look like. */
+function lamps() {
+  return ["main", ".crown > span", ".cabinet-glass i", ".bay"].flatMap(
+    (selector) =>
+      ["::before", "::after"].map((part) => {
+        const css = getComputedStyle(document.querySelector(selector)!, part);
+        const { animationName, backgroundImage, filter, opacity } = css;
+        return { animationName, backgroundImage, filter, opacity };
+      }),
+  );
+}
+test("楽曲の失敗画面は、練習が続くかどうかを曲でも筐体の灯りでも明かさない", async ({
+  page,
+}) => {
+  await open(page);
+  const loops = async () => (await read(page)).loops;
+  /** Waits for that loop to play, by its length in seconds. */
+  const plays = (seconds: number) =>
+    expect
+      .poll(async () => (await loops()).at(-1)?.seconds ?? 0)
+      .toBeCloseTo(seconds, 1);
+  const { beats, bpm } = parts.rehearsal;
+  const practice = (60 * beats) / bpm;
+  // The music of the practice has to be ready before it can return in time.
+  await forceDetails(page, "practice8", { game: "3" });
+  for (let game = 0; game < 2; game++) await turn(page);
+  await plays(practice);
+  const cabinets = [];
+  for (const [route, next] of [
+    ["retry", practice],
+    ["short", span("normal")],
+  ] as const) {
+    const details = { songGame: "3", game: "8", route, prize: "" };
+    await forceDetails(page, "fail8", details);
+    for (let game = 0; game < 2; game++) await turn(page);
+    await plays(span("songDrum"));
+    const { length } = await loops();
+    // Not even a paid line behind the failure may light them.
+    await forceNext(page, "common");
+    await turn(page);
+    await expect(page.locator("#failure")).toBeVisible();
+    await expect(page.locator("main")).toHaveAttribute("data-payout", "bell");
+    cabinets.push(await page.evaluate(lamps));
+    await page.keyboard.press("b");
+    cabinets.push(await page.evaluate(lamps));
+    expect(await loops()).toHaveLength(length);
+    await page.keyboard.press("Space");
+    await plays(next);
+    for (const key of "123") await page.keyboard.press(key);
+    if (route === "short") continue;
+    // The practice comes back on the last stroke of the rise.
+    const { cues } = await read(page);
+    const rise = cues.findLast(({ key }) => key === "practiceRetry")!;
+    const song = (await loops())[length];
+    expect(song.at - rise.at).toBeCloseTo(pickups.rehearsal - 0.12, 2);
+  }
+  for (const cabinet of cabinets.slice(1)) expect(cabinet).toEqual(cabinets[0]);
 });
 
 test("チャージのレバーは緑と赤で別の音。青と必殺技では鳴らさない", async ({

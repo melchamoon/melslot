@@ -1,5 +1,6 @@
-/* Leave a dim lens at rest. The chrome and the slats never move. */
-main[data-zone="normal"]:not(
+/* Leave a dim lens at rest. The chrome and the slats never move. A failed
+   song keeps it too, or the colour of the practice would announce the revival. */
+main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
     .rainbow,
     :has(
       .light-guide,
@@ -85,7 +86,8 @@ main:has(
         .frame[data-reveal],
         #suspense:not([hidden]),
         #judgeView:not([hidden]),
-        #awardArt:not([hidden])
+        #awardArt:not([hidden]),
+        #failure[data-kind="song"]
       )
     ) {
     --glass-start: 0s;
@@ -135,7 +137,8 @@ main:has(
             .frame[data-seven],
             #bonusResult:not([hidden]),
             #judgeView:not([hidden]),
-            #awardArt:not([hidden])
+            #awardArt:not([hidden]),
+            #failure[data-kind="song"]
           )
         )
       ) {
