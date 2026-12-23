@@ -84,15 +84,18 @@ test("演出の画質は自動調整から始まり、選んだモードを再�
 }) => {
   await page.goto("/");
   await page.click("#menu");
-  const modes = page.getByRole("radiogroup", { name: "演出の画質" });
-  const mode = (name: string) => modes.getByRole("radio", { name });
-  await expect(modes.getByRole("radio")).toHaveCount(3);
-  await expect(mode("自動調整")).toBeChecked();
-  for (const name of ["高画質モード", "軽量モード"]) {
-    await mode(name).check();
+  const quality = page.getByLabel("演出の画質");
+  await expect(quality.locator("option")).toHaveText([
+    "自動調整",
+    "高画質モード",
+    "軽量モード",
+  ]);
+  await expect(quality).toHaveValue("auto");
+  for (const mode of ["high", "light"]) {
+    await quality.selectOption(mode);
     await page.reload();
     await page.click("#menu");
-    await expect(mode(name)).toBeChecked();
+    await expect(quality).toHaveValue(mode);
   }
 });
 test("省電力などで点灯を維持できない場合はゲームを続行し設定に表示", async ({

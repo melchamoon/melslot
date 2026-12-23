@@ -1,7 +1,7 @@
 import { $, element } from "./dom.ts";
 import { levels, unlock, pad } from "./audio.ts";
 import { credits } from "./credits.ts";
-import { drawing, type Quality } from "./picture-quality.ts";
+import { drawing, restoreQuality, type Quality } from "./picture-quality.ts";
 import { repaintTitle } from "./titles/player.ts";
 import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
 import { playGuide } from "./play-guide.ts";
@@ -12,31 +12,25 @@ import { symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
 const audioKeys = ["music", "fx"] as const;
 const soundNames = { music: "BGM", fx: "効果音" };
-const qualities: readonly (readonly [Quality, string, string])[] = [
-  ["auto", "自動調整", "描画が遅れると画質を下げます"],
-  ["high", "高画質モード", "常に高い画質で描画します"],
-  ["light", "軽量モード", "常に低い画質で描画します"],
-];
+const qualities: Record<Quality, string> = {
+  auto: "自動調整",
+  high: "高画質モード",
+  light: "軽量モード",
+};
 
 function settingsOptions() {
   return (
     '<h3 id="controlTitle">操作・演出</h3>' +
     '<p class="hint">ボーナス終了とライブ終演は、1回目のタップで結果を表示し、次のタップで回転します。PCではBキーでMAX BET、スペースキーで回転・停止できます。</p>' +
     displayMenu() +
+    '<label class="switch">演出の画質<select id="quality">' +
+    Object.entries(qualities)
+      .map(([value, name]) => `<option value="${value}">${name}</option>`)
+      .join("") +
+    "</select></label>" +
     (typeof navigator.vibrate === "function"
       ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
       : "") +
-    '<h3 id="qualityTitle">演出の画質</h3>' +
-    '<div id="quality" role="radiogroup" aria-labelledby="qualityTitle">' +
-    qualities
-      .map(
-        ([value, name, effect]) =>
-          `<label class="switch"><span>${name}<small>${effect}</small></span>` +
-          `<input type="radio" name="quality" value="${value}"` +
-          `${value === drawing.quality ? " checked" : ""}></label>`,
-      )
-      .join("") +
-    "</div>" +
     '<h3 id="volumeTitle">音量</h3>' +
     audioKeys
       .map(
@@ -65,12 +59,13 @@ function bindSettings(s: GameState, save: Action, sound: boolean) {
       save();
     };
   }
-  for (const [value] of qualities)
-    element(HTMLInputElement, `#quality [value="${value}"]`).onchange = () => {
-      drawing.quality = value;
-      repaintTitle();
-      save();
-    };
+  const quality = element(HTMLSelectElement, "#quality");
+  quality.value = drawing.quality;
+  quality.onchange = () => {
+    drawing.quality = restoreQuality(quality.value);
+    repaintTitle();
+    save();
+  };
   for (const key of audioKeys) {
     const input = $(key);
     input.oninput = () => {
