@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.ts";
 import { savedGame } from "./save.ts";
 import { flightView, skyView, stageReady } from "./sky-stage.ts";
 
-test("「ボーナス」タブから青7揃いへ移り、次のレバーで STAR MINE が始まる。元の遊技にも戻せる", async ({
+test("「上乗せ」タブから青7揃いへ移り、次のレバーで STAR MINE が始まる。元の遊技にも戻せる", async ({
   page,
 }) => {
   await page.goto("/");
@@ -12,7 +12,7 @@ test("「ボーナス」タブから青7揃いへ移り、次のレバーで STA
   const { games } = await savedGame(page);
   // The second press takes over from a stage that is still playing.
   for (let round = 0; round < 2; round++) {
-    await openDebug(page, "bonus");
+    await openDebug(page, "gain");
     await tile.click();
     await expect(tile).toHaveAttribute("aria-pressed", "true");
     await expect(stage).toBeHidden();
@@ -30,7 +30,7 @@ test("「ボーナス」タブから青7揃いへ移り、次のレバーで STA
     });
     await page.keyboard.press("1");
   }
-  await openDebug(page, "bonus");
+  await openDebug(page, "gain");
   await page.click("#undoReset");
   await expect(tile).toHaveAttribute("aria-pressed", "true");
   const back = await savedGame(page);
@@ -44,7 +44,7 @@ test("「終了」は合計のあとのレバーで払い出しへ移り、「�
   await page.goto("/");
   const stage = page.locator(skyView);
   for (const luck of ["end", "back"]) {
-    await openDebug(page, "bonus");
+    await openDebug(page, "gain");
     await choose(page, "skyLuck", luck);
     await page.click("#skyStart");
     await stageReady(page);
@@ -78,7 +78,7 @@ test("DUAL DRIVE の「終了」は払い出しへ移り、「復活」は同じ
   await page.goto("/");
   const flight = page.locator(flightView);
   for (const luck of ["end", "back"]) {
-    await openDebug(page, "bonus");
+    await openDebug(page, "gain");
     await choose(page, "climbLuck", luck);
     await page.click("#climbStart");
     await expect(page.locator("#judgeView")).toHaveAttribute(

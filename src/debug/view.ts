@@ -134,10 +134,6 @@ function runPane() {
 }
 
 const page = (id: DrawPage) => () => pages[id].map(sectionMarkup).join("");
-function bonusPane() {
-  const [sevens, ...others] = pages.bonus.map(sectionMarkup);
-  return [sevens, stagePanes(), ...others].join("");
-}
 export const tabs = [
   ["role", "役", page("role")],
   ["place", "日常", placePane],
@@ -145,7 +141,8 @@ export const tabs = [
   ["omen", "高確・練習", page("omen")],
   ["cz", "セッション", page("cz")],
   ["st", "ST", page("st")],
-  ["bonus", "ボーナス", bonusPane],
+  ["bonus", "ボーナス", page("bonus")],
+  ["gain", "上乗せ", stagePanes],
   ["films", "試写", filmPane],
   ["run", "台", runPane],
 ] as const;

@@ -211,7 +211,7 @@ DUAL DRIVE の演出では曲「The BigFour」の拍に、DUAL BONUS の演出�
 
 ## デバッグで呼び出す
 
-1. デバッグメニューの「ボーナス」タブにある「LIVE JUDGE から DUAL DRIVE へ」を押すと、LIVE JUDGE で3本止めた画面に移ります。
+1. デバッグメニューの「上乗せ」タブにある「LIVE JUDGE から DUAL DRIVE へ」を押すと、LIVE JUDGE で3本止めた画面に移ります。
 2. レバーを叩くと暗転し、見出しを表示します。
 3. 次のレバーで1ゲーム目が始まります。
 
