@@ -248,7 +248,7 @@ async function previewFilm(page: Page, name: string) {
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   const start = (await playLog(page)).length;
-  // A challenge card ends itself after challengeIntroMs (1.1s). Hold its
+  // A challenge card ends itself together with its title. Hold its
   // timer so a slow browser still reaches the stop button while it plays.
   // The page clock keeps running until pauseAt, which cannot go back, so
   // aim past the round trip. Nothing before the tile click waits on it.
@@ -260,7 +260,7 @@ async function previewFilm(page: Page, name: string) {
   if (session) {
     const result = page.locator("#awardArt:not([data-primed])");
     await expect(result).toBeVisible({ timeout: 9500 });
-    await expect(result.locator("> div")).toHaveText(
+    await expect(result.locator(".title-card")).toHaveText(
       name === "wa-session"
         ? "和楽器セッション セッション成功で上位ライブRUSH！？"
         : (await tile.innerText()).replace(
@@ -268,7 +268,6 @@ async function previewFilm(page: Page, name: string) {
             "チャレンジ セッション成功でボーナス！？",
           ),
     );
-    await expect(result.locator(".entry-dust i")).toHaveCount(13);
     await expect(film).toBeHidden();
   } else if (challenge) {
     await expect(card.locator("b")).toHaveText(

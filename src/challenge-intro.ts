@@ -1,10 +1,14 @@
-import { $ } from "./dom.ts";
 import { challenges } from "./engine/practice.ts";
 import { asset } from "./files.ts";
 import type { Track } from "./challenge-scenes.ts";
+import { cardSlot, drawTitle, titleCard } from "./title-card.ts";
 import "./styles/challenge-intro.css";
 
-export const challengeIntroMs = 1100;
+const songs = {
+  drum: "stardust",
+  guitar: "ultramarine",
+  duo: "comet",
+} as const;
 
 export function isChallenge(id: string): id is Track {
   return Object.hasOwn(challenges, id);
@@ -14,43 +18,38 @@ export function challengeArt(track: Track) {
   return asset("assets/challenge-" + track + ".jpg");
 }
 
-export function challengeTitle(track: Track, preview = false) {
+function songTitle(track: Track) {
   const [name, , stars] = challenges[track];
-  const card = document.createElement("div");
-  card.className = "challenge-intro";
+  const card = titleCard(songs[track], [name]);
+  card.classList.add("challenge-intro");
   card.dataset.track = track;
-  const title = document.createElement("div");
-  title.className = "challenge-title";
-  const words = document.createElement("b");
-  words.textContent = name;
   const rating = document.createElement("span");
   rating.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   rating.setAttribute("aria-label", "期待度 " + stars + " / 3");
-  title.append(words, rating);
-  if (preview) {
-    card.classList.add("challenge-preview");
-    const art = new Image();
-    art.alt = "";
-    art.src = challengeArt(track);
-    card.append(art);
-  } else card.setAttribute("aria-hidden", "true"); // Already announced by the HUD.
-  card.append(title);
+  card.querySelector("strong")?.append(rating);
   return card;
 }
 
-let current: HTMLElement | undefined;
-let timer: ReturnType<typeof setTimeout>;
-
-export function clearChallengeIntro() {
-  clearTimeout(timer);
-  current?.remove();
-  current = undefined;
+/** The title over the picture of its song, outside of the game. */
+export function challengePreview(track: Track) {
+  const card = songTitle(track);
+  card.classList.add("challenge-preview");
+  const art = new Image();
+  art.alt = "";
+  art.src = challengeArt(track);
+  card.prepend(art);
+  const { ms } = drawTitle(card, songs[track]);
+  return { card, ms };
 }
 
+const { show, clear } = cardSlot();
+export { clear as clearChallengeIntro };
+
 export function showChallengeIntro(track: Track) {
-  clearChallengeIntro();
-  current = challengeTitle(track);
-  current.onclick = clearChallengeIntro;
-  $("backdrop").after(current);
-  timer = setTimeout(clearChallengeIntro, challengeIntroMs);
+  const card = songTitle(track);
+  card.setAttribute("aria-hidden", "true"); // Already announced by the HUD.
+  card.onclick = clear;
+  // The letters land on the strokes of the entrance that has just started.
+  const { ms } = drawTitle(card, songs[track]);
+  show({ card, ms });
 }

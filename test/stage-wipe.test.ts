@@ -5,16 +5,23 @@ import { locations } from "../src/story.ts";
 import { sceneStage, nextSceneCut } from "../src/scene-stage.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 
-await test("日常はページめくり、公園・特訓場・練習は専用の動きを使う", () => {
+await test("日常はページめくり、公園・特訓場・楽曲へは専用の動きを使う", () => {
   assert.equal(wipeFor("place"), "page");
   assert.equal(wipeFor("night-park"), "lantern");
   assert.equal(wipeFor("training-room"), "window");
-  assert.equal(wipeFor("practice"), "sticks");
   assert.equal(wipeFor("next"), "strings");
 });
 
-await test("確定・復帰・ムービーの橋渡しには通常の装飾を持ち込まない", () => {
-  for (const kind of ["", "film", "end", "return", undefined])
+await test("練習の開始・確定・復帰・ムービーの橋渡しには通常の装飾を持ち込まない", () => {
+  for (const kind of [
+    "practice",
+    "retry",
+    "",
+    "film",
+    "end",
+    "return",
+    undefined,
+  ])
     assert.equal(wipeFor(kind), undefined);
 });
 

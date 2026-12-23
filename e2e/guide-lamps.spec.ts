@@ -121,7 +121,7 @@ async function tryControls(page: Page) {
   // Its headline must stay hidden until the main spin.
   await expect(
     page.locator(
-      "#awardArt:not([data-primed]):visible,#awardArt[data-primed] > div:visible,#failure:visible,#suspense:visible",
+      "#awardArt:not([data-primed]):visible,#awardArt[data-primed] > .title-card:visible,#failure:visible,#suspense:visible",
     ),
   ).toHaveCount(0);
 }

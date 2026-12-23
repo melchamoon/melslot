@@ -1,7 +1,5 @@
 #awardArt {
-  --award-edge: #a93218;
-  --award-ink: #3b0c27;
-  --award-light: #ffdf62;
+  --award-light: #ffdf94;
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -11,24 +9,10 @@
   background: var(--outgoing, none) center / cover #11152e;
 }
 #awardArt[data-tone="aqua"] {
-  --award-edge: #067987;
-  --award-ink: #072042;
-  --award-light: #8ffff6;
+  --award-light: #8ce6ff;
 }
 #awardArt[data-tone="rose"] {
-  --award-edge: #cb0b51;
-  --award-ink: #370a35;
-  --award-light: #ffcfef;
-}
-#awardArt[data-tone="red"] {
-  --award-edge: #d6191e;
-  --award-ink: #450622;
-  --award-light: #ffdb65;
-}
-#awardArt[data-tone="blue"] {
-  --award-edge: #0d54d0;
-  --award-ink: #090933;
-  --award-light: #8cecfd;
+  --award-light: #ffabc0;
 }
 #awardArt > img {
   position: absolute;
@@ -38,151 +22,22 @@
   object-fit: cover;
   z-index: -2;
 }
-#awardArt::before,
-#awardArt::after {
+#awardArt::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  box-shadow: inset 0 0 4cqw -1.5cqw var(--award-light);
+  transition: box-shadow 100ms;
 }
-#awardArt::before {
-  --award-shade: linear-gradient(transparent 32%, #11072130 51%, #100717ca 94%);
-  background: var(--award-shade);
-  box-shadow:
-    inset 0 0 5cqw -1cqw var(--award-light),
-    inset 0 0 1cqw #fff9c3;
+/* A picture that missed the light guide fades in once it has loaded. */
+main:not([data-calm]) #awardArt > img[data-entry-fade] {
+  animation: award-part-in 230ms linear;
 }
-#awardArt::after {
-  background: repeating-conic-gradient(
-    from -12deg at 50% 59%,
-    transparent 0deg 8deg,
-    #fffae399 8.8deg,
-    transparent 10deg 18deg
-  );
-  mask-image: radial-gradient(ellipse, transparent 53%, #0009);
-  mix-blend-mode: screen;
-}
-#awardArt > div {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  left: 0;
-  right: 0;
-  bottom: 3.9cqw;
-  gap: 0.75cqw;
-  text-align: center;
-  transform: rotate(-4deg);
-  font-family: Dela, var(--font-sans);
-  white-space: nowrap;
-}
-#awardArt span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 54%;
-  gap: 1.4cqw;
-  color: var(--award-light);
-  font: italic 1000 3.4cqw/1.35 var(--font-sign);
-  letter-spacing: 0.2cqw;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--award-ink) 21% 79%,
-    transparent
-  );
-  text-shadow: 0 0.28cqw var(--award-edge);
-}
-#awardArt span::before,
-#awardArt span::after {
-  content: "";
-  width: 7cqw;
-  height: 0.37cqw;
-  background: currentColor;
-  box-shadow: 0 0 1.3cqw currentColor;
-}
-#awardArt b {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 8.9cqw;
-  line-height: 1.16;
-  letter-spacing: -0.15cqw;
-  color: #fffdf3;
-  -webkit-text-stroke: 1.33cqw var(--award-ink);
-  paint-order: stroke fill;
-  filter: drop-shadow(0 0.66cqw var(--award-edge))
-    drop-shadow(0 0.32cqw 0.09cqw var(--award-ink))
-    drop-shadow(0 0 0.6cqw var(--award-light));
-  transform: skewX(-10deg);
-}
-main:not([data-calm]) #awardArt:not([hidden], [data-restored])::before,
-main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) > div {
-  animation: awardFade 145ms ease-out;
-}
-/* Sliding the confirmed card would move
-   the headline into the live PUSH area during the opening frames. */
-main:not([data-calm]) #awardArt:not([data-confirmed], [data-restored]) > div {
-  animation: awardTitle 240ms cubic-bezier(0.2, 0.74, 0.3, 1);
-}
-/* No partial alpha on a portrait. Begin only once the loaded still
-   is inserted. The bright edge travels 144% across a 16:9 display. */
-main:not([data-calm]) #awardArt:not([data-restored]):has(> img) {
-  --sweep: 200ms cubic-bezier(0.35, 0.14, 0.4, 1);
-  & > img {
-    animation: awardStill var(--sweep);
-  }
-  &::before {
-    background:
-      linear-gradient(
-          109.55deg,
-          transparent 45.8%,
-          #fff6ac45 47.4%,
-          #fff7bdc9 48.7%,
-          #fffdf4 49.85% 50.15%,
-          #fff3bba8 50.8%,
-          #ffd98b47 52.3%,
-          transparent 54%
-        )
-        0 0 / 244% 100% no-repeat,
-      var(--award-shade);
-    animation: awardGlint var(--sweep);
-  }
-}
-@keyframes awardFade {
+@keyframes award-part-in {
   from {
     opacity: 0;
-  }
-}
-@keyframes awardTitle {
-  from {
-    opacity: 0.25;
-    translate: 0 1.4cqw;
-    scale: 1.045;
-  }
-}
-@keyframes awardStill {
-  from {
-    clip-path: polygon(-45% 0, -12% 0, -36% 120%, -45% 120%);
-    filter: brightness(1.26) saturate(0.79);
-  }
-  to {
-    clip-path: polygon(-45% 0, 132% 0, 108% 120%, -45% 120%);
-    filter: brightness(1) saturate(1);
-  }
-}
-@keyframes awardGlint {
-  from {
-    background-position:
-      100% 0,
-      0 0,
-      0 0;
-  }
-  to {
-    background-position:
-      0 0,
-      0 0,
-      0 0;
   }
 }
 .lcd #awardArt > video {

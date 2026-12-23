@@ -1,14 +1,14 @@
 import { dailyLocations } from "../src/daily-stage.ts";
-import type { Page, Request, TestInfo } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext, moveTo } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
-import { diagnose } from "./diagnostics.ts";
 import { fixTalks } from "./talks.ts";
 
 const cut = ".lcd > .scene-cut";
 const layer = cut + " > .stage-wipe";
+const titles = ".lcd > .title-card";
 const lever = (page: Page) => page.keyboard.press("Space");
 async function stop(page: Page, keys = "231") {
   for (const key of keys) await page.keyboard.press(key);
@@ -173,12 +173,14 @@ test("夜の公園は街灯から開き、人物を二重に写さない。途�
   await load(page, { liveEnded: true });
   await enter(page, "lantern");
   await expect(page.locator("#stage")).toHaveText("夜の公園");
+  await expect(page.locator(titles)).toHaveText("夜の公園");
   const frames = new Set<string>();
   for (const ms of [145, 285, 720]) frames.add(await still(page, info, ms));
   expect(frames.size).toBe(3);
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator(titles)).toHaveCount(0);
   await expect(page.locator("#stage")).toHaveText("夜の公園");
   await stop(page);
   await lever(page);
@@ -196,41 +198,52 @@ test("特訓場は会話の次のレバーから、窓の光でつなぐ。暗�
   }
   await enter(page, "window");
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
+  await expect(page.locator(".memo-title canvas")).toHaveCount(3);
   const frames = new Set<string>();
   for (const ms of [160, 360, 620]) frames.add(await still(page, info, ms));
   expect(frames.size).toBe(3);
   await stop(page, "1");
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator(titles)).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
-test("練習開始でスティックを交差。次のギターで二段の目盛りを保つ", async ({
+test("練習開始の題字は目盛りとG数に重ならない。次のギターで二段の目盛りを保つ", async ({
   page,
 }, info) => {
   await load(page, { since: 9, games: 9 });
   await forceNext(page, "practice16");
   await lever(page);
   await stop(page);
-  await enter(page, "sticks");
+  await lever(page);
+  const title = page.locator(titles);
+  await expect(title.locator("strong")).toHaveText("練習開始！");
+  await expect(title.locator(".lesson-board > i")).toHaveCount(2);
   await expect(page.locator("#practiceBoard")).toBeVisible();
-  await expect(page.locator(layer + " i")).toHaveCount(2);
-  await still(page, info, 300);
-  const crossed = await page.locator(layer).evaluate((box) => {
-    const [left, right] = Array.from(box.children, (e) =>
-      e.getBoundingClientRect(),
-    );
-    return (
-      left.left < right.left &&
-      left.right > right.left &&
-      right.right < box.getBoundingClientRect().right
-    );
+  const covered = await title.evaluate((card) => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const labels = ["#stage", "#count", "#practiceBoard"].filter((id) => {
+      const label = document.querySelector(id)!;
+      const depth = (el: Element) => Number(getComputedStyle(el).zIndex);
+      return (
+        depth(label) <= depth(card) ||
+        Array.from(card.querySelectorAll("em, strong"), box).some(
+          (words) =>
+            words.left < box(label).right &&
+            words.right > box(label).left &&
+            words.top < box(label).bottom &&
+            words.bottom > box(label).top,
+        )
+      );
+    });
+    return labels;
   });
-  expect(crossed).toBe(true);
-  for (const ms of [470, 800, 1490]) await still(page, info, ms);
+  expect(covered).toEqual([]);
   await stop(page, "1");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(page.locator(cut)).toHaveCount(0);
+  await expect(title).toHaveCount(0);
   await stop(page, "23");
   for (let i = 1; i < 7; i++) {
     await lever(page);
@@ -246,32 +259,17 @@ test("練習開始でスティックを交差。次のギターで二段の目�
   await expect(page.locator(cut)).toHaveCount(0);
 });
 
-test("練習の画像待ちで二本の軌跡を止める。先に押すと読み込み後にも戻らない", async ({
+test("練習の絵を待つ間は題字を出さず、先に押すと読み込み後にも出さない", async ({
   page,
 }) => {
   await load(page, { since: 2, games: 2 });
   await forceNext(page, "practice8");
-  const imagePath = "/assets/practice.jpg";
-  const requests: { event: string; at: number }[] = [];
-  const record = (event: string) => requests.push({ event, at: Date.now() });
-  const recordImage = (event: string, request: Request) => {
-    if (new URL(request.url()).pathname.endsWith(imagePath)) record(event);
-  };
-  page.on("request", (request) => recordImage("request", request));
-  page.on("requestfinished", (request) =>
-    recordImage("requestfinished", request),
-  );
-  page.on("requestfailed", (request) => recordImage("requestfailed", request));
-  let beforeRelease: unknown;
-  diagnose("practiceImageWait", async () => ({ requests, beforeRelease }));
   let deliver!: () => void;
   const pending = new Promise<void>((resolve) => {
     deliver = resolve;
   });
   await page.route("**/assets/practice.jpg", async (route) => {
-    record("route held");
     await pending;
-    record("route released");
     await route.continue();
   });
   try {
@@ -279,40 +277,12 @@ test("練習の画像待ちで二本の軌跡を止める。先に押すと読�
     await stop(page);
     await lever(page);
     await expect(page.locator(cut)).toHaveAttribute("data-waiting", "");
-    const sticks = page.locator(layer + " > i");
-    await expect(sticks).toHaveCount(2);
-    await expect(sticks.first()).toHaveCSS("animation-play-state", "paused");
     await page.clock.fastForward(580);
-    await expect(sticks.last()).toHaveCSS("opacity", "0");
+    await expect(page.locator(titles)).toHaveCount(0);
     await stop(page, "1");
     await expect(page.locator(".spinning")).toHaveCount(2);
     await expect(page.locator(cut)).toHaveCount(0);
-  } catch (error) {
-    // Teardown releases the image. Capture the cut while the route is still
-    // held to distinguish an early load from a CSS animation that ignored it.
-    beforeRelease = await page.evaluate(
-      ({ cutSelector, layerSelector }) => ({
-        waiting: document
-          .querySelector(cutSelector)
-          ?.hasAttribute("data-waiting"),
-        clock: performance.now(),
-        background: getComputedStyle(document.querySelector(".lcd")!)
-          .backgroundImage,
-        sticks: [...document.querySelectorAll(layerSelector + " > i")].map(
-          (el) => ({
-            css: getComputedStyle(el).animationPlayState,
-            animations: el.getAnimations().map((animation) => ({
-              state: animation.playState,
-              time: animation.currentTime,
-            })),
-          }),
-        ),
-      }),
-      { cutSelector: cut, layerSelector: layer },
-    );
-    throw error;
   } finally {
-    record("deliver");
     deliver();
   }
   await page.evaluate(async () => {
@@ -321,6 +291,6 @@ test("練習の画像待ちで二本の軌跡を止める。先に押すと読�
     await old.decode();
   });
   await page.clock.fastForward(1600);
-  await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator(cut + "," + titles)).toHaveCount(0);
   await expect(page.locator("#practiceBoard")).toBeVisible();
 });

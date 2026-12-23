@@ -36,10 +36,24 @@ export function muteTestPage() {
   );
 }
 
+// The titles are only drawn on a real graphics chip, which the runners of CI
+// lack. Their plain words stand in on every machine, so that a spec sees the
+// same card and hears the same sounds. e2e/title-stage.ts brings them back.
+function plainTitles() {
+  const proto = HTMLCanvasElement.prototype;
+  proto.getContext = new Proxy(Reflect.get(proto, "getContext"), {
+    apply: (get, canvas, args: [string, WebGLContextAttributes?]) =>
+      args[1]?.failIfMajorPerformanceCaveat
+        ? null
+        : Reflect.apply(get, canvas, args),
+  });
+}
+
 export const test = base.extend({
   context: async ({ context }, use, info) => {
     await context.addInitScript({ content: await saveScript() });
     await context.addInitScript(muteTestPage);
+    await context.addInitScript(plainTitles);
     // Fix only the presentation lottery. Reel and subtitle draws keep their
     // own sources, while ordinary scene fixtures start at the school gate.
     await context.addInitScript(() => {

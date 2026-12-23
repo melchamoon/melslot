@@ -1,0 +1,51 @@
+/* The title of an award card stays over the picture until the next lever. */
+#awardArt > .title-card {
+  z-index: 3;
+}
+#awardArt:not([data-restored]) > .title-card[data-still] {
+  animation: award-part-in 200ms;
+}
+/* The letters below the title come up one after another. */
+.award-caption {
+  position: absolute;
+  left: var(--x, 50%);
+  top: 95.1%;
+  translate: -50% -50%;
+  white-space: nowrap;
+  color: white;
+  font: 900 3.75cqw/1 var(--font-sans);
+  letter-spacing: 0.05em;
+  text-indent: 0.05em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.19em var(--ink, #101d5e);
+}
+.title-card[data-plays] > .award-caption {
+  animation: caption-in calc(var(--letters) * 22ms) var(--at, 800ms)
+    steps(var(--letters)) backwards;
+}
+@keyframes caption-in {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% 0);
+  }
+}
+[data-title="wagakki"] > .award-caption {
+  --ink: #6a1217;
+  --at: 1150ms;
+}
+[data-title="superSession"] > .award-caption {
+  --ink: #5e111b;
+  --x: 63.75%;
+  --at: calc(var(--moment) + 500ms);
+  &[aria-hidden] {
+    --ink: initial;
+    --x: initial;
+    --at: initial;
+    animation:
+      caption-in calc(var(--letters) * 22ms) 800ms steps(var(--letters))
+        backwards,
+      title-part-out 60ms var(--moment) forwards;
+  }
+}

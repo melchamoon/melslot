@@ -6,11 +6,8 @@ import { finaleStillTitle, followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
 import { songTracks, type Track } from "./tracks.ts";
-import {
-  challengeIntroMs,
-  challengeTitle,
-  isChallenge,
-} from "./challenge-intro.ts";
+import { challengePreview, isChallenge } from "./challenge-intro.ts";
+import { clearCard } from "./title-card.ts";
 import type { Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import { isCaption, captions } from "./dialogue.ts";
@@ -273,9 +270,9 @@ function playCard(
   watchTimeout(run, duration);
 }
 function playChallenge(clip: keyof typeof songTracks, done: Action) {
-  const card = challengeTitle(clip, true);
+  const { card, ms } = challengePreview(clip);
   film.after(card);
-  playCard(() => card.remove(), songTracks[clip], challengeIntroMs, done);
+  playCard(() => clearCard(card), songTracks[clip], ms, done);
   card.onclick = endMovie;
 }
 export function playSessionPreview(

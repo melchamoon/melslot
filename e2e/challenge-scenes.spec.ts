@@ -108,11 +108,7 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     await expect(failure.locator("b em")).toHaveText("一歩…");
     await expect(failure).toHaveText("もう一歩…あのフレーズ、もう一度やろう。");
     await expect(failure.locator("span, strong")).toHaveCount(0);
-    expect(
-      await failure.evaluate(
-        (e) => getComputedStyle(e, "::before").backgroundImage,
-      ),
-    ).toMatch(/session-miss[.]jpg/);
+    await expect(failure).toHaveCSS("background-image", /session-miss[.]jpg/);
     for (const k of "231") await page.keyboard.press(k);
     await expect(failure).toBeVisible();
     await expect(page.locator("#stamp")).toBeEmpty();

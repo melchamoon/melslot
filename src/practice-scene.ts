@@ -122,26 +122,18 @@ function review(c: Cue) {
       cheerSpeaker(guitar, mark),
       (guitar ? "ギター" : "ドラム") + "練習・" + hintNames[mark] + "　",
     ];
-  if (stage.marks.length) return undefined;
-  if (stage.continued === "retry") return ["retry", "もう一回！", "ギター練習"];
-  if (stage.continued === "skip") return ["skip", "練習続行！", ""];
-  return ["entry", "練習開始！", "ドラム練習"];
+  if (!stage.marks.length && stage.continued === "skip")
+    return ["skip", "練習続行！", ""];
+  // Every other start has its title on the lever.
+  return undefined;
 }
 function notice(s: GameState, c: Cue) {
   if (s.resultNotice || !$("suspense").hidden) return undefined;
   // The next lever announces a new stamp card after the common failure.
   if (songEnded(s)) return ["failed", "もう一歩…", ""];
-  if (!inPractice(c)) return undefined;
-  if (!s.spin || practiceChange(s)) return review(c);
-  // The opening badge now belongs to the first lever. The 8G pass
-  // already showed its message on that checkpoint, not on the 9G lever.
-  if (
-    !s.spin.stopped.length &&
-    !c.course?.marks.length &&
-    c.course?.continued !== "skip"
-  )
-    return review(c);
-  return undefined;
+  return inPractice(c) && (!s.spin || practiceChange(s))
+    ? review(c)
+    : undefined;
 }
 const spark = document.createElement("i");
 spark.className = "practice-spark";

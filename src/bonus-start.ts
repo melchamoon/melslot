@@ -3,14 +3,18 @@ import { spinCard } from "./spin-card.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import type { BonusNotice, GameState } from "./engine/types.ts";
-import { marquee } from "./reward-marquee.ts";
-import { symbolSource } from "./symbols.ts";
-import "./styles/bonus-start.css";
-import "./styles/prologue-start.css";
+import { drawTitle, titleCard } from "./title-card.ts";
 
 const screen = element(".lcd");
-const bannerMs = 1800;
 const banner = spinCard();
+// The words crash on the first beat of the song that each bonus starts.
+// The second title of a pair leaves room for the stop order.
+const openings = {
+  opening: ["prologueStart", "prologueRow"],
+  bonus: ["bigStart", "bigRow"],
+  double: ["sevenStart", "sevenRow"],
+  blue: ["sevenStart", "sevenRow"],
+} as const;
 
 type Banner = Pick<BonusNotice, "kind" | "clip">;
 
@@ -39,96 +43,23 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     document.hidden
   )
     return;
-  const card = document.createElement("div");
+  const [free, above] = openings[award.kind];
+  const ordered = screen.querySelector("#bonusOrder:not([hidden])");
+  const name = ordered ? above : free;
+  const card = titleCard(name, ["BONUS ", "START"]);
   card.id = "bonusStart";
   card.setAttribute("role", "status");
-  card.style.setProperty("--bonus-start-duration", bannerMs + "ms");
-  card.dataset.kind = award.kind;
-  const type = document.createElement("b");
+  // The counters show the name of the bonus. This one is only read out.
+  const type = document.createElement("small");
   type.textContent = bonusCaption(award.kind, award.clip);
-  if (award.kind !== "opening") {
-    const seven = document.createElement("i");
-    const symbol = award.kind === "blue" ? 3 : 0;
-    for (let i = 0; i < (award.kind === "double" ? 2 : 1); i++) {
-      const icon = new Image();
-      icon.src = symbolSource(symbol);
-      icon.alt = "";
-      seven.append(icon);
-    }
-    type.prepend(seven);
-  }
-  const word = document.createElement("strong");
-  // The prologue enters RUSH, so it strikes in the extruded gold of the
-  // live opening, with its own flash, sparks and turning rays.
-  const prologue = award.kind === "opening";
-  const words = ["BONUS", "START"].map((text) => {
-    const part = document.createElement(prologue ? "em" : "span");
-    part.textContent = text;
-    if (prologue) {
-      part.className = "gold-letters";
-      part.dataset.text = text;
-    } else part.dataset.word = text;
-    return part;
-  });
-  if (prologue) word.append(prologueHalo());
-  word.append(words[0], " ", words[1]);
-  // Once the lettering has landed the marquee folds into the top of the
-  // same strip. A first stop may fold it sooner, even with rapid inputs.
-  words[1].onanimationend = (event) => {
-    if (
-      event.animationName === "opening-drum" ||
-      event.animationName === "pro-slam"
-    )
-      card.dataset.folded = "";
-  };
-  card.innerHTML = marquee;
-  if (prologue) {
-    const white = document.createElement("div");
-    white.className = "pro-white";
-    card.append(white);
-  }
-  card.append(type, word);
-  banner.mount(screen, card, s.spin, bannerMs);
-  // Both letterings land about 0.35 seconds after the lever.
-  playSample("bonusStart", 0.25);
-}
-
-// Rays, a flash and sparks behind BONUS START. A fixed pattern, so no draw
-// RNG is consumed. The sparks fly from the impact of START.
-function prologueHalo() {
-  const halo = document.createElement("i");
-  halo.className = "pro-halo";
-  halo.setAttribute("aria-hidden", "true");
-  for (const name of ["pro-shade", "pro-rays", "pro-flash"]) {
-    const layer = document.createElement("i");
-    layer.className = name;
-    halo.append(layer);
-  }
-  const sparks = document.createElement("i");
-  sparks.className = "pro-sparks";
-  for (let i = 0; i < 18; i++) {
-    const spark = document.createElement("i");
-    const angle = (i / 18) * Math.PI * 2 + 0.2;
-    const reach = 24 + ((i * 7) % 5) * 5;
-    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
-    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.4 + "cqw");
-    spark.style.animationDelay = 360 + (i % 3) * 25 + "ms";
-    sparks.append(spark);
-  }
-  halo.append(sparks);
-  return halo;
+  card.prepend(type);
+  const { ms, impact } = drawTitle(card, name);
+  banner.mount(screen, card, s.spin, ms);
+  playSample("bonusStart", impact);
 }
 
 // A first or second stop keeps the start legible. The third stop, a
 // modal, a transfer or another film immediately gets the stage back.
 export function syncBonusStart(s: GameState, paused: boolean) {
-  const card = banner.sync(s.spin, paused);
-  if (!card) return;
-  // Retarget the two moving beams on a fast first or second stop. The
-  // banner itself never moves into the stop lanes or resets its clock.
-  const reel = s.spin?.stopped.at(-1);
-  if (reel != null) {
-    card.dataset.reel = String(reel);
-    card.dataset.folded = "";
-  }
+  banner.sync(s.spin, paused);
 }

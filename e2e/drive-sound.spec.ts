@@ -156,10 +156,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   });
   for (const light of lights)
     expect(light).toEqual(["cabinet-wave", "1.6s", "0s", true]);
-  await expect(page.locator("#driveEntry strong")).toHaveCSS(
-    "animation-name",
-    "drive-strike",
-  );
+  await expect(page.locator("#driveEntry")).toHaveAttribute("data-strike", "");
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect(await played(page)).toEqual([]);
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
@@ -367,7 +364,7 @@ for (const clip of ["legend", "finale"] as const) {
       await expect(page.locator(".lcd > video")).toBeHidden();
       // The heading is written when the reveal releases the reels.
       await spinAfterReveal(page);
-      await expect(page.locator("#awardArt[data-confirmed] > div")).toHaveText(
+      await expect(page.locator("#awardArt[data-confirmed] strong")).toHaveText(
         "ボーナス確定",
       );
       await expect(page.locator("#driveTotal")).toBeHidden();

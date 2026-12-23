@@ -1,0 +1,256 @@
+/* A title has the LCD to itself for a moment. The stage stays visible around
+   its letters. */
+.title-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* Only read out. */
+  & > small {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  & > strong {
+    --type: Dela;
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    translate: -50% -50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    white-space: nowrap;
+    font:
+      400 var(--size, 17cqw) / var(--pitch, 1.12) var(--type),
+      var(--font-sans);
+    transition: opacity 0.2s;
+    & > b {
+      line-height: var(--pitch, 1.12);
+    }
+  }
+  /* The drawn title covers the same words. Should it fail, they fade in. */
+  &:has(> canvas) > strong {
+    opacity: 0;
+    transition: none;
+  }
+  & > em {
+    font-style: normal;
+  }
+}
+/* The bubble waits for its turn below a title. */
+.lcd > .lyric {
+  transition: opacity 160ms linear;
+}
+.lcd:has(> .title-card) > .lyric {
+  /* Its entrance would show through a transparent bubble. */
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+/* A title that does not move only fades in and out. */
+.title-card[data-still] {
+  animation: title-still var(--title-ms) both;
+}
+/* The parts of a card around the letters leave together with them. */
+@keyframes title-part-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes title-still {
+  0%,
+  to {
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+
+/* The plain words stand where the drawn ones would. */
+:is([data-title="live"], [data-title="encore"], [data-title="upper"])
+  > strong
+  > b:first-child {
+  font-size: 0.72em;
+}
+.challenge-intro > strong {
+  --type: RocknRoll;
+  --size: 13cqw;
+  --y: 60%;
+  & > span {
+    font-size: 0.26em;
+    letter-spacing: 0.12em;
+    color: #ffd23a;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.3em #1c1426;
+  }
+}
+[data-title="practice"] > strong {
+  --size: 9.6cqw;
+  --x: 27.5%;
+  --y: 60.6%;
+  rotate: -4.3deg;
+}
+[data-title="retry"] > strong {
+  --type: RocknRoll;
+  --size: 12.4cqw;
+  --x: 30.5%;
+  --y: 55%;
+  rotate: -3.4deg;
+  flex-direction: row;
+  align-items: baseline;
+  & > b:first-child {
+    font-size: 0.8em;
+  }
+}
+:is([data-title$="Start"], [data-title$="Row"]) > strong {
+  --size: 15.4cqw;
+  --pitch: 0.86;
+  --y: 70.3%;
+}
+[data-title="prologueStart"] > strong {
+  --size: 14.2cqw;
+  --y: 75.6%;
+}
+[data-title$="Row"] > strong {
+  --size: 10.3cqw;
+  --y: 54.2%;
+  flex-direction: row;
+  & > b {
+    white-space: pre;
+  }
+}
+[data-title="park"] > strong {
+  --type: "Melslot Serif";
+  --size: 8.9cqw;
+  --y: 65.8%;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+}
+/* Two rows, and 超 at their side. */
+:is([data-title="session"], [data-title="superSession"]) > strong {
+  --size: 13.4cqw;
+  --pitch: 0.79;
+  --y: 71.3%;
+  & > b {
+    translate: -0.21em;
+  }
+  & > b:last-child {
+    translate: 0.21em;
+  }
+}
+[data-title="superSession"] > strong {
+  --x: 62.5%;
+  & > b:first-child {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: calc(-50% - 2.01em) -50%;
+    font-size: 1.744em;
+  }
+}
+[data-title="wagakki"] > strong {
+  --type: "Melslot Serif";
+  --size: 15.4cqw;
+  --x: 49.5%;
+  --y: 74.4%;
+  font-weight: 900;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.25em;
+  letter-spacing: -0.045em;
+  /* The strokes of a glyph overlap in these faces. */
+  & > b::after {
+    -webkit-text-stroke: 0;
+  }
+  & > b:last-child {
+    font-family: var(--font-sans);
+    font-size: 0.752em;
+    letter-spacing: -0.23em;
+  }
+}
+[data-title$="Fixed"] > strong {
+  --size: 19cqw;
+  --x: 49.4%;
+  --y: 78.3%;
+  flex-direction: row;
+  align-items: baseline;
+  letter-spacing: -0.06em;
+  & > b {
+    white-space: pre;
+  }
+  & > b:first-child {
+    margin-right: 0.33em;
+    font-size: 0.69em;
+  }
+  & > b::after {
+    background:
+      linear-gradient(
+        #fff 6%,
+        #fff9 28%,
+        transparent 46%,
+        #4a105766 49%,
+        transparent 70%,
+        #fffb 94%
+      ),
+      linear-gradient(
+        100deg,
+        #ff5794,
+        #ffc64d,
+        #f6ff6a,
+        #4af4cd,
+        #69cdff,
+        #da8aff,
+        #ff6285
+      );
+    background-clip: text;
+  }
+}
+[data-title="rushFixed"] > strong {
+  --size: 14.2cqw;
+  --x: 49.8%;
+  --y: 79.4%;
+  & > b:first-child {
+    margin-right: 0.36em;
+    font-size: 0.54em;
+  }
+}
+[data-title="driveFixed"] > strong {
+  --size: 11.9cqw;
+  --x: 50%;
+  & > b:first-child {
+    margin: 0;
+    font-size: 1em;
+  }
+}
+[data-title="dualDrive"] > strong {
+  --size: 24.1cqw;
+  --pitch: 1.02;
+  & > b:first-child {
+    --gold-glow: #ff193b;
+  }
+  & > b:last-child {
+    --gold-glow: #009aff;
+    font-size: 0.91em;
+  }
+}
+/* Cool light instead of gold: water, chalk, silver and the moon. */
+[data-title="session"] > strong > b {
+  filter: hue-rotate(162deg) saturate(1.15) brightness(1.1);
+}
+:is([data-title="practice"], [data-title="stardust"], [data-title="park"])
+  > strong
+  > b {
+  filter: grayscale(1) brightness(1.12);
+}
+[data-title="comet"] > strong > b {
+  filter: hue-rotate(-75deg);
+}

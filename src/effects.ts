@@ -9,7 +9,13 @@ export function stopCabinetSamples(
   if (!reason || reason === "sky" || reason === "payout")
     stopSample("sirenHigh");
   if (!reason || reason === "payout") stopSample("overlayResultRainbowB");
-  if (!reason) stopGainSound();
+  if (!reason) {
+    stopGainSound();
+    // The blows of a title. SKY BONUS strikes these through its own mixer.
+    stopSample("skyTomMid");
+    stopSample("skyTomLow");
+    stopSample("skyBoom");
+  }
   stopSample("reveal");
   stopSample("driveBlackout");
   // Let the short entrance chime finish even on a quick first stop.

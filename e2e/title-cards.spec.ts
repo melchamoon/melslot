@@ -1,0 +1,279 @@
+import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { playGame } from "../test/support.ts";
+import { finishReveal } from "./award-controls.ts";
+import { driveAward } from "./award-state.ts";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+import { seedSave } from "./save.ts";
+import { failureBaseline, failureWords } from "../src/titles/scenes/retry.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { freeze, playTitles, readyTitles } from "./title-stage.ts";
+
+const lever = (page: Page) => page.keyboard.press("Space");
+async function stop(page: Page) {
+  for (const key of "231") await page.keyboard.press(key);
+}
+async function turn(page: Page) {
+  await lever(page);
+  await stop(page);
+}
+/** Begins without a title that stays: it would draw while the others wait. */
+async function open(page: Page, s: GameState = initial()) {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.install({ time: Date.UTC(2026, 11, 24) });
+  await playTitles(page);
+  await observeTakes(page);
+  await seedSave(page, { s, sound: true }, 0.98);
+  await page.goto("/");
+  await readyTakes(page);
+  await readyTitles(page);
+  await freeze(page);
+}
+const now = (page: Page) => page.evaluate(() => performance.now());
+/** The sounds from that moment on, each with the milliseconds since then. */
+async function heard(page: Page, since: number) {
+  return (await playLog(page))
+    .filter(({ at }) => at >= since)
+    .map(({ key, at }) => [key, Math.round(at - since)]);
+}
+/** Up to the card of the next award, whose title has just begun. */
+async function award(page: Page, flag: string) {
+  await forceNext(page, flag);
+  await turn(page);
+  await lever(page);
+  await finishReveal(page, "paused");
+  return page.locator("#awardArt > .title-card");
+}
+
+const landings = [
+  ["skyTomMid", 310],
+  ["skyTomLow", 645],
+];
+for (const [flag, title, blows] of [
+  ["cz", "session", landings],
+  ["high", "superSession", [...landings, ["jackpotHit", 1333]]],
+  [
+    "extra",
+    "wagakki",
+    [
+      ["skyTomLow", 387],
+      ["skyTomLow", 970],
+    ],
+  ],
+  [
+    "judge",
+    "bonusFixed",
+    [
+      ["jackpotHit", 600],
+      ["jackpotHit", 840],
+    ],
+  ],
+] as const)
+  test(`${flag}の題字は一度だけ動いて打撃に音が重なり、復元では完成形から音を出さない`, async ({
+    page,
+  }) => {
+    await open(page);
+    const card = await award(page, flag);
+    await expect(card).toHaveAttribute("data-title", title);
+    await expect(card).toHaveAttribute("data-plays");
+    await expect(card).not.toHaveAttribute("data-still");
+    const shown = await now(page);
+    await page.clock.runFor(2000);
+    expect(await heard(page, shown)).toEqual(blows);
+    await expect(card.locator("canvas")).toHaveCount(1);
+    await page.clock.resume();
+    await page.reload();
+    await readyTakes(page);
+    await expect(page.locator("#awardArt")).toHaveAttribute("data-restored");
+    await expect(card.locator("canvas")).toHaveCount(1, { timeout: 20000 });
+    await expect(card).not.toHaveAttribute("data-plays");
+    await expect(card).not.toHaveAttribute("data-still");
+    await freeze(page);
+    await page.clock.runFor(2000);
+    expect(await playLog(page)).toEqual([]);
+  });
+
+test("超セッションは乱入の瞬間まで通常のセッションと同じ絵と予告を見せる", async ({
+  page,
+}) => {
+  await open(page);
+  const card = await award(page, "high");
+  const art = page.locator("#awardArt");
+  const shown = art.locator("> img").filter({ visible: true });
+  const opaque = () =>
+    shown.evaluateAll((pictures) =>
+      pictures
+        .filter((picture) => getComputedStyle(picture).opacity === "1")
+        .map((picture) => picture.getAttribute("src")),
+    );
+  await page.clock.runFor(1333);
+  await expect(art).toHaveAttribute("data-tone", "aqua");
+  expect(await opaque()).toEqual(["./assets/cz-entry.jpg"]);
+  const usual = card.locator(".award-caption[aria-hidden]");
+  await expect(usual).toHaveText("セッション成功でボーナス！？");
+  // Nor may the words that are read out give it away.
+  const crown = card.locator("b").first();
+  await expect(crown).toHaveText("超");
+  await expect(crown).toHaveAttribute("aria-hidden", "true");
+  await page.clock.runFor(1);
+  await expect(crown).not.toHaveAttribute("aria-hidden");
+  await expect(art).toHaveAttribute("data-tone", "rose");
+  await expect(art.locator("> img")).toHaveCount(1);
+  expect(await opaque()).toEqual(["./assets/high-entry.jpg"]);
+});
+
+test("動きを減らす設定では超の題字と絵を最初から止めて見せ、打撃の音も出さない", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const card = await award(page, "high");
+  await expect(card).toHaveAttribute("data-still");
+  await expect(card).not.toHaveAttribute("data-plays");
+  await expect(card.locator("canvas")).toHaveCount(1);
+  const art = page.locator("#awardArt");
+  await expect(art).toHaveAttribute("data-tone", "rose");
+  await expect(art.locator("> img")).toHaveCount(1);
+  await expect(art.locator("> img")).toHaveAttribute(
+    "src",
+    /high-entry[.]jpg$/,
+  );
+  const shown = await now(page);
+  await page.clock.runFor(2000);
+  expect(await heard(page, shown)).toEqual([]);
+});
+
+/** Where the failure screen writes もう一歩…, in pixels of the LCD. */
+function written() {
+  const lcd = document.querySelector(".lcd")!.getBoundingClientRect();
+  const failure = document.querySelector("#failure")!;
+  for (const motion of failure.getAnimations({ subtree: true }))
+    motion.finish();
+  const words = failure.querySelector("b")!;
+  // The slant leans on the line below, so measure the letters upright.
+  words.style.transform = "none";
+  const letters = [];
+  const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    const size = parseFloat(getComputedStyle(text.parentElement!).fontSize);
+    for (let i = 0; i < text.textContent!.length; i++) {
+      const range = document.createRange();
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const { left, width } = range.getBoundingClientRect();
+      const box = { left: left - lcd.left, width, size };
+      letters.push(box);
+    }
+  }
+  const foot = document.createElement("i");
+  foot.style.display = "inline-block";
+  words.append(foot);
+  const baseline = foot.getBoundingClientRect().bottom - lcd.top;
+  foot.remove();
+  words.style.transform = "";
+  return { letters, baseline, wide: lcd.width };
+}
+test("「もう一回！」は失敗画面の「もう一歩…」を1文字ずつ差し替えてから練習へ移る", async ({
+  page,
+}) => {
+  await open(page);
+  await forceDetails(page, "fail8", {
+    songGame: "3",
+    game: "8",
+    route: "retry",
+    prize: "",
+  });
+  for (let game = 0; game < 3; game++) await turn(page);
+  const failure = page.locator("#failure b");
+  await expect(failure).toHaveText("もう一歩…");
+  // The drawn letters begin exactly where the screen has its own.
+  const { letters: places, baseline, wide } = await page.evaluate(written);
+  expect(places).toHaveLength(failureWords.length);
+  for (const [i, { left, width, size }] of failureWords.entries()) {
+    expect(places[i].left).toBeCloseTo(left * wide, 0);
+    expect(places[i].width).toBeCloseTo(width * wide, 0);
+    expect(places[i].size).toBeCloseTo(size * wide, 0);
+  }
+  // The browser rounds the line itself to whole pixels.
+  expect(Math.abs(baseline - failureBaseline * wide)).toBeLessThan(1);
+  const pulled = await now(page);
+  await lever(page);
+  const title = page.locator('.title-card[data-title="retry"]');
+  await expect(title.locator("canvas")).toHaveCount(1);
+  const cut = page.locator('.scene-cut[data-cut="retry"]');
+  const letters = cut.locator('[data-caption="b"] i');
+  await expect(letters).toHaveText(Array.from("もう一歩…"));
+  // The new letters start from 歩, so the old ones leave in that order.
+  const times = await letters.evaluateAll((boxes) =>
+    boxes.map((box) => parseFloat(box.style.getPropertyValue("--relit"))),
+  );
+  expect(Math.min(...times)).toBe(times[3]);
+  const rise = (await heard(page, pulled)).find(
+    ([key]) => key === "practiceRetry",
+  );
+  expect(Number(rise?.[1])).toBeCloseTo(120, -1);
+  await page.clock.runFor(1204);
+  await expect(cut).toHaveCount(1);
+  await page.clock.runFor(1);
+  await expect(cut).toHaveCount(0);
+  await page.clock.runFor(1424);
+  await expect(title).toHaveCount(1);
+  await page.clock.runFor(1);
+  await expect(title).toHaveCount(0);
+  await expect(page.locator("#practiceBoard")).toBeVisible();
+});
+
+test("BONUS STARTの開始音は文字の激突と同時に鳴り、題字は動き終わると退く", async ({
+  page,
+}) => {
+  await open(page);
+  await award(page, "at");
+  await stop(page);
+  const pulled = await now(page);
+  await lever(page);
+  const title = page.locator("#bonusStart");
+  await expect(title).toHaveAttribute("data-title", /^prologue/);
+  await expect(title).not.toHaveAttribute("data-still");
+  const start = (await heard(page, pulled)).find(
+    ([key]) => key === "bonusStart",
+  );
+  expect(Number(start?.[1])).toBeCloseTo(414, -1);
+  await page.clock.runFor(2399);
+  await expect(title).toHaveCount(1);
+  await page.clock.runFor(1);
+  await expect(title).toHaveCount(0);
+});
+
+test("DUAL DRIVEの題字は打撃ごとに音を重ね、1G目を待たせずに飛び去る", async ({
+  page,
+}) => {
+  const s = driveAward("strong", 0.2);
+  playGame(s, "miss", 0.2);
+  await open(page, s);
+  await lever(page);
+  await page.clock.runFor(2900);
+  const entry = page.locator("#driveEntry");
+  await expect(entry).toHaveAttribute("data-strike", "");
+  await expect(entry).not.toHaveAttribute("data-still");
+  const struck = await now(page);
+  await page.clock.runFor(2599);
+  await expect(entry).toHaveCount(1);
+  expect(await heard(page, struck)).toEqual([
+    ["sirenHigh", 0],
+    ["hotCut", 90],
+    ["jackpotHit", 930],
+    ["episodeHit", 1540],
+    ["skyBoom", 2590],
+  ]);
+  await page.clock.runFor(1);
+  await expect(entry).toHaveCount(0);
+  await expect(page.locator("#lowerPanel")).toBeEnabled();
+  const title = page.locator('.title-card[data-title="dualDrive"]');
+  await page.clock.runFor(699);
+  await expect(title).toHaveCount(1);
+  await page.clock.runFor(1);
+  await expect(title).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 import { playSessionGold } from "./session-gold.ts";
 import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
+import { awardTitle, type Heading } from "./award-title.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import { initial } from "./engine/game.ts";
@@ -9,85 +10,101 @@ import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { guideClock, guideTone } from "./guide-timing.ts";
 import { sessionLanding, type Reveal } from "./reveal-timing.ts";
 import { premieres } from "./premiere.ts";
-import { playSessionEntry } from "./session-entry.ts";
 import { playStoryWin, settleStoryWin } from "./st-story-view.ts";
 import { symbolSource } from "./symbols.ts";
+import { calm } from "./title-card.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
-import "./styles/award-lights.css";
-import "./styles/session-entry.css";
 import success from "./session-success.svg?raw";
 import "./styles/session-success.css";
 
 type Win = Extract<Verdict, { won: true }>;
 const isSessionEntry = (win: Win) =>
   win.kind === "cz" || win.kind === "high" || win.kind === "extra";
+type Tone = "gold" | "aqua" | "rose" | "blue" | "red";
 interface Card {
   art: string;
-  title: string;
-  detail: string;
-  color: "gold" | "aqua" | "rose" | "blue" | "red";
+  tone: Tone;
+  /** How the card looks up to the moment 超 breaks in. */
+  usual?: Pick<Card, "art" | "tone">;
+  heading: Heading;
+  /** Names the bonus where its kind is known already. */
+  plate?: string;
   seven?: "red" | "double" | "blue";
 }
 
-function notice(
-  title: string,
-  color: Card["color"] = "gold",
+const sure: Heading = { title: "bonusFixed", lines: ["ボーナス", "確定"] };
+const notice = (
+  plate?: string,
+  tone: Tone = "gold",
   seven?: Card["seven"],
-): Card {
+): Card => ({
+  art: "assets/bonus-celebrate",
+  heading: sure,
+  plate,
+  tone,
+  seven,
+});
+const challenge: Card = {
+  art: "assets/cz-entry",
+  tone: "aqua",
+  heading: {
+    title: "session",
+    lines: ["セッション", "チャレンジ"],
+    caption: "セッション成功でボーナス！？",
+  },
+};
+
+function sessionWin(kind: Win["kind"], room: "cz" | "high" | "wa"): Card {
+  const heading: Heading =
+    kind === "upper"
+      ? { title: "rushFixed", lines: ["上位ライブRUSH", "確定"] }
+      : kind === "legend" && room === "wa"
+        ? { title: "driveFixed", lines: ["DUAL ", "DRIVE"] }
+        : sure;
   return {
-    art: "assets/bonus-celebrate",
-    detail: "ボーナス確定",
-    title,
-    color,
-    seven,
+    art: "assets/" + room + "-win",
+    tone: "gold",
+    heading: { ...heading, note: "セッション成功" },
   };
 }
 
 function awardCard({ kind, clip, session }: Win): Card {
-  if (session || kind === "upper") {
-    const prefix =
-      session?.kind === "high" ? "high" : session?.kind === "cz" ? "cz" : "wa";
-    return {
-      ...notice("セッション成功"),
-      art: "assets/" + prefix + "-win",
-      detail:
-        kind === "upper"
-          ? "上位ライブRUSH確定"
-          : kind === "legend" && prefix === "wa"
-            ? "DUAL DRIVE"
-            : "ボーナス確定",
-    };
-  }
+  if (session || kind === "upper")
+    return sessionWin(
+      kind,
+      session?.kind === "high" ? "high" : session?.kind === "cz" ? "cz" : "wa",
+    );
   switch (kind) {
     case "cz":
-      return {
-        art: "assets/cz-entry",
-        title: "セッションチャレンジ",
-        detail: "セッション成功でボーナス！？",
-        color: "aqua",
-      };
+      return challenge;
     case "high":
       return {
         art: "assets/high-entry",
-        title: "超セッションチャレンジ",
-        detail: "セッション成功でボーナス！？",
-        color: "rose",
+        tone: "rose",
+        usual: challenge,
+        heading: {
+          title: "superSession",
+          lines: ["超", "セッション", "チャレンジ"],
+          caption: "セッション成功でボーナス！？",
+        },
       };
     case "extra":
       return {
         art: "assets/wa-entry",
-        title: "和楽器セッション",
-        detail: "セッション成功で上位ライブRUSH！？",
-        color: "gold",
+        tone: "gold",
+        heading: {
+          title: "wagakki",
+          lines: ["和楽器", "セッション"],
+          caption: "セッション成功で上位ライブRUSH！？",
+        },
       };
     case "opening":
       return notice(bonusCaption(kind));
     case "legend":
-      return notice("");
     case "judge":
-      return notice("");
+      return notice();
     case "bonus":
       return notice(bonusCaption(kind), "red", "red");
     case "double":
@@ -108,86 +125,80 @@ const award = document.createElement("div");
 award.id = "awardArt";
 award.hidden = true;
 award.setAttribute("role", "status");
-const band = document.createElement("div");
-const detail = document.createElement("span");
-const title = document.createElement("b");
-band.append(detail, title);
-// The thin confirmation frame stays a sibling of the text, never inside it.
+// The thin frame of a sure win, in front of its picture.
 const trim = document.createElement("i");
 trim.className = "notice-trim";
 trim.setAttribute("aria-hidden", "true");
-award.append(band, trim);
+award.append(trim);
 lcd.append(award);
 
-// Keep the two outer lighting rigs apart from the text and the real
-// video. Its arrival and departure must never recreate either portrait.
-function awardLights() {
-  const wings = document.createElement("section");
-  wings.className = "award-lights";
-  wings.setAttribute("aria-hidden", "true");
-  for (const edge of ["left", "right"]) {
-    const side = document.createElement("div");
-    side.className = "award-wing " + edge;
-    for (const item of ["crown", "thread", "flecks"]) {
-      const accent = document.createElement("div");
-      accent.className = "award-" + item;
-      side.append(accent);
+function plateOf({ plate, seven }: Card) {
+  if (!plate) return undefined;
+  const type = document.createElement("b");
+  type.className = "award-plate";
+  type.textContent = plate;
+  if (seven) {
+    const row = document.createElement("i");
+    row.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < (seven === "double" ? 2 : 1); i++) {
+      const icon = new Image();
+      icon.alt = "";
+      icon.src = symbolSource(seven === "blue" ? 3 : 0);
+      row.append(icon);
     }
-    wings.append(side);
+    type.prepend(row);
   }
-  return wings;
-}
-const lights = awardLights();
-
-function showSevens(seven: Card["seven"]) {
-  if (!seven) return;
-  const row = document.createElement("i");
-  row.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < (seven === "double" ? 2 : 1); i++) {
-    const icon = new Image();
-    icon.alt = "";
-    icon.src = symbolSource(seven === "blue" ? 3 : 0);
-    row.append(icon);
-  }
-  title.prepend(row);
+  return type;
 }
 
 // Preload behind the suspense layer, without revealing either the award
 // text or its artwork. A slow or failed image keeps the live stage visible.
-let prepared: HTMLImageElement | undefined;
+// The pictures are in the order they appear.
+let prepared: HTMLImageElement[] = [];
 let presented: Win | undefined;
 let previewing = false;
-let stopSessionEntry: (() => void) | undefined;
+let title: ReturnType<typeof awardTitle> | undefined;
 const seal = document.createElement("template");
 seal.innerHTML = success;
 const stars = seal.content.firstElementChild!;
-function prepare(win: Win) {
-  const src = asset(awardCard(win).art + ".jpg");
-  if (prepared?.getAttribute("src") === src) return;
-  prepared = new Image();
-  prepared.alt = "";
-  prepared.src = src;
+function picture(src: string) {
+  const image = new Image();
+  image.alt = "";
+  image.src = src;
+  return image;
 }
-function dress(win: Win, card: Card, confirmed: boolean) {
+function picturesOf(win: Win) {
+  const { usual, art } = awardCard(win);
+  const names = usual ? [usual.art, art] : [art];
+  return names.map((name) => asset(name + ".jpg"));
+}
+function isPrepared(win: Win) {
+  const sources = prepared.map((image) => image.getAttribute("src"));
+  return sources.join() === picturesOf(win).join();
+}
+function prepare(win: Win) {
+  if (!isPrepared(win)) prepared = picturesOf(win).map(picture);
+}
+function dress(win: Win, tone: Tone, confirmed: boolean) {
   award.toggleAttribute("data-confirmed", confirmed || win.kind === "upper");
   award.toggleAttribute(
     "data-session-win",
     !!win.session || win.kind === "upper",
   );
   award.dataset.kind = win.kind;
-  award.dataset.tone = card.color;
+  award.dataset.tone = tone;
   award.dataset.awardClip = win.clip;
 }
 // The card waits under the light guide and fades in with the plate's own
-// fade-out, so the old stage never shows between them. Its picture, shade
-// and frame are already final; the main spin only adds text and lights.
-let primed: { win: Win; image: HTMLImageElement } | undefined;
+// fade-out, so the old stage never shows between them. Its picture and frame
+// are already final; the main spin only adds the words.
+let primed: { win: Win; pictures: HTMLImageElement[] } | undefined;
 let backing: HTMLImageElement | undefined;
 function dropBacking() {
   backing?.remove();
   backing = undefined;
   if (!primed) return;
-  const { image } = primed;
+  const [image] = primed.pictures;
   primed = undefined;
   award.removeAttribute("data-primed");
   award.style.removeProperty("--guide-duration");
@@ -198,15 +209,16 @@ function dropBacking() {
 }
 function holdBacking(s: GameState, win: Win, onset: number) {
   const plate = lcd.querySelector<HTMLElement>(":scope > .light-guide");
-  if (!plate || !prepared || presented) return;
+  if (!plate || !prepared.length || presented) return;
   const duration = plate.style.getPropertyValue("--guide-duration");
   const delay = -Math.max(0, performance.now() - onset) + "ms";
+  const [image] = prepared;
   // A late picture keeps the stage still under the card's later sweep.
-  if (prepared.complete && prepared.naturalWidth) {
-    const image = prepared;
+  if (image.complete && image.naturalWidth) {
+    const card = awardCard(win);
     image.removeAttribute("data-entry-fade");
-    primed = { win, image };
-    dress(win, awardCard(win), !!s.bonusNotice);
+    primed = { win, pictures: prepared };
+    dress(win, (card.usual ?? card).tone, !!s.bonusNotice);
     delete award.dataset.restored;
     award.style.setProperty("--outgoing", 'url("' + image.src + '")');
     award.style.setProperty("--guide-duration", duration);
@@ -219,11 +231,9 @@ function holdBacking(s: GameState, win: Win, onset: number) {
   // A session card whose image missed the handoff fades in once it loads.
   // Keep the outgoing stage instead of starting a second guide handoff.
   if (isSessionEntry(win)) return;
-  backing = new Image();
-  backing.alt = "";
+  backing = picture(image.src);
   backing.className = "award-backing";
   backing.setAttribute("aria-hidden", "true");
-  backing.src = prepared.src;
   backing.style.setProperty("--guide-duration", duration);
   backing.style.animationDelay = delay;
   lcd.insertBefore(backing, award);
@@ -232,54 +242,44 @@ function removeCard() {
   presented = undefined;
   dropBacking();
   clearAwardFilm();
-  lights.remove();
-  award.querySelector(".session-gold")?.remove();
+  title?.remove();
+  title = undefined;
   stars.remove();
+  for (const part of award.querySelectorAll(
+    ":scope > :is(img, .award-plate, .session-gold)",
+  ))
+    part.remove();
   delete award.dataset.sessionWin;
-  stopSessionEntry?.();
-  stopSessionEntry = undefined;
-  band.append(detail, title);
   delete award.dataset.confirmed;
   delete award.dataset.restored;
   settleStoryWin();
   award.hidden = true;
-  presented = undefined;
-  prepared = undefined;
-  for (const image of award.querySelectorAll(":scope > img")) image.remove();
+  prepared = [];
 }
 
-// Fetched only once the card with its confirmed words is on screen, so no
-// request or delay can precede the announcement. It dissolves over the usual
-// picture. Without it, or on a quick lever, that picture simply stays.
-function showPremiere(win: Win, id: GameState["premiere"]) {
+// Fetched only once the card is on screen, so no request or delay can precede
+// the announcement. It dissolves over the usual picture. Without it, or on a
+// quick lever, that picture simply stays.
+function showPremiere(id: GameState["premiere"]) {
   if (!id) return;
-  const image = new Image();
-  image.alt = "";
+  const image = picture(asset(premieres[id].art + ".jpg"));
   image.className = "award-premiere";
   image.dataset.premiere = id;
-  image.src = asset(premieres[id].art + ".jpg");
-  void image.decode().then(
-    () => {
-      if (win === presented) band.before(image);
-    },
-    () => {},
+  trim.before(image);
+  image.decode().then(
+    () => image.setAttribute("data-ready", ""),
+    () => image.remove(),
   );
 }
 
 export function cancelAwardView(next?: Verdict) {
   // An accepted lever can use the same image already loading behind the
   // question. Recreating it here races the start of the light guide.
-  const keep =
-    next?.won &&
-    prepared?.getAttribute("src") === asset(awardCard(next).art + ".jpg")
-      ? prepared
-      : undefined;
+  const keep = next?.won && isPrepared(next) ? prepared : [];
   clearLightGuide();
   removeCard();
-  if (keep) {
-    keep.onload = keep.onerror = null;
-    prepared = keep;
-  }
+  for (const image of keep) image.onload = image.onerror = null;
+  prepared = keep;
 }
 
 export function lightAward(s: GameState, cue: Reveal, onset: number) {
@@ -314,10 +314,13 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
 function presentAward(s: GameState, win: Win, fresh: boolean) {
   const spin = s.spin;
   if (win === presented) {
-    if (document.querySelector("dialog[open]")) clearAwardFilm();
+    if (document.querySelector("dialog[open]")) {
+      clearAwardFilm();
+      title?.hush();
+    }
     return;
   }
-  const kept = primed?.win === win ? primed.image : undefined;
+  const kept = primed?.win === win ? primed.pictures : undefined;
   const handoff = !!kept || !!(backing?.complete && backing.naturalWidth);
   if (kept) presented = win;
   else if (!award.hidden) removeCard();
@@ -325,27 +328,19 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   presented = win;
   if (!kept) prepare(win);
   const card = awardCard(win);
-  const image = kept ?? prepared!;
+  // Only a card that is still to turn begins with the usual picture.
+  const [image, later] =
+    kept ?? (fresh && !calm() ? prepared : prepared.slice(-1));
   if (kept) dropBacking();
-  dress(win, card, !!s.bonusNotice);
+  const { tone } = later ? (card.usual ?? card) : card;
+  dress(win, tone, !!s.bonusNotice);
   award.toggleAttribute("data-restored", !fresh);
   useVerdictStill(award, win);
   // After the light guide the new still is already on screen. The card's
   // sweep must not uncover the stage from before the lever again.
   if (handoff)
     award.style.setProperty("--outgoing", 'url("' + image.src + '")');
-  detail.textContent = card.detail;
-  detail.dataset.headline = card.detail;
-  title.textContent = card.title;
   const sessionEntry = isSessionEntry(win);
-  if (sessionEntry) {
-    detail.textContent = " " + card.detail;
-    band.append(title, detail);
-  }
-  if (sessionEntry) title.dataset.text = card.title;
-  else delete title.dataset.text;
-  if (win.session || win.kind === "upper") award.insertBefore(stars, trim);
-  showSevens(card.seven);
   const reveal = () => {
     if (win !== presented) return;
     if (image.naturalWidth && image.parentNode !== award) {
@@ -358,20 +353,30 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   };
   if (image.complete) reveal();
   else image.onload = image.onerror = reveal;
-  if (sessionEntry)
-    stopSessionEntry = playSessionEntry(
-      award,
-      band,
-      fresh,
-      handoff,
-      () => win === presented,
-    );
-  else if (!win.session && win.kind !== "upper")
-    award.insertBefore(lights, band);
+  if (later) {
+    later.style.opacity = "0";
+    trim.before(later);
+  }
+  showPremiere(s.premiere);
+  const plate = plateOf(card);
+  if (plate) trim.before(plate);
+  if (win.session || win.kind === "upper") trim.before(stars);
   if (fresh && win.session && !award.closest("main[data-calm]"))
     playSessionGold(award);
   award.hidden = false;
-  showPremiere(win, s.premiere);
+  title = awardTitle(award, card.heading, fresh, () => {
+    if (!later) return;
+    award.dataset.tone = card.tone;
+    later.decode().then(
+      () => {
+        if (win !== presented) return;
+        later.style.removeProperty("opacity");
+        const dissolve = later.animate({ opacity: [0, 1] }, 100);
+        dissolve.onfinish = () => image.remove();
+      },
+      () => {},
+    );
+  });
   if (fresh && s.bonusNotice && win.story) playStoryWin();
   if (
     fresh &&
@@ -398,11 +403,11 @@ export function previewSessionAward(
   const s = initial();
   const win: Win = { won: true, kind, clip: "session" };
   prepare(win);
-  const image = prepared!;
+  const [image] = prepared;
   const onset = performance.now();
   playLightGuide({ tone: guideTone.session, onset, silent: true });
   const prime = () => {
-    if (previewing && prepared === image) holdBacking(s, win, onset);
+    if (previewing && prepared[0] === image) holdBacking(s, win, onset);
   };
   if (image.complete) prime();
   else image.onload = prime;

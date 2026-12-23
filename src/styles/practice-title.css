@@ -1,0 +1,201 @@
+/* The title of the first practice stands on a board that slides in from the
+   left. The counters and the lamps stay in front of it. */
+.title-card[data-title="practice"] {
+  z-index: 2;
+  & > em {
+    position: absolute;
+    left: 26.1%;
+    top: 43.2%;
+    width: 25cqw;
+    translate: -50% -50%;
+    rotate: -4.3deg;
+    transform: skewX(-7.4deg);
+    border: 0.22cqw solid #8a5608;
+    box-shadow: 0 0.5cqw 0.9cqw #10060a99;
+    background:
+      linear-gradient(100deg, transparent 40%, #fffc 50%, transparent 60%) 140%
+        0 / 250% 100% no-repeat,
+      linear-gradient(#fff6d0, #ffdf8c 42%, #f0b63e 50%, #ffdd8a);
+    color: #1c1426;
+    font: 900 3.7cqw/5.3cqw var(--font-sans);
+    letter-spacing: 0.06em;
+    text-align: center;
+  }
+}
+.lcd:has(> [data-title="practice"])
+  > :is(#stage, #count, #practiceBoard, #stamp) {
+  z-index: 3;
+}
+.lesson-board {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(111deg, transparent 46%, #ffe2a7 46.2%, transparent 46.6%),
+    linear-gradient(
+      111deg,
+      #121929 14%,
+      #473246 44.2%,
+      #ff7139 44.3% 45%,
+      white 45.2%,
+      transparent 45.6%
+    );
+  /* Rings of sound spread from the left edge. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, 52% 0, 31% 100%, 0 100%);
+    opacity: 0.67;
+    background:
+      radial-gradient(
+        circle at -6% 42%,
+        transparent 41.5%,
+        #ffcc875e 41.9%,
+        transparent 42.3%
+      ),
+      radial-gradient(
+        circle at -6% 42%,
+        transparent 38%,
+        #ffbf8338 38.3% 39%,
+        transparent 39.25%
+      ),
+      repeating-radial-gradient(
+        circle at -6% 42%,
+        #ffd69224 0 0.1cqw,
+        transparent 0.16cqw 0.86cqw
+      );
+  }
+  /* A drumstick, crossed with the other one. */
+  & > i {
+    --side: -1;
+    position: absolute;
+    left: 26.9%;
+    top: 26.4%;
+    width: 1.28cqw;
+    height: 19.7cqw;
+    translate: -50% -50%;
+    rotate: calc(var(--side) * -34.4deg);
+    filter: drop-shadow(0 0.32cqw 0.32cqw #230a16aa);
+  }
+  & > i + i {
+    --side: 1;
+  }
+  & > i::before,
+  & > i::after {
+    content: "";
+    position: absolute;
+    inset: 5% 0 0;
+    border-radius: 0.25cqw;
+    clip-path: polygon(30% 0, 70% 0, 99% 31%, 100% 100%, 0 100%, 1% 31%);
+    background:
+      linear-gradient(
+        transparent 63%,
+        #983418 63.5% 65%,
+        transparent 65.5% 67%,
+        #391d18 67.5% 71%,
+        transparent 71.5%
+      ),
+      linear-gradient(
+        90deg,
+        #a15430,
+        #ffdea6 25%,
+        #fff6df 44%,
+        #f8ce8e 58%,
+        #a45531
+      );
+  }
+  & > i::after {
+    inset: 0 6% 93%;
+    border-radius: 50% 50% 43% 43%;
+    clip-path: none;
+    background: radial-gradient(
+      ellipse at 35% 25%,
+      white,
+      #ffe5ba 32%,
+      #ba7048 73%
+    );
+  }
+}
+
+/* The canvas leaves by itself, and the parts behind it at the same time. */
+.title-card[data-title="practice"]:not([data-still]) {
+  & > .lesson-board {
+    animation:
+      board-in 200ms cubic-bezier(0.333, 1, 0.667, 1),
+      title-part-out 270ms calc(var(--title-ms) - 270ms) ease-in-out forwards;
+  }
+  & i {
+    animation: count-in 800ms calc(var(--tick) - 427ms) both;
+  }
+  & > em {
+    animation:
+      lesson-name 120ms calc(var(--tick) + 173ms)
+        cubic-bezier(0.333, 0, 0.667, 0.333) backwards,
+      name-shine 700ms calc(var(--tick) + 173ms) linear backwards,
+      title-part-out 270ms calc(var(--title-ms) - 270ms) ease-in-out forwards;
+  }
+}
+@keyframes board-in {
+  from {
+    translate: -56% 0;
+  }
+}
+/* They swing at each other, meet after 427 ms and settle on the rebound. */
+@keyframes count-in {
+  from,
+  10% {
+    opacity: 0;
+  }
+  from,
+  20% {
+    translate: calc(var(--side) * 7.2cqw - 50%) calc(-50% - 0.75cqw);
+    rotate: calc(var(--side) * 6.9deg);
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+  }
+  20% {
+    opacity: 1;
+  }
+  53.4%,
+  68.5%,
+  to {
+    translate: -50% -50%;
+    rotate: calc(var(--side) * -34.4deg);
+    animation-timing-function: ease-out;
+  }
+  56.3% {
+    translate: calc(var(--side) * 2.9cqw - 50%) calc(-50% - 0.3cqw);
+    rotate: calc(var(--side) * -17.9deg);
+    animation-timing-function: ease-in;
+  }
+  83.5% {
+    translate: calc(var(--side) * 0.6cqw - 50%) -50%;
+    rotate: calc(var(--side) * -31.1deg);
+    animation-timing-function: ease-in;
+  }
+}
+@keyframes lesson-name {
+  from {
+    opacity: 0;
+    translate: -50% calc(-50% - 9cqw);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes name-shine {
+  from,
+  18% {
+    filter: brightness(1);
+    background-position: 140% 0;
+  }
+  17% {
+    filter: brightness(1.9);
+  }
+  54% {
+    filter: brightness(1);
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}

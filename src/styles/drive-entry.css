@@ -35,16 +35,13 @@ main:has(#driveEntry:not([data-strike]))
   }
 }
 
-/* The live deck stays behind the gold face. */
+/* Black until the strike lights the stage behind the title. */
 #driveEntry {
-  position: absolute;
-  inset: 0;
   z-index: 7;
-  pointer-events: none;
-  overflow: hidden;
   display: grid;
   place-items: center;
-  background: linear-gradient(110deg, #95022580, #05031999 49%, #004daf80);
+  background: transparent;
+  transition: background-color 300ms;
 }
 #driveEntry:not([data-strike]) {
   background: black;
@@ -55,28 +52,8 @@ main:has(#driveEntry:not([data-strike]))
 main:has(#driveEntry) #driveTotal {
   visibility: hidden;
 }
-#driveEntry strong {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  font: 1000 19cqw/1 var(--font-sign);
-  letter-spacing: -0.035em;
-  text-align: center;
-  transform: skewX(-12deg) rotate(-6deg) scaleX(1.14);
-}
-#driveEntry .gold-letters {
-  --gold-glow: #ff193b;
-  line-height: 0.95;
-  padding-inline: 0.12em;
-  right: 6cqw;
-  filter: drop-shadow(0 0 0.4cqw var(--gold-glow));
-}
-#driveEntry .gold-letters:last-child {
-  --gold-glow: #009aff;
-  right: -5cqw;
-}
-.drive-phosphor,
-.drive-sparks {
+/* The picture folds into a line and a last spot of light. */
+.drive-phosphor {
   display: none;
 }
 main:not([data-calm]) {
@@ -100,72 +77,9 @@ main:not([data-calm]) {
       0 0 1.8cqw 0.5cqw #7ddaff;
     animation: drive-phosphor 400ms linear both;
   }
-  & #driveEntry[data-strike] {
-    --run: var(--entry) linear both;
-    animation: drive-curtain var(--run);
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      width: 62%;
-      height: 0.55cqw;
-      border-radius: 50%;
-      background: white;
-      color: #ff083b;
-      box-shadow:
-        0 0 0.55cqw 0.25cqw white,
-        0 0 1cqw 0.9cqw currentColor,
-        0 0 4cqw 2cqw currentColor,
-        0 0 12cqw 4cqw currentColor;
-      transform-origin: 100% 50%;
-      top: calc(50% - 0.275cqw);
-      right: 50%;
-      animation: drive-converge var(--run);
-    }
-    &::after {
-      color: #009aff;
-      rotate: 180deg;
-    }
-    & strong {
-      animation: drive-strike var(--run);
-    }
-    & .gold-letters::after {
-      animation: drive-polish var(--run);
-    }
-  }
-  & #driveEntry[data-strike] .drive-sparks {
-    display: block;
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      ellipse,
-      #fff 8%,
-      #ffcd65aa 42%,
-      transparent 72%
-    );
-    animation: drive-flare var(--run);
-    & i {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 8cqw;
-      height: 0.26cqw;
-      rotate: var(--angle);
-      transform-origin: left;
-      background: linear-gradient(90deg, transparent, #ffbb24, #fff);
-      box-shadow: 0 0 0.75cqw #ffb70a;
-      animation: drive-trail var(--run);
-    }
-    & i:nth-child(3n) {
-      height: 0.56cqw;
-    }
-  }
 }
 main:has(.frame[data-reveal-paused])
-  :is(#driveEntry, #driveEntry *, #awardArt, #judgeView),
-main:has(.frame[data-reveal-paused]) #driveEntry::before,
-main:has(.frame[data-reveal-paused]) #driveEntry::after,
-main:has(.frame[data-reveal-paused]) #driveEntry span::after {
+  :is(#driveEntry, .drive-phosphor, #awardArt, #judgeView) {
   animation-play-state: paused !important;
 }
 @keyframes drive-collapse {
@@ -211,119 +125,5 @@ main:has(.frame[data-reveal-paused]) #driveEntry span::after {
     width: 0.2cqw;
     height: 0.2cqw;
     opacity: 0;
-  }
-}
-@keyframes drive-curtain {
-  0% {
-    background: white;
-  }
-  16%,
-  100% {
-    background: #08021e40;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes drive-converge {
-  0% {
-    transform: translateX(-40%) rotate(-28deg);
-  }
-  9% {
-    transform: translateX(0) rotate(0deg);
-    opacity: 1;
-  }
-  31%,
-  100% {
-    transform: translateX(100%) rotate(24deg);
-    opacity: 0;
-  }
-}
-@keyframes drive-flare {
-  0% {
-    opacity: 1;
-  }
-  18% {
-    opacity: 0.92;
-  }
-  65%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes drive-trail {
-  0% {
-    transform: translateX(0) scaleX(0);
-  }
-  16% {
-    transform: translateX(calc(var(--reach) * 0.67)) scaleX(1);
-  }
-  62%,
-  100% {
-    transform: translateX(var(--reach)) scaleX(0.05);
-  }
-}
-@keyframes drive-strike {
-  0% {
-    scale: 3.6;
-    rotate: -14deg;
-    opacity: 0;
-  }
-  5% {
-    opacity: 1;
-  }
-  12% {
-    scale: 0.82;
-    rotate: 4deg;
-    translate: 0 2cqw;
-  }
-  16% {
-    scale: 1.14;
-    rotate: -2deg;
-    translate: -1cqw -1.5cqw;
-  }
-  20% {
-    scale: 0.96;
-    rotate: 1deg;
-    translate: 0.7cqw 0.9cqw;
-  }
-  24% {
-    translate: -0.4cqw -0.5cqw;
-  }
-  29% {
-    scale: 1;
-    rotate: 0deg;
-    translate: 0 0;
-  }
-  70% {
-    scale: 1.065;
-  }
-  79% {
-    scale: 0.94;
-    opacity: 1;
-  }
-  98%,
-  100% {
-    scale: 3.8;
-    opacity: 0;
-  }
-}
-@keyframes drive-polish {
-  0%,
-  22% {
-    background-position:
-      100% 0,
-      0 0,
-      0 0;
-  }
-  67%,
-  100% {
-    background-position:
-      0 0,
-      0 0,
-      0 0;
   }
 }

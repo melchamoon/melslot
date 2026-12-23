@@ -339,10 +339,6 @@ main:has(.frame[data-reveal])
   pointer-events: none;
   animation: guide-handoff var(--guide-duration) linear both;
 }
-/* Text and lights arrive with the main spin. Outranks the bonus plate. */
-.lcd > #awardArt[data-primed] > div {
-  display: none;
-}
 @keyframes guide-handoff {
   0%,
   90% {

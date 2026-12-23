@@ -11,7 +11,7 @@ import {
 import { winningRows } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
-import { driveEntry } from "./drive-entry.ts";
+import { driveBlows, driveEntry } from "./drive-entry.ts";
 import { makeStrip, resetReelEffects } from "./reel-view.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { playMontage } from "./blue-montage.ts";
@@ -47,7 +47,7 @@ export function reelReveal(
     montage?.remove();
     montage = undefined;
   }
-  let entry: HTMLElement | undefined;
+  let entry: ReturnType<typeof driveEntry> | undefined;
   let darkening = false;
   const moves: Animation[] = [];
   function clearMoves() {
@@ -64,7 +64,6 @@ export function reelReveal(
     clearLightGuide();
     if (entry)
       for (const lamp of driveLamps) lamp.removeAttribute("data-lamp-off");
-    entry?.remove();
     entry = undefined;
     darkening = false;
     clearMontage();
@@ -85,6 +84,7 @@ export function reelReveal(
     stopSample("rise");
     stopSample("mechanism");
     stopSample("jackpotHit");
+    entry?.remove();
     reset();
   }
   function pause(hidden: boolean) {
@@ -134,8 +134,7 @@ export function reelReveal(
     for (const lamp of driveLamps) lamp.setAttribute("data-lamp-off", "");
     wheel.setAttribute("aria-busy", "true");
     setPhase("drive");
-    const onset = performance.now();
-    clock = reelClock(onset, [
+    const running = reelClock(performance.now(), [
       // The screen is black from 400 ms. Allow a few frames before
       // replacing the actual notice, including its masked trim and lettering.
       [
@@ -149,19 +148,24 @@ export function reelReveal(
       [
         driveStrike,
         () => {
-          entry?.setAttribute("data-strike", "");
+          entry?.strike((now) => running.elapsed(now) - driveStrike);
           faceplate.removeAttribute("data-lamp-off");
           impact();
         },
       ],
+      ...driveBlows.map(
+        ([at, cue]) => [driveStrike + at, () => entry?.blow(cue)] as const,
+      ),
       [
         driveEntryDuration,
         () => {
+          entry?.leave();
           reset();
           resume();
         },
       ],
     ]);
+    clock = running;
   }
   function start(from: number[], cue: Reveal, onset = performance.now()) {
     if (clock) return;

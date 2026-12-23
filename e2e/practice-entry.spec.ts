@@ -80,7 +80,6 @@ async function firstPractice(page: Page) {
   await expect(page.locator("#stage")).toHaveText("ドラム練習");
   await expect(page.locator("#count")).toHaveText("1 / 8 G");
   await expect(page.locator("#practiceBoard")).toBeVisible();
-  await expect(page.locator("#practiceResult")).toContainText("練習開始！");
   await expect(page.locator(speech)).toBeEmpty();
 }
 

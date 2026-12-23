@@ -94,23 +94,3 @@ main[data-zone="normal"][data-location="training-room"][data-scenery] .lcd {
     transform: translate(5cqw, 3cqw);
   }
 }
-/* Open the title along the ceiling, clear of both faces and instruments, and
-   settle it into its usual corner. */
-.lcd:has(> .scene-cut[data-cut="training-room"]) > #stage {
-  --at-centre: translateX(calc(50cqw - 50%));
-  z-index: 3;
-  transform-origin: center;
-  animation:
-    arrive-label 1420ms both,
-    title-settle 1420ms both;
-}
-@keyframes title-settle {
-  0%,
-  72% {
-    translate: 0 1.9cqw;
-    animation-timing-function: cubic-bezier(0.38, 0, 0.24, 1);
-  }
-  100% {
-    translate: 0 0;
-  }
-}

@@ -76,7 +76,6 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
     picture: false,
     overlays: -1,
     primed: false,
-    primedDust: -1,
     kept: false,
     sweeping: true,
   };
@@ -106,12 +105,10 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
     const card = document.getElementById("awardArt")!;
     if (!guide && !trace.primed && card.hasAttribute("data-primed")) {
       primedImage = card.querySelector(":scope > img");
-      trace.primedDust = card.querySelectorAll(".entry-dust i").length;
       trace.primed =
         primedImage === prepared &&
         getComputedStyle(card).visibility === "visible" &&
-        getComputedStyle(card.querySelector(":scope > div")!).display ===
-          "none";
+        !card.querySelector(".title-card");
     }
     if (
       trace.spinningAtLanding === -1 &&
@@ -154,10 +151,11 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
   return trace;
 }
 
-for (const [flag, tone, label, title, still] of [
-  ["cz", "cyan", "#awardArt b", "セッションチャレンジ", "cz-entry"],
-  ["high", "cyan", "#awardArt b", "超セッションチャレンジ", "high-entry"],
-  ["judge", "rainbow", "#awardArt > div", "ボーナス確定", "bonus-celebrate"],
+for (const [flag, tone, title, still] of [
+  ["cz", "cyan", "セッションチャレンジ", "cz-entry"],
+  // The plate still hands over to the usual picture.
+  ["high", "cyan", "超セッションチャレンジ", "cz-entry"],
+  ["judge", "rainbow", "ボーナス確定", "bonus-celebrate"],
 ] as const) {
   test(
     flag +
@@ -201,21 +199,17 @@ for (const [flag, tone, label, title, still] of [
         picture: true,
         overlays: 0,
         primed: true,
-        primedDust: 0,
         kept: true,
         sweeping: false,
       });
       const expected = flag === "judge" ? bonusUnlock : flowerUnlock;
       expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);
       expect(trace.elapsed).toBeLessThan(expected + 1000);
-      await expect(page.locator(label)).toHaveText(title);
-      if (flag === "cz" || flag === "high") {
-        await expect(page.locator("#awardArt > div")).toHaveText(
-          title + " セッション成功でボーナス！？",
-        );
-        await expect(page.locator("#awardArt .entry-dust i")).toHaveCount(13);
-        await expect(page.locator("#awardArt .award-lights")).toHaveCount(0);
-      }
+      const words = page.locator("#awardArt .title-card");
+      await expect(words.locator("strong")).toHaveText(title);
+      if (flag !== "judge")
+        await expect(words).toHaveText(title + " セッション成功でボーナス！？");
+      await expect(page.locator("#awardArt>img")).toHaveCount(1);
       await expect(page.locator("#awardArt>img")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
       await page.screenshot({
@@ -236,7 +230,7 @@ for (const [kind, label, image] of [
   ["high", "超セッションチャレンジ", /high-entry[.]jpg$/],
 ] as const) {
   test(
-    label + "の楽曲成功は13粒が漂い、突入画を次のレバーまで保つ",
+    label + "の楽曲成功は突入画と題字を次のレバーまで保つ",
     async ({ page }) => {
       await pauseAwardClock(page);
       await page.addInitScript(observeAwardVideo);
@@ -258,128 +252,58 @@ for (const [kind, label, image] of [
       await forceNext(page, "miss");
       await expect
         .poll(() =>
-          page.evaluate(() =>
-            window.awardPreloads.some(
-              (photo) =>
-                /(?:cz-entry|high-entry)[.]jpg$/.test(photo.src) &&
-                photo.complete &&
-                photo.naturalWidth,
-            ),
+          page.evaluate(
+            (count) =>
+              window.awardPreloads.filter(
+                (photo) =>
+                  /(?:cz-entry|high-entry)[.]jpg$/.test(photo.src) &&
+                  photo.complete &&
+                  photo.naturalWidth,
+              ).length === count,
+            kind === "high" ? 2 : 1,
           ),
         )
         .toBe(true);
       await page.click("#lowerPanel");
       await page.clock.runFor(3100);
       const card = page.locator('#awardArt[data-kind="' + kind + '"]');
-      const band = card.locator(":scope > div");
-      const title = band.locator("b");
-      const dust = card.locator(".entry-dust > i");
+      const photo = card.locator("> img");
+      const title = card.locator(".title-card");
+      const words = label + " セッション成功でボーナス！？";
       await expect(card).toHaveAttribute("data-primed", "");
-      await expect(band).toBeHidden();
-      await expect(dust).toHaveCount(0);
-      const handed = await card.locator("> img").elementHandle();
+      await expect(title).toHaveCount(0);
+      // Both sessions hand over the same picture.
+      await expect(photo).toHaveAttribute("src", /cz-entry[.]jpg$/);
+      const handed = await photo.elementHandle();
       await page.clock.runFor(flowerUnlock - 3100);
       await expect(card).not.toHaveAttribute("data-primed", "");
-      await expect(title).toHaveText(label);
-      await expect(band).toHaveText(label + " セッション成功でボーナス！？");
-      await expect(card.locator("> img")).toHaveAttribute("src", image);
+      await expect(title.locator("strong")).toHaveText(label);
+      await expect(title).toHaveText(words);
+      await expect(photo).toHaveCount(1);
+      await expect(photo).toHaveAttribute("src", image);
+      await expect(photo).toHaveCSS("opacity", "1");
+      await expect(photo).toHaveCSS("animation-name", "none");
       expect(
         await handed.evaluate(
           (el) => el === document.querySelector("#awardArt > img"),
         ),
-      ).toBe(true);
+      ).toBe(kind === "cz");
       await handed.dispose();
-      await expect(card.locator(".award-lights")).toHaveCount(0);
-      await expect(dust).toHaveCount(13);
-      await expect(band).toHaveCSS("opacity", "0");
-      await expect(band).toHaveCSS("animation-name", "none");
-      await expect(card.locator("> img")).toHaveCSS("animation-name", "none");
-      const frame = () =>
-        card.evaluate((el) => ({
-          opacity: Number(
-            getComputedStyle(el.querySelector(":scope > div")!).opacity,
-          ),
-          scale: Number(
-            getComputedStyle(el.querySelector(":scope > div")!).scale,
-          ),
-          dust: [...el.querySelectorAll<HTMLElement>(".entry-dust i")].map(
-            (dot) => {
-              const bounds = dot.parentElement!.getBoundingClientRect();
-              const rect = dot.getBoundingClientRect();
-              return {
-                opacity: Number(getComputedStyle(dot).opacity),
-                translate: dot.style.translate,
-                top: ((rect.top - bounds.top) / bounds.height) * 100,
-              };
-            },
-          ),
-        }));
-      await page.clock.runFor(30);
-      expect((await frame()).opacity).toBe(0);
+      const place = () =>
+        title.locator("strong").evaluate((el) => {
+          const { x, y, width } = el.getBoundingClientRect();
+          return [x, y, width].map(Math.round);
+        });
+      const landed = await place();
+      const holds = async () => {
+        await expect(title).toHaveText(words);
+        await expect(title.locator("strong")).toHaveCSS("opacity", "1");
+        expect(await place()).toEqual(landed);
+        await expect(photo).toHaveAttribute("src", image);
+      };
+      await page.clock.runFor(9000);
+      await holds();
       await expect(page.locator(".spinning")).toHaveCount(3);
-      await page.clock.runFor(330);
-      const landed = await frame();
-      expect(landed.opacity).toBe(1);
-      expect(landed.scale).toBe(1);
-      expect(landed.dust[12].opacity).toBe(0);
-      await page.clock.runFor(624);
-      const visible = await frame();
-      const expectConstantSpeed = (
-        next: typeof visible,
-        before: typeof visible,
-        duration: number,
-      ) => {
-        for (const [i, dot] of next.dust.entries()) {
-          // The rendered height changes linearly, including the wrap from
-          // above the LCD to below it. A reset on screen fails this check.
-          const previous = before.dust[i].top;
-          expect(dot.top).toBeGreaterThanOrEqual(-10.05);
-          expect(dot.top).toBeLessThanOrEqual(110.05);
-          expect((previous - dot.top + 120) % 120).toBeCloseTo(
-            0.018 * duration,
-            1,
-          );
-        }
-      };
-      expectConstantSpeed(visible, landed, 624);
-      const expectDrifting = (next: typeof visible, before: typeof visible) => {
-        expect(next.opacity).toBe(1);
-        expect(next.scale).toBe(1);
-        expect(next.dust).toHaveLength(13);
-        expect(next.dust.map((dot) => dot.opacity)).not.toEqual(
-          before.dust.map((dot) => dot.opacity),
-        );
-        for (const [i, dot] of next.dust.entries()) {
-          expect(dot.opacity).toBeGreaterThanOrEqual(0.43);
-          expect(dot.opacity).toBeLessThanOrEqual(0.93);
-          const [x] = dot.translate.split(" ").map(parseFloat);
-          expect(Math.abs(x)).toBeLessThanOrEqual(1.5);
-          expect(dot.translate).not.toBe(before.dust[i].translate);
-        }
-      };
-      await page.clock.runFor(48);
-      const nextFrame = await frame();
-      expectDrifting(nextFrame, visible);
-      expectConstantSpeed(nextFrame, visible, 48);
-      // Sample a full rise and wrap, plus the frame-to-frame speed at each point.
-      let previous = nextFrame;
-      const wrapped = new Set<number>();
-      for (let i = 0; i < 9; i++) {
-        await page.clock.runFor(800);
-        const next = await frame();
-        expectDrifting(next, previous);
-        expectConstantSpeed(next, previous, 800);
-        for (const [index, dot] of next.dust.entries()) {
-          if (dot.top > previous.dust[index].top) wrapped.add(index);
-        }
-        await page.clock.runFor(16);
-        previous = await frame();
-        expectConstantSpeed(previous, next, 16);
-        for (const [index, dot] of previous.dust.entries()) {
-          if (dot.top > next.dust[index].top) wrapped.add(index);
-        }
-      }
-      expect(wrapped.size).toBe(13);
       await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
       const read = () =>
         page.evaluate(
@@ -389,10 +313,7 @@ for (const [kind, label, image] of [
       await page.reload();
       await expect(card).toBeVisible();
       await expect(card).toHaveAttribute("data-restored", "");
-      const restored = await frame();
-      await page.clock.runFor(96);
-      const resumed = await frame();
-      expectDrifting(resumed, restored);
+      await holds();
       await expect(
         page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
@@ -407,30 +328,27 @@ for (const [kind, label, image] of [
       await choose(page, "autoSpeed", 1);
       await toggleAuto(page);
       await expect(page.locator("main")).toHaveAttribute("data-calm", "");
-      await page.clock.runFor(96);
-      const auto = await frame();
-      expectConstantSpeed(auto, resumed, 96);
+      await holds();
       await toggleAuto(page);
       await expect(page.locator("main")).not.toHaveAttribute("data-calm", "");
-      await page.clock.runFor(96);
-      expectConstantSpeed(await frame(), auto, 96);
+      await holds();
       for (const key of "321") await page.keyboard.press(key);
       await expect(page.locator(".spinning")).toHaveCount(0);
       await page.keyboard.press("b");
+      await holds();
       await page.reload();
       await expect(card).toBeVisible();
       await expect(page.locator(".performance")).toHaveCount(0);
       await forceNext(page, "cz");
       await page.click("#lowerPanel");
       await expect(page.locator("#awardArt")).toBeHidden();
-      await expect(page.locator("#awardArt .entry-dust")).toHaveCount(0);
+      await expect(title).toHaveCount(0);
       for (const key of "123") await page.keyboard.press(key);
       await forceNext(page, "miss");
       await acceptAward(page, "paused");
-      await expect(page.locator("#awardArt > div")).toHaveText(
+      await expect(page.locator("#awardArt .title-card")).toHaveText(
         "セッションチャレンジ セッション成功でボーナス！？",
       );
-      await expect(page.locator("#awardArt .entry-dust i")).toHaveCount(13);
     },
   );
 }
@@ -479,7 +397,7 @@ test("16Gの次のレバーで課題曲を開始し、イラストの読込中�
     await expect(page.locator("#songSteps .active")).toHaveText("ビート");
     await expect(page.locator("#count")).toHaveText("残り 3 G");
     await expect(film).toBeHidden();
-    await expect(page.locator(".challenge-title b")).toHaveText("星屑スネア");
+    await expect(page.locator(".challenge-intro b")).toHaveText("星屑スネア");
     await expect(page.locator(".challenge-stage")).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(".stops button:enabled")).toHaveCount(3);
@@ -512,13 +430,13 @@ test("和楽器の突入は一枚絵と二段の見出しを保持する", async
   await setup(page, "extra");
   await acceptAward(page);
   const card = page.locator("#awardArt");
-  await expect(card.locator("b")).toHaveText("和楽器セッション");
+  await expect(card.locator("strong")).toHaveText("和楽器セッション");
   await expect(card.locator("img")).toHaveAttribute("src", /wa-entry[.]jpg$/);
   await expect(card.locator("video")).toHaveCount(0);
   await page.keyboard.press("1");
   await page.reload();
   await expect(card).toHaveAttribute("data-restored");
-  await expect(card.locator("span")).toHaveText(
+  await expect(card.locator(".award-caption")).toHaveText(
     "セッション成功で上位ライブRUSH！？",
   );
 });
@@ -533,14 +451,9 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   await setup(page, "judge");
   await acceptAward(page);
   const notice = page.locator("#awardArt[data-confirmed]");
-  const text = notice.locator("span");
+  const text = notice.locator("strong");
   await expect(text).toHaveText("ボーナス確定");
   await expect(notice.locator("> .notice-trim")).toBeVisible();
-  expect(
-    await notice
-      .locator("> div")
-      .evaluate((el) => getComputedStyle(el, "::before").content),
-  ).toBe("none");
   await expect(notice.locator("> img")).toHaveAttribute(
     "src",
     /bonus-celebrate[.]jpg$/,
@@ -622,7 +535,7 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
         solid: image.opacity === "1" && getComputedStyle(root).opacity === "1",
         clip: image.clipPath,
         rim: getComputedStyle(root, "::before").backgroundPosition,
-        label: root.querySelector("b")!.getBoundingClientRect().top,
+        label: root.querySelector("strong")!.getBoundingClientRect().top,
       };
     });
   });
@@ -684,17 +597,14 @@ test("DUAL DRIVEの確定画面はナビを出さず、絵と見出しの位置�
   await spinAfterReveal(page);
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await expect(page.locator("#bonusOrder")).toBeHidden();
-  const title = page.locator("#awardArt span");
+  const title = page.locator("#awardArt strong");
   const place = () =>
     title.evaluate(
-      (span) =>
-        Math.round(span.getBoundingClientRect().bottom) +
+      (words) =>
+        Math.round(words.getBoundingClientRect().bottom) +
         "/" +
-        getComputedStyle(span).fontSize,
+        getComputedStyle(words).fontSize,
     );
-  // Measure the headline after it has finished animating in.
-  await expect(title).toHaveCSS("scale", "1");
-  await page.waitForTimeout(300);
   const landed = await place();
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await expect(page.locator(".spinning")).toHaveCount(0);

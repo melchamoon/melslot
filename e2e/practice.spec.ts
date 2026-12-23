@@ -66,7 +66,6 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expect(stage).toHaveAttribute("data-music", "normal");
   await forceNext(page, "skillUp");
   await page.click("#lowerPanel");
-  await expect(page.locator("#practiceResult")).toContainText("練習開始！");
   await expect(stage).toHaveAttribute("data-music", "chance");
   await expect(page.locator("#stage")).toHaveText("ドラム練習");
   await expect(page.locator(".lcd")).toHaveCSS(
@@ -184,7 +183,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       await expect(page.locator("#practiceResult")).toBeHidden();
       await expect(page.locator("#failure b")).toHaveText("もう一歩…");
       await expect(page.locator("#failure")).not.toContainText("もう一回");
-      await expect(page.locator(".retry-cut")).toHaveCount(0);
+      await expect(page.locator(".title-card")).toHaveCount(0);
       await expect(page.locator(".lcd > .lyric")).toBeEmpty();
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#count")).toHaveText("9 / 16 G");
@@ -204,21 +203,21 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       // The restored card still announces the second half exactly once.
       await forceNext(page, "strong");
       await page.click("#lowerPanel");
-      const cut = page.locator(".retry-cut");
-      await expect(cut).toHaveText("ギター練習もう一回！");
-      await expect(cut.locator(".st-last-cut")).toHaveCount(1);
-      await expect(cut.locator(".st-last-cut")).toHaveAttribute(
+      const title = page.locator('.title-card[data-title="retry"]');
+      await expect(title).toHaveText("ギター練習もう一回！");
+      await expect(title.locator(".st-last-cut")).toHaveCount(1);
+      await expect(title.locator(".st-last-cut")).toHaveAttribute(
         "data-cut",
         "normal",
       );
-      await expect(cut.locator(".st-last-cut")).toHaveAttribute(
+      await expect(title.locator(".st-last-cut")).toHaveAttribute(
         "data-face",
         "string",
       );
       await expect(page.locator("#failure")).toHaveCount(0);
       await expect(page.locator("#practiceResult")).toBeHidden();
       await finish(page);
-      await expect(page.locator(".retry-cut, .st-last-cut")).toHaveCount(0);
+      await expect(title).toHaveCount(0);
       await expect(page.locator("#count")).toHaveText("10 / 16 G");
     }
     for (let i = target === 16 ? 2 : 1; i < 7; i++) await play(page, "strong");

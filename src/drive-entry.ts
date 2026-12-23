@@ -1,36 +1,46 @@
+import { playSample } from "./audio.ts";
 import { element } from "./dom.ts";
 import { driveEntryDuration, driveStrike } from "./guide-timing.ts";
-import "./styles/gold-letters.css";
+import { clearCard, drawTitle, titleCard } from "./title-card.ts";
+import type { Play } from "./titles/player.ts";
 import "./styles/drive-entry.css";
 
-export function driveEntry() {
-  const lcd = element(".lcd");
-  const entry = document.createElement("div");
-  entry.id = "driveEntry";
-  entry.setAttribute("role", "status");
-  entry.style.setProperty("--entry", driveEntryDuration - driveStrike + "ms");
+const lcd = element(".lcd");
+/** Until the first game may begin. The title is still on its way out then. */
+const struck = driveEntryDuration - driveStrike;
 
+/** What sounds at the blows of the title, milliseconds after the strike. */
+export const driveBlows = [
+  [90, "hotCut"],
+  [930, "jackpotHit"],
+  [1540, "episodeHit"],
+  [2590, "skyBoom"],
+] as const;
+
+// The seven lever blacks out the LCD. The strike then lights the stage and
+// forges DUAL DRIVE over it.
+export function driveEntry() {
+  const card = titleCard("dualDrive", ["DUAL ", "DRIVE"]);
+  card.id = "driveEntry";
+  card.setAttribute("role", "status");
   const line = document.createElement("div");
   line.className = "drive-phosphor";
-  const burst = document.createElement("div");
-  burst.className = "drive-sparks";
-  burst.setAttribute("aria-hidden", "true");
-  // Fixed angles and distances keep the burst independent of game RNG.
-  for (let i = 0; i < 42; i++) {
-    const ray = document.createElement("i");
-    ray.style.setProperty("--angle", (i * 360) / 42 + "deg");
-    ray.style.setProperty("--reach", 34 + ((i * 17) % 35) + "cqw");
-    burst.append(ray);
-  }
-  const logo = document.createElement("strong");
-  for (const text of ["DUAL", "DRIVE"]) {
-    const word = document.createElement("span");
-    word.className = "gold-letters";
-    word.dataset.text = word.textContent = text;
-    if (logo.childNodes.length) logo.append(" ");
-    logo.append(word);
-  }
-  entry.append(line, burst, logo);
-  lcd.append(entry);
-  return entry;
+  card.prepend(line);
+  lcd.append(card);
+  let ms = 0;
+  return {
+    strike(elapsed: Play["elapsed"]) {
+      card.setAttribute("data-strike", "");
+      ({ ms } = drawTitle(card, "dualDrive", { elapsed, rest: struck }));
+    },
+    blow(cue: (typeof driveBlows)[number][1]) {
+      if (!card.hasAttribute("data-still")) playSample(cue);
+    },
+    /** The title flies on past the glass over the stage. */
+    leave() {
+      card.removeAttribute("id");
+      setTimeout(() => clearCard(card), ms - struck);
+    },
+    remove: () => card.remove(),
+  };
 }

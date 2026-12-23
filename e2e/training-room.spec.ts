@@ -320,7 +320,7 @@ test("見送りの3G目は日常の背景と曲名のまま。直前の2Gは突�
   expect(looks[0]).toEqual(looks[1]);
 });
 
-test("特訓場は狭い画面でも題名を顔の上に出してから左上へ戻す。題名が消えた後も枠を残す", async ({
+test("特訓場の題字は狭い画面でも左上の名札と顔に重ならず、消えた後も枠を残す", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -330,34 +330,40 @@ test("特訓場は狭い画面でも題名を顔の上に出してから左上�
   await expect(page.locator(entering)).toHaveAttribute("data-wipe", "window");
   await expect(page.locator(entering)).not.toHaveAttribute("data-waiting", "");
   const lcd = page.locator(".lcd");
-  const at = async (ms: number) => {
-    const box = await lcd.evaluate((view, time) => {
-      for (const motion of view.getAnimations({ subtree: true })) {
-        motion.pause();
-        motion.currentTime = time;
-      }
-      const all = view.getBoundingClientRect();
-      const label = view.querySelector("#stage")!.getBoundingClientRect();
-      return {
-        left: (label.left - all.left) / all.width,
-        right: (label.right - all.left) / all.width,
-        top: (label.top - all.top) / all.height,
-        bottom: (label.bottom - all.top) / all.height,
-      };
-    }, ms);
-    await lcd.screenshot({ path: info.outputPath("entry-" + ms + ".png") });
-    return box;
-  };
-  const shown = await at(700);
-  expect(shown.left).toBeGreaterThan(0.2);
-  expect(shown.right).toBeLessThan(0.8);
-  expect(shown.top).toBeGreaterThanOrEqual(0);
-  // Both heads start 22% below the top of the picture.
-  expect(shown.bottom).toBeLessThan(0.22);
-  const settled = await at(1420);
-  expect(settled.left).toBeLessThan(0.05);
+  const memo = lcd.locator(".memo-title");
+  await expect(memo.locator("canvas")).toHaveCount(3);
+  // Fully open, between the two moves of the leaves.
+  const layout = await lcd.evaluate((view) => {
+    for (const motion of view.getAnimations({ subtree: true })) {
+      motion.pause();
+      motion.currentTime = 1100;
+    }
+    const all = view.getBoundingClientRect();
+    const place = (selector: string) =>
+      [...view.querySelectorAll(selector)].map((el) => {
+        const box = el.getBoundingClientRect();
+        return {
+          left: (box.left - all.left) / all.width,
+          right: (box.right - all.left) / all.width,
+          top: (box.top - all.top) / all.height,
+          bottom: (box.bottom - all.top) / all.height,
+        };
+      });
+    return { leaves: place(".memo-title canvas"), label: place("#stage")[0] };
+  });
+  await lcd.screenshot({ path: info.outputPath("entry.png") });
+  await expect(page.locator("#stage")).toHaveCSS("opacity", "1");
+  expect(layout.label.left).toBeLessThan(0.05);
+  for (const leaf of layout.leaves) {
+    expect(leaf.left).toBeGreaterThan(0);
+    expect(leaf.right).toBeLessThan(1);
+    // Both faces are above the middle of the picture.
+    expect(leaf.top).toBeGreaterThan(0.5);
+    expect(leaf.bottom).toBeLessThan(1);
+  }
   await finish(page, "1");
   await expect(page.locator(entering)).toHaveCount(0);
+  await expect(memo).toHaveCount(0);
   await inRoom(page);
 });
 
@@ -385,5 +391,5 @@ test("特訓場からの誘いはスティックを掲げた絵で止まり、�
   await pull(page);
   await expect(page.locator("#practiceBoard")).toBeVisible();
   await expect(shot).toHaveCount(0);
-  await expect(page.locator('.scene-cut[data-wipe="sticks"]')).toHaveCount(1);
+  await expect(page.locator('.scene-cut[data-cut="practice"]')).toHaveCount(1);
 });

@@ -67,7 +67,7 @@ test("CZ最終Gは第3停止で集中線。下パネルのBET・復元で引き�
       await finishReveal(page);
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator(".light-guide")).toHaveCount(0);
-      await expect(page.locator("#awardArt span")).toHaveText("ボーナス確定");
+      await expect(page.locator("#awardArt strong")).toHaveText("ボーナス確定");
     } else {
       await expect(page.locator("#failure")).toContainText("セッション失敗");
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);

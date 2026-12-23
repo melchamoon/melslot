@@ -361,6 +361,7 @@ function selectMix(mode: Music, playing: boolean) {
 // for the next downbeat, and never for a recording that took longer to arrive.
 const entrances = {
   training: "power",
+  rehearsal: "practiceRetry",
   songDrum: "drumEntry",
   songGuitar: "guitarEntry",
   songDuo: "duoEntry",
@@ -375,8 +376,8 @@ function enter<T>(
   entrance = { mode, downbeat: ctx.currentTime + pickups[mode] };
   return start(entrances[mode], fx);
 }
-export const playEntrance = (mode: keyof typeof entrances) =>
-  enter(mode, playCue);
+export const playEntrance = (mode: keyof typeof entrances, after = 0) =>
+  enter(mode, (key, output) => playCue(key, output, after));
 export const previewEntrance = (mode: Song) =>
   enter(mode, playPreview) ?? (() => undefined);
 // Where the song stands on its own clock. Negative ahead of the downbeat.

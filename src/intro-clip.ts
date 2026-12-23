@@ -18,5 +18,5 @@ export function leverScene(
 ) {
   const song = introClip(s, previous) || undefined;
   const movie = finale ? "finale" : undefined;
-  return { song, movie, transition: !song && !suppressTransition } as const;
+  return { song, movie, transition: !suppressTransition } as const;
 }

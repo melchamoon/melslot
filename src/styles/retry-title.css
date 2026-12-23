@@ -1,0 +1,115 @@
+/* A failed song that goes on into the second half. The next lever still shows
+   the failure, and its own words turn into the title. */
+.title-card[data-title="retry"] {
+  /* The guitarist looks up once the words have changed. */
+  & > .st-last-cut,
+  & > .st-last-cut > i {
+    animation-delay: 360ms;
+  }
+  /* Where the second try goes. */
+  & > em {
+    position: absolute;
+    left: 17.3%;
+    top: 39.9%;
+    translate: -50% -50%;
+    rotate: -3.4deg;
+    white-space: nowrap;
+    font: 900 5.1cqw/1.2 var(--font-sans);
+    letter-spacing: 0.06em;
+    color: #fff;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.97cqw #0a0a17;
+    filter: drop-shadow(0 0.25cqw 0.3cqw #000a);
+  }
+  &:not([data-still]) > em {
+    animation:
+      next-lesson 140ms 1320ms cubic-bezier(0.333, 1, 0.667, 1) backwards,
+      title-part-out 300ms calc(var(--title-ms) - 300ms) ease-in-out forwards;
+  }
+  /* A title that does not move waits for the close-up to end. */
+  &[data-still] {
+    animation: none;
+    & > :is(em, canvas),
+    &:not(:has(> canvas)) > strong {
+      animation: title-still 1630ms 1000ms both;
+    }
+  }
+}
+@keyframes next-lesson {
+  from {
+    opacity: 0;
+    translate: calc(-50% - 5cqw) -50%;
+  }
+}
+
+/* The frozen failure lights up again while its words change. */
+.scene-cut[data-cut="retry"] {
+  & .scene-light {
+    animation: retry-fade 200ms 170ms ease-in-out both;
+  }
+  & [data-caption="small"] {
+    animation: retry-fade 120ms 380ms linear both;
+  }
+  & [data-caption="b"]:not(:has(i)) {
+    animation: retry-fade 120ms linear both;
+  }
+  & [data-caption="b"]:has(i) {
+    animation: retry-tremble 170ms linear;
+  }
+  & [data-caption="b"] i {
+    display: inline-block;
+    font-style: normal;
+    animation: retry-gone 1ms var(--relit) forwards;
+  }
+  /* 歩 turns over and comes back as 回. */
+  & [data-caption="b"] > div > i:nth-child(2) {
+    animation:
+      retry-turn 140ms 30ms cubic-bezier(0.333, 0, 0.667, 0.333) forwards,
+      retry-gone 1ms var(--relit) forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-card[data-title="retry"] .last-slice {
+    clip-path: var(--sweep);
+    animation: none;
+  }
+  .title-card[data-title="retry"] .last-spark {
+    animation: none;
+  }
+}
+@keyframes retry-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes retry-tremble {
+  16% {
+    translate: 0.04cqw -0.03cqw;
+  }
+  33% {
+    translate: -0.09cqw 0.05cqw;
+  }
+  50% {
+    translate: 0.14cqw 0.08cqw;
+  }
+  66% {
+    translate: -0.19cqw -0.11cqw;
+  }
+  83% {
+    translate: 0.23cqw -0.13cqw;
+  }
+  to {
+    translate: -0.28cqw 0.17cqw;
+  }
+}
+@keyframes retry-turn {
+  to {
+    transform: translateY(-1.75cqw) perspective(100cqw) rotateY(83deg)
+      scale(1.16);
+  }
+}
+@keyframes retry-gone {
+  to {
+    visibility: hidden;
+  }
+}

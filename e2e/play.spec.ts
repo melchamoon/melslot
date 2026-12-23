@@ -47,7 +47,7 @@ test("ATの成功絵の後は当選動画を無音で重ね、第1停止を受�
   await page.keyboard.press("2");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(art).toBeVisible();
-  await expect(art.locator("span")).toHaveText("ボーナス確定");
+  await expect(art.locator("strong")).toHaveText("ボーナス確定");
   await expect(art).toHaveAttribute("data-confirmed", "");
 });
 test("音量とミュートを復元し5曲すべてデコードできる", async ({ page }) => {

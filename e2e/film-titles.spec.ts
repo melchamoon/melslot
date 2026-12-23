@@ -28,11 +28,11 @@ test("楽曲名を表示し、スキップ時に消える", async ({ page }) => 
   await page.click("#ok");
   await roll(page, "songGuitar");
   await expect(page.locator(".lcd > video")).toBeHidden();
-  // The intro leaves by itself after 1.1 s. A slow WebKit can spend that
-  // long waiting for a stable target, so hold the timer for the skip.
+  // The intro leaves by itself. A slow WebKit can spend that long waiting
+  // for a stable target, so hold the timer for the skip.
   await pauseAwardClock(page);
   await page.click("#lowerPanel");
-  const title = page.locator(".challenge-title b");
+  const title = page.locator(".challenge-intro b");
   await expect(page.locator(".lcd > video")).toBeHidden();
   await expect(title).toHaveText("群青リフレイン");
   await expect(page.locator("#filmLine")).toBeHidden();
@@ -43,7 +43,7 @@ test("楽曲名を表示し、スキップ時に消える", async ({ page }) => 
 });
 
 for (const flag of ["songDrum", "songGuitar", "songDuo"]) {
-  test(`${flag}の曲名と期待度は上部の情報とセリフの間に横並びで出る`, async ({
+  test(`${flag}の曲名と期待度は上部の情報に重ならず、セリフは題字の後に出る`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -55,31 +55,34 @@ for (const flag of ["songDrum", "songGuitar", "songDuo"]) {
       document.querySelector<HTMLButtonElement>("#lowerPanel")!.click();
       const box = (selector: string) =>
         document.querySelector(selector)!.getBoundingClientRect();
-      const title = box(".challenge-title");
-      const name = box(".challenge-title b");
-      const stars = box(".challenge-title span");
-      const speech = box(".lyric");
-      const face = box(".lyric [data-speaker]");
+      const lcd = box(".lcd");
+      const name = box(".challenge-intro b");
+      const stars = box(".challenge-intro span");
       return {
         belowHeader:
-          title.top >
+          name.top >
           Math.max(
             box("#stage").bottom,
             box("#songSteps").bottom,
             box("#count").bottom,
           ),
-        aboveSpeech: title.bottom < Math.min(speech.top, face.top),
-        sideBySide:
-          name.right < stars.left &&
-          name.top < stars.bottom &&
-          stars.top < name.bottom,
+        inside:
+          name.left > lcd.left &&
+          name.right < lcd.right &&
+          stars.bottom < lcd.bottom,
+        starsBelow: stars.top >= name.bottom,
       };
     });
     expect(layout).toEqual({
       belowHeader: true,
-      aboveSpeech: true,
-      sideBySide: true,
+      inside: true,
+      starsBelow: true,
     });
+    const speech = page.locator(".lcd > .lyric");
+    await expect(speech).toBeHidden();
+    await expect(page.locator(".challenge-intro")).toHaveCount(0);
+    await expect(speech).toBeVisible();
+    await expect(speech).not.toBeEmpty();
   });
 }
 

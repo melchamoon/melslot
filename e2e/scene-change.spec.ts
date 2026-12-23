@@ -126,7 +126,7 @@ test("日常のページめくり音は移動時だけ。停止と復元で再�
   expect(await turns()).toHaveLength(0);
 });
 
-test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過には出し直さない", async ({
+test("練習開始の題字は一度だけ。再開後と8G通過には出し直さない", async ({
   page,
 }) => {
   await fromGame(page, 9, "practice16");
@@ -149,27 +149,25 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await page.click("#ok");
   await page.click("#lowerPanel");
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
-  const card = page.locator('.scene-cut[data-cut="practice"] .practice-card');
+  const cut = page.locator('.scene-cut[data-cut="practice"]');
+  const card = page.locator('.title-card[data-title="practice"]');
   const badge = page.locator("#practiceResult");
-  await expect(card).toHaveCount(1);
-  await expect(badge).toContainText("練習開始！");
-  await expect(badge).toHaveCSS("animation-name", "studio-title");
-  expect(
-    await card.evaluate(
-      (el) => getComputedStyle(el, "::before").backgroundImage,
-    ),
-  ).toMatch(/practice[.]jpg/);
-  await expect(page.locator(".scene-cut")).not.toHaveAttribute(
-    "data-waiting",
-    "",
-  );
-  await page.clock.runFor(1629);
+  await expect(cut).toHaveCount(1);
+  await expect(cut).not.toHaveAttribute("data-waiting", "");
+  await expect(card.locator("em")).toHaveText("ドラム練習");
+  await expect(card.locator("strong")).toHaveText("練習開始！");
+  await expect(badge).toBeHidden();
+  // The title stays over the new picture after the old one has faded.
+  await page.clock.runFor(420);
+  await expect(cut).toHaveCount(0);
+  await page.clock.runFor(1269);
   await expect(card).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(card).toHaveCount(0);
-  await expect(badge).toHaveCSS("animation-name", "none");
+  await expect(badge).toBeHidden();
   await page.reload();
-  await expect(page.locator(".scene-cut")).toHaveCount(0);
+  await expect(page.locator(".scene-cut, .title-card")).toHaveCount(0);
+  await expect(badge).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
   for (let i = 1; i < 7; i++) await finishSpin(page);
@@ -177,8 +175,7 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await page.click("#lowerPanel");
   await expect(page.locator('.scene-cut[data-cut="next"]')).toHaveCount(1);
   // Passing the 8G song directly is not a failure. No close-up follows it.
-  await expect(page.locator(".retry-cut, .st-last-cut")).toHaveCount(0);
-  await expect(card).toHaveCount(0);
+  await expect(page.locator(".title-card, .st-last-cut")).toHaveCount(0);
   await expect(badge).toHaveText("練習続行！");
   await expect(badge.locator("span")).toBeHidden();
   await expect(page.locator(".lcd")).toHaveCSS(
@@ -360,7 +357,7 @@ test("課題曲の予告はレバーで演奏画に切り替わり、液晶タ�
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(title.locator("b")).toHaveText("星屑スネア");
   await expect(page.locator(".lcd > video")).toBeHidden();
-  await expect(page.locator(".scene-cut,.practice-card")).toHaveCount(0);
+  await expect(page.locator('.scene-cut[data-cut="return"]')).toHaveCount(1);
   await title.click();
   await expect(title).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -380,7 +377,9 @@ test("曲紹介の自然終了後も同じ演奏画を保ち、第1停止で次�
   const stage = page.locator(".challenge-stage");
   await expect(title).toBeVisible();
   await expect(stage).toHaveAttribute("data-beat", "0");
-  await page.clock.runFor(1100);
+  await page.clock.runFor(1899);
+  await expect(title).toBeVisible();
+  await page.clock.runFor(1);
   await expect(title).toHaveCount(0);
   await expect(stage).toHaveAttribute("data-beat", "0");
   await expect(page.locator(".scene-cut")).toHaveCount(0);
@@ -398,7 +397,7 @@ test("オート中の場面変更にカットインを挟まない", async ({ pa
   await toggleAuto(page);
 });
 
-test("次の絵が届く前は光もタイトルも動かず、旧画面から一緒に開く", async ({
+test("次の絵が届く前は光を止めて題字も出さず、旧画面から一緒に開く", async ({
   page,
 }) => {
   await fromGame(page, 2, "practice8");
@@ -411,14 +410,14 @@ test("次の絵が届く前は光もタイトルも動かず、旧画面から�
     await route.continue();
   });
   const old = page.locator(".scene-frame");
-  const badge = page.locator("#practiceResult");
+  const title = page.locator('.title-card[data-title="practice"]');
   try {
     await finishSpin(page);
     await page.click("#lowerPanel");
     await expect(old).toContainText("放課後");
     await expect(old).toHaveCSS("animation-play-state", "paused");
-    await expect(badge).toHaveCSS("animation-play-state", "paused");
     await page.clock.runFor(720);
+    await expect(title).toHaveCount(0);
     await expect(page.locator(".scene-cut")).toHaveAttribute(
       "data-waiting",
       "",
@@ -432,8 +431,8 @@ test("次の絵が届く前は光もタイトルも動かず、旧画面から�
     deliver();
   }
   await expect(old).toHaveCSS("animation-play-state", "running");
-  await expect(badge).toHaveCSS("animation-play-state", "running");
+  await expect(title).toHaveCount(1);
   await page.keyboard.press("1");
   await expect(old).toHaveCount(0);
-  await expect(badge).toContainText("練習開始！");
+  await expect(title).toHaveCount(0);
 });

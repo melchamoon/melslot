@@ -1,0 +1,149 @@
+/* A sheet folded in three. The right leaf lies on top and opens first. */
+.memo-title {
+  /* As far from the LCD as the camera of the drawn titles. */
+  perspective: 100cqw;
+  & > div {
+    position: absolute;
+    left: 50%;
+    top: 65.3%;
+    width: 21.875cqw;
+    height: 14.44cqw;
+    margin: -7.22cqw 0 0 -10.94cqw;
+    rotate: -1.72deg;
+    transform-style: preserve-3d;
+  }
+  & > div::before {
+    content: "";
+    position: absolute;
+    inset: 1.4cqw -21cqw -1.2cqw;
+    background: #2a1408;
+    opacity: 0.4;
+    filter: blur(1.7cqw);
+    transform: translateZ(-1cqw);
+  }
+  & i {
+    --shut: 177.3deg;
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  & i:first-child {
+    right: 100%;
+    left: -100%;
+    transform-origin: right;
+    transform: rotateY(5.7deg);
+  }
+  & i:last-child {
+    left: 100%;
+    right: -100%;
+    transform-origin: left;
+    transform: rotateY(-5.7deg);
+  }
+  & canvas,
+  & i::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+  }
+  & :nth-child(2) canvas {
+    left: -0.8%;
+    width: 101.6%;
+  }
+  & i::after {
+    content: "";
+    background: linear-gradient(90deg, transparent 70%, #78501e33) #f4ead0;
+    transform: rotateY(180deg);
+  }
+}
+.memo-title:not([data-still]) {
+  animation: memo-fades 2000ms both;
+  & > div {
+    animation: memo-lands 2000ms both;
+  }
+  & > div::before {
+    animation: memo-spreads 2000ms both;
+  }
+  & i:first-child {
+    animation: memo-left 2000ms both;
+  }
+  & i:last-child {
+    animation: memo-right 2000ms both;
+  }
+}
+@keyframes memo-fades {
+  from,
+  to {
+    opacity: 0;
+  }
+  5%,
+  97.3% {
+    opacity: 1;
+  }
+}
+@keyframes memo-lands {
+  from {
+    translate: 0 -4.4cqw;
+    rotate: -5.2deg;
+    animation-timing-function: cubic-bezier(0.333, 1, 0.667, 1);
+  }
+  9%,
+  82.5% {
+    translate: 0 0;
+    rotate: -1.72deg;
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0);
+  }
+  to {
+    translate: 0 5cqw;
+  }
+}
+/* Each leaf opens a little too far and folds back faster and faster. */
+@keyframes memo-right {
+  from,
+  5%,
+  98%,
+  to {
+    transform: translateZ(1.1cqw) rotateY(calc(-1 * var(--shut)));
+    animation-timing-function: cubic-bezier(0.333, 1.3, 0.667, 1);
+  }
+  17%,
+  82.5% {
+    transform: translateZ(0) rotateY(-5.7deg);
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0);
+  }
+}
+@keyframes memo-left {
+  from,
+  15%,
+  98%,
+  to {
+    transform: rotateY(var(--shut));
+    animation-timing-function: cubic-bezier(0.333, 1.3, 0.667, 1);
+  }
+  27%,
+  82.5% {
+    transform: rotateY(5.7deg);
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0);
+  }
+}
+@keyframes memo-spreads {
+  from,
+  5%,
+  98%,
+  to {
+    left: 0;
+    right: 0;
+  }
+  15% {
+    left: 0;
+  }
+  17% {
+    right: -21cqw;
+  }
+  27%,
+  82.5% {
+    left: -21cqw;
+    right: -21cqw;
+  }
+}

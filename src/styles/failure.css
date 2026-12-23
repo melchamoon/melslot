@@ -39,7 +39,7 @@
     var(--still) center / cover;
 }
 .failure-card[data-kind="song"] {
-  /* The waiting pair stays underneath until the veil is opaque. */
+  /* The waiting pair stays until the veil is opaque. */
   --outgoing: url(/assets/backstage.jpg);
   --tone: #ffcf8c;
   --night: #25102a;
@@ -215,10 +215,12 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   }
 }
 
-/* Song and story losses share centered captions and the entry veil. */
+/* Song and story losses share centered captions and the entry veil. Their
+   shade is a layer of its own: a second try lights up the picture again. */
 .failure-card:is([data-kind="song"], [data-kind="hold"][data-story]) {
   display: block;
   padding: 0;
+  background: var(--still) center / cover no-repeat #11152e;
   --failure-shade:
     linear-gradient(
       180deg,
@@ -229,10 +231,8 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
     ),
     linear-gradient(90deg, #170d263d, transparent 40%, #22153622);
 }
-.failure-card[data-kind="song"]::before {
-  background:
-    var(--failure-shade),
-    var(--still) center / cover;
+.failure-card:is([data-kind="song"], [data-kind="hold"][data-story])::before {
+  background: var(--failure-shade);
 }
 .failure-card:is([data-kind="song"], [data-kind="hold"][data-story]) b {
   left: 0;
@@ -265,7 +265,6 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   color: #f6eaff;
 }
 .failure-card[data-kind="hold"][data-story] {
-  background: var(--still) center / cover no-repeat #11152e;
   --failure-shade: linear-gradient(transparent 66%, #130e2955 80%, #130e29f5);
   & b {
     bottom: 0.8cqw;
@@ -276,11 +275,8 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
     font-size: 7.5cqw;
   }
 }
-.failure-card[data-kind="hold"][data-story]::before {
-  background: var(--failure-shade);
-}
-/* An opaque curtain covers the played art before backstage replaces it,
-   so the two pictures never show both pairs of eyes at once. */
+/* An opaque curtain covers the played art before the loss replaces it, so
+   the two pictures never show both pairs of eyes at once. */
 .failure-veil {
   position: absolute;
   z-index: -1;
@@ -293,6 +289,7 @@ main:not([data-calm])
     [data-restored]
   ) {
   --failure-start: 0ms;
+  animation: hold-close 125ms var(--failure-start) backwards;
   &::before {
     animation: song-hidden 125ms var(--failure-start) backwards;
   }
@@ -322,11 +319,7 @@ main:not([data-calm])
     }
   }
 }
-/* Keep the third-stop close-up until the veil is opaque. */
-main:not([data-calm])
-  .failure-card[data-kind="hold"][data-story]:not([data-restored]) {
-  animation: hold-close 125ms var(--failure-start) backwards;
-}
+/* Keep the outgoing picture until the veil is opaque. */
 @keyframes hold-close {
   from,
   to {

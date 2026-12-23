@@ -31,7 +31,7 @@ async function announce(page: Page, premiere: string, role?: string) {
   if (role) await forceNext(page, role);
   await pull(page);
   await finishReveal(page, "paused");
-  await expect(page.locator(card + " > div")).toHaveText("ボーナス確定");
+  await expect(page.locator(card + " strong")).toHaveText("ボーナス確定");
 }
 
 test("プレミアは告知の文字が出てから初めて読み込み、同じ文字・ナビのまま絵だけを替える", async ({
@@ -57,7 +57,7 @@ test("プレミアは告知の文字が出てから初めて読み込み、同�
   // Neither the reveal nor its timing gives the picture away.
   expect(asked).toEqual([]);
   await finishReveal(page, "paused");
-  await expect(page.locator(card + " > div")).toHaveText("ボーナス確定");
+  await expect(page.locator(card + " strong")).toHaveText("ボーナス確定");
   await expect(page.locator(rare)).toHaveAttribute(
     "src",
     /premiere-studio[.]jpg$/,
@@ -110,7 +110,7 @@ for (const width of [390, 320])
         .locator(".lcd")
         .screenshot({ path: info.outputPath("nav.png") });
       const [order, words, lcd] = await Promise.all(
-        ["#bonusOrder", card + " > div > span", ".lcd"].map((selector) =>
+        ["#bonusOrder", card + " strong", ".lcd"].map((selector) =>
           page.locator(selector).boundingBox(),
         ),
       );
@@ -133,7 +133,7 @@ test("デバッグの試写タブで通常と3種を見比べても、台の記�
     );
     await page.keyboard.press("Space");
     await finishReveal(page, "paused");
-    await expect(page.locator(card + " > div")).toHaveText("ボーナス確定");
+    await expect(page.locator(card + " strong")).toHaveText("ボーナス確定");
     if (id === "none") await expect(page.locator(rare)).toHaveCount(0);
     else await expect(page.locator(rare)).toHaveAttribute("data-premiere", id);
     await openDebug(page, "films");

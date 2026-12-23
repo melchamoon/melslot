@@ -163,8 +163,8 @@ export const cueScenes: Record<CabinetCue, Use> = {
   ],
   episodeHit: [
     ["開始・場面転換"],
-    ["ST"],
-    "必殺ライブチャレンジの開始時、3段の文字が出るたびに1回。",
+    ["ST", "DUAL DRIVE・DUAL BONUS"],
+    "必殺ライブチャレンジの開始時、3段の文字が出るたびに1回。「DUAL DRIVE」の題字に黄金の雷が落ちる瞬間。",
   ],
   moveTitle: [
     ["予告・カットイン"],
@@ -234,9 +234,9 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "STの必殺技の第1停止で通常カットが出たとき。",
   ],
   hotCut: [
-    ["予告・カットイン"],
+    ["予告・カットイン", "開始・場面転換"],
     ["ST", "DUAL DRIVE・DUAL BONUS"],
-    "STの必殺技の第1停止の赤カット、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。",
+    "STの必殺技の第1停止の赤カット、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。「DUAL DRIVE」の題字に雷が落ち始める瞬間。",
   ],
   mechanism: [
     ["成功・確定"],
@@ -244,9 +244,15 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "青7の逆回転が始まるとき。",
   ],
   jackpotHit: [
-    ["成功・確定"],
-    ["LIVE JUDGE・7揃い", "SKY BONUS"],
-    "7 が揃った瞬間。STAR MINEの復活と、500枚以上の合計が決まったあとの紙吹雪。",
+    ["成功・確定", "開始・場面転換"],
+    [
+      "セッション",
+      "ボーナス",
+      "LIVE JUDGE・7揃い",
+      "SKY BONUS",
+      "DUAL DRIVE・DUAL BONUS",
+    ],
+    "7 が揃った瞬間。STAR MINEの復活と、500枚以上の合計が決まったあとの紙吹雪。「ボーナス確定」などの題字を打ち込む2回、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
   ],
   driveBlackout: [
     ["開始・場面転換", "成功・確定"],
@@ -256,7 +262,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   sirenHigh: [
     ["開始・場面転換", "成功・確定"],
     ["DUAL DRIVE・DUAL BONUS"],
-    "DUAL DRIVE のロゴ出現。",
+    "暗転が明けて「DUAL DRIVE」の題字が始まる瞬間。",
   ],
   overlayResultRainbowA: [
     ["予告・カットイン", "上乗せ・獲得"],
@@ -269,14 +275,14 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "DUAL DRIVEの最終停止後、MAX BETで合計枚数のリザルトを開いたとき。",
   ],
   skyTomLow: [
-    ["操作・停止"],
-    ["SKY BONUS"],
-    "STAR MINEを打ち上げるゲームの各リール停止。",
+    ["操作・停止", "開始・場面転換"],
+    ["SKY BONUS", "セッション"],
+    "STAR MINEを打ち上げるゲームの各リール停止。「セッションチャレンジ」の題字の2段目が着地する瞬間と、「和楽器セッション」の題字に重なる太鼓の2打。",
   ],
   skyTomMid: [
-    ["操作・停止"],
-    ["SKY BONUS"],
-    "STAR MINEの玉を込めるゲームの各リール停止。",
+    ["操作・停止", "開始・場面転換"],
+    ["SKY BONUS", "セッション"],
+    "STAR MINEの玉を込めるゲームの各リール停止。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
   ],
   skyKick: [["花火"], ["SKY BONUS"], "STAR MINEの花火玉が筒に入った瞬間。"],
   skyCrash: [
@@ -296,9 +302,9 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "STAR MINEで450枚以上の合計が決まる直前。",
   ],
   skyBoom: [
-    ["上乗せ・獲得", "花火"],
-    ["SKY BONUS"],
-    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間、合計が中央に決まった瞬間。",
+    ["上乗せ・獲得", "花火", "開始・場面転換"],
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間、合計が中央に決まった瞬間。「DUAL DRIVE」の題字が飛び去る瞬間。",
   ],
   skyBurst: [
     ["花火"],
@@ -360,12 +366,12 @@ export const cueScenes: Record<CabinetCue, Use> = {
   practiceStart: [
     ["開始・場面転換"],
     ["練習"],
-    "「練習開始！」の題字が出るレバー。",
+    "「練習開始！」の題字が出るレバー。0.11秒あとに鳴り、2本のスティックがぶつかる瞬間に打撃が合う。",
   ],
   practiceRetry: [
     ["開始・場面転換"],
     ["練習"],
-    "ギター練習で「もう一回！」の題字が出るレバー。0.55秒あとに鳴る。",
+    "「もう一歩…」の失敗画面が「もう一回！」に変わってギター練習へ続くレバー。0.12秒あとに鳴る。",
   ],
   question: [
     ["予告・カットイン"],
@@ -419,7 +425,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   bonusStart: [
     ["開始・場面転換"],
     ["ボーナス"],
-    "「BONUS START」の看板が出るレバー。0.25秒あとに鳴る。",
+    "「BONUS START」の題字が出るレバー。0.39〜0.5秒あと、2語が激突する瞬間に鳴る。",
   ],
   drumEntry: [
     ["開始・場面転換"],

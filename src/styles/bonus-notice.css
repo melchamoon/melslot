@@ -1,221 +1,180 @@
-/* The glass frame, title and type plate stay fixed above the silent film.
-   The image remains a clean, reusable illustration without baked lettering. */
+/* A sure win has a glass frame. It stays in front of the picture, which
+   remains a clean, reusable illustration without baked lettering. */
 #awardArt[data-confirmed] {
-  --spectrum:
-    #ff4085, #ff973b, #ffe951, #54ff9b, #5ff8ff, #8a84ff, #fa82ff, #ff4085;
-  --glint: linear-gradient(106deg, var(--spectrum), var(--spectrum));
-  --outline: #3f0d4a;
   /* Cover the unrelated stage and its counters before the photo decodes. */
   background:
     var(--outgoing, none) center / cover,
     radial-gradient(ellipse at 50% 20%, #e97784, #713683 62%, #131336);
 }
-#awardArt[data-confirmed][data-restored]:not([hidden]),
-#awardArt[data-confirmed][data-restored] > img {
-  animation: none;
-}
 #awardArt[data-confirmed]::before {
-  --award-shade:
-    linear-gradient(transparent 45%, #29053830 59%, #160a2fd4),
-    radial-gradient(ellipse, transparent 53%, #db327754 83%, #a22ab0);
+  --vignette: radial-gradient(ellipse, transparent 53%, #db327754 83%, #a22ab0);
+  background: var(--vignette);
   box-shadow:
     inset 0 0 3.6cqw #fff8ef,
     inset 0 0 1cqw 0.95cqw #ffd954;
 }
 #awardArt[data-confirmed]::after {
-  z-index: 0;
+  --spectrum:
+    #ff4085, #ff973b, #ffe951, #54ff9b, #5ff8ff, #8a84ff, #fa82ff, #ff4085;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   padding: 0.72cqw;
   background:
     linear-gradient(145deg, #fff, transparent 26% 70%, white),
-    var(--glint) 0 0 / 200% 100%;
+    linear-gradient(106deg, var(--spectrum), var(--spectrum)) 0 0 / 200% 100%;
   mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  mix-blend-mode: normal;
-}
-/* Bright double-bevelled trim and a dark outline keep the text readable
-   while the footage changes. */
-#awardArt[data-confirmed] > div {
-  z-index: 1;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  align-items: center;
-  transform: none;
-}
-#awardArt[data-confirmed] span {
-  position: relative;
-  inset: auto;
-  display: block;
-  width: fit-content;
-  margin-bottom: 4.1cqw;
-  padding: 0.12cqw 1.1cqw 0.85cqw;
-  font:
-    400 12.15cqw/1.12 Dela,
-    var(--font-sans);
-  letter-spacing: -0.2cqw;
-  transform: skew(-10deg) rotate(-3deg);
-  transform-origin: center bottom;
-  color: #fff6a9;
-  background: none;
-  text-shadow: none;
-  -webkit-text-stroke: 1.8cqw var(--outline);
-  paint-order: stroke fill;
-  filter: drop-shadow(0 0.75cqw #6b145d) drop-shadow(0 0.39cqw #ffcd6e)
-    drop-shadow(0 -0.26cqw #fff7c0);
-}
-#awardArt[data-confirmed] span::after {
-  content: attr(data-headline);
-  content: attr(data-headline) / "";
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  padding: inherit;
-  -webkit-text-stroke: 0.34cqw #270528;
-  box-shadow: none;
-  color: transparent;
-  background:
-    linear-gradient(
-      #fff9db 10%,
-      #ffffff8c 26%,
-      transparent 46%,
-      #4a105744 47%,
-      transparent 67%,
-      #fff9dfb8 85%
-    ),
-    linear-gradient(
-        100deg,
-        #ff5794,
-        #ffc64d,
-        #faff7c,
-        #4af4cd,
-        #69cdff,
-        #da8aff,
-        #ff6285,
-        #ffcf65,
-        #7effd0
-      )
-      0 0 / 145% 100%;
-  background-clip: text;
-}
-#awardArt[data-confirmed] span::before {
-  display: none;
-}
-#awardArt[data-confirmed] b {
-  position: absolute;
-  top: 2.15cqw;
-  gap: 0.7cqw;
-  min-width: 38cqw;
-  padding: 0.18cqw 4.9cqw;
-  line-height: 1.27;
-  font-size: 3.85cqw;
-  letter-spacing: 0.06cqw;
-  border-block: 0.29cqw solid #ffe390;
-  color: white;
-  background: linear-gradient(125deg, #220b39, var(--award-edge) 48%, #260631);
-  clip-path: polygon(0 0, 96% 0, 100% 50%, 96% 100%, 0 100%, 4% 50%);
-  text-shadow: 0 0.47cqw var(--award-ink);
-  -webkit-text-stroke: 0.55cqw var(--award-ink);
-  filter: none;
-}
-/* The shared win card has no type plate until the next lever. */
-#awardArt[data-confirmed] b:empty {
-  display: none;
-}
-#awardArt[data-confirmed] i {
-  display: inline-flex;
-  align-items: center;
-  margin-inline-end: 0.7cqw;
-  transform: skewX(10deg);
-}
-#awardArt[data-confirmed] i img {
-  object-fit: contain;
-  filter: drop-shadow(0 0 0.23cqw #fff);
-  height: 6.1cqw;
-  width: 8.55cqw;
-}
-#awardArt[data-confirmed] i img + img {
-  margin-left: -4.25cqw;
-  translate: 0.25cqw 0.22cqw;
 }
 main:not([data-calm]) #awardArt[data-confirmed]::after {
-  animation: livingSpectrum 12s linear infinite;
+  animation: living-spectrum 12s linear infinite;
 }
-/* The headline gradient has different ends, so sway back instead of wrapping. */
-main:not([data-calm]) #awardArt[data-confirmed] span::after {
-  animation: livingSpectrum 12s ease-in-out infinite alternate;
-}
-@keyframes livingSpectrum {
+@keyframes living-spectrum {
   to {
     background-position:
       0 0,
       100% 0;
   }
 }
-
-/* Land the headline after the reel lights fade. Never shift PUSH or the stop order. */
-main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
-  transform-origin: center bottom;
-  animation: bonus-headline 500ms ease-out both;
-}
-@keyframes bonus-headline {
-  0% {
-    opacity: 0.4;
-    translate: 0 -2.4cqw;
-    scale: 0.91;
-  }
-  40% {
-    opacity: 1;
-    translate: 0 -1.1cqw;
-    scale: 1.018;
-  }
-  67% {
-    translate: 0 0;
-    scale: 1.024 0.963;
-  }
-  85% {
-    scale: 0.997 1.009;
-  }
-  100% {
-    scale: 1;
-  }
-}
-#awardArt:not([data-confirmed]) > .notice-trim {
-  display: none;
-}
-#awardArt[data-confirmed] > .notice-trim {
-  display: block;
+.notice-trim {
   position: absolute;
   inset: 0.7cqw;
   z-index: 2;
-  margin: 0;
-  transform: none;
   pointer-events: none;
   box-shadow:
     inset 0 0 2.4cqw #fff4fe,
     inset 0 0 0.35cqw #fff;
 }
-#awardArt[data-confirmed] > .notice-trim::before {
+.notice-trim::before {
   content: "";
   position: absolute;
   inset: 0.5cqw;
   border: 0.25cqw solid white;
   mask: linear-gradient(90deg, #000, transparent 16% 84%, #000);
 }
+#awardArt:not([data-confirmed]) > .notice-trim {
+  display: none;
+}
+
+/* Names the bonus at the top edge, clear of both faces. */
+.award-plate {
+  --edge: #a93218;
+  --ink: #3b0c27;
+  position: absolute;
+  z-index: 1;
+  top: 2.15cqw;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7cqw;
+  min-width: 38cqw;
+  padding: 0.18cqw 4.9cqw;
+  border-block: 0.29cqw solid #ffe390;
+  background: linear-gradient(125deg, #220b39, var(--edge) 48%, #260631);
+  clip-path: polygon(0 0, 96% 0, 100% 50%, 96% 100%, 0 100%, 4% 50%);
+  color: white;
+  font:
+    700 3.85cqw/1.27 Dela,
+    var(--font-sans);
+  letter-spacing: 0.06cqw;
+  text-shadow: 0 0.47cqw var(--ink);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.55cqw var(--ink);
+  transform: skewX(-10deg);
+  white-space: nowrap;
+}
+#awardArt[data-tone="red"] > .award-plate {
+  --edge: #d6191e;
+  --ink: #450622;
+}
+#awardArt[data-tone="blue"] > .award-plate {
+  --edge: #0d54d0;
+  --ink: #090933;
+}
+main:not([data-calm]) #awardArt:not([data-restored]) > .award-plate {
+  animation: award-part-in 145ms ease-out;
+}
+.award-plate > i {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 0.7cqw;
+  transform: skewX(10deg);
+}
+.award-plate img {
+  object-fit: contain;
+  filter: drop-shadow(0 0 0.23cqw #fff);
+  height: 6.1cqw;
+  width: 8.55cqw;
+}
+.award-plate img + img {
+  margin-left: -4.25cqw;
+  translate: 0.25cqw 0.22cqw;
+}
+
+/* No partial alpha on a portrait that missed the light guide. It is uncovered
+   once it has loaded. The bright edge travels 144% across a 16:9 display. */
+main:not([data-calm])
+  #awardArt[data-confirmed]:not([data-restored]):has(> img) {
+  --sweep: 200ms cubic-bezier(0.35, 0.14, 0.4, 1);
+  & > img {
+    animation: award-uncover var(--sweep);
+  }
+  &::before {
+    background:
+      linear-gradient(
+          109.55deg,
+          transparent 45.8%,
+          #fff6ac45 47.4%,
+          #fff7bdc9 48.7%,
+          #fffdf4 49.85% 50.15%,
+          #fff3bba8 50.8%,
+          #ffd98b47 52.3%,
+          transparent 54%
+        )
+        0 0 / 244% 100% no-repeat,
+      var(--vignette);
+    animation: award-edge var(--sweep);
+  }
+}
+@keyframes award-uncover {
+  from {
+    clip-path: polygon(-45% 0, -12% 0, -36% 120%, -45% 120%);
+    filter: brightness(1.26) saturate(0.79);
+  }
+  to {
+    clip-path: polygon(-45% 0, 132% 0, 108% 120%, -45% 120%);
+    filter: brightness(1) saturate(1);
+  }
+}
+@keyframes award-edge {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 0,
+      0 0;
+  }
+}
 
 /* A rare picture blooms over the usual one, under the same words, frame and
    stop order. It arrives by itself and never moves or darkens the card. */
 main #awardArt[data-confirmed] > img.award-premiere {
-  z-index: -2;
   animation: none;
+}
+.award-premiere:not([data-ready]) {
+  visibility: hidden;
 }
 main:not([data-calm])
   #awardArt[data-confirmed]:not([data-restored])
-  > img.award-premiere {
+  > img.award-premiere[data-ready] {
   animation: premiere-bloom 900ms 260ms ease-out both;
 }
 @keyframes premiere-bloom {

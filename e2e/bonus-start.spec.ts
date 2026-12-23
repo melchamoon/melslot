@@ -49,12 +49,12 @@ async function resume(page: Page, state: GameState) {
 const press = (page: Page) => page.keyboard.press("Space");
 const startCard = "#bonusStart";
 const variants = [
-  ["at", "プロローグBONUS", 0],
-  ["blue", "SKY BONUS", 1],
-  ["double", "W BONUS", 2],
+  ["at", "プロローグBONUS", "prologueRow", "2.4s"],
+  ["blue", "SKY BONUS", "sevenRow", "2.3s"],
+  ["double", "W BONUS", "sevenRow", "2.3s"],
 ] as const;
 
-for (const [flag, title, sevens] of variants) {
+for (const [flag, title, name, lasts] of variants) {
   test(`確定画から${title}の開始を一度だけ表示する`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const s = announced(flag);
@@ -81,38 +81,24 @@ for (const [flag, title, sevens] of variants) {
     // The TOTAL fades out above the first moments of the payout.
     if (flag === "blue") await page.clock.runFor(400);
     await expect(notice).toBeHidden();
+    // One line of words leaves room for the stop order below it.
+    await expect(intro).toHaveAttribute("data-title", name);
     await expect(intro.locator("strong")).toHaveText("BONUS START");
-    await expect(intro).toHaveCSS("animation-duration", "1.8s");
-    await expect(intro.locator("b")).toHaveText(title);
-    await expect(intro.locator("img")).toHaveCount(sevens);
-    // Only the prologue strikes in the extruded gold of the live opening.
-    const gold = intro.locator("strong .gold-letters");
-    if (flag === "at") {
-      await expect(gold).toHaveText(["BONUS", "START"]);
-      await expect(gold.last()).toHaveCSS("animation-name", "pro-slam");
-      await expect(intro.locator(".pro-halo")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-    } else await expect(gold).toHaveCount(0);
+    await expect(intro.locator("small")).toHaveText(title);
+    await expect(intro).toHaveCSS("animation-duration", lasts);
     await expect(page.locator(".stops button:enabled")).toHaveCount(3);
     await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(3);
     await expect(page.locator(".scene-cut")).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
-    const places = await intro.evaluate((card) => {
+    const places = await page.evaluate(() => {
       const get = (selector: string) =>
         document.querySelector(selector)!.getBoundingClientRect();
-      const box = card.getBoundingClientRect();
-      const word = get("#bonusStart strong");
-      const order =
-        card.parentElement!.querySelector<HTMLElement>("#bonusOrder")!;
+      const [lcd, words] = [get(".lcd"), get("#bonusStart strong")];
       return [
-        box.top - get("#stage").bottom,
-        (order.hidden
-          ? get(".lcd").bottom
-          : order.getBoundingClientRect().top) - box.bottom,
-        word.left - box.left,
-        box.right - word.right,
+        words.top - get("#stage").bottom,
+        get("#bonusOrder").top - words.bottom,
+        words.left - lcd.left,
+        lcd.right - words.right,
       ];
     });
     expect(Math.min(...places)).toBeGreaterThanOrEqual(0);
@@ -137,7 +123,7 @@ test("時間満了や回転中の再読込で再演しない", async ({ page }) 
   await page.keyboard.press("b");
   await press(page);
   const intro = page.locator(startCard);
-  await page.clock.fastForward(1799);
+  await page.clock.fastForward(2299);
   await expect(intro).toBeVisible();
   await page.clock.fastForward(1);
   await expect(intro).toHaveCount(0);

@@ -189,10 +189,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
     expect(timing.delay).toBeCloseTo(i % 2 ? -1000 / 24 : 0, 2);
   }
   await expect(page.locator(".light-guide")).toHaveCount(0);
-  await expect(page.locator("#driveEntry strong")).toHaveCSS(
-    "animation-name",
-    "drive-strike",
-  );
+  await expect(page.locator("#driveEntry")).toHaveAttribute("data-strike", "");
   await expect(page.locator("#driveTotal")).toBeHidden();
   await page.keyboard.press("Space");
   await page.keyboard.press("1");

@@ -11,12 +11,9 @@ import { installCabinetPanel } from "./cabinet-panel.ts";
 import { registerServiceWorker } from "./service-worker.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward } from "./award-view.ts";
-import {
-  holdingReels,
-  liveStart,
-  prepareTitles,
-  syncLiveEntry,
-} from "./live-entry.ts";
+import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
+import { prepareTitles } from "./titles/player.ts";
+import { prepareMemo } from "./memo-title.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
@@ -500,14 +497,12 @@ function play() {
   if (!song && !movie && !practising && screenPlace(s) === "training-room")
     playEntrance("training");
   if (movie) playMovie(movie, resume, { rolling: true });
-  else if (song) {
-    playEntrance(songTracks[song]);
-    if (!auto) showChallengeIntro(song);
-  }
+  else if (song) playEntrance(songTracks[song]);
   update();
 
   if (notice && !movie) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
+  if (song && !movie && !auto) showChallengeIntro(song);
   if ((entry || upperEntry) && !auto && !finale)
     liveStart(s, update, { upgrade: upperEntry, onset });
 }
@@ -691,6 +686,7 @@ $("cabinet").inert = false;
 $("startupLoading").remove();
 prepareLightGuide();
 prepareTitles();
+prepareMemo();
 if (broke(s)) credit();
 
 registerServiceWorker();

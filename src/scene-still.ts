@@ -1,3 +1,5 @@
+import { titlePicture } from "./titles/player.ts";
+
 // Freeze only the visible parts of the outgoing LCD, before update() paints
 // new counters and cues. No live controls, duplicate ids or cloned players.
 const paint = [
@@ -78,6 +80,7 @@ function freezeLight(source: Element, photo: HTMLElement, pseudo: string) {
   const view = getComputedStyle(source, pseudo);
   if (view.content === "none" || view.display === "none") return;
   const light = document.createElement("div");
+  light.className = "scene-light";
   copyPaint(light, view);
   photo.append(light);
 }
@@ -90,11 +93,7 @@ function freezeLetters(source: HTMLElement, photo: HTMLElement) {
   const letters = document.createElement("span");
   copyPaint(letters, view);
   letters.style.backgroundClip = view.backgroundClip;
-  // Computed style flattens the entry fill's translateZ(0) to a 2D matrix.
-  // Keep it composited or Chrome can lose the gradient on the first frame.
-  if (source.matches("#awardArt b[data-text]"))
-    letters.style.transform = "translateZ(0)";
-  letters.textContent = source.dataset.text ?? source.dataset.headline ?? "";
+  letters.textContent = source.dataset.text ?? "";
   photo.append(letters);
 }
 
@@ -105,6 +104,11 @@ function freeze(source: Element): HTMLElement | undefined {
   if (source instanceof HTMLVideoElement) {
     const frame = lastFrame(source);
     if (frame) copyPaint(frame, style);
+    return frame;
+  }
+  if (source instanceof HTMLCanvasElement) {
+    const frame = titlePicture(source);
+    copyPaint(frame, style);
     return frame;
   }
   // Preserve the vector lettering and its gradients during the exit dissolve.
@@ -137,17 +141,13 @@ function freeze(source: Element): HTMLElement | undefined {
     if (child instanceof Text) photo.append(child.data);
     if (child instanceof Element) {
       const layer = freeze(child);
-      // Let a following cut fade the song's failure words on their own.
+      // Let a following cut change the song's failure words on their own.
       if (layer && child.matches("#failure > :is(b, small)"))
-        layer.dataset.caption = "";
+        layer.dataset.caption = child.localName;
       if (layer) photo.append(layer);
     }
   }
-  if (
-    source instanceof HTMLElement &&
-    (source.dataset.text ||
-      source.matches("#awardArt[data-confirmed] span[data-headline]"))
-  )
+  if (source instanceof HTMLElement && source.dataset.text)
     freezeLetters(source, photo);
   if (lighting) freezeLight(source, photo, "::after");
   return photo;
@@ -176,7 +176,9 @@ export function sceneStill(screen: HTMLElement) {
     if (
       child === backdrop ||
       child.hasAttribute("hidden") ||
-      child.matches("video, .scene-cut, .light-guide, .lyric, #queued") ||
+      child.matches(
+        "video, .scene-cut, .title-card, .light-guide, .lyric, #queued",
+      ) ||
       !child.hasChildNodes()
     )
       continue;

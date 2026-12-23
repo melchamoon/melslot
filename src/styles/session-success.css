@@ -26,23 +26,12 @@
     transform: translate(var(--drift-x), var(--rise-y)) scale(0.45);
   }
 }
-#awardArt[data-session-win] {
-  & > div b {
-    clip-path: inset(100%);
-    width: 1px;
-    height: 1px;
-    min-width: 0;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-  }
-  & > svg.session-success {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2;
-  }
+#awardArt > .session-success {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
 }
 .session-success text {
   font-family: Dela, var(--font-sans);
@@ -50,14 +39,6 @@
   stroke-linejoin: round;
   paint-order: stroke fill;
   letter-spacing: -1px;
-}
-#awardArt[data-session-win] {
-  &[data-kind="upper"] span {
-    font-size: 8.35cqw;
-  }
-  &[data-kind="legend"] span[data-headline="DUAL DRIVE"] {
-    font-size: 11cqw;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm])

@@ -54,7 +54,7 @@ export function reelClock(
   let suspended: number | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let index = 0;
-  const elapsed = () => Math.max(0, (suspended ?? now()) - origin);
+  const elapsed = (at = now()) => Math.max(0, (suspended ?? at) - origin);
   function schedule() {
     const step = steps[index];
     if (!step || suspended !== undefined) return;

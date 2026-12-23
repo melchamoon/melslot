@@ -2,7 +2,7 @@ import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { forceDetails, forceNext } from "./debug.ts";
-import { passEntryTitle } from "./entry-title.ts";
+import { expectCentered, passEntryTitle } from "./entry-title.ts";
 import { test, expect } from "./fixtures.ts";
 
 test.use({ viewport: { width: 320, height: 650 } });
@@ -80,9 +80,8 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
     timeout: 8000,
   });
   await expect(page.locator("#count")).toHaveText("残り 50 G");
-  await expect(card.locator("span")).toHaveText("上位ライブRUSH確定");
-  await expect(card.locator("b")).toHaveText("セッション成功");
-  await expect(card.locator(".gold-letters")).toHaveCount(0);
+  await expect(card.locator("strong")).toHaveText("上位ライブRUSH確定");
+  await expect(card.locator("small")).toHaveText("セッション成功");
   await expect(card.locator("> .session-success")).toHaveCount(1);
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(card.locator("img")).toHaveAttribute("src", /wa-win\.jpg$/);
@@ -95,9 +94,8 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await page.reload();
   await expect(card).toHaveAttribute("data-restored");
-  await expect(card.locator("b")).toBeVisible();
-  await expect(card.locator("b")).toHaveText("セッション成功");
-  await expect(card.locator(".gold-letters")).toHaveCount(0);
+  await expect(card.locator("strong")).toBeVisible();
+  await expect(card.locator("small")).toHaveText("セッション成功");
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await lever(page);
   await expect(card).toBeHidden();
@@ -106,7 +104,7 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await expect(page.locator("html")).toHaveAttribute("data-star", "yes");
   await expect(page.locator("html")).toHaveAttribute(
     "data-letters",
-    "上位ライブRUSH確定",
+    "上位ライブRUSH|確定",
   );
 });
 
@@ -301,7 +299,7 @@ test("上位前半STの途中に戻るレバーでも開演。見出しはライ
   const title = page.locator("#encoreStart > strong");
   const subtitle = page.locator(".lyric");
   await expect(title).toHaveCSS("flex-direction", "column");
-  await expect(title).toHaveCSS("left", "0px");
+  await expectCentered(page);
   await expect(subtitle).toBeHidden();
   await expect(page.locator(".filmTitle:not([hidden])")).toHaveCount(0);
   // The reels wait for the card and ignore stops until it ends.

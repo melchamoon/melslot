@@ -9,9 +9,16 @@ import { expect, test } from "./fixtures.ts";
 const location = 'main[data-location="night-park"]';
 const title = "夜の公園";
 const speech = ".lcd > .lyric[data-park]";
+const sign = '.title-card[data-title="park"]';
 const cut = '.scene-cut[data-cut="night-park"]';
 const loop = "#backdrop > video.parkLoop";
 const lever = (page: Page) => page.keyboard.press("Space");
+/** Enters with the lever and lets the name of the place pass. */
+async function arrive(page: Page) {
+  await lever(page);
+  await expect(page.locator(sign)).toHaveCount(1);
+  await page.clock.runFor(2000);
+}
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 // The way on belongs to the exchange that is still on screen.
@@ -42,7 +49,7 @@ async function from(page: Page, since: number) {
 async function park(
   page: Page,
   game: number,
-  voice: "talk" | "quiet" | "invite" = "talk",
+  voice: "sign" | "talk" | "quiet" | "invite" = "talk",
 ) {
   await expect(page.locator(location)).toHaveCount(1);
   await expect(page.locator("#stage")).toHaveText(title);
@@ -56,7 +63,13 @@ async function park(
   } else if (voice === "quiet") {
     await expect(page.locator(".lcd > .lyric")).toBeEmpty();
     await expect(page.locator(speech)).toHaveCount(0);
-  } else await expect(page.locator(speech)).toBeVisible();
+  } else {
+    // The first voice waits until the name of the place has left.
+    const waits = voice === "sign";
+    await expect(page.locator(sign)).toHaveCount(waits ? 1 : 0);
+    await expect(page.locator(speech)).toHaveCount(1);
+    await expect(page.locator(speech)).toBeVisible({ visible: !waits });
+  }
   await expect(page.locator("#practiceBoard")).toBeHidden();
   await expect(page.locator("#trainingRoom")).toBeHidden();
   await expect(page.locator(".lcd")).not.toContainText(
@@ -104,7 +117,7 @@ test("ライブ後の1回転目と101・251・401・601回転目の当該レバ�
     await expect(page.locator(location)).toHaveCount(0);
     await lever(page);
     await expect(page.locator(".spinning")).toHaveCount(3);
-    await park(page, game);
+    await park(page, game, "sign");
     await expect(page.locator(".lcd")).toHaveCSS(
       "background-image",
       /night-park[.]jpg/,
@@ -120,10 +133,11 @@ test("ライブ後の1回転目と101・251・401・601回転目の当該レバ�
       role: "miss",
       park: { gate: game, left: 32, total: 32, cue: null },
     });
-    const text = await page.locator(speech).innerText();
     await stop(page, "2");
     await expect(page.locator(cut)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(2);
+    await park(page, game);
+    const text = await page.locator(speech).innerText();
     await stop(page, "13");
     await expect(page.locator(speech)).toHaveText(text);
     expect((await saved(page)).park).toMatchObject({ gate: game, left: 31 });
@@ -142,7 +156,7 @@ test("背景の談笑は無音で繰り返す。停止と次のレバーでは�
   };
   await from(page, 100);
   await expect(film).toHaveCount(0);
-  await lever(page);
+  await arrive(page);
   await park(page, 101);
   await expect(film).toHaveAttribute("src", /night-park-loop[.]mp4$/);
   await expect(film).toHaveAttribute("aria-hidden", "true");
@@ -187,7 +201,7 @@ test("談笑の映像を読めないときは、公園の静止画のまま遊�
 }) => {
   await page.route("**/assets/night-park-loop.mp4", (route) => route.abort());
   await from(page, 100);
-  await lever(page);
+  await arrive(page);
   await park(page, 101);
   await expect(page.locator(loop)).toHaveCount(0);
   await expect(page.locator(".lcd")).toHaveCSS(
@@ -211,7 +225,7 @@ test("公園の初回抽選を保持し、16回転で練習へ、32回転で通�
       },
       length === 16 ? 0.18 : 0.98,
     );
-    await lever(page);
+    await arrive(page);
     const draw = (await saved(page)).spin!.park!;
     expect(draw.total).toBe(length);
     if (length === 16)
@@ -298,7 +312,7 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
     await page.keyboard.press("b");
     await expect(page.locator(location)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(0);
-    await lever(page);
+    await arrive(page);
     await park(page, 116);
     const lyric = page.locator(speech);
     await expect(lyric).toHaveAttribute("data-park", tone);
@@ -388,12 +402,12 @@ test("先頭の強制ハズレは通常、101回転目のハズレは公園。�
   await stop(page);
   await from(page, 100);
   await forceNext(page, "miss");
-  await lever(page);
+  await arrive(page);
   await park(page, 101);
   await stop(page);
   await from(page, 17);
   await forceNext(page, "park");
-  await lever(page);
+  await arrive(page);
   await park(page, 1);
   expect((await saved(page)).spin?.park).toMatchObject({
     gate: 1,
@@ -408,7 +422,7 @@ test("公園のレア小役はびっくりナビを出さず、赤い掛け合�
   const lyric = page.locator(speech);
   for (const role of ["cherry", "melon", "chance", "strong"] as const) {
     await from(page, 100);
-    await lever(page);
+    await arrive(page);
     await park(page, 101);
     await stop(page);
     await forceNext(page, role);

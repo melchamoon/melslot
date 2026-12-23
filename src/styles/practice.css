@@ -137,9 +137,6 @@ main[data-calm] #practiceResult:not([hidden]) {
   --led: #cce7fc;
   width: 51%;
 }
-#practiceResult[data-color="retry"] {
-  --led: #ffad52;
-}
 #practiceResult[data-color="skip"] {
   --led: #6ae6ff;
 }
@@ -154,12 +151,7 @@ main[data-calm] #practiceResult:not([hidden]) {
   filter: drop-shadow(0 0.65cqw 0 var(--led))
     drop-shadow(0 0.75cqw 0.75cqw #07112b);
 }
-#practiceResult:is(
-    [data-color="entry"],
-    [data-color="skip"],
-    [data-color="retry"]
-  )
-  b {
+#practiceResult[data-color="skip"] b {
   font: 600 7.35cqw / 1.24 var(--font-caption);
   letter-spacing: 0.07em;
   -webkit-text-stroke-width: 1.15cqw;

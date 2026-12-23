@@ -419,8 +419,8 @@ test("連続で当選したプロローグもBONUS STARTから1枚目を12秒表
     await forceNext(page, "miss");
     await pullLever(page);
     await expect(page.locator("#bonusStart")).toHaveAttribute(
-      "data-kind",
-      "opening",
+      "data-title",
+      "prologueStart",
     );
   };
 

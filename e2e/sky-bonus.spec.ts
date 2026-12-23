@@ -61,10 +61,7 @@ test("3ゲーム込めて4ゲーム目に打ち上げ、保存した枚数どお
   await expect(page.locator("#bonusStart")).toHaveCount(0);
 
   await pull(page);
-  await expect(page.locator("#bonusStart")).toHaveAttribute(
-    "data-kind",
-    "blue",
-  );
+  await expect(page.locator("#bonusStart small")).toHaveText("SKY BONUS");
   await page.clock.runFor(400);
   await expect(stage).toBeHidden();
   await expect(stage.locator("canvas")).toHaveCount(0);
@@ -180,10 +177,7 @@ test("込める途中・打ち上げの途中・TOTALの再読み込みは、確
   }
   await restored("total", (await savedGame(page)).amountResult!.value);
   await pull(page);
-  await expect(page.locator("#bonusStart")).toHaveAttribute(
-    "data-kind",
-    "blue",
-  );
+  await expect(page.locator("#bonusStart small")).toHaveText("SKY BONUS");
   await page.clock.runFor(400);
   await expect(stage).toBeHidden();
 });

@@ -1,4 +1,5 @@
 import type { GameState, Spin } from "./engine/types.ts";
+import { clearCard } from "./title-card.ts";
 
 export function spinCard() {
   let active:
@@ -15,7 +16,7 @@ export function spinCard() {
     const { node, expires, release } = active;
     active = undefined;
     clearTimeout(expires);
-    node.remove();
+    clearCard(node);
     // The card can end during a redraw. Resume after that redraw returns.
     if (release) queueMicrotask(release);
   }
@@ -37,7 +38,6 @@ export function spinCard() {
     },
     sync(spin: GameState["spin"], covered: boolean) {
       if (active && (covered || active.spin !== spin)) dismiss();
-      return active?.node;
     },
   };
 }

@@ -49,14 +49,15 @@ test("「もう一回！」の目元カットインで専用音を題字に合�
   // The failure card itself stays silent on this sound.
   expect(await cuts(page)).toEqual([]);
   await page.click("#lowerPanel");
-  await expect(page.locator(".retry-cut .st-last-cut")).toHaveCount(1);
+  const title = page.locator('.title-card[data-title="retry"]');
+  await expect(title.locator(".st-last-cut")).toHaveCount(1);
   const [hit, ...rest] = await cuts(page);
   expect(rest).toEqual([]);
   expect(hit.key).toBe("practiceRetry");
   expect(hit.gain).toBeCloseTo(expectedGain("practiceRetry"), 5);
   // Stops and a reload never replay it.
   for (const key of "123") await page.keyboard.press(key);
-  await expect(page.locator(".retry-cut")).toHaveCount(0);
+  await expect(title).toHaveCount(0);
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("ギター練習");
   expect(await cuts(page)).toEqual([]);

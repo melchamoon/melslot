@@ -1,6 +1,6 @@
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
-import { passEntryTitle } from "./entry-title.ts";
+import { expectCentered, passEntryTitle } from "./entry-title.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
@@ -108,7 +108,7 @@ for (const [phase, role, part, draw, level] of [
         const title = page.locator("#encoreStart > strong");
         await expect(title).toHaveText("ライブRUSH！");
         await expect(title).toHaveCSS("flex-direction", "column");
-        await expect(title).toHaveCSS("left", "0px");
+        await expectCentered(page);
         await expect(page.locator(".lyric")).toBeHidden();
       }
       await passEntryTitle(page);

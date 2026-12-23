@@ -91,8 +91,10 @@
     transparent
   );
 }
-.lcd:has(#stStory[data-step="win"]:not([hidden])) #awardArt[data-confirmed] b {
+.lcd:has(#stStory[data-step="win"]:not([hidden])) .award-plate {
+  left: auto;
   right: 2.35cqw;
+  translate: none;
   padding-inline: 3.2cqw;
   font-size: 3.3cqw;
 }

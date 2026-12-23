@@ -338,9 +338,7 @@ export const scenes: Scene[] = [
         '#awardArt[data-confirmed][data-kind="judge"]',
       );
       await game.expect(award).toBeVisible();
-      await game
-        .expect(award.locator(":scope > div"))
-        .toHaveText("ボーナス確定");
+      await game.expect(award.locator("strong")).toHaveText("ボーナス確定");
       await game.expect(story.locator(".st-win")).toHaveText("ユニゾン成功！");
       await game.wait(1450);
       await game.stops([0, 1, 2]);

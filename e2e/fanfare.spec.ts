@@ -259,7 +259,9 @@ for (const reload of [false, true])
       ).toHaveLength(1);
       await expect(page.locator('#awardArt[data-kind="upper"]')).toBeVisible();
       await expect(page.locator("#encoreStart")).toHaveCount(0);
-      await expect(page.locator("#awardArt b")).toHaveText("セッション成功");
+      await expect(page.locator("#awardArt small")).toHaveText(
+        "セッション成功",
+      );
       await expect(page.locator("#count")).toHaveText("残り 50 G");
       await stop(page);
       await heard(page, 0, 1);

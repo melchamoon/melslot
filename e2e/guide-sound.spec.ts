@@ -177,7 +177,9 @@ test("和楽器セッション合奏突破の次レバーで導光板を出し�
   expect(await read(page)).toEqual(silent);
   await page.keyboard.press("Space");
   await expect(page.locator(plate)).toHaveCount(0);
-  await expect(page.locator("#awardArt span")).toHaveText("上位ライブRUSH確定");
+  await expect(page.locator("#awardArt strong")).toHaveText(
+    "上位ライブRUSH確定",
+  );
   await page.clock.runFor(130);
   await expect(page.locator(plate)).toHaveCount(0);
   expect(await jackpots(page)).toEqual(fanfare);

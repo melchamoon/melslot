@@ -24,27 +24,6 @@ main[data-zone="normal"][data-location="night-park"] .lcd {
   letter-spacing: 0.03em;
   text-shadow: 0 0.2cqw 0.38cqw #010f20;
 }
-/* A short wash of warm light reveals the park. Only the existing area
-   label moves, leaving room for a single-line hint and both portraits. */
-.lcd:has(> .scene-cut[data-cut="night-park"]) > #stage {
-  --at-centre: translateX(calc(50cqw - 50%));
-  z-index: 3;
-  transform-origin: center;
-  animation:
-    arrive-label 1320ms both,
-    park-rise 1320ms both;
-}
-/* Clear the drummer's face before following the lamp post upward. */
-@keyframes park-rise {
-  0%,
-  82% {
-    translate: 0 calc(34.1cqw - 50%);
-    animation-timing-function: cubic-bezier(0.38, 0, 0.24, 1);
-  }
-  100% {
-    translate: 0 0;
-  }
-}
 /* Expand an aperture from the lantern instead of dissolving two faces
    together. Keep an opaque diagonal fallback without mask compositing. */
 .scene-cut[data-cut="night-park"] > .scene-frame {

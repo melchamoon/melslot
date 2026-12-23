@@ -408,9 +408,8 @@ for (const [kind, landing, line] of [
         expect(next.games).toBe(entered.games);
       }
       await expect(page.getByLabel("中リール停止")).toBeEnabled();
-      await expect(page.locator("#bonusStart")).toHaveAttribute(
-        "data-kind",
-        kind,
+      await expect(page.locator("#bonusStart small")).toHaveText(
+        { bonus: "BIG BONUS", double: "W BONUS", blue: "SKY BONUS" }[kind],
       );
       await expect(page.locator(".spinning")).toHaveCount(3);
       await page.reload();

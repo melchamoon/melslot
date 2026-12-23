@@ -2,8 +2,7 @@ import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { enterBonus, payingBonus } from "./bonus-entry.ts";
-import { forceNext } from "./debug.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
 
 function settle(s: GameState, flag: Flag, rate = 0.5) {
@@ -45,40 +44,6 @@ function finalSpin() {
   expect(start(s, "bell", () => 0.5)).toBe(true);
   return s;
 }
-
-test("開幕の幕は最初の停止で畳み、最後の停止で帯と照明を消す", async ({
-  page,
-}) => {
-  const s = initial();
-  // The card opens on the first lever after blue's amount round.
-  payingBonus(s, "blue");
-  await restore(page, s);
-  await forceNext(page, "bell");
-  await page.keyboard.press("Space");
-  const card = page.locator("#bonusStart");
-  await expect(card).toContainText("BONUS START");
-  await expect(card.locator(".opening-flood")).toHaveCount(2);
-  await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(3);
-  const reel = await page
-    .locator("#bonusOrder > .next")
-    .evaluate((el) => Array.from(el.parentElement!.children).indexOf(el));
-  await page.keyboard.press(String(reel + 1));
-  await expect(card).toHaveAttribute("data-folded", "");
-  await expect(card).toHaveAttribute("data-reel", String(reel));
-  await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(2);
-  // Finish only transitions on the lettering to inspect the folded strip.
-  const fraction = await card.locator("strong").evaluate((word) => {
-    getComputedStyle(word).getPropertyValue("translate");
-    for (const effect of word.getAnimations()) effect.finish();
-    const lcd = word.closest(".lcd")!.getBoundingClientRect();
-    return (word.getBoundingClientRect().bottom - lcd.top) / lcd.height;
-  });
-  expect(fraction).toBeLessThan(0.34);
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Space");
-  await expect(card).toHaveCount(0);
-  await expect(page.locator("#points b")).toBeVisible();
-});
 
 for (const [points, flag, rate, total, level, tones] of [
   [95, "bell", 0.5, 100, "small", ["white"]],

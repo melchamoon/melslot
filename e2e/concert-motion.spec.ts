@@ -3,6 +3,7 @@ import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { expectCentered } from "./entry-title.ts";
 import { expect, test } from "./fixtures.ts";
 import { entryTitle } from "./reveal-times.ts";
 
@@ -218,8 +219,7 @@ for (const [upper, track] of [
     const title = page.locator("#encoreStart > strong");
     const lyric = page.locator(".lcd > .lyric");
     await expect(title).toHaveText("アンコールRUSH！");
-    await expect(title).toHaveCSS("left", "0px");
-    await expect(title).toHaveCSS("right", "0px");
+    await expectCentered(page);
     const words = await lyric.textContent();
     expect(words).toBeTruthy();
     await expect(lyric).toBeHidden();

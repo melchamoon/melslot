@@ -155,8 +155,10 @@ for (const [kind, prefix, lines] of [
       expect((await read(page)).positions).toEqual([7, 2, 7]);
       await expect(page.locator(".bar-cut")).toHaveCount(0);
       await finishReveal(page);
-      await expect(page.locator("#awardArt b")).toHaveText("セッション成功");
-      await expect(page.locator("#awardArt span")).toHaveText(
+      await expect(page.locator("#awardArt small")).toHaveText(
+        "セッション成功",
+      );
+      await expect(page.locator("#awardArt strong")).toHaveText(
         kind === "extra" ? "上位ライブRUSH確定" : "ボーナス確定",
       );
       await expect(page.locator("#awardArt > img")).toHaveAttribute(
@@ -164,7 +166,9 @@ for (const [kind, prefix, lines] of [
         new RegExp(prefix + "-win[.]jpg$"),
       );
       await page.reload();
-      await expect(page.locator("#awardArt b")).toHaveText("セッション成功");
+      await expect(page.locator("#awardArt small")).toHaveText(
+        "セッション成功",
+      );
       await expect(page.locator("#awardArt .session-success")).toBeVisible();
       await page
         .locator(".lcd")
@@ -253,7 +257,7 @@ test("BONUSの期待演出からレバーでセッション柄を揃える", asy
     await page.click("#lowerPanel");
     await finishReveal(page);
     await expect(result).toBeHidden();
-    await expect(page.locator("#awardArt span")).toHaveText("ボーナス確定");
+    await expect(page.locator("#awardArt strong")).toHaveText("ボーナス確定");
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
   }

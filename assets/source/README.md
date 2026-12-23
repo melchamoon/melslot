@@ -85,7 +85,7 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始      |
 | `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）       |
 | `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転           |
-| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い               |
+| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い、当選の見出し |
 
 ### 従来の効果音
 
@@ -113,7 +113,7 @@ LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-revers
 第1停止でカットインが出たときは、通常は `cut-in-normal.mp3`、赤は `hot-cut.wav`、復活技の虹は `rainbow-cut.mp3` を鳴らします。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。
 
-DUAL DRIVE の暗転開始時に `drive-blackout.wav`、2.4 秒後のロゴ出現時に `siren-high.wav` を一度ずつ鳴らします。
+DUAL DRIVE の暗転開始時に `drive-blackout.wav`、見出しが始まるときに `siren-high.wav` を一度ずつ鳴らします。
 サイレンは停止音や上乗せ音と重ねて再生します。
 
 DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加算した枚数に応じて選びます。
@@ -122,13 +122,13 @@ DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加�
 
 ### 効果音ラボ
 
-| 現在のファイル名    | 元のファイル名          | 用途                                                             |
-| ------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `vinyl-rewind.mp3`  | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）             |
-| `stage-scratch.mp3` | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
-| `revival-title.mp3` | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
-| `episode-hit.mp3`   | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
-| `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
+| 現在のファイル名    | 元のファイル名          | 用途                                                                               |
+| ------------------- | ----------------------- | ---------------------------------------------------------------------------------- |
+| `vinyl-rewind.mp3`  | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）                               |
+| `stage-scratch.mp3` | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）                        |
+| `revival-title.mp3` | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」）                   |
+| `episode-hit.mp3`   | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示、DUAL DRIVE の見出し（Killy／効果音ラボ、試聴版） |
+| `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                                  |
 
 [演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
 
@@ -167,21 +167,21 @@ DUAL DRIVE と DUAL BONUS で使う組み合わせは[上乗せ効果音の共�
 
 ### STAR MINE の打音
 
-| 現在のファイル名    | 元のファイル名       | 用途                                      |
-| ------------------- | -------------------- | ----------------------------------------- |
-| `sky-tom-low.flac`  | `sky-tom-low.flac`   | 打ち上げるゲームのリール停止              |
-| `sky-tom-mid.flac`  | `sky-tom-mid.flac`   | 玉を込めるゲームのリール停止              |
-| `sky-kick.flac`     | `sky-kick.flac`      | 玉が筒に入る音                            |
-| `sky-crash.flac`    | `sky-crash.flac`     | 開始・復活・合計の決定                    |
-| `sky-clap.flac`     | `sky-clap.flac`      | 合計の決定                                |
-| `sky-power.flac`    | `sky-power.flac`     | 打ち上げるゲームのレバー（ギター）        |
-| `sky-riser.flac`    | `sky-riser.flac`     | 450枚以上の合計が決まる前の上昇音         |
-| `sky-boom.flac`     | `sky-boom.flac`      | 大きな花火の爆発と合計の決定              |
-| `sky-burst.flac`    | `sky-burst.flac`     | 100枚未満の花火の爆発                     |
-| `sky-whistle.flac`  | `sky-whistle.flac`   | 花火が上がる笛                            |
-| `sky-soar.flac`     | `sky-soar.flac`      | 締めの大玉が上がる笛                      |
-| `sky-crackle.flac`  | `sky-crackle.flac`   | 大きな花火のあとに散る火花                |
-| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音と、緑の予告の音 |
+| 現在のファイル名    | 元のファイル名       | 用途                                              |
+| ------------------- | -------------------- | ------------------------------------------------- |
+| `sky-tom-low.flac`  | `sky-tom-low.flac`   | 打ち上げるゲームのリール停止、セッションの見出し  |
+| `sky-tom-mid.flac`  | `sky-tom-mid.flac`   | 玉を込めるゲームのリール停止、セッションの見出し  |
+| `sky-kick.flac`     | `sky-kick.flac`      | 玉が筒に入る音                                    |
+| `sky-crash.flac`    | `sky-crash.flac`     | 開始・復活・合計の決定                            |
+| `sky-clap.flac`     | `sky-clap.flac`      | 合計の決定                                        |
+| `sky-power.flac`    | `sky-power.flac`     | 打ち上げるゲームのレバー（ギター）                |
+| `sky-riser.flac`    | `sky-riser.flac`     | 450枚以上の合計が決まる前の上昇音                 |
+| `sky-boom.flac`     | `sky-boom.flac`      | 大きな花火の爆発と合計の決定、DUAL DRIVE の見出し |
+| `sky-burst.flac`    | `sky-burst.flac`     | 100枚未満の花火の爆発                             |
+| `sky-whistle.flac`  | `sky-whistle.flac`   | 花火が上がる笛                                    |
+| `sky-soar.flac`     | `sky-soar.flac`      | 締めの大玉が上がる笛                              |
+| `sky-crackle.flac`  | `sky-crackle.flac`   | 大きな花火のあとに散る火花                        |
+| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音と、緑の予告の音         |
 
 FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギターの録音から1打ずつ切り出しました。
 太鼓・爆発の音は、2つの録音を重ねて作りました。
@@ -234,7 +234,7 @@ FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギタ
 | `judge-stop-three.mp3`    | `judge_stop3.wav`  | LIVE JUDGE の第3停止                       |
 | `rainbow-cut.mp3`         | `rainbow_a.wav`    | ST の復活技の虹カット                      |
 | `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                               |
-| `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の看板                      |
+| `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の題字                      |
 | `finale-award.mp3`        | `award_a.wav`      | グランドフィナーレの締め                   |
 | `song-entry-drum.mp3`     | `songl_drum_c.wav` | ドラムの楽曲チャレンジの開始               |
 | `song-entry-guitar.mp3`   | `solo_b.wav`       | ギターの楽曲チャレンジの開始               |
