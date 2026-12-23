@@ -321,7 +321,8 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#orderTrails")).toBeEmpty();
-  await expect(page.locator("#pay")).toHaveText("0");
+  // These bells pay in any order, as they do in the daily play.
+  await expect(page.locator("#pay")).toHaveText("15");
   // Nine more games are certain. The miss after them ends the flight.
   for (let i = 0; i < 10; i++) {
     await forceNext(page, i < 9 ? "common" : "miss");
