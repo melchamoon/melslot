@@ -194,15 +194,7 @@ LIVE JUDGE の開始レバーで `judge-start.mp3` を一度鳴らす。再読�
 
 赤7シングルと赤7ダブルの逆回転中は、[導光板](/src/judge-glow.ts)を色付きで光らせて種類を示唆し、7が揃う瞬間に消す。
 導光板の線画はシングルの1.5秒間に18回、ダブルの1.65秒間に20回点滅する（約12Hz）。30 fps の映像でも点灯と消灯が残る間隔とする。
-色は種類を決めたあとに抽選し、保存しない。
-
-| 色  | シングル |           ダブル |
-| --- | -------: | ---------------: |
-| 白  |      45% |              10% |
-| 青  |      40% |              15% |
-| 緑  |      10% |              35% |
-| 赤  |       5% |              35% |
-| 虹  |       0% | 5%（ダブル確定） |
+色は種類を決めたあとに抽選し、保存しない。割合は[当選結果ごとの表](#7揃いと枚数決定)にある。
 
 青7の逆回転中は導光板を光らせず、[走馬灯](/src/blue-montage.ts)を出す。
 通常時・前兆・通常CZのイラストと、プロローグBONUSで歌う場面のイラストを合わせた21枚を、
@@ -428,7 +420,7 @@ node --test test/rush.test.ts test/gifts.test.ts
 node --test test/legend.test.ts test/reveal.test.ts
 node --test test/bonus-result.test.ts test/result-notice.test.ts
 node --test test/hold-story.test.ts test/debug-draw.test.ts test/story-lights.test.ts
-node --test test/st-reprise.test.ts test/st-shot.test.ts
+node --test test/st-story.test.ts test/story-rematch.test.ts
 node --test test/results.test.ts test/live-result.test.ts
 node --test test/payout-guide.test.ts
 node --test test/live-judge.test.ts test/judge-frame.test.ts test/judge-reels.test.ts
