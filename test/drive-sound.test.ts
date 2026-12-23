@@ -47,7 +47,18 @@ await test("上乗せ効果音は加算なしを除き100枚と300枚で切り�
   ]);
 });
 
-await test("直撃・確定中と手動BETではサイレンなし。初回レバーと実加算の第3停止は復元後も別々", () => {
+/** The flight has a stage and sounds of its own. */
+function fly(s: GameState) {
+  while (s.left) {
+    assert.equal(lever(s, "bell", 0.5), undefined);
+    land(s);
+  }
+  assert.equal(lever(s, "miss", 0.5), undefined);
+  land(s);
+  assert.equal(s.mode, "bonus");
+}
+
+await test("直撃・確定中と手動BETではサイレンなし。飛行中は舞台の音に任せる", () => {
   let s = initial();
   assert.equal(lever(s, "", 0), undefined);
   assert.equal(s.spin?.role, "middleCherry");
@@ -70,12 +81,11 @@ await test("直撃・確定中と手動BETではサイレンなし。初回レ�
   assert(stop(s, 2));
   assert(stop(s, 0));
   s = restore(s);
-  land(s, "overlayResultMediumB");
-  assert.equal(s.legend?.value, 100);
+  land(s);
+  assert.equal(s.legend?.gains, 1);
   assert.equal(lever(s, "miss"), undefined);
-  land(s, "overlayResultSmallB");
-  assert.equal(s.legend?.value, 50);
-  assert.equal(s.legend?.total, 150);
+  land(s);
+  assert.equal(s.legend?.gains, 2);
 });
 
 await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS中の1回分を区別", () => {
@@ -91,10 +101,9 @@ await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS�
   land(s);
   assert(decideJudge(s));
   assert.equal(lever(s, "strong"), undefined);
-  assert.equal(land(s, "overlayResultLargeB"), "strongSession");
+  assert.equal(land(s), "strongSession");
   assert.equal(s.legend?.gains, 1);
-  assert.equal(s.mode, "bonus");
-  assert.equal(s.left, 300);
+  fly(s);
   for (const [role, rate, amount, cue] of [
     ["bell", 0.25, 0, ""],
     ["cherry", 0, 30, "overlayResultSmallB"],
@@ -125,10 +134,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
       assert.equal(lever(s, "miss"), "judgeStart");
       land(s);
       assert(decideJudge(s));
-      for (let i = 0; i < 7; i++) {
-        assert.equal(lever(s, "bell"), undefined);
-        land(s, "overlayResultSmallB");
-      }
+      fly(s);
     }
     while (s.mode === "bonus" && s.left > 15) {
       lever(s, "bell");
@@ -155,7 +161,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
     s = restore(s);
     assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
     assert.equal(lever(s, "common"), undefined);
-    land(s, "overlayResultSmallB");
+    land(s);
     assert.equal(lever(s, "common"), undefined);
   }
 });

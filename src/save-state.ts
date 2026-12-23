@@ -43,7 +43,11 @@ import {
 import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
-import { validLegendRoll, validLegend } from "./engine/legend.ts";
+import {
+  upgradeLegend,
+  validLegend,
+  validLegendRoll,
+} from "./engine/legend.ts";
 import { isInstrument } from "./engine/instruments.ts";
 import { ceilings } from "./engine/ceiling.ts";
 import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
@@ -213,6 +217,7 @@ function restoreProgress(s: GameState, saved: GameState) {
       (s.spin && (!s.left || s.spin.event || s.spin.rush || s.spin.points)))
   )
     throw Error("invalid finale");
+  upgradeLegend(s);
   if (!validLegend(s)) throw Error("invalid legend");
   restoreLiveHistory(s);
   s.upperTicket = enabled(s.upperTicket);
@@ -363,12 +368,6 @@ function restorePendingPlay(s: GameState, saved: GameState) {
 
 function restoreDisplay(s: GameState, saved: GameState) {
   restoreScene(s, saved.scene);
-  s.driveResultPending =
-    !saved.spin &&
-    s.mode === "bonus" &&
-    s.bonusType === "legend" &&
-    s.left === s.legend?.total &&
-    enabled(s.driveResultPending);
   s.resultBet = enabled(s.resultBet) && (s.bet || s.replay) && hasBetResult(s);
   keepReply(s, saved.reply);
 }

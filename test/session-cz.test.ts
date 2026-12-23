@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { climbGames } from "../src/engine/climb.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { revealPositions } from "../src/engine/reels.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
@@ -103,7 +104,7 @@ await test("上位CZの成功から特化ゾーンに昇格しても当該Gの�
   finish(s);
   assert.equal(s.pay, 15);
   assert.equal(s.mode, "legend");
-  assert.equal(s.left, 7);
+  assert.equal(s.left, climbGames);
 });
 
 await test("旧保存のセッション当選はフリーズ情報を捨て、当落を保持してセッション柄揃いへ進む", () => {

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { decideJudge } from "../src/engine/live-judge.ts";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -12,7 +11,7 @@ import {
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { finishDriveJudge, snapshot } from "./support.ts";
 
-function lever(s: GameState, flag: Flag, r: number) {
+function lever(s: GameState, flag: Flag, r = 0.98) {
   assert(start(s, flag, () => r));
   delete s.scene;
 }
@@ -25,128 +24,73 @@ function land(s: GameState) {
   holdScene(s, before);
   return driveFrame(displayedScene(s));
 }
-function entry() {
-  const s = initial();
-  lever(s, "legend", 0);
-  assert.equal(land(s), undefined);
-  lever(s, "miss", 0);
-  assert.equal(land(s), undefined);
-  assert.equal(s.legend!.total, 0);
-  finishDriveJudge(s);
-  lever(s, "miss", 0);
-  assert.equal(land(s)?.gain, 50);
-  assert.equal(s.legend!.total, 50);
-  return s;
-}
 function load(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
 }
+/** Through the announcement, the JUDGE and the whole flight. */
+function flown(ending: number) {
+  const s = initial();
+  for (const flag of ["legend", "miss"] as const) {
+    lever(s, flag);
+    assert.equal(land(s), undefined);
+  }
+  finishDriveJudge(s);
+  while (s.left) {
+    lever(s, "miss");
+    assert.equal(driveFrame(s), undefined);
+    assert.equal(land(s), undefined);
+  }
+  lever(s, "miss", ending);
+  assert.equal(land(s), undefined);
+  return s;
+}
 
-await test("DUAL DRIVEは同じ役と停止なら第2停止まで候補額が異なっても全く同じ画になる", () => {
-  for (const [a, b] of [
-    [0, 2],
-    [1, 2],
-    [2, 1],
-    [1, 0],
-    [2, 0],
-    [0, 1],
-  ]) {
-    const s = entry(),
-      t = entry();
-    lever(s, "miss", 0);
-    lever(t, "miss", 0.999);
-    assert.notEqual(s.spin!.value, t.spin!.value);
-    for (const at of [-1, a, b]) {
-      if (at !== -1) {
-        assert(stop(s, at));
-        assert(stop(t, at));
-      }
-      assert.deepEqual(driveFrame(s), driveFrame(t));
-      assert.equal(driveFrame(t)!.gain, 0);
+await test("飛行の終了画面は、復活するときもしないときも同じ場面のまま次のレバーまで残る", () => {
+  const over = flown(0.98);
+  const back = flown(0.01);
+  assert.equal(over.mode, "bonus");
+  assert.equal(back.mode, "legend");
+  assert.equal(back.left, 3);
+  for (const s of [over, back])
+    for (const t of [s, load(s)]) {
+      const scene = displayedScene(t);
+      assert.equal(t.scene, undefined);
+      assert.deepEqual(
+        [scene.mode, scene.left, scene.message],
+        ["legend", 0, ""],
+      );
+      assert(maxBet(t));
+      assert.equal(displayedScene(t).mode, "legend");
     }
-    assert(stop(t, 3 - a - b));
-    assert.equal(driveFrame(t)!.gain, 150);
-  }
 });
 
-await test("ハズレとレア役のどちらも上乗せして残りゲームを1G消化する", () => {
-  const s = entry();
-  lever(s, "miss", 0.999);
-  assert.deepEqual(land(s), {
-    phase: "drive",
-    total: 200,
-    gain: 150,
-  });
-  assert.equal(s.left, 5);
-  lever(s, "strong", 0);
-  assert.deepEqual(land(s), {
-    phase: "drive",
-    total: 500,
-    gain: 300,
-  });
-  assert.equal(s.left, 4);
+await test("DUAL BONUSの払い出しでは、レア役の上乗せだけを合計の下に出す", () => {
+  const s = flown(0.98);
+  const total = s.legend!.total;
+  assert(total >= 500);
+  lever(s, "strong", 0.85);
+  assert.equal(s.legend!.climb, undefined);
+  assert.deepEqual(driveFrame(s), { total, gain: 0 });
+  assert.deepEqual(land(s), { total: total + 300, gain: 300 });
+  assert.equal(s.left, total + 300); // The rare role adds without consuming.
+  assert.deepEqual(driveFrame(load(s)), { total: total + 300, gain: 300 });
+  lever(s, "bell", 0.12);
+  assert.deepEqual(land(s), { total: total + 300, gain: 0 });
+  assert.equal(s.left, total + 285);
 });
 
-await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額で、レバーからDUAL BONUSへ進む", () => {
-  const s = entry();
-  for (let i = 0; i < 5; i++) {
-    lever(s, "miss", 0);
-    land(s);
-  }
-  lever(s, "strong", 0.999);
-  const closed = land(s)!;
-  assert.equal(closed.phase, "drive");
-  assert.equal(closed.gain, 1000);
-  assert.equal(closed.total, 1300);
-  assert.equal(s.mode, "bonus");
-  const withoutScene = load({ ...s, scene: undefined });
-  assert(maxBet(withoutScene));
-  assert(maxBet(s));
-  const result = driveFrame(displayedScene(s))!;
-  assert.equal(result.phase, "finish");
-  assert.equal(result.total, closed.total);
-  assert.deepEqual(driveFrame(displayedScene(withoutScene)), result);
-  const t = load(s);
-  assert.deepEqual(driveFrame(displayedScene(t)), result);
-  lever(t, "strong", 0.85);
-  assert.equal(t.driveResultPending, false);
-  assert.equal(driveFrame(t)!.phase, "payout");
-  assert.equal(driveFrame(t)!.gain, 0);
-  const extra = land(t)!;
-  assert.equal(extra.total, 1600);
-  assert.equal(extra.gain, 300);
-  assert.equal(t.left, 1600); // The rare role adds without consuming medals.
-  lever(t, "bell", 0.12);
-  assert.equal(land(t)!.gain, 0);
-  assert.equal(t.left, 1585);
-  assert.equal(driveFrame(t)!.total, 1600);
-});
-await test("押し順ミスでも上乗せと実払出は別。ボーナスの終了と再演で前の上乗せは残らない", () => {
-  const s = entry();
-  lever(s, "bell", 0.999);
-  const old = structuredClone(s);
-  old.spin!.value = 1000;
-  assert.throws(() => load(old), /invalid spin/);
-  const [a, b, c] = s.spin!.nav!;
-  for (const n of [b, a, c]) assert(stop(s, n));
-  assert.equal(s.pay, 0);
-  assert.equal(driveFrame(s)!.gain, 150);
-  for (let i = 0; i < 5; i++) {
-    lever(s, "miss", 0);
-    land(s);
-  }
+await test("DUAL BONUSの終了と再演で、前の上乗せは残らない", () => {
+  const s = flown(0.98);
   s.left = 15;
   lever(s, "bell", 0);
   land(s);
   assert(s.bonusResult && s.verdict);
   assert.equal(driveFrame(displayedScene(s))?.gain, 0);
-  lever(s, "miss", 0);
-  assert.equal(driveFrame(s), undefined);
-  assert.equal(land(s), undefined);
-  lever(s, "miss", 0);
-  assert.equal(land(s), undefined);
-  assert(decideJudge(s));
-  lever(s, "miss", 0);
-  assert.equal(driveFrame(s)!.total, 0);
-  assert.equal(land(s)!.gain, 50);
+  for (let i = 0; i < 2; i++) {
+    lever(s, "miss");
+    assert.equal(driveFrame(s), undefined);
+    assert.equal(land(s), undefined);
+  }
+  assert.equal(s.legend?.total, 0);
+  assert.equal(s.left, 10);
 });

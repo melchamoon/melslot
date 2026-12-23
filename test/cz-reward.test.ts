@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { climbGames } from "../src/engine/climb.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
@@ -29,7 +30,7 @@ await test("上位CZの1/32は当選したGで抽選。途中・最終G・延長
       const t = restore(s);
       assert(finish(t));
       assert.equal(t.mode, roll < 1 / 32 ? "legend" : "rush");
-      assert.equal(t.left, roll < 1 / 32 ? 7 : 50);
+      assert.equal(t.left, roll < 1 / 32 ? climbGames : 50);
       assert.equal(t.games, 1);
       assert.equal(t.pay, 15);
       assert.equal(t.top, 1);
@@ -60,7 +61,7 @@ await test("上位V保証は突入時のレバーで1/32を保存。追加のCZ�
     assert.equal(t.games, 1);
     assert.equal(t.top, 1);
     assert.equal(t.extra, 1);
-    assert.equal(t.left, roll < 1 / 32 ? 7 : 50);
+    assert.equal(t.left, roll < 1 / 32 ? climbGames : 50);
     assert.equal(t.totalIn, 3);
     assert.equal(t.verdict?.kind, roll < 1 / 32 ? "legend" : "upper");
     assert.equal(t.judge?.drive, roll < 1 / 32 ? true : undefined);

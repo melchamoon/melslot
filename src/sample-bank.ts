@@ -110,6 +110,8 @@ export const packedCues = [
   // The button click and the film accent outlast the next lever.
   "bet",
   "finaleAward",
+  // The total of SKY BONUS and DUAL DRIVE.
+  "confirmation",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

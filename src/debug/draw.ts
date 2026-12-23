@@ -1,6 +1,7 @@
 import { isRole } from "../engine/rules.ts";
 import { placeRush, placeTrack } from "../engine/entry.ts";
 import { maxStageGames } from "../engine/boost.ts";
+import type { Climb } from "../engine/climb.ts";
 import { start, stop, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { SkyTurn } from "../engine/sky.ts";
@@ -11,7 +12,15 @@ import { applyPracticeDetails } from "./practice.ts";
 import type { Draft } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
-import { type SkyLuck, steerSky } from "./sky.ts";
+import {
+  type ClimbLuck,
+  type PayNote,
+  payRole,
+  type SkyLuck,
+  skipClimb,
+  steerClimb,
+  steerSky,
+} from "./stages.ts";
 import { startTalk } from "./talk-stage.ts";
 
 // The picture chosen for the card that this lever has just published.
@@ -25,8 +34,17 @@ function showPicture(s: GameState, details: Draft) {
 
 function steer(s: GameState, turn: SkyTurn | null, luck: SkyLuck, rng: Random) {
   if (!s.amount || !s.spin) return;
-  if (!steerSky(s.amount, turn, s.spin.role, luck, rng) || s.spin.forced)
-    return;
+  if (steerSky(s.amount, turn, s.spin.role, luck, rng)) markForced(s);
+}
+function steerFlight(s: GameState, climb: Climb, luck: ClimbLuck, rng: Random) {
+  if (s.spin && steerClimb(climb, s.left, s.spin.role, luck, rng))
+    markForced(s);
+}
+function setNote({ spin }: GameState, note: PayNote) {
+  if (spin?.value) spin.value = note;
+}
+function markForced(s: GameState) {
+  if (!s.spin || s.spin.forced) return;
   s.spin.forced = true;
   s.forced++;
 }
@@ -64,13 +82,20 @@ export function startDebug(
   const luck = blue ? prefs.skyLuck : undefined;
   const turn = s.amount?.turn ?? null;
   const plan = force && details ? describe(force, details).plan : undefined;
+  const { climbLuck } = prefs;
+  const flying = !s.judge && !force ? s.legend?.climb : undefined;
+  const missing = !!flying && !!climbLuck && skipClimb(s, climbLuck);
+  const note = force ? undefined : prefs.payNote;
+  const noted = payRole(s, note);
   if (plan?.zone === "cz") prepareCZ(s, plan.preset);
   // Keep only the ST preview on its selected path through the failure lever.
   if (!force && !s.hold && !s.rematch) delete prefs.fixedStory;
   const role =
     plan?.zone === "cz"
       ? plan.role
-      : force || (prefs.fixedStory && (s.hold || s.rematch) ? "miss" : "");
+      : force ||
+        noted ||
+        (missing || (prefs.fixedStory && (s.hold || s.rematch)) ? "miss" : "");
   if (
     !start(
       s,
@@ -84,6 +109,8 @@ export function startDebug(
   delete prefs.skipParkGate;
   if (prefs.judge) showPicture(s, prefs.judge);
   if (luck) steer(s, turn, luck, rng);
+  if (flying && climbLuck) steerFlight(s, flying, climbLuck, rng);
+  if (noted && note) setNote(s, note);
   if (decided || (!s.judge && !s.hold && !s.rematch)) delete prefs.judge;
   delete prefs.inFlight;
   if (plan?.zone === "practice") applyPracticeDetails(s, force, plan.details);

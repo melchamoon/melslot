@@ -8,10 +8,10 @@ export function stopCabinetSamples(
   // the payout lever, or a transfer into a different game.
   if (!reason || reason === "sky" || reason === "payout")
     stopSample("sirenHigh");
-  if (!reason || reason === "payout") stopSample("overlayResultRainbowB");
   if (!reason) {
     stopGainSound();
-    // The blows of a title. SKY BONUS strikes these through its own mixer.
+    // The blows of a title. The stages in the sky strike these through their
+    // own mixer.
     stopSample("skyTomMid");
     stopSample("skyTomLow");
     stopSample("skyBoom");

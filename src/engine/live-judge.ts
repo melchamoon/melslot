@@ -133,6 +133,8 @@ export function validJudge(s: GameState) {
       legend.total ||
       legend.value ||
       legend.gains ||
+      !legend.climb ||
+      legend.climb.turn ||
       s.hold ||
       s.rematch ||
       s.amount ||

@@ -354,12 +354,15 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
       assert.equal(lever(s, "miss"), "judgeStart");
       finish(s);
       assert(decideJudge(s));
-      for (let i = 0; i < 7; i++) {
-        assert.equal(lever(s, "common", 0.02), undefined);
+      while (s.left) {
+        assert.equal(lever(s, "common", 0.5), undefined);
         finish(s);
       }
+      assert.equal(lever(s, "miss", 0.5), undefined);
+      finish(s);
+      assert.equal(s.mode, "bonus");
       assert.equal(s.bonusType, "legend");
-      for (let i = 0; i < 40 && s.mode === "bonus"; i++) {
+      for (let i = 0; i < 200 && s.mode === "bonus"; i++) {
         lever(s, "bell");
         finish(s);
       }

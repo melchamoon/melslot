@@ -99,10 +99,7 @@ export const bonusScenes: Record<BonusMusic, Music> = {
   ],
 };
 
-type CabinetCue =
-  | Exclude<Cue, `overlay${string}`>
-  | "overlayResultRainbowA"
-  | "overlayResultRainbowB";
+type CabinetCue = Exclude<Cue, `overlay${string}`> | "overlayResultRainbowA";
 export const cueScenes: Record<CabinetCue, Use> = {
   freeze: [
     ["予告・カットイン"],
@@ -143,8 +140,8 @@ export const cueScenes: Record<CabinetCue, Use> = {
   rapidStop: [["開始・場面転換"], ["ST"], "STの初回必殺技と復活技の開始時。"],
   bonusTitle: [
     ["操作・停止", "開始・場面転換"],
-    ["ST", "SKY BONUS"],
-    "STの必殺技の第3停止。STAR MINEが始まるレバー。",
+    ["ST", "SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STの必殺技の第3停止。STAR MINEとDUAL DRIVEが始まるレバー。",
   ],
   sessionRewind: [
     ["開始・場面転換"],
@@ -174,7 +171,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   reelStop: [
     ["操作・停止"],
     ["共通"],
-    "通常のリール停止。DUAL DRIVEの上乗せ中も各停止で鳴る。7揃いでは大当り音と重なる。",
+    "通常のリール停止。7揃いでは大当り音と重なる。",
   ],
   jackpot: [
     ["成功・確定"],
@@ -215,8 +212,8 @@ export const cueScenes: Record<CabinetCue, Use> = {
   ],
   excellent: [
     ["予告・カットイン"],
-    ["SKY BONUS"],
-    "STAR MINEを打ち上げるゲームのレバーと、赤・虹の予告のレバー。",
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEを打ち上げるゲームのレバー。STAR MINEとDUAL DRIVEの赤・虹の予告のレバー。",
   ],
   rise: [
     ["開始・場面転換"],
@@ -236,7 +233,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   hotCut: [
     ["予告・カットイン", "開始・場面転換"],
     ["ST", "DUAL DRIVE・DUAL BONUS"],
-    "STの必殺技の第1停止の赤カット、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。「DUAL DRIVE」の題字に雷が落ち始める瞬間。",
+    "STの必殺技の第1停止の赤カット。「DUAL DRIVE」の題字に雷が落ち始める瞬間。",
   ],
   mechanism: [
     ["成功・確定"],
@@ -244,7 +241,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "青7の逆回転が始まるとき。",
   ],
   jackpotHit: [
-    ["成功・確定", "開始・場面転換"],
+    ["成功・確定", "上乗せ・獲得", "開始・場面転換"],
     [
       "セッション",
       "ボーナス",
@@ -252,7 +249,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
       "SKY BONUS",
       "DUAL DRIVE・DUAL BONUS",
     ],
-    "7 が揃った瞬間。STAR MINEの復活と、500枚以上の合計が決まったあとの紙吹雪。「ボーナス確定」などの題字を打ち込む2回、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
+    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEで月に着いた瞬間と500枚以上の上乗せ、DUAL BONUSで300枚以上の上乗せが出たとき。「ボーナス確定」などの題字を打ち込む2回、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
   ],
   driveBlackout: [
     ["開始・場面転換", "成功・確定"],
@@ -267,44 +264,47 @@ export const cueScenes: Record<CabinetCue, Use> = {
   overlayResultRainbowA: [
     ["予告・カットイン", "上乗せ・獲得"],
     ["ST", "SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STの復活技の技名表示、DUAL DRIVEで300枚以上の上乗せを示唆する第1停止の虹カット。STAR MINEで200枚の玉、250枚以上の締めの大玉、450枚以上の合計が出たとき。",
-  ],
-  overlayResultRainbowB: [
-    ["上乗せ・獲得"],
-    ["DUAL DRIVE・DUAL BONUS"],
-    "DUAL DRIVEの最終停止後、MAX BETで合計枚数のリザルトを開いたとき。",
+    "STの復活技の技名表示。STAR MINEで200枚の玉と250枚以上の締めの大玉が出たとき。DUAL DRIVEとDUAL BONUSの300枚以上の上乗せと、月に着いた瞬間。",
   ],
   skyTomLow: [
     ["操作・停止", "開始・場面転換"],
-    ["SKY BONUS", "セッション"],
-    "STAR MINEを打ち上げるゲームの各リール停止。「セッションチャレンジ」の題字の2段目が着地する瞬間と、「和楽器セッション」の題字に重なる太鼓の2打。",
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS", "セッション"],
+    "STAR MINEを打ち上げるゲームの各リール停止。DUAL DRIVEの第3停止と、DUAL BONUSで枚数が増えるゲームの第1停止。「セッションチャレンジ」の題字の2段目が着地する瞬間と、「和楽器セッション」の題字に重なる太鼓の2打。",
   ],
   skyTomMid: [
     ["操作・停止", "開始・場面転換"],
-    ["SKY BONUS", "セッション"],
-    "STAR MINEの玉を込めるゲームの各リール停止。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS", "セッション"],
+    "STAR MINEの玉を込めるゲームの各リール停止。DUAL DRIVEの第1・第2停止と、DUAL BONUSで枚数が増えるゲームの第2停止。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
   ],
-  skyKick: [["花火"], ["SKY BONUS"], "STAR MINEの花火玉が筒に入った瞬間。"],
+  skyKick: [
+    ["花火", "上乗せ・獲得"],
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEの花火玉が筒に入った瞬間。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで枚数が増えるゲームの第3停止。",
+  ],
   skyCrash: [
     ["開始・場面転換", "上乗せ・獲得"],
-    ["SKY BONUS"],
-    "STAR MINEの開始と復活のレバー、合計が中央に決まった瞬間、打ち上げを飛ばして合計を出すレバー。",
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEとDUAL DRIVEの開始と復活のレバー、打ち上げを飛ばして合計を出すレバー。DUAL DRIVEの上昇と、DUAL DRIVE・DUAL BONUSの大きな上乗せの数字が当たった瞬間。",
   ],
   skyClap: [
     ["上乗せ・獲得"],
-    ["SKY BONUS"],
-    "STAR MINEの合計が中央に決まった瞬間。",
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEとDUAL BONUSの上乗せの数字が当たった瞬間。",
   ],
-  skyPower: [["花火"], ["SKY BONUS"], "STAR MINEを打ち上げるゲームのレバー。"],
+  skyPower: [
+    ["花火", "開始・場面転換"],
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEを打ち上げるゲームのレバー。DUAL DRIVEの開始、上昇、ギターが画面の外へ飛び去るとき。DUAL BONUSで枚数が増えていく拍。",
+  ],
   skyRiser: [
     ["予告・カットイン"],
-    ["SKY BONUS"],
-    "STAR MINEで450枚以上の合計が決まる直前。",
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEで大気圏や月へ上がる直前と、DUAL BONUSの300枚以上の数字が決まる直前。",
   ],
   skyBoom: [
     ["上乗せ・獲得", "花火", "開始・場面転換"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間、合計が中央に決まった瞬間。「DUAL DRIVE」の題字が飛び去る瞬間。",
+    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間。DUAL DRIVEの上昇と、DUAL DRIVE・DUAL BONUSの大きな上乗せの数字が当たった瞬間。「DUAL DRIVE」の題字が飛び去る瞬間。",
   ],
   skyBurst: [
     ["花火"],
@@ -312,16 +312,20 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "STAR MINEの100枚未満の花火が開いた瞬間。",
   ],
   skyWhistle: [["花火"], ["SKY BONUS"], "STAR MINEの花火が筒から上がるとき。"],
-  skySoar: [["花火"], ["SKY BONUS"], "STAR MINEの締めの大玉が上がるとき。"],
+  skySoar: [
+    ["花火", "開始・場面転換"],
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEの締めの大玉が上がるとき。DUAL DRIVEで上昇を始めるときと、ギターが画面の外へ飛び去るとき。",
+  ],
   skyCrackle: [
     ["花火"],
-    ["SKY BONUS"],
-    "STAR MINEの100枚以上の花火と締めの大玉が開いたあとの火花、500枚以上の合計が決まったあとの紙吹雪。",
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEの100枚以上の花火と締めの大玉が開いたあとの火花。DUAL BONUSの300枚以上の数字が決まったあとの紙吹雪。",
   ],
   skyChime: [
-    ["予告・カットイン", "花火"],
-    ["SKY BONUS"],
-    "STAR MINEの100枚未満の花火玉が筒に入った瞬間と、緑の予告のレバー。",
+    ["予告・カットイン", "花火", "上乗せ・獲得"],
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEの100枚未満の花火玉が筒に入った瞬間と、緑の予告のレバー。DUAL DRIVEの緑の予告のレバー、各停止の上乗せ、大気圏に着いた瞬間。DUAL BONUSの枚数が払い出しの表示に届いたとき。",
   ],
   practiceRed: [
     ["予告・カットイン"],
@@ -451,6 +455,11 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["予告・カットイン"],
     ["ST"],
     "STのチャージ3G目、枠が赤になるレバー。",
+  ],
+  confirmation: [
+    ["上乗せ・獲得"],
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "SKY BONUSとDUAL DRIVEで、上乗せの合計が液晶の中央に決まった瞬間。",
   ],
   bet: [["操作・停止"], ["共通"], "MAX BET。リザルトを開くBETでは鳴らない。"],
   finaleAward: [

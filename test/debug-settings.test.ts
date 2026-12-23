@@ -73,6 +73,12 @@ await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天�
     for (let i = 0; i < 1000; i++)
       assert.equal(drawRole(mode, i / 1000, 0), drawRole(mode, i / 1000, 1));
   }
+  // The flight lives on the odds of the ordinary game.
+  for (const setting of [0, 1, 6, 7] as const)
+    for (let i = 0; i < 1000; i++) {
+      const role = drawRole("normal", i / 1000, setting);
+      assert.equal(drawRole("legend", i / 1000, setting), role);
+    }
   for (const mode of ["normal", "cz"] as const) {
     let s = initial();
     s.setting = 0;
@@ -99,7 +105,7 @@ await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天�
     s = reload(s);
     assert(decideJudge(s, () => assert.fail("DUAL DRIVE rerolled")));
     assert.equal(s.mode, "legend");
-    assert.equal(s.left, 7);
+    assert.equal(s.left, 10);
     assert.equal(s.meters[0].legend, 1);
   }
 });

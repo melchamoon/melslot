@@ -1,7 +1,7 @@
 // What the SKY BONUS stage stands on: one picture, one clock, one script.
 // A scene books a sound and the picture that belongs to it for one moment.
 import { createGallery } from "./art.ts";
-import { createFaces, type Faces } from "./faces.ts";
+import { createFaces, type Faces, type Words } from "./faces.ts";
 import { createPainter, stageWidth, type Rgb, type Shock } from "./gl.ts";
 import { clamp, decay, drift, random } from "./motion.ts";
 import { createNumerals, type Numerals } from "./numerals.ts";
@@ -31,8 +31,13 @@ const flashGap = 0.34;
 /** Half a frame. A picture is as often a touch early as it is late. */
 const halfFrame = 0.008;
 
-export function createWorld(canvas: HTMLCanvasElement, ears: Ears) {
-  const painter = createPainter(canvas);
+export function createWorld(
+  canvas: HTMLCanvasElement,
+  ears: Ears,
+  words: Words,
+  clear = false,
+) {
+  const painter = createPainter(canvas, clear);
   if (!painter) return undefined;
   const shapes = createShapes(painter);
   const faces: Faces = {};
@@ -40,7 +45,7 @@ export function createWorld(canvas: HTMLCanvasElement, ears: Ears) {
   const grains = createGrains(2600);
   let numerals: Numerals | undefined;
   const ready = Promise.allSettled([
-    createFaces(painter, faces),
+    createFaces(painter, faces, words),
     createNumerals(painter).then((sheet) => (numerals = sheet)),
   ]);
 
@@ -61,6 +66,7 @@ export function createWorld(canvas: HTMLCanvasElement, ears: Ears) {
   const world = {
     painter,
     shapes,
+    words,
     faces,
     art,
     grains,
@@ -197,9 +203,12 @@ export function createWorld(canvas: HTMLCanvasElement, ears: Ears) {
         grains.add(seed);
       }
     },
+    /** Paper does not flutter down in space. Beads of light float there. */
+    airless: false,
     /** Paper and foil raining over the whole stage. */
     confetti(count: number) {
       if (world.calm) return;
+      if (world.airless) return world.rainbow(count);
       const tints: Rgb[] = [
         [1, 0.86, 0.3],
         [0.35, 0.8, 1],
@@ -225,6 +234,45 @@ export function createWorld(canvas: HTMLCanvasElement, ears: Ears) {
           add: 0,
           fade: 0.2,
         });
+    },
+
+    /** Beads in all colours of the rainbow that fly apart, then hang around
+        the middle and twinkle. They leave the faces and the number free. */
+    rainbow(count: number) {
+      const middle = { x: stageWidth / 2, y: 340 };
+      for (let i = 0; i < count; i++) {
+        const angle = random(0, Math.PI * 2);
+        // The drag stops a bead after this share of its speed.
+        const pace = random(470, 780) / 0.23;
+        const shine = (shift: number) =>
+          0.16 + 1.7 * (0.5 + 0.5 * Math.cos(angle * 2 - shift * 2.094)) ** 1.4;
+        const bead: Seed = {
+          ...middle,
+          sprite: shapes.core,
+          vx: Math.cos(angle) * pace,
+          vy: Math.sin(angle) * pace * 0.6,
+          fall: random(-22, 16),
+          drag: 0.93,
+          life: random(1.5, 3.2),
+          from: random(9, 21),
+          to: 5,
+          tint: [shine(0), shine(1), shine(2)],
+          rise: 0.06,
+          fade: 0.45,
+          twinkle: random(1.2, 2.6),
+          spin: random(-0.5, 0.5),
+        };
+        grains.add(bead);
+        // A soft halo, and now and then a star.
+        if (i % 2)
+          grains.add({
+            ...bead,
+            sprite: i % 5 ? shapes.glow : shapes.star,
+            from: i % 5 ? random(46, 88) : random(38, 78),
+            to: 20,
+            alpha: i % 5 ? 0.5 : 0.9,
+          });
+      }
     },
 
     begin() {

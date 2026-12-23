@@ -177,10 +177,7 @@ export function drawSpin(
   // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
   const nav =
     verdict?.kind !== "opening" &&
-    ((debugBuild && orderBell) ||
-      s.mode === "bonus" ||
-      ending ||
-      (s.mode === "legend" && !s.judge)) &&
+    ((debugBuild && orderBell) || s.mode === "bonus" || ending) &&
     role === "bell" &&
     !common
       ? orders[blueTurn ? 0 : Math.floor(rng() * 6)]
@@ -236,7 +233,7 @@ export function drawSpin(
   if (
     !section &&
     !force &&
-    (s.mode === "normal" || s.mode === "cz") &&
+    (s.mode === "normal" || s.mode === "cz" || s.mode === "legend") &&
     role === "bell" &&
     commonBell(s, rng)
   )

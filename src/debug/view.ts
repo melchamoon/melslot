@@ -11,7 +11,7 @@ import { placePane } from "./place-view.ts";
 import { autoSpeeds, limits, pauses } from "./preferences.ts";
 import { segments } from "./segments.ts";
 import { talkPane, talkSheet } from "./talk-view.ts";
-import { skyPane } from "./sky-view.ts";
+import { stagePanes } from "./stage-view.ts";
 import { filmTile, icon, sectionMarkup, tileGrid } from "./tiles.ts";
 
 export const films = {
@@ -35,7 +35,7 @@ export const sessionPreviews: Record<string, [string, string]> = {
   opening: ["ユニゾン→ボーナス", "assets/cz-win"],
   upper: ["合奏→上位RUSH", "assets/wa-win"],
   high: ["超ユニゾン→ボーナス", "assets/high-win"],
-  legend: ["合奏→DUAL DRIVE", "posters/stage-duo"],
+  legend: ["合奏→DUAL DRIVE", "posters/sky-climb"],
 };
 export const notices: Record<string, [string, string]> = {
   none: ["告知・通常", "assets/bonus-celebrate"],
@@ -136,7 +136,7 @@ function runPane() {
 const page = (id: DrawPage) => () => pages[id].map(sectionMarkup).join("");
 function bonusPane() {
   const [sevens, ...others] = pages.bonus.map(sectionMarkup);
-  return [sevens, skyPane(), ...others].join("");
+  return [sevens, stagePanes(), ...others].join("");
 }
 export const tabs = [
   ["role", "役", page("role")],

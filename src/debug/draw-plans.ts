@@ -1,6 +1,6 @@
 import { parts, skillLevels } from "../engine/skills.ts";
 import { livePointLimit } from "../engine/live-points.ts";
-import { driveGames } from "../engine/legend.ts";
+import { climbGames } from "../engine/climb.ts";
 import { maxStageGames, stageLengths } from "../engine/boost.ts";
 import { parkGates } from "../engine/park.ts";
 import { judgeDetails } from "./judge.ts";
@@ -337,8 +337,8 @@ function build(flag: Flag, f: Form) {
         "left",
         "残りG",
         1,
-        flag === "legend" ? driveGames : rushGames.main,
-        flag === "legend" ? driveGames : rushGames.main,
+        flag === "legend" ? climbGames : rushGames.main,
+        flag === "legend" ? climbGames : rushGames.main,
       ),
     } as const;
   return undefined;

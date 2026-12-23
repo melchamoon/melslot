@@ -70,17 +70,6 @@
       --at: var(--bottom);
     }
   }
-
-  main[data-drive="drive"]:not([data-calm])
-    .strip[data-flashing][data-payline="replay"] {
-    --payline-signal: driveDip 360ms;
-    &:where(.reel:nth-child(1) > *) {
-      --payline-signal: driveDip 360ms 80ms;
-    }
-    &:where(.reel:nth-child(2) > *) {
-      --payline-signal: driveDip 360ms 40ms;
-    }
-  }
 }
 @keyframes bellInvert {
   0%,
@@ -104,16 +93,6 @@
   30%,
   47% {
     filter: brightness(0.28);
-  }
-}
-@keyframes driveDip {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  30%,
-  55% {
-    filter: brightness(0.22);
   }
 }
 @keyframes melonSpot {

@@ -109,9 +109,10 @@ function indexQuads() {
   return list;
 }
 
-export function createPainter(canvas: HTMLCanvasElement) {
+/** A clear painter leaves the page behind it in sight. */
+export function createPainter(canvas: HTMLCanvasElement, clear = false) {
   const context = canvas.getContext("webgl2", {
-    alpha: false,
+    alpha: clear,
     antialias: false,
     depth: false,
     stencil: false,
@@ -261,7 +262,7 @@ export function createPainter(canvas: HTMLCanvasElement) {
     bound = undefined;
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.frame);
     gl.viewport(0, 0, scene.width, scene.height);
-    gl.clearColor(0, 0, 0, 1);
+    gl.clearColor(0, 0, 0, clear ? 0 : 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -366,6 +367,7 @@ export function createPainter(canvas: HTMLCanvasElement) {
       gl.uniform1i(finishing.at(`light${i}`), i + 1);
     }
     gl.uniform1f(finishing.at("bloom"), bloom);
+    gl.uniform1f(finishing.at("ground"), clear ? 0 : 1);
     const flash = look.flash ?? [0, 0, 0];
     gl.uniform3f(finishing.at("flash"), flash[0], flash[1], flash[2]);
     const waves = new Float32Array(maxShocks * 4);

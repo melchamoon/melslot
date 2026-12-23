@@ -1,5 +1,5 @@
 // The running total, the games left and the numbers that fly into the total.
-import { title } from "./faces.ts";
+import { awardAmountTier } from "../engine/award-amount.ts";
 import { stageWidth, type Rgb } from "./gl.ts";
 import { measure, write } from "./lettering.ts";
 import { backOut, clamp, decay, easeIn, mix, smooth, span } from "./motion.ts";
@@ -20,14 +20,23 @@ export function heatColour(heat: number, time: number): Rgb {
     0.62 + 0.38 * Math.sin(time * 5 + (shift * Math.PI * 2) / 3);
   return [wave(0), wave(1), wave(2)];
 }
+/** From 300 on, one gain and a total alike shine in every colour. */
+const rich = (value: number) => awardAmountTier(value) === "large";
 /** Silver, gold and rainbow foil for small, middle and large numbers. */
 export const foil = (value: number): Finish =>
-  value >= 200 ? "prism" : value >= 50 ? "gold" : "diamond";
+  rich(value) ? "prism" : value >= 50 ? "gold" : "diamond";
 
 // The total waits in its corner and comes to the middle when the zone closes.
 const corner = { x: stageWidth - 34, y: 88, height: 98 };
-const centre = { x: stageWidth / 2, y: 522, height: 270 };
+const centre = { x: stageWidth / 2, height: 270 };
 const titleAt = { x: 34, y: 60, size: 46 };
+/** Room that a number keeps to both sides of the glass. */
+const rim = 30;
+/** The nearest place at which the whole number is in the picture. */
+export function inside(text: string, x: number, height: number) {
+  const half = rim + numberLength(text, height) / 2;
+  return clamp(x, half, stageWidth - half);
+}
 /** The bend that takes a number from `y` over the picture, not across it. */
 export const above = (y: number, lane = 135) =>
   mix(y, corner.y, easeIn(0.5)) - lane;
@@ -50,11 +59,14 @@ type Pop = {
 };
 
 export function createHud(world: World) {
+  const { title } = world.words;
   let goal = 0;
   let shown = 0;
   let bump = -9;
   let pops: Pop[] = [];
   let lift = { from: 0, to: 0, at: -9, length: 0 };
+  /** Height at which the total stands in the middle. */
+  let middle = 360;
   let entrance = { at: -9, leave: -9, words: "" };
   /** Rises faster and faster, so that it strikes its place on the way in. */
   const lifted = () => {
@@ -73,7 +85,7 @@ export function createHud(world: World) {
     return {
       share,
       x: mix(corner.x - small / 2, centre.x, share),
-      y: mix(corner.y, centre.y, share),
+      y: mix(corner.y, middle, share),
       height: mix(corner.height, large, share),
     };
   }
@@ -145,9 +157,11 @@ export function createHud(world: World) {
       goal += value;
       bump = world.time;
     },
-    /** Moves the total to the middle (1) or back to its corner (0). */
-    lift(to: number, length: number) {
-      lift = { from: lifted(), to, at: world.time, length };
+    /** Moves the total to a height in the middle, or back to its corner. */
+    lift(to: number | null, length: number) {
+      if (to !== null) middle = to;
+      const share = Number(to !== null);
+      lift = { from: lifted(), to: share, at: world.time, length };
     },
     /** The name of the stage fills the screen, then takes its corner. */
     enter(words: string) {
@@ -176,10 +190,11 @@ export function createHud(world: World) {
         bend = 120,
       } = {},
     ) {
+      const text = "+" + value;
       pops.push({
-        text: "+" + value,
+        text,
         value,
-        x,
+        x: inside(text, x, height),
         y,
         height,
         at,
@@ -224,10 +239,12 @@ export function createHud(world: World) {
           : arrival;
         const fly = span(age, pop.hold, pop.travel);
         const pull = easeIn(fly);
-        const x = mix(pop.x, goalAt.x, pull);
+        const size = pop.height * landing * settle * mix(1, 0.42, pull);
+        const way = mix(pop.x, goalAt.x, pull);
+        // A number that still falls may be larger than the glass.
+        const x = pull ? inside(pop.text, way, size) : way;
         const y =
           mix(pop.y, goalAt.y, pull) - Math.sin(fly * Math.PI) * pop.bend;
-        const size = pop.height * landing * settle * mix(1, 0.42, pull);
         const glow = decay(Math.max(0, age), 0.12);
         painter.draw(shapes.glow, {
           x,
@@ -293,48 +310,19 @@ export function createHud(world: World) {
         x,
         y,
         height: height * (1 + hit * mix(0.16, 0.1, share)),
-        finish: goal >= 500 ? "prism" : "gold",
+        finish: rich(Number(text)) ? "prism" : "gold",
         look: { tint: [1 + hit * 1.4, 1 + hit * 1.2, 1 + hit] },
       });
     },
-    /** Name of the stage with one lamp for every game left to load. */
-    drawTitle(lamps: number, lit: number) {
-      const { painter, faces, shapes, time } = world;
+    /** Name of the stage in its corner, or on the way there. Returns how far
+        it has come, for what stands below it. */
+    drawTitle() {
+      const { painter, faces, time } = world;
       const home = smooth(span(time, entrance.leave, 0.3));
       if (faces.label && home >= 1)
         write(painter, faces.label, title, { ...titleAt, align: "left" });
-      for (let i = 0; i < (home ? lamps : 0); i++) {
-        const on = i < lit;
-        const x = 58 + i * 50;
-        painter.draw(shapes.dot, {
-          x,
-          y: 124,
-          width: 36,
-          height: 36,
-          tint: on ? [1, 1, 1] : [0.08, 0.2, 0.42],
-          alpha: (on ? 1 : 0.6) * home,
-        });
-        if (!on) continue;
-        const tint: Rgb = [0.5, 1.5, 2.2];
-        painter.draw(shapes.core, {
-          x,
-          y: 124,
-          width: 34,
-          height: 34,
-          tint,
-          alpha: home,
-        });
-        painter.draw(shapes.glow, {
-          x,
-          y: 124,
-          width: 110,
-          height: 110,
-          tint,
-          alpha: 0.5 * home,
-          add: 1,
-        });
-      }
       if (home < 1) drawEntrance(home);
+      return home;
     },
     /** A phrase that slams in, stays and slides away. */
     drawCall(text: string, from: number, stay: number, y = 360, size = 104) {

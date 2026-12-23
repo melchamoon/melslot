@@ -79,6 +79,7 @@ uniform float bloom;
 uniform vec3 flash;
 uniform vec4 shocks[4];
 uniform float heights[4];
+uniform float ground;
 out vec4 result;
 const vec2 frame = vec2(16.0 / 9.0, 1.0);
 
@@ -99,9 +100,13 @@ void main() {
     spot -= away / max(far, 0.001) / frame * bump * heights[i];
     ridge += bump * heights[i];
   }
-  vec3 c = texture(picture, spot).rgb;
+  vec4 ink = texture(picture, spot);
+  vec3 c = ink.rgb;
   vec3 light = texture(light0, spot).rgb * 0.55 + texture(light1, spot).rgb * 0.6 +
     texture(light2, spot).rgb * 0.7;
   c += light * bloom + ridge * 5.0;
-  result = vec4(soften(c + flash), 1.0);
+  c = soften(c + flash);
+  // Over a film the light covers as much as it shines.
+  float cover = max(ink.a, max(c.r, max(c.g, c.b)));
+  result = vec4(c, max(ground, min(cover, 1.0)));
 }`;

@@ -92,7 +92,8 @@ test("STAR MINEは専用の曲と打音で進み、再読み込みでは繰り�
   expect(count("whistle")).toBe(9);
   expect(count("burst")).toBe(9);
   expect(count("soar")).toBe(1);
-  expect(count("rainbow")).toBe(2);
+  expect(count("rainbow")).toBe(1);
+  expect(show.slice(-1)).toEqual(["finale"]);
   await pull(page);
   await checkSong(page, "blueBonus");
   expect(await music(page)).toHaveLength(2);

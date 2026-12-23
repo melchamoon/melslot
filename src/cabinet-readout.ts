@@ -11,6 +11,18 @@ const countAmount = document.createElement("span");
 const countDigits = document.createElement("span");
 countAmount.className = "medal-digits";
 countAmount.append(countDigits);
+let left = 0;
+let flying = 0;
+function paintLeft() {
+  const digits = String(Math.max(0, left - flying));
+  if (countDigits.textContent !== digits)
+    countDigits.dataset.digit = countDigits.textContent = digits;
+}
+/** Keeps medals out of the readout that are still on their way to it. */
+export function holdMedals(medals: number) {
+  flying = medals;
+  paintLeft();
+}
 
 // Keep the type and payout out of the HUD until the sevens land.
 // A restored seven is already settled and does not need another reveal.
@@ -79,9 +91,8 @@ export function cabinetReadout(
     // looks over must not differ from one that is.
     count.textContent = "枚数決定";
   } else if (view.mode === "bonus") {
-    const digits = String(view.left);
-    if (countDigits.textContent !== digits)
-      countDigits.dataset.digit = countDigits.textContent = digits;
+    ({ left } = view);
+    paintLeft();
     if (countAmount.parentNode !== count)
       count.replaceChildren("LAST ", countAmount);
   } else {
@@ -92,6 +103,11 @@ export function cabinetReadout(
           : (s.scene?.readout
               ? view.since + 1
               : s.since + Number(!!view.spin)) + " G"
-        : "残り " + view.left + " G";
+        : "残り " +
+          Math.max(
+            0,
+            view.left - Number(view.mode === "legend" && !!view.spin),
+          ) +
+          " G";
   }
 }

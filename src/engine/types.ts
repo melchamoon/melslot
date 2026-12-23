@@ -1,6 +1,7 @@
 import type { DailyStage } from "../daily-stage.ts";
 import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
+import type { Climb } from "./climb.ts";
 import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
 import type { TalkChoice } from "../talks.ts";
@@ -264,7 +265,6 @@ export interface GameState {
   bonusNotice: BonusNotice | null;
   // A replay can open the result without placing a paid bet.
   resultBet: boolean;
-  driveResultPending: boolean;
   bonusProgress: BonusResult | null;
   bonusResult: BonusResult | null;
   judge: LiveJudge | null;
@@ -305,7 +305,13 @@ export interface GameState {
   extra: number;
   top: number;
   legends: number;
-  legend: { total: number; gains: number; value: number } | null;
+  /** `climb` exists from the win of DUAL DRIVE until its medals are paid. */
+  legend: {
+    total: number;
+    gains: number;
+    value: number;
+    climb?: Climb;
+  } | null;
   history: { g: number; label: string; diff: number }[];
   graph: number[];
   lastClip: Clip | "";

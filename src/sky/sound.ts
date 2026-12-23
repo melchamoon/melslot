@@ -30,6 +30,8 @@ export const takes = {
   small: { from: "overlayResultSmallA", hit: 0.015 },
   large: { from: "overlayResultLargeA", gain: 0.15, hit: 0.015 },
   rainbow: { from: "overlayResultRainbowA", gain: 0.16, hit: 0.015 },
+  // The total of a zone, with nothing else around it.
+  finale: { from: "confirmation" },
   jackpot: { from: "jackpotHit", gain: 0.2, hit: 0.004 },
   chime: { from: "skyChime", hit: 0.025 },
   excellent: { from: "excellent", gain: 0.4, hit: 0.025 },

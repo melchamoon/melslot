@@ -1,4 +1,4 @@
-import { driveGames } from "../engine/legend.ts";
+import { climbGames } from "../engine/climb.ts";
 import { activeCeiling } from "../engine/ceiling.ts";
 import { initial } from "../engine/game.ts";
 import { challenges } from "../engine/practice.ts";
@@ -244,11 +244,11 @@ export function highlights(): Group[] {
         {
           id: "drive",
           label: "DUAL DRIVE・開幕",
-          image: "posters/stage-duo",
+          image: "posters/sky-climb",
           flag: "legend",
-          details: { track: "guitar", left: String(driveGames) },
+          details: { track: "guitar", left: String(climbGames) },
           guide:
-            "確定画とLIVE JUDGEを各1G。次のレバーで暗転し、その次のゲームから上乗せ。",
+            "確定画とLIVE JUDGEを各1G。次のレバーで暗転し、その次のゲームからギターで昇ります。",
         },
       ],
     },

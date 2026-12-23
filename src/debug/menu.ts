@@ -29,7 +29,7 @@ import { prepareTalk, setupBooking } from "./booking.ts";
 import { resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
 import { setupPlaces } from "./place-view.ts";
-import { setupSky } from "./sky-view.ts";
+import { setupStages } from "./stage-view.ts";
 import { segment } from "./segments.ts";
 import { startDebug, stopDebug } from "./draw.ts";
 import { describe } from "./draw-plans.ts";
@@ -115,6 +115,8 @@ export function setupDebug(host: Cabinet) {
     delete preferences.judge;
     delete preferences.talk;
     delete preferences.skyLuck;
+    delete preferences.climbLuck;
+    delete preferences.payNote;
     Object.assign(preferences, next ?? debugPreferences());
     if (!host.state().spin?.forced) delete preferences.inFlight;
     booking.forget();
@@ -221,7 +223,11 @@ export function setupDebug(host: Cabinet) {
     (visit) => booking.move(visit),
     commitDraw,
   );
-  const displaySky = setupSky(preferences, () => booking.takeSky(), commit);
+  const displayStages = setupStages(
+    preferences,
+    (id) => booking.takeStage(id),
+    commit,
+  );
   keepSelection();
   $("resetState").onclick = () => booking.reset();
   setting.group.onchange = () => {
@@ -410,7 +416,7 @@ export function setupDebug(host: Cabinet) {
     syncChoice(setting, s.setting);
     displayDraw(s, preview?.title);
     displayPlaces();
-    displaySky(s);
+    displayStages(s);
     talkList.display();
     if (preview !== lastFilm) {
       lastFilm = preview;

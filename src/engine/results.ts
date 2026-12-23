@@ -47,11 +47,8 @@ export function latest(s: GameState) {
     return run.end === s.games - 1 ? run : null;
   return s.mode === "normal" && run.end === s.games ? run : null;
 }
-export function driveResult(s: GameState) {
-  return s.driveResultPending;
-}
 export function hasBetResult(s: GameState) {
-  return !s.spin && !!(s.bonusResult || driveResult(s) || latest(s));
+  return !s.spin && !!(s.bonusResult || latest(s));
 }
 const uint = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export function validLive(s: GameState) {

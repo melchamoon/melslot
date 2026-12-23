@@ -166,6 +166,8 @@ const checksums = {
   bet: "4066facedcbb7c5d54b00d02ed0a6695db3d89a65a36c5313f39745fe4a19adf",
   finaleAward:
     "75602afe0e49d2f161f585d521362cfb9b958762e04c184f3f99d80565f3b54b",
+  confirmation:
+    "6ead773dff4fdaf4257919decd1bebc5b84193aaf6d342355cc1188d2b11674b",
 };
 
 const wav = [
@@ -198,6 +200,7 @@ const wav = [
   ["overlayResultLargeB", 5, 0.13],
   ["overlayResultRainbowA", 5, 0.13],
   ["overlayResultRainbowB", 5, 0.13],
+  ["confirmation", 5, 0.25],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -224,9 +227,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ94音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ95音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 94);
+  assert.equal(bank.size, 95);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -422,6 +425,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
       "moveTitle",
       "rapidStop",
       "bonusTitle",
+      "confirmation",
     ],
   );
 });
@@ -463,7 +467,6 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "blackout.wav",
     "rise-effect.wav",
     "chance-stop.wav",
-    "confirmation.wav",
     "cut-in.wav",
     "bonus-notice-unused.mp3",
     "suspense.wav",

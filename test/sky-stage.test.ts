@@ -8,77 +8,56 @@ import {
   sum,
   type SkyAmount,
 } from "../src/engine/sky.ts";
+import {
+  climbGames,
+  climbTop,
+  drawClimb,
+  flyOn,
+  openClimb,
+} from "../src/engine/climb.ts";
 import type { Role } from "../src/engine/types.ts";
+import { type ClimbView, climbZone } from "../src/sky/climb.ts";
 import { createClosing } from "../src/sky/closing.ts";
-import { createHud } from "../src/sky/hud.ts";
-import { createMine } from "../src/sky/mine.ts";
-import type { View } from "../src/sky/scene.ts";
-import { createWorld } from "../src/sky/world.ts";
+import { createHud, foil, inside } from "../src/sky/hud.ts";
+import { numberLength } from "../src/sky/numerals.ts";
+import { mineZone, type MineView } from "../src/sky/mine.ts";
+import type { Zone } from "../src/sky/scene.ts";
+import { openBench } from "./stage-bench.ts";
 import { dice } from "./support.ts";
 
-// Stands in for the canvas and its contexts. Every call answers with the same
-// blank, so a stage can run its whole show without drawing a picture.
-const blank: object = new Proxy(() => {}, {
-  get: (_, key) =>
-    key === Symbol.toPrimitive
-      ? () => 1
-      : typeof key === "string" && /^[A-Z][A-Z0-9_]*$/.test(key)
-        ? 1
-        : blank,
-  apply: () => blank,
-  set: () => true,
-});
-Object.assign(globalThis, { document: blank, Image: blank });
-
-const frameMs = 1000 / 60;
-/** One stage with its own clock. Nothing here waits for real time. */
-function open() {
-  let now = 1000;
-  let held = false;
-  const booked: number[] = [];
-  performance.now = () => now;
-  const canvas = Object.create(null);
-  canvas.getContext = () => blank;
-  canvas.addEventListener = () => {};
-  const world = createWorld(canvas, {
-    playAt: (_, moment) => void booked.push(moment),
-    // The device needs a moment to sound the strike under the finger.
-    strike: () => now + 60,
-    hush() {},
-    mute() {},
-    held: () => held,
-    beat: () => ({ phase: now / 400, ms: 400 }),
-  });
-  assert(world);
+/** One stage with its own clock. */
+function open(zone: Zone = mineZone) {
+  const { world, booked, cues, hold, frame: tick } = openBench(zone.words);
   const hud = createHud(world);
-  const scene = createMine(world, hud);
-  const closing = createClosing(world, hud);
-  let frames = 0;
-  function frame() {
-    now += frameMs;
-    const dt = world!.advance(now / 1000, now);
-    scene.step(dt);
-    closing.step(dt);
-    hud.step(dt);
-    if (frames++ % 12) return;
-    scene.draw();
-    closing.draw();
-    hud.drawPops();
-    hud.drawTotal();
-  }
+  const { scene, card } = zone.assemble(world, hud);
+  const closing = createClosing(world, hud, card);
+  const frame = () =>
+    tick(
+      (dt) => {
+        scene.step(dt);
+        closing.step(dt);
+        hud.step(dt);
+      },
+      () => {
+        scene.draw();
+        closing.draw();
+        scene.drawCall?.();
+        hud.drawPops();
+        hud.drawTotal();
+      },
+    );
   const run = (ms: number) => {
-    for (const end = now + ms; now < end;) frame();
+    for (const end = performance.now() + ms; performance.now() < end;) frame();
   };
-  // Sets the stage clock.
-  world.advance(now / 1000, now);
   return {
     world,
     hud,
     scene,
     closing,
     booked,
+    cues,
     run,
-    hold: (value: boolean) => (held = value),
+    hold,
     finish() {
       for (let i = 0; world.busy; i++) {
         assert(i < 1500, "the stage never comes to rest");
@@ -121,15 +100,18 @@ function play(
   drawTurn(a, role, rng);
   const { turn } = a;
   assert(turn);
-  const view = (stops: number): View => ({
+  const view = (stops: number): MineView => ({
     a: structuredClone(a),
     turn: structuredClone(turn),
+    total: a.value,
+    heat: turn.heat,
     stops,
+    over: stops === 3 && !turn.load,
   });
   const { hud, scene, closing, hold, run } = stage;
   if (closing.open) closing.revive();
   if (first) scene.rest(view(0));
-  scene.lever(view(0));
+  scene.lever(view(0), first);
   run(500);
   let done = false;
   for (const [i, reel] of [2, 0, 1].entries()) {
@@ -162,5 +144,185 @@ await test("画面に積み上がる枚数は、保存した枚数と一致す�
       stage.finish();
       assert.equal(hud.goal, a.value);
     }
+  }
+});
+
+await test("DUAL DRIVEの合計は停止した分だけ積み上がり、終了画面でも保存した枚数と一致する", () => {
+  for (let seed = 0; seed < 60; seed++) {
+    const rng = dice(seed * 31 + 7);
+    const stage = open(climbZone);
+    const { hud, scene, closing, hold, run } = stage;
+    const climb = openClimb();
+    let left = climbGames;
+    let total = 0;
+    for (let done = false; !done;) {
+      const first = !climb.turn;
+      const role = drawRole("legend", rng(), 1);
+      const before = left;
+      const turn = (climb.turn = drawClimb(climb, left, role, rng));
+      const view = (stops: number): ClimbView => ({
+        total,
+        heat: turn.heat,
+        stops,
+        over: stops === 3 && turn.ends,
+        stage: climb.stage,
+        stay: climb.stay + (stops % 3) / 3,
+        left,
+        extra: !before,
+        turn: structuredClone(turn),
+      });
+      if (closing.open) closing.revive();
+      if (first) scene.rest(view(0));
+      scene.lever(view(0), first);
+      run(500);
+      for (const [i, reel] of [2, 0, 1].entries()) {
+        total += turn.gains[i];
+        if (i === 2) left = flyOn(climb, left);
+        hold(i === 2);
+        scene.stop(view(i + 1), reel);
+        run(700);
+        assert(hud.goal <= total, "the total gives it away");
+        hold(false);
+      }
+      stage.finish();
+      assert.equal(hud.goal, total, `${seed} ${climb.games}`);
+      if (!turn.ends) continue;
+      closing.begin(total);
+      stage.finish();
+      assert.equal(hud.goal, total);
+      done = !turn.returns;
+    }
+  }
+});
+
+await test("4桁の上乗せも液晶からはみ出さず、収まる数字の位置は変えない", () => {
+  for (const text of ["+50", "+500", "+1000"]) {
+    const half = numberLength(text, 224) / 2;
+    for (const x of [0, 968, 1280]) {
+      const seat = inside(text, x, 224);
+      assert(seat - half > 0 && seat + half < 1280, `${text} ${x}`);
+    }
+  }
+  assert.equal(inside("+500", 940, 224), 940);
+});
+
+await test("上乗せの数字は300枚から虹になる", () => {
+  assert.deepEqual([200, 250, 299].map(foil), ["gold", "gold", "gold"]);
+  assert.deepEqual([300, 500, 1000].map(foil), ["prism", "prism", "prism"]);
+});
+
+await test("上乗せの合計は、ゾーンと枚数にかかわらず専用の1音だけで鳴る", () => {
+  const totals = [300, 400, 450, 500, 1000, 2400, 4000, 9990];
+  for (const zone of [mineZone, climbZone])
+    for (const total of totals) {
+      const stage = open(zone);
+      stage.closing.begin(total);
+      stage.finish();
+      assert.equal(stage.hud.goal, total);
+      assert.deepEqual(stage.cues, ["finale"], `${zone.id} ${total}`);
+    }
+});
+
+const idle = {
+  gains: [0, 0, 0],
+  heat: 0,
+  rise: false,
+  ends: false,
+  returns: false,
+  stock: 0,
+};
+await test("300枚以上を加えて上昇するゲームは、枚数が決まってから上昇し、レバーで飛ばしても合計は合う", () => {
+  const gains = [50, 50, 500];
+  for (const lever of [0, 300, 1200]) {
+    const bench = open(climbZone);
+    const { world, hud, scene, cues, run } = bench;
+    const view = (stops: number): ClimbView => ({
+      total: sum(gains.slice(0, stops)),
+      heat: 0,
+      stops,
+      over: false,
+      stage: stops < 3 ? 3 : 4,
+      stay: 0,
+      left: 5,
+      extra: false,
+      turn: { ...idle, gains, rise: true },
+    });
+    scene.rest(view(0));
+    scene.lever(view(0), true);
+    for (const stops of [1, 2, 3]) {
+      run(600);
+      scene.stop(view(stops), stops - 1);
+    }
+    if (!lever) {
+      run(900);
+      assert(cues.includes("rainbow"), "the number lands");
+      const landed = cues.length;
+      bench.finish();
+      assert(cues.slice(landed).includes("power"), "then they climb");
+    } else {
+      run(lever);
+      world.clear();
+      world.still();
+      hud.set(600);
+      scene.rest(view(3));
+      bench.finish();
+    }
+    assert.equal(hud.goal, 600, String(lever));
+  }
+});
+
+await test("月へは4拍かけて飛び、上昇では枚数が増えない。途中のレバーでも合計は合う", () => {
+  const gains = [10, 20, 100];
+  const view = (stops: number, stage = climbTop - 1): ClimbView => ({
+    total: sum(gains.slice(0, stops)),
+    heat: 0,
+    stops,
+    over: false,
+    stage,
+    stay: stage < climbTop ? 1 + stops / 3 : 0,
+    left: 5,
+    extra: false,
+    turn: { ...idle, gains, rise: true },
+  });
+  const moon = (stops: number): ClimbView => ({
+    ...view(0, climbTop),
+    total: stops < 3 ? 130 : 430,
+    stops,
+    turn: { ...idle, gains: [0, 0, 300] },
+  });
+  for (const lever of [0, 200, 900, 1900, 2600]) {
+    const bench = open(climbZone);
+    const { world, hud, scene, run } = bench;
+    scene.rest(view(0));
+    scene.lever(view(0), true);
+    run(600);
+    scene.stop(view(1), 0);
+    run(300);
+    scene.stop(view(2), 1);
+    run(700);
+    scene.stop(view(3, climbTop), 2);
+    run(lever || 1200);
+    if (!lever) {
+      assert.equal(hud.goal, 130, "the medals do not wait for the moon");
+      const from = performance.now();
+      bench.finish();
+      const took = performance.now() - from;
+      assert(took > 1000 && took < 4000, String(took));
+    }
+    world.clear();
+    world.still();
+    hud.set(130);
+    scene.rest(view(3, climbTop));
+    // The moon adds one number after its third stop.
+    scene.lever(moon(0), false);
+    for (const stops of [1, 2]) {
+      run(500);
+      scene.stop(moon(stops), stops);
+    }
+    run(500);
+    assert.equal(hud.goal, 130, String(lever));
+    scene.stop(moon(3), 0);
+    bench.finish();
+    assert.equal(hud.goal, 430, String(lever));
   }
 });

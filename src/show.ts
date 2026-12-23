@@ -4,7 +4,6 @@ import type { GameState } from "./engine/types.ts";
 import type { SceneView } from "./scene-view.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
-import type { DriveCut } from "./drive-frame.ts";
 import { bonusSkills, finalGifts, showGifts } from "./gift-view.ts";
 import { altScenery } from "./scenery.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
@@ -129,17 +128,13 @@ export function setScene(
   s: SceneView,
   { active: aligning, sevenLanded }: { active: boolean; sevenLanded: boolean },
   settled: GameState,
-  {
-    auto,
-    suspense,
-    driveCut,
-  }: { auto: boolean; suspense: boolean; driveCut?: DriveCut },
+  { auto, suspense }: { auto: boolean; suspense: boolean },
 ) {
   cabinet.toggleAttribute("data-calm", auto);
   const deciding = showJudge(settled, aligning, sevenLanded);
-  // The SKY stage lies over the sevens that opened it.
+  // A stage in the sky lies over the sevens that opened it.
   const judge = showSky(settled) || deciding;
-  showDrive(s, driveCut);
+  showDrive(s);
   const recap = showRecap(settled);
   const cue = practiceDisplay(s);
   const next = sceneStage(s, cue);

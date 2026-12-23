@@ -167,14 +167,6 @@ main:has(
           --lamp-tint: #238aff;
         }
       }
-      &[data-drive]:not([data-drive="payout"]) {
-        --lamp-tint: #fc3585;
-        --lamp-pace: 950ms;
-      }
-      &[data-drive="finish"] {
-        --lamp-tint: #ff1937;
-        --lamp-pace: 700ms;
-      }
     }
 
     /* The waiting light belongs to the visible card. Only the short
@@ -198,16 +190,20 @@ main:has(
     &:has(#awardArt:not([hidden], [data-restored])):not(
         :has(.frame[data-reveal], #judgeView:not([hidden]))
       ),
-    &:has(#driveScore[data-motion][data-sky-award="reveal"]) {
+    &[data-award] {
       --glass-start: 0s;
       --lamp-wave: cabinet-wave;
       --lamp-pace: 680ms;
-      &:has(#driveScore[data-sky-award="reveal"]) {
+      &[data-award="small"] {
+        --lamp-tint: #6fd8ff;
+      }
+      &[data-award="medium"] {
         --lamp-tint: #ffb019;
       }
     }
 
     &.rainbow,
+    &[data-award="large"],
     &:has(#driveEntry[data-strike]) {
       --glass-start: 0s;
       --lamp-wave: cabinet-wave;
@@ -225,12 +221,7 @@ main:has(
       --lamp-pace: 1.6s;
     }
 
-    /* The existing score intro is the clock. Skipping to the next lever
-       or restoring a saved score cannot leave a delayed flash behind. */
-    &:has(
-      #driveEntry:not([data-strike]),
-      #driveScore[data-motion][data-sky-award="intro"]
-    ) {
+    &:has(#driveEntry:not([data-strike])) {
       --lamp-wave: none;
       &::before,
       &::after,

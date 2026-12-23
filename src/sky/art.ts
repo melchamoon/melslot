@@ -1,4 +1,4 @@
-// Pictures of the SKY BONUS stage. A scene lists what it needs and keeps
+// Pictures of the stages in the sky. A scene lists what it needs and keeps
 // drawing without a picture until it has arrived.
 import { asset } from "../files.ts";
 import {
@@ -20,6 +20,14 @@ const files = {
   back: "sky-duo-back.webp",
   tube: "sky-tube.webp",
   shell: "sky-shell.webp",
+  ride: "sky-duo-ride.webp",
+  climbCall: "climb-call.webp",
+  climbCloud: "climb-cloud.jpg",
+  climbBlue: "climb-blue.webp",
+  climbDusk: "climb-dusk.webp",
+  climbStars: "climb-stars.webp",
+  climbEarth: "climb-earth.webp",
+  climbMoon: "climb-moon.webp",
 } as const;
 export type Art = keyof typeof files;
 export const cloudArt = ["cloudA", "cloudB", "cloudC", "cloudD"] as const;

@@ -58,6 +58,8 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   skySoar: ["sky-soar.flac", 42],
   skyCrackle: ["sky-crackle.flac", 50],
   skyChime: ["session-chime.mp3", 24],
+  // +0.6 LUFS before gain. Lands alone with the total of a zone.
+  confirmation: ["confirmation.wav", 25, 5],
   // Killy（効果音ラボ）「ドーン」don-1.mp3, audition mix at -21 LUFS.
   episodeHit: ["episode-hit.mp3", 100],
   moveTitle: ["move-title.wav", 200, 116707 / 44100],

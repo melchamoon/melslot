@@ -1,4 +1,4 @@
-/* The SKY BONUS stage. The canvas owns the whole glass. Its own sky
+/* The stage of SKY BONUS and DUAL DRIVE. The canvas owns the whole glass. Its own sky
    stands in for the moment before the pictures have arrived. */
 #skyView:not([hidden]) {
   position: absolute;
@@ -67,6 +67,11 @@
   margin: 0;
   column-gap: 0;
 }
+/* The guitar flies in the middle. They stand below it. */
+.lcd:has(#skyView[data-zone="climb"]:not([hidden]))
+  #bonusOrder[data-rare]:not([hidden]) {
+  inset: auto auto 1.2cqw 22.1cqw;
+}
 /* They wait below the name of the stage and take their place as it leaves. */
 .lcd:has(#skyView[data-naming]:not([hidden]))
   #bonusOrder[data-rare]:not([hidden]) {
@@ -89,6 +94,9 @@ main[data-sky] :is(.stops button, .reel) {
 main[data-sky] {
   --lamp-tint: #2f9bff;
   --lamp-floor: 46%;
+  &[data-sky="climb"] {
+    --lamp-tint: #fc3585;
+  }
   &[data-sky-heat="2"] {
     --lamp-tint: #17e477;
   }

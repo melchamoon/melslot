@@ -1,4 +1,4 @@
-import { finishDriveJudge, enterBonus, snapshot } from "./support.ts";
+import { enterBonus, finishDriveJudge, flyDrive, snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -135,7 +135,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.mode, "legend");
   assert.equal(s.hits, 2);
   assert.equal(s.at, 1);
-  assert.equal(s.left, 7);
+  assert.equal(s.left, 10);
   assert.equal(s.legends, 1);
   assert.equal(s.meters[s.setting].legend, 1);
   assert.equal(s.finales, 1);
@@ -147,7 +147,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
     kind: "legend",
     clip: "finale",
   });
-  assert.equal(s.left, 7);
+  assert.equal(s.left, 10);
   assert.equal(s.legend?.total, 0);
   s = restore(s);
   run(s, "bell", 0.2);
@@ -156,8 +156,8 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert(decideJudge(s));
   run(s, "bell", 0.02);
   assert.equal(s.judge, null);
-  assert.equal(s.left, 6);
-  assert.equal(s.legend?.total, 50);
+  assert.equal(s.left, 9);
+  assert.equal(s.legend?.gains, 1);
   assert.equal(s.finales, 1);
   assert.equal(s.bonusProgress?.clip, "finale");
 });
@@ -166,8 +166,8 @@ await test("特化ボーナスは上乗せ区間と全支払いを済ませて�
   run(s, "legend");
   run(s, "miss");
   finishDriveJudge(s);
-  for (let i = 0; i < 7; i++) run(s, "strong", 0.9999);
-  assert.equal(s.left, 7000);
+  flyDrive(s);
+  s.left = s.legend!.total = 7000;
   for (let i = 0; i < 300; i++) run(s, "bell");
   assert.equal(s.finales, 0);
   run(s, "strong");

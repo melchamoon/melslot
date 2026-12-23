@@ -1,15 +1,30 @@
 // STAR MINE. Three games fill the tubes with coloured shells. Then every stop
 // fires one tube, and the last and largest shell goes up by itself.
-import { mineLoads } from "../engine/sky.ts";
+import {
+  mineLoads,
+  openSky,
+  type SkyAmount,
+  type SkyTurn,
+} from "../engine/sky.ts";
 import { drawBackdrop, type Art } from "./art.ts";
-import { calls } from "./faces.ts";
 import type { Rgb } from "./gl.ts";
 import { above, heatColour, type Hud } from "./hud.ts";
 import { clamp, decay, drift, easeOut, mix, random, span } from "./motion.ts";
-import type { Scene } from "./scene.ts";
+import { createMineCard, mineCardArt } from "./mine-card.ts";
+import type { Scene, View, Zone } from "./scene.ts";
 import type { World } from "./world.ts";
+import { prepareSkySong } from "../zone-music.ts";
 
-export const mineArt: readonly Art[] = ["dusk", "back", "tube", "shell"];
+const mineArt: readonly Art[] = ["dusk", "back", "tube", "shell"];
+const calls = {
+  lead: "花火を込めろ！",
+  light: "全部打ち上げろ！",
+  saved: "復活！",
+};
+export type MineView = View & {
+  a: Readonly<SkyAmount>;
+  turn: Readonly<SkyTurn>;
+};
 
 const tubeX = [596, 838, 1080];
 const tube = { width: 230, height: 410, bottom: 742 };
@@ -71,7 +86,42 @@ type Rocket = {
   size: number;
 };
 
-export function createMine(world: World, hud: Hud): Scene {
+/** One lamp below the name of the stage for every game left to load. */
+function drawLamps({ painter, shapes }: World, lit: number, home: number) {
+  for (let i = 0; i < (home ? mineLoads : 0); i++) {
+    const on = i < lit;
+    const x = 58 + i * 50;
+    painter.draw(shapes.dot, {
+      x,
+      y: 124,
+      width: 36,
+      height: 36,
+      tint: on ? [1, 1, 1] : [0.08, 0.2, 0.42],
+      alpha: (on ? 1 : 0.6) * home,
+    });
+    if (!on) continue;
+    const tint: Rgb = [0.5, 1.5, 2.2];
+    painter.draw(shapes.core, {
+      x,
+      y: 124,
+      width: 34,
+      height: 34,
+      tint,
+      alpha: home,
+    });
+    painter.draw(shapes.glow, {
+      x,
+      y: 124,
+      width: 110,
+      height: 110,
+      tint,
+      alpha: 0.5 * home,
+      add: 1,
+    });
+  }
+}
+
+export function createMine(world: World, hud: Hud): Scene<MineView> {
   const { painter, shapes, art } = world;
   let tubes: { value: number; at: number }[][] = [[], [], []];
   let kicks = [-9, -9, -9];
@@ -282,7 +332,6 @@ export function createMine(world: World, hud: Hud): Scene {
       height: 240 + value * 0.3,
       hold: 1.05,
       slam: true,
-      finish: best ? "prism" : "gold",
       bend: 30,
     });
     for (let i = 0; i < 3; i++)
@@ -318,7 +367,9 @@ export function createMine(world: World, hud: Hud): Scene {
       lit = { at: -9, power: 0, tint: [1, 1, 1] };
       called = -9;
     },
-    lever({ a, turn }) {
+    lever({ a, turn }, first) {
+      // A booked zone may begin with games that nobody has seen.
+      if (first) hud.enter(a.left === 1 ? calls.light : calls.lead);
       heat = turn.heat;
       left = Math.max(0, a.left - 1);
       firing = a.left === 1;
@@ -334,6 +385,12 @@ export function createMine(world: World, hud: Hud): Scene {
         world.shake(14);
       } else if (heat >= 2) world.strike(heat >= 3 ? "excellent" : "chime");
       world.flare(heatColour(heat, world.time), 0.1 + heat * 0.06);
+      if (!first) return;
+      world.strike("title");
+      world.strike("crash");
+      world.flare([1, 1, 1], 0.5, 0.12);
+      world.shake(18);
+      world.wave(640, 330, 1.6);
     },
     stop({ a, turn, stops }, reel) {
       if (turn.load) {
@@ -533,7 +590,50 @@ export function createMine(world: World, hud: Hud): Scene {
         });
       }
       hud.drawCall(calls.light, called, 0.95, 300, 104);
-      hud.drawTitle(mineLoads, left);
+      drawLamps(world, left, hud.drawTitle());
     },
   };
 }
+
+/** Stands in for the last game once only its total is saved. */
+const idle: SkyTurn = { gains: [[], [], [], []], heat: 0, returns: false };
+
+const isAmount = (run: object): run is SkyAmount => "stock" in run;
+
+export const mineZone: Zone = {
+  id: "mine",
+  words: { title: "STAR MINE", labels: "", calls },
+  art: mineArt,
+  later: mineCardArt,
+  prepare: () => void prepareSkySong().catch(() => undefined),
+  coming: ({ judge }) => judge?.step === "seven" && judge.kind === "blue",
+  read(s, last) {
+    const { amount, amountResult } = s;
+    let a = amount;
+    if (!a && amountResult && !s.spin) {
+      const { value } = amountResult;
+      const known = last?.run;
+      a =
+        known && isAmount(known) && known.value === value
+          ? known
+          : { ...openSky(), value, left: 0, turn: idle };
+    }
+    if (!a) return undefined;
+    const turn = structuredClone(a.turn ?? idle);
+    const stops = s.spin ? s.spin.stopped.length : 3;
+    const view: MineView = {
+      a: structuredClone(a),
+      turn,
+      total: a.value,
+      heat: turn.heat,
+      stops,
+      // Once the tubes have fired.
+      over: stops === 3 && !turn.load,
+    };
+    return { run: a, turn: a.turn, view };
+  },
+  assemble: (world, hud) => ({
+    scene: createMine(world, hud),
+    card: createMineCard(world),
+  }),
+};

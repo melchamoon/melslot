@@ -20,9 +20,8 @@ import { renderPlayScreen } from "./play-screen.ts";
 import { storyFrame } from "./st-story.ts";
 import { playStoryCut } from "./st-story-view.ts";
 import { stopCue, storyStopCut, victoryCue } from "./engine/sound-cues.ts";
-import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
-import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
+import { playSettledCues } from "./settled-cues.ts";
 import { outgoingCues, type Outgoing } from "./win-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
@@ -98,6 +97,7 @@ import {
 } from "./movie.ts";
 import { bindPress } from "./sky/press.ts";
 import { clearSky, settleSky, showSky, skyPlays } from "./sky/stage.ts";
+import { drivePlays, showDrive } from "./drive.ts";
 import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
@@ -259,11 +259,7 @@ function action() {
     reveal: !!cancelRevival || reveal.active,
   });
 }
-function update(
-  driveCut?: DriveCut,
-  payout?: Role,
-  landing?: ReelStop & { i: number },
-) {
+function update(payout?: Role, landing?: ReelStop & { i: number }) {
   clearTimeout(autoTimer);
   if (s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
@@ -293,7 +289,6 @@ function update(
       speed: debug?.speed() ?? 1,
       panelOpen: $("panel").open,
       liveVerdict,
-      driveCut,
     })
   )
     liveVerdict = undefined;
@@ -539,16 +534,15 @@ function halt(i: number) {
   if (!(debug ? debug.stopReel(i, elapsed) : stop(s, i, elapsed))) return;
   // The SKY stage answers first. Its strike belongs to this very press.
   showSky(s);
-  const cut = driveStopCut(s);
+  if (spin.value) showDrive(s);
   stopCabinetSamples("stop");
-  if (!skyPlays()) playSample(strike);
+  if (!skyPlays() && !drivePlays()) playSample(strike);
   if (thirdStop && storyStep === "final") playSample("bonusTitle");
-  if (cut) playSample(cut.sound);
   const payout = s.spin ? undefined : finishStop(spin, before, reply, outgoing);
   const victory = victoryCue(s, spin);
   if (victory) playSample(victory);
   save();
-  update(cut, payout, elapsed === undefined ? undefined : { i, from, elapsed });
+  update(payout, elapsed === undefined ? undefined : { i, from, elapsed });
   const storyCut = storyStopCut(
     s,
     () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
@@ -649,14 +643,14 @@ function bet() {
   if (hasResultFanfare(s)) {
     bonusSound(s, true);
     syncSound(sound, s);
-  } else if (!playDriveResultSound(s)) playSample("bet");
+  } else playSample("bet");
   save();
   update();
 }
 bindPress(
   stops.map((button, i) => [button, reels[i]]),
   cabinet,
-  () => !!s.amount && !!s.spin && !automatic(),
+  () => !!(s.amount || s.legend?.climb?.turn) && !!s.spin && !automatic(),
   halt,
 );
 bindCabinetKeys({

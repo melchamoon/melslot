@@ -1,82 +1,93 @@
-import { finishDriveJudge, malformed, snapshot } from "./support.ts";
+import {
+  dice,
+  finishDriveJudge,
+  flyDrive,
+  malformed,
+  snapshot,
+} from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { triggerRates } from "../src/engine/draw-role.ts";
-import { extraNote, legendNote, currentLegend } from "../src/engine/legend.ts";
+import {
+  climbGames,
+  climbTop,
+  comebackGames,
+  drawClimb,
+  flyOn,
+  leastGain,
+  openClimb,
+} from "../src/engine/climb.ts";
+import { drawRole } from "../src/engine/draw-role.ts";
+import { sum } from "../src/engine/sky.ts";
+import { currentLegend, extraNote, flightOver } from "../src/engine/legend.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, role: Flag | "", r = 0.21) {
   borrow(s);
   assert(start(s, role, () => r));
   for (const n of s.spin!.nav || [1, 0, 2]) assert(stop(s, n));
 }
-await test("7Gの上乗せを第3停止で反映、払い出しと別々に集計。セーブも復元", () => {
+await test("停止ごとに上乗せし、10G後の小役で続き、ハズレで払い出しへ。セーブも復元", () => {
   let s = initial();
   round(s, "legend");
   assert.equal(s.lastClip, "legend");
   assert(s.upper);
   assert.equal(s.hits, 1);
   assert.equal(s.at, 1);
-  assert.equal(s.left, 7);
+  assert.equal(s.left, climbGames);
   assert.equal(s.legends, 1);
   round(s, "miss");
-  assert.equal(s.left, 7);
+  assert.equal(s.left, climbGames);
   assert.equal(s.legend!.total, 0);
   finishDriveJudge(s);
-  for (const [flag, min, left] of [
-    ["miss", 50, 6],
-    ["replay", 100, 5],
-    ["chance", 200, 4],
-    ["cherry", 300, 3],
-    ["melon", 300, 2],
-    ["strong", 300, 1],
+  const rng = dice(3);
+  let games = 0;
+  const certain: Flag[] = ["miss", "replay", "chance", "cherry", "melon"];
+  certain.push("strong", "bell", "common", "middleCherry", "miss");
+  assert.equal(certain.length, climbGames);
+  for (const flag of [
+    ...certain,
+    "bell",
+    "replay",
+    "cherry",
+    "miss",
   ] as const) {
-    start(s, flag, () => 0.03);
-    const prev: number = s.legend!.total;
-    stop(s, 2);
-    stop(s, 1);
-    s = readTransfer(writeTransfer(snapshot(s))).s;
-    assert.equal(s.legend!.total, prev);
-    stop(s, 0);
-    assert.equal(s.left, left);
-    assert.equal(s.legend!.total, prev + min);
+    const { total } = s.legend!;
+    const left = s.left;
+    borrow(s);
+    // The last miss must not bring them back.
+    assert(start(s, flag, games < 13 ? rng : () => 0.5));
+    const { gains, ends } = s.legend!.climb!.turn!;
+    if (left) assert(sum(gains) >= leastGain);
+    for (const [i, reel] of (s.spin!.nav ?? [2, 1, 0]).entries()) {
+      assert(stop(s, reel));
+      s = reload(s);
+      assert.equal(s.legend!.total, total + sum(gains.slice(0, i + 1)));
+    }
+    assert.equal(s.legend!.value, sum(gains));
+    games++;
+    assert.equal(ends, games === 14);
+    if (!ends) assert.equal(s.left, Math.max(0, climbGames - games));
   }
-  assert.equal(s.legend!.total, 1250);
-  round(s, "middleCherry");
+  const { total } = s.legend!;
+  assert(total >= climbGames * leastGain);
+  assert.equal(s.legend!.gains, 13);
   assert.equal(s.mode, "bonus");
-  assert.equal(s.left, 1750);
-  assert.equal(s.legend?.gains, 7);
+  assert.equal(s.left, total);
+  assert(flightOver(s));
   round(s, "cherry");
-  assert.equal(s.left, 1780);
+  assert.equal(s.legend!.climb, undefined);
+  assert.equal(s.left, total + 30);
   round(s, "strong", 0.71);
-  assert.equal(s.left, 2080);
+  assert.equal(s.left, total + 330);
   while (s.mode === "bonus") round(s, "bell");
-  assert.equal(s.mode, "rush");
-  assert(s.upper);
-  assert.equal(s.left, 50);
   assert(!currentLegend(s));
   assert.equal(s.legend, null);
   assert.equal(s.points, 0);
   assert.equal(s.totalOut - s.totalIn + 500, s.coins - s.loan);
 });
-await test("すべての獲得段階と専用ボーナス中の上乗せ分布", () => {
-  for (const [role, awards] of [
-    ["miss", [50, 100, 150, 150, 150, 150, 150]],
-    ["bell", [50, 100, 150, 150, 150, 150, 150]],
-    ["replay", [100, 100, 150, 200, 200, 200, 200]],
-    ["chance", [200, 200, 200, 200, 300, 300, 300]],
-    ["cherry", [300, 300, 300, 300, 300, 500, 500]],
-    ["melon", [300, 300, 300, 300, 300, 500, 500]],
-    ["strong", [300, 300, 300, 300, 300, 500, 1000]],
-    ["middleCherry", [500, 500, 500, 500, 500, 500, 1000]],
-  ] as const) {
-    assert.deepEqual(
-      [0, 0.05, 0.24, 0.8, 0.888, 0.966, 0.996].map((r) => legendNote(role, r)),
-      awards,
-    );
-  }
+await test("DUAL BONUSの払い出し中にレア役が上乗せする枚数", () => {
   for (const role of ["melon", "cherry"] as const)
     assert.deepEqual(
       [0.01, 0.625, 0.875].map((r) => extraNote(role, r)),
@@ -85,43 +96,179 @@ await test("すべての獲得段階と専用ボーナス中の上乗せ分布",
   assert.equal(extraNote("strong", 0.4999), 100);
   assert.equal(extraNote("chance", 0), 0);
 });
-await test("DUAL DRIVEの7Gの平均目標枚数は約1000枚", () => {
-  const triggers = Object.values(triggerRates).reduce(
-    (sum, rate) => sum + rate,
-    0,
-  );
-  // Miss and bell share the same award distribution.
-  const rates = { ...triggerRates, miss: 1 - triggers };
-  const roles = [
-    "miss",
-    "replay",
-    "chance",
-    "cherry",
-    "melon",
-    "strong",
-    "middleCherry",
-  ] as const;
-  const bounds = [0, 0.05, 0.24, 0.8, 0.888, 0.966, 0.996, 1];
-  let mean = 0;
-  for (const role of roles) {
-    for (const [i, end] of bounds.slice(1).entries()) {
-      const begin = bounds[i];
-      mean += rates[role] * (end - begin) * legendNote(role, (begin + end) / 2);
-    }
+await test("飛行中のベルは通常時と同じで、押し順なしで揃う", () => {
+  for (const order of [
+    [0, 1, 2],
+    [2, 1, 0],
+    [1, 0, 2],
+  ]) {
+    const s = initial();
+    round(s, "legend");
+    round(s, "miss");
+    finishDriveJudge(s);
+    borrow(s);
+    assert(start(s, "bell", () => 0.5));
+    assert.equal(s.spin!.nav, null);
+    for (const reel of order) assert(stop(s, reel));
+    assert.equal(s.pay, 15);
   }
-  assert(Math.abs(7 * mean - 1000) < 1);
+});
+await test("レア役は上昇を1つ蓄え、次から上昇しないはずのゲームで使う", () => {
+  const rng = dice(5);
+  for (let stage = 2; stage < climbTop; stage++)
+    for (let i = 0; i < 300; i++) {
+      const climb = { ...openClimb(), stage };
+      climb.turn = drawClimb(climb, climbGames, "cherry", rng);
+      const early = Number(climb.turn.rise);
+      flyOn(climb, climbGames);
+      assert.equal(climb.stock, 1);
+      assert.equal(climb.stage, stage + early);
+      if (climb.stage === climbTop) continue;
+      // The next game climbs in any case. By itself it leaves the stock alone.
+      const next = (climb.turn = drawClimb(climb, climbGames - 1, "miss", rng));
+      assert(next.rise);
+      flyOn(climb, climbGames - 1);
+      assert.equal(climb.stock, 1 + next.stock);
+      assert.equal(climb.stage, stage + early + 1);
+    }
+  const first = openClimb();
+  first.turn = drawClimb(first, climbGames, "melon", rng);
+  assert(first.turn.rise, "the first game leaves the clouds");
+  assert.equal(first.turn.stock, 1);
+});
+await test("終わるかもしれないゲームでは上昇せず、蓄えがあれば1段上のテーブルで加える", () => {
+  const rng = dice(9);
+  for (let stage = 2; stage < climbTop; stage++)
+    for (const left of [1, 0]) {
+      const mean = (climb: { stage: number; stock: number }) => {
+        let medals = 0;
+        for (let i = 0; i < 4000; i++) {
+          const turn = drawClimb(
+            { ...openClimb(), ...climb },
+            left,
+            "bell",
+            rng,
+          );
+          assert(!turn.rise);
+          assert.equal(turn.stock, 0);
+          assert(sum(turn.gains) >= leastGain);
+          if (!left) assert.equal(sum(turn.gains.slice(0, 2)), 0);
+          medals += sum(turn.gains);
+        }
+        return medals / 4000;
+      };
+      const lent = mean({ stage, stock: 1 });
+      assert(Math.abs(lent / mean({ stage: stage + 1, stock: 0 }) - 1) < 0.08);
+      assert(lent > 1.15 * mean({ stage, stock: 0 }));
+    }
+});
+await test("月では第3停止後に1回だけ、100枚単位で300枚以上を加える", () => {
+  const rng = dice(6);
+  const climb = { ...openClimb(), stage: climbTop };
+  for (const left of [climbGames, 1, 0])
+    for (let i = 0; i < 1000; i++) {
+      const rare = i % 4 === 0;
+      const { gains, rise } = drawClimb(
+        climb,
+        left,
+        rare ? "melon" : "bell",
+        rng,
+      );
+      assert(!rise);
+      assert.deepEqual(gains.slice(0, 2), [0, 0]);
+      assert.equal(gains[2] % 100, 0);
+      assert(gains[2] >= (rare ? 500 : 300));
+    }
+});
+await test("月の枚数は大きいほど少しずつ出にくくなり、1000枚はめったに出ない", () => {
+  const rng = dice(7);
+  const climb = { ...openClimb(), stage: climbTop };
+  const seen = new Map<number, number>();
+  const games = 60_000;
+  for (let i = 0; i < games; i++) {
+    const gain = drawClimb(climb, climbGames, "bell", rng).gains[2];
+    seen.set(gain, (seen.get(gain) ?? 0) + 1 / games);
+  }
+  const shares = [300, 400, 500, 600, 700, 800, 900, 1000].map(
+    (gain) => seen.get(gain) ?? 0,
+  );
+  assert.equal(seen.size, shares.length);
+  for (const [i, share] of shares.slice(1).entries()) {
+    const drop = shares[i] - share;
+    assert(drop > 0 && drop < 0.045, `${i} ${drop}`);
+  }
+  assert(shares[7] < 0.05);
+});
+await test("レア役は、どの高さのどのゲームでもほかの役より多く加える", () => {
+  const rng = dice(8);
+  const mean = (stage: number, left: number, role: "bell" | "melon") => {
+    const climb = { ...openClimb(), stage };
+    let medals = 0;
+    for (let i = 0; i < 4000; i++)
+      medals += sum(drawClimb(climb, left, role, rng).gains);
+    return medals / 4000;
+  };
+  for (let stage = 1; stage <= climbTop; stage++)
+    for (const left of stage > 1 ? [climbGames, 1, 0] : [climbGames])
+      assert(mean(stage, left, "melon") > 1.25 * mean(stage, left, "bell"));
+});
+await test("1回の飛行は500枚以上で平均2400枚、月に着くのは4回に1回", () => {
+  const rng = dice(2400);
+  const flights = 40_000;
+  let medals = 0;
+  let moons = 0;
+  for (let i = 0; i < flights; i++) {
+    const climb = openClimb();
+    let left = climbGames;
+    let total = 0;
+    for (let over = false; !over;) {
+      const role = drawRole("legend", rng());
+      const turn = (climb.turn = drawClimb(climb, left, role, rng));
+      total += sum(turn.gains);
+      left = flyOn(climb, left);
+      over = turn.ends && !turn.returns;
+    }
+    assert(total >= 500);
+    medals += total;
+    if (climb.stage === climbTop) moons++;
+  }
+  assert(Math.abs(medals / flights - 2400) < 30, String(medals / flights));
+  assert(Math.abs(moons / flights - 0.25) < 0.015, String(moons / flights));
+});
+await test("復活は、終わったように見せてから3G続ける", () => {
+  const s = initial();
+  round(s, "legend");
+  round(s, "miss");
+  finishDriveJudge(s);
+  while (s.left) round(s, "bell");
+  const { total } = s.legend!;
+  round(s, "miss", 0.01);
+  assert(flightOver(s));
+  assert.equal(s.mode, "legend");
+  assert.equal(s.left, comebackGames);
+  assert.equal(s.legend!.total, total);
+  const t = reload(s);
+  for (let left = comebackGames; left; left--) {
+    assert.equal(t.left, left);
+    round(t, "miss");
+    assert(t.legend!.value >= leastGain);
+  }
+  assert.equal(t.left, 0);
+  round(t, "miss", 0.98);
+  assert.equal(t.mode, "bonus");
+  assert.equal(t.left, t.legend!.total);
 });
 await test("押し順ミスでも特化ゾーンの再演抽選を失わない", () => {
   const s = initial();
   round(s, "legend");
   round(s, "miss");
   finishDriveJudge(s);
-  for (let i = 0; i < 7; i++) round(s, "bell");
+  flyDrive(s);
   s.left = 15;
   start(s, "bell", () => 0);
   for (const n of [1, 0, 2]) stop(s, n);
   assert.equal(s.pay, 0);
-  assert.equal(s.left, 7);
+  assert.equal(s.left, climbGames);
   assert.equal(s.legends, 2);
   assert.equal(s.hits, 2);
   assert.equal(s.at, 1);
@@ -132,16 +279,16 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   round(encore, "bell", 0);
   assert.equal(encore.bonusResult, null);
   assert.equal(encore.bonusNotice?.kind, "legend");
-  assert.equal(encore.left, 7);
+  assert.equal(encore.left, climbGames);
   assert.equal(encore.legend?.gains, 0);
   const t = reload(encore);
   round(t, "replay");
   assert.equal(t.judge?.step, "ready");
   assert(decideJudge(t));
   assert(start(t, "bell", () => 0));
-  for (const reel of t.spin!.nav!) assert(stop(t, reel));
+  for (const reel of [2, 0, 1]) assert(stop(t, reel));
   assert.equal(t.legend?.gains, 1);
-  assert.equal(t.left, 6);
+  assert.equal(t.left, climbGames - 1);
   assert.equal(t.legends, 2);
   assert.equal(t.hits, 2);
 });
@@ -184,24 +331,60 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   start(s, "strong", () => 0.3);
   const rejected = (fields: Record<string, unknown>) =>
     assert.throws(() => readTransfer(malformed({ s: { ...s, ...fields } })));
-  rejected({ left: 8 });
+  const { legend, spin } = s;
+  const { climb } = legend!;
+  const turn = climb!.turn!;
+  const flight = (fields: object) => ({
+    legend: { ...legend, climb: { ...climb, ...fields } },
+  });
+  assert.doesNotThrow(() => readTransfer(malformed({ s })));
+  rejected({ left: climbGames + 1 });
   rejected({ legend: null });
   rejected({ upper: false });
-  rejected({ spin: { ...s.spin, value: undefined } });
-  rejected({ spin: { ...s.spin, value: 0 } });
-  rejected({ spin: { ...s.spin, value: 100 } });
-  rejected({ spin: { ...s.spin, repeat: true } });
-  rejected({ spin: { ...s.spin, value: 126187 } });
+  rejected({ spin: { ...spin, value: 100 } });
+  rejected({ spin: { ...spin, repeat: true } });
+  rejected(flight({ turn: null }));
+  rejected(flight({ stage: 0 }));
+  rejected(flight({ stage: 7 }));
+  rejected(flight({ stock: -1 }));
+  rejected(flight({ turn: { ...turn, stock: 2 } }));
+  rejected(flight({ turn: { ...turn, gains: [10, 20] } }));
+  rejected(flight({ turn: { ...turn, gains: [10, 20, 126187] } }));
+  rejected(flight({ turn: { ...turn, ends: true } }));
+  rejected(flight({ turn: { ...turn, returns: true } }));
   for (const n of [0, 1, 2]) stop(s, n);
-  for (let i = 0; i < 6; i++) round(s, "bell");
+  flyDrive(s);
+  rejected({ left: s.left + 10 });
   start(s, "chance", () => 0.4);
   rejected({ spin: { ...s.spin, value: 50 } });
   rejected({ spin: { ...s.spin, repeat: true } });
 });
+await test("7Gだった版の途中のセーブは、合計を保ったまま新しい飛行として続く", () => {
+  const s = initial();
+  round(s, "legend");
+  round(s, "miss");
+  finishDriveJudge(s);
+  round(s, "bell");
+  start(s, "strong", () => 0.3);
+  const old = structuredClone(s);
+  delete old.legend!.climb;
+  Object.assign(old.legend!, { total: 450, gains: 3, value: 300 });
+  Object.assign(old, { left: 4, driveResultPending: true });
+  old.spin!.value = 300;
+  const t = readTransfer(malformed({ s: old })).s;
+  assert.equal(t.legend!.total, 450);
+  assert.equal(t.left, 7);
+  assert(!("driveResultPending" in t));
+  for (const n of [0, 1, 2]) assert(stop(t, n));
+  assert.equal(t.legend!.total, 750);
+  assert.equal(t.left, 6);
+  flyDrive(t);
+  assert.deepEqual(reload(t).legend, t.legend);
+});
 function reload(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
 }
-await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバーで賭けない", () => {
+await test("DUAL確定とJUDGEは10Gを消費せず、復元後も告知レバーで賭けない", () => {
   for (const flag of ["legend", "middleCherry"] as const) {
     let s = initial();
     round(s, flag, 0.01);
@@ -213,7 +396,7 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
       assert(stop(s, reel));
       s = reload(s);
       assert.deepEqual(s.bonusNotice, prize);
-      assert.equal(s.left, 7);
+      assert.equal(s.left, climbGames);
       assert.equal(s.legend?.total, 0);
       assert.equal(s.legend?.gains, 0);
       assert.equal(s.judge?.step, "win");
@@ -222,7 +405,7 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
     for (const reel of [2, 1, 0]) {
       assert(stop(s, reel));
       s = reload(s);
-      assert.equal(s.left, 7);
+      assert.equal(s.left, climbGames);
       assert.equal(s.legend?.total, 0);
     }
     assert.equal(s.judge?.step, "ready");
@@ -235,39 +418,35 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
     const spent = s.totalIn;
     assert(s.replay);
     assert(!maxBet(s));
-    let draws = 0;
-    assert(
-      start(s, "strong", () => {
-        draws++;
-        return 0.999;
-      }),
-    );
-    assert.equal(draws, 1);
+    assert(start(s, "strong", () => 0.999));
     assert.equal(s.bonusNotice, null);
     assert.equal(s.totalIn, spent);
-    assert.equal(s.spin!.value, 1000);
+    assert.equal(s.spin!.value, undefined);
     assert.equal(s.spin!.verdict, undefined);
+    const { gains, rise } = s.legend!.climb!.turn!;
+    assert(rise, "the first game leaves the clouds");
     assert(stop(s, 1));
     s = reload(s);
     assert(!start(s, "miss"));
     assert(stop(s, 2));
-    assert.equal(s.legend?.total, 0);
+    assert.equal(s.legend?.total, gains[0] + gains[1]);
     assert(stop(s, 0));
-    assert.equal(s.left, 6);
-    assert.equal(s.legend?.total, 1000);
+    assert.equal(s.left, climbGames - 1);
+    assert.equal(s.legend?.total, sum(gains));
+    assert.equal(s.legend?.climb?.stage, 2);
     assert.equal(s.legend?.gains, 1);
     assert.equal(s.hits, 1);
     assert(maxBet(s));
     s = reload(s);
     assert(start(s, "bell", () => 0));
-    for (const n of s.spin!.nav!) assert(stop(s, n));
-    assert.equal(s.left, 5);
-    assert.equal(s.legend?.total, 1050);
+    for (const n of [2, 0, 1]) assert(stop(s, n));
+    assert.equal(s.left, climbGames - 2);
+    assert.equal(s.legend?.gains, 2);
     assert.equal(s.totalIn, spent + 3);
   }
 });
 
-await test("残り1Gからの指定も確定画では消化せず、最初のレバーの実加算で払い出しへ", () => {
+await test("残り1Gからの指定も確定画では消化せず、小役が続く間は飛び続ける", () => {
   const s = initial();
   round(s, "legend");
   s.left = 1;
@@ -278,9 +457,16 @@ await test("残り1Gからの指定も確定画では消化せず、最初のレ
   const t = reload(s);
   finishDriveJudge(t);
   assert.equal(t.left, 1);
-  assert(start(t, "bell", () => 0));
-  for (const n of t.spin!.nav!) assert(stop(t, n));
-  assert.equal(t.mode, "bonus");
-  assert.equal(t.left, 50);
+  round(t, "bell");
   assert.equal(t.legend?.gains, 1);
+  for (const role of ["replay", "bell"] as const) {
+    assert.equal(t.left, 0);
+    assert.equal(t.mode, "legend");
+    const total: number = t.legend.total;
+    round(t, role);
+    assert(t.legend.total > total);
+  }
+  round(t, "miss");
+  assert.equal(t.mode, "bonus");
+  assert.equal(t.left, t.legend?.total);
 });

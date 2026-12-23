@@ -55,7 +55,7 @@ const images: Partial<Record<Flag, string>> = {
   top: "posters/live",
   hold: "assets/st-move-4",
   judge: "assets/bonus-celebrate",
-  legend: "posters/stage-duo",
+  legend: "posters/sky-climb",
   finale: "assets/finale",
 };
 const hues: Partial<Record<Flag, string>> = {

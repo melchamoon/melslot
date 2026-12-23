@@ -3,7 +3,14 @@ import { describe } from "./draw-plans.ts";
 import type { Flag } from "../engine/types.ts";
 import { isFlag } from "../engine/rules.ts";
 import { type TalkChoice, validChoice } from "../talks.ts";
-import { isSkyLuck, type SkyLuck } from "./sky.ts";
+import {
+  type ClimbLuck,
+  isClimbLuck,
+  isSkyLuck,
+  type PayNote,
+  payNote,
+  type SkyLuck,
+} from "./stages.ts";
 
 export interface DebugPreferences {
   force: Flag | "";
@@ -16,6 +23,8 @@ export interface DebugPreferences {
   inFlight?: { flag: Flag; details: Draft };
   /** A setting of the menu, like those of the auto below. */
   skyLuck?: SkyLuck;
+  climbLuck?: ClimbLuck;
+  payNote?: PayNote;
   autoSpeed: (typeof autoSpeeds)[number];
   autoLimit: number;
   autoPause: "never" | "cz" | "at" | "bonus" | "premium";
@@ -86,6 +95,8 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
     ...(active ? { inFlight: active } : {}),
     ...(judge ? { judge } : {}),
     ...(isSkyLuck(props.skyLuck) ? { skyLuck: props.skyLuck } : {}),
+    ...(isClimbLuck(props.climbLuck) ? { climbLuck: props.climbLuck } : {}),
+    ...(payNote(props.payNote) ? { payNote: payNote(props.payNote) } : {}),
     ...(!selected && validChoice(props.talk)
       ? {
           talk: {

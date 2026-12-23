@@ -11,7 +11,7 @@ import {
   wrap,
 } from "../src/engine/reels.ts";
 import type { Flag, GameState, Verdict } from "../src/engine/types.ts";
-import { malformed, snapshot } from "./support.ts";
+import { flyDrive, malformed, snapshot } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 
 const restore = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
@@ -298,7 +298,7 @@ await test("セッション目の逆回転は全60組で1周以上、最短の�
   }
 });
 
-await test("DUAL DRIVEは新しい当選時に1回。7Gの加算・払い出しへの切替・上位復活では予約しない", () => {
+await test("DUAL DRIVEは新しい当選時に1回。飛行中の加算・払い出しへの切替・上位復活では予約しない", () => {
   const s = initial();
   play(s, "middleCherry", 0.02);
   assert.equal(s.verdict?.kind, "legend");
@@ -308,11 +308,11 @@ await test("DUAL DRIVEは新しい当選時に1回。7Gの加算・払い出し�
   play(s, "miss");
   assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s));
-  assert.equal(s.left, 7);
-  for (let i = 0; i < 7; i++) {
-    play(s, "bell", 0.1);
-    assert.equal(s.verdict, null);
-  }
+  assert.equal(s.left, 10);
+  flyDrive(s);
+  const { verdict: flown } = s;
+  assert.equal(flown, null);
+  play(s, "miss");
   assert.equal(s.mode, "bonus");
   assert.equal(s.bonusType, "legend");
   s.left = 15;

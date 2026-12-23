@@ -203,8 +203,10 @@ await test("ボーナスとDUAL DRIVEの押し順は会話を出さない", () =
     }
     if (flag === "legend") finishDriveJudge(s);
     assert(start(s, "bell", () => 0.95));
-    assert(s.spin?.nav);
-    for (const i of s.spin.nav) {
+    assert(s.spin);
+    // DUAL DRIVE has no stop order, like the ordinary game.
+    assert.equal(!s.spin.nav, flag === "legend");
+    for (const i of s.spin.nav ?? [0, 1, 2]) {
       assert.equal(storyBeat(s), undefined);
       assert.equal(playLine(s).text, "");
       assert.equal(playLine(s).speaker, "");

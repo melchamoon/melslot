@@ -251,7 +251,7 @@ function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
 function gainScene(amount: string) {
   const points = amount === "1〜99枚" ? "30〜99pt" : amount.replace("枚", "pt");
   return (
-    "DUAL DRIVE・DUAL BONUS の " +
+    "オートで消化する DUAL BONUS の " +
     amount +
     "の上乗せ第3停止、またはライブポイント " +
     points +
@@ -268,14 +268,16 @@ function sampleUse(key: Cue): Use {
   ];
   if (key === "overlayResultSmallA")
     return gain(
-      "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。STAR MINEの100枚未満の花火が開いた瞬間にも使う。",
+      "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。STAR MINEの100枚未満の花火が開いた瞬間と、DUAL DRIVEで50〜90枚、DUAL BONUSで100枚未満の上乗せが出たときにも使う。",
       "ボーナス",
       "SKY BONUS",
+      "DUAL DRIVE・DUAL BONUS",
     );
   if (key === "overlayResultLargeA")
     return gain(
-      "STAR MINEの100枚の花火、150枚か200枚の締めの大玉、449枚までの合計が出たとき。",
+      "STAR MINEの100枚の花火、150枚か200枚の締めの大玉、DUAL DRIVEで100〜200枚の上乗せが出たとき。",
       "SKY BONUS",
+      "DUAL DRIVE・DUAL BONUS",
     );
   for (const [result, amount] of gains) {
     const role =

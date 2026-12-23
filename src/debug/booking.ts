@@ -11,7 +11,7 @@ import type { DebugPreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { remembered } from "./selection.ts";
-import { prepareSky } from "./sky.ts";
+import { prepareStage, type StageId } from "./stages.ts";
 import { inviteDetails, placeTalk } from "./talk-stage.ts";
 import type { TalkRequest } from "./talk-view.ts";
 
@@ -147,13 +147,19 @@ export function setupBooking(desk: Desk) {
       desk.replaceState(state);
       desk.done();
     },
-    // Straight to the blue sevens. The next lever opens STAR MINE.
-    takeSky() {
+    // Straight to the blue sevens or the end of the LIVE JUDGE. The next lever
+    // opens the stage.
+    takeStage(id: StageId) {
       desk.leavePreview();
       desk.stopAuto();
-      const state = prepareSky(current());
+      const state = prepareStage(current(), id);
       if (!state) return;
-      keep("STAR MINE の直前へ移動しました");
+      const places = {
+        sky: "STAR MINE の直前",
+        climb: "DUAL DRIVE の直前",
+        pay: "DUAL BONUS",
+      };
+      keep(places[id] + "へ移動しました");
       clearRunning(prefs);
       clearDraw(prefs);
       delete prefs.skipParkGate;
@@ -215,8 +221,14 @@ export function setupBooking(desk: Desk) {
       const { state, prefs: old } = before;
       // These are settings of the menu itself, not part of the lost game.
       state.setting = current().setting;
-      const { autoSpeed, autoLimit, autoPause, skyLuck } = prefs;
-      const settings = { autoSpeed, autoLimit, autoPause, skyLuck };
+      const { autoSpeed, autoLimit, autoPause, skyLuck, climbLuck } = prefs;
+      const settings = {
+        autoSpeed,
+        autoLimit,
+        autoPause,
+        skyLuck,
+        climbLuck,
+      };
       clearRunning(prefs);
       clearDraw(prefs);
       delete prefs.skipParkGate;

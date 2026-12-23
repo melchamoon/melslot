@@ -1,5 +1,5 @@
 import { maxStageGames } from "./engine/boost.ts";
-import { driveResult } from "./engine/results.ts";
+import { flightOver } from "./engine/legend.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
@@ -60,6 +60,8 @@ export function holdScene(s: GameState, before: SceneHold) {
     return;
   }
   delete before.readout;
+  // The flight keeps its own last picture, also when it only looks over.
+  if (flightOver(s)) return;
   const change =
     before.mode !== s.mode ||
     before.phase !== s.phase ||
@@ -85,11 +87,10 @@ type SceneStage = Pick<
 export type SceneView = GameState & SceneStage;
 
 export function displayedScene(s: GameState): SceneView {
+  // A flight that only looks over must not differ from one that is.
+  if (flightOver(s)) return { ...s, mode: "legend", left: 0, message: "" };
   const old = s.scene;
-  if (!old) {
-    if (!driveResult(s)) return s;
-    return { ...s, mode: "legend", left: 0, message: "" };
-  }
+  if (!old) return s;
   return {
     ...s,
     ...heldStage(s, old),
@@ -120,10 +121,7 @@ function heldStage(s: GameState, old: SceneHold): SceneStage {
     cue: old.cue ?? null,
     left: old.readout ? Math.max(0, old.left - 1) : 0,
     legend: old.legend ?? null,
-    message:
-      old.mode === "legend" && !old.readout && (!driveResult(s) || s.resultBet)
-        ? s.message
-        : "",
+    message: old.mode === "legend" && !old.readout ? s.message : "",
     ...(practiceNext ? { practiceNext: true } : {}),
   };
 }

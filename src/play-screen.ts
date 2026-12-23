@@ -4,7 +4,6 @@ import type { GameState, Verdict } from "./engine/types.ts";
 import { showAward } from "./award-view.ts";
 import { showBonusResult } from "./bonus-result.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
-import type { DriveCut } from "./drive-frame.ts";
 import { showFailure } from "./failure.ts";
 import { finalGifts } from "./gift-view.ts";
 import { showFinaleStill, showing } from "./movie.ts";
@@ -23,7 +22,6 @@ export function renderPlayScreen(
     speed,
     panelOpen,
     liveVerdict,
-    driveCut,
   }: {
     auto: boolean;
     reveal: {
@@ -34,7 +32,6 @@ export function renderPlayScreen(
     speed: number;
     panelOpen: boolean;
     liveVerdict?: Verdict;
-    driveCut?: DriveCut;
   },
 ) {
   const gifts = finalGifts(s);
@@ -55,7 +52,6 @@ export function renderPlayScreen(
   const recap = setScene(view, reveal, s, {
     auto,
     suspense,
-    driveCut,
   });
   const movie = showing();
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
@@ -74,6 +70,7 @@ export function renderPlayScreen(
     !!s.judge ||
     !!s.amount ||
     !!s.amountResult ||
+    !!s.legend?.climb ||
     panelOpen ||
     recap ||
     speed > 1;

@@ -49,9 +49,6 @@ main:has(#driveEntry:not([data-strike]))
     visibility: hidden;
   }
 }
-main:has(#driveEntry) #driveTotal {
-  visibility: hidden;
-}
 /* The picture folds into a line and a last spot of light. */
 .drive-phosphor {
   display: none;

@@ -242,7 +242,7 @@
 :is(#debug-st, #debug-bonus) .tile-grid .tile {
   --height: 66px;
 }
-#debug-bonus .tile-grid .tile:has(#skyStart) {
+#debug-bonus .tile-grid .tile:has(#skyStart, #climbStart) {
   --height: 104px;
 }
 #debug-films .tile-grid[style*="4"] .tile-main {

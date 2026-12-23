@@ -33,16 +33,14 @@ main[data-mode="finale"] :is(#stage, #count) {
   color: #ffebbc;
   border-color: #d4b77e;
 }
-main:is([data-mode="bonus"], [data-mode="finale"]) :is(#stage, #count),
-main[data-drive="drive"] #stage,
-#driveTotal:not([hidden]) {
+main:is([data-mode="bonus"], [data-mode="finale"]) :is(#stage, #count) {
   font: 900 3.05cqw/5.25cqw var(--font-sign);
   color: #fff4ad;
   text-shadow:
     0 1px 3px #000,
     0 0 4px #000;
 }
-:is(#driveTotal, #count) [data-digit] {
+#count [data-digit] {
   --lacquer: #13306b;
   --glint: #2fdfff;
   color: #fffaf2;

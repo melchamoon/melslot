@@ -2,18 +2,21 @@ import type { Painter } from "./gl.ts";
 import { createFace, type Face, type FaceStyle } from "./lettering.ts";
 
 const sign = '"Melslot Sign"';
-export const title = "STAR MINE";
-// Phrases the stage calls out. The face carries exactly these letters.
-export const calls = {
-  lead: "花火を込めろ！",
-  light: "全部打ち上げろ！",
-  saved: "復活！",
-} as const;
+/** Everything a zone writes. Its faces carry exactly these letters. */
+export type Words = {
+  title: string;
+  /** Written in the face of the title, next to TOTAL. */
+  labels: string;
+  /** Phrases that the stage calls out. */
+  calls: Readonly<Record<string, string>> & { saved: string };
+};
+/** For a stage that shows nothing but medals. */
+export const wordless: Words = { title: "", labels: "", calls: { saved: "" } };
 
 const styles = {
   label: {
     family: sign,
-    letters: title + "TOTAL",
+    letters: ({ title, labels }) => title && title + labels + "TOTAL",
     em: 120,
     fill: [
       [0, "#ffffff"],
@@ -22,14 +25,15 @@ const styles = {
       [1, "#1a7bea"],
     ],
     edges: [
-      [0.14, "#05204f"],
-      [0.07, "#ffffff"],
+      [0.125, "#05204f"],
+      [0.06, "#ffffff"],
     ],
+    space: 0.13,
     gloss: 0.2,
   },
   gold: {
     family: sign,
-    letters: title,
+    letters: ({ title }) => title,
     em: 150,
     fill: [
       [0, "#fffdea"],
@@ -46,7 +50,7 @@ const styles = {
   },
   shout: {
     family: "RocknRoll",
-    letters: Object.values(calls).join(""),
+    letters: ({ calls }) => Object.values(calls).join(""),
     em: 150,
     fill: [
       [0, "#ffffff"],
@@ -61,15 +65,25 @@ const styles = {
     slant: 0.1,
     depth: [0.05, "#3b0a3f"],
   },
-} as const satisfies Record<string, FaceStyle>;
+} as const satisfies Record<
+  string,
+  Omit<FaceStyle, "letters"> & { letters: (words: Words) => string }
+>;
 export type FaceName = keyof typeof styles;
 export type Faces = Partial<Record<FaceName, Face>>;
 
-export async function createFaces(painter: Painter, faces: Faces) {
+export async function createFaces(
+  painter: Painter,
+  faces: Faces,
+  words: Words,
+) {
   const names = ["label", "gold", "shout"] as const;
   await Promise.allSettled(
     names.map(async (name) => {
-      const face = await createFace(painter, styles[name]);
+      const { letters: list, ...style } = styles[name];
+      const letters = list(words);
+      if (!letters) return;
+      const face = await createFace(painter, { ...style, letters });
       if (!painter.lost) faces[name] = face;
     }),
   );

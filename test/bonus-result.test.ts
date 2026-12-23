@@ -5,8 +5,9 @@ import { prepareCZ } from "../src/engine/session-cz.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import {
-  finishDriveJudge,
   enterBonus,
+  finishDriveJudge,
+  flyDrive,
   malformed,
   snapshot,
 } from "./support.ts";
@@ -170,7 +171,7 @@ await test("全ボーナスで押し順ベルだけが残り枚数を減らし�
       play(s, "legend");
       play(s, "miss");
       finishDriveJudge(s);
-      for (let i = 0; i < 7; i++) play(s, "miss");
+      flyDrive(s);
     } else {
       enterBonus(s, kind);
       if (kind === "blue") for (let i = 0; i < 7; i++) play(s, "miss");
@@ -260,21 +261,25 @@ await test("同一種類への連続当選でも終了結果と次の当選は�
   }
 });
 
-await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い出しへの切替で終了せず再演で区切る", () => {
+await test("DUAL DRIVEは飛行と払い出しをまとめ、上乗せ中や払い出しへの切替で終了せず再演で区切る", () => {
   let s = initial();
   play(s, "legend");
   play(s, "miss");
   assert.equal(s.bonusProgress?.games, 1);
-  assert.equal(s.left, 7);
+  assert.equal(s.left, 10);
   finishDriveJudge(s);
-  for (let i = 0; i < 7; i++) play(s, "bell", 0.02);
+  flyDrive(s);
   assert.equal(s.mode, "bonus");
   assert.equal(s.bonusType, "legend");
   assert.equal(s.bonusResult, null);
   assert.equal(s.bonusNotice, null);
-  assert.equal(s.left, 350);
+  assert(s.legend && s.legend.total >= 500);
+  // Two games before the flight, ten bells in it and the miss that ends it.
+  assert.equal(s.bonusProgress?.games, 13);
+  assert.equal(s.bonusProgress.paid, 150);
+  s.left = s.legend.total = 350;
   play(s, "cherry", 0.25);
-  assert.equal(s.bonusProgress?.paid, 107);
+  assert.equal(s.bonusProgress.paid, 152);
   assert.equal(s.left, 380);
   s = reload(s);
   for (let i = 0; i < 25; i++) play(s, "bell", 0.2);
@@ -283,8 +288,8 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
   assert.deepEqual(s.bonusResult, {
     kind: "legend",
     clip: "legend",
-    paid: 497,
-    games: 36,
+    paid: 542,
+    games: 40,
   });
   assert.equal(s.verdict?.kind, "legend");
   const saved = reload(s);

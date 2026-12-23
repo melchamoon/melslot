@@ -56,8 +56,8 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ## 効果音 104 点
 
-`assets/source/se/` のうち 94 点を `assets/cabinet.sfx` の 94 音に収めます。
-旧確定音と未採用の 10 点はパックへ収録せず、そのまま保管します。
+`assets/source/se/` のうち 95 点を `assets/cabinet.sfx` の 95 音に収めます。
+旧確定音と未採用の 9 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -70,7 +70,7 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管）    |
 | `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管）    |
 | `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | ST必殺技開始      |
-| `confirmation.wav` | `PSV01_006_確定音.wav`            | 未採用（保管）    |
+| `confirmation.wav` | `PSV01_006_確定音.wav`            | 上乗せの合計枚数  |
 | `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | ST必殺技の第3停止 |
 | `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管）    |
 

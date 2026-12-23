@@ -17,6 +17,7 @@ import {
 } from "./medals.ts";
 import { normalCeiling } from "./ceiling.ts";
 import { startBlueAmount, stopBlueTurn } from "./bonus-amount.ts";
+import { climbStop, closeClimb } from "./legend.ts";
 import type { ParkPreset } from "./park.ts";
 import { drawPremiere } from "../premiere.ts";
 import { settleScenery } from "../scenery.ts";
@@ -72,7 +73,6 @@ export function initial(daily = newDaily()): GameState {
     resultNotice: null,
     bonusNotice: null,
     resultBet: false,
-    driveResultPending: false,
     bonusProgress: null,
     bonusResult: null,
     judge: null,
@@ -164,7 +164,7 @@ export function start(
   s.common = false;
   s.lastRole = "";
   s.resultBet = false;
-  s.driveResultPending = false;
+  closeClimb(s);
   const verdict = beginReels(s);
   s.bonusResult = null;
   s.amountResult = null;
@@ -194,6 +194,7 @@ export function stop(
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
+  else climbStop(s, spin);
   if (spin.stopped.length === 3) finishSpin(s, spin, afterSettlement);
   return true;
 }

@@ -28,8 +28,8 @@ export type SkyAmount = {
   turn: SkyTurn | null;
 };
 
-type Table = readonly (readonly [value: number, weight: number])[];
-function draw(rng: Random, table: Table) {
+export type Table = readonly (readonly [value: number, weight: number])[];
+export function draw(rng: Random, table: Table) {
   let roll = rng() * table.reduce((total, [, weight]) => total + weight, 0);
   for (const [value, weight] of table) if ((roll -= weight) < 0) return value;
   return table[table.length - 1][0];
@@ -51,11 +51,11 @@ const strength = {
 } as const satisfies Record<Role, number>;
 export const rareRole = (role: Role) => strength[role] > 0;
 
-const tierOf = (value: number, steps: readonly number[]) =>
+export const tierOf = (value: number, steps: readonly number[]) =>
   steps.filter((step) => value >= step).length;
 // Colours under the lever: none, blue, green, red, rainbow. A big result may
 // follow a weak colour. Red keeps a small doubt, and only rainbow is certain.
-function showHeat(rng: Random, tier: number) {
+export function showHeat(rng: Random, tier: number) {
   const roll = rng();
   if (tier >= 4) return roll < 0.6 ? 4 : roll < 0.85 ? 3 : 0;
   if (tier > 0 && tier < 3 && roll > 0.994) return 3;

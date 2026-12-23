@@ -13,6 +13,8 @@ export type FaceStyle = {
   /** Drop side under the letter, as a share of its height. */
   depth?: readonly [number, string];
   gloss?: number;
+  /** Room between two letters, as a share of their height. */
+  space?: number;
   /** Pixels per em in the sheet. Bigger lettering needs more. */
   em?: number;
 };
@@ -90,7 +92,7 @@ export async function createFace(painter: Painter, style: FaceStyle) {
       letter,
       {
         sprite: painter.cell(sheet, left, top, width, height),
-        advance: width - pad * 2,
+        advance: width - pad * 2 + em * (style.space ?? 0),
       },
     ]),
   );

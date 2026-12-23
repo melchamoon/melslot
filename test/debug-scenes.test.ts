@@ -192,13 +192,13 @@ await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初
   assert.equal(pull(), undefined);
   finish(s, debug);
   assert.equal(s.verdict?.kind, "legend");
-  assert.equal(s.left, 7);
+  assert.equal(s.left, 10);
 
   assert.equal(pull(), "jackpot");
   assert.equal(s.bonusNotice?.kind, "legend");
   assert.equal(s.spin?.value, undefined);
   finish(s, debug);
-  assert.equal(s.left, 7);
+  assert.equal(s.left, 10);
   assert.equal(s.legend?.total, 0);
 
   assert.equal(pull(), "judgeStart");
@@ -213,12 +213,13 @@ await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初
   assert(stopDebug(s, debug, 2));
   assert(stopDebug(s, debug, 0));
   assert.equal(s.legend?.gains, 0);
-  assert.equal(s.legend?.total, 0);
-  assert.equal(s.left, 7);
+  assert(s.legend.total > 0);
+  assert.equal(s.left, 10);
   finish(s, debug);
-  assert.equal(s.legend?.gains, 1);
-  assert.equal(s.legend?.total, 150);
-  assert.equal(s.left, 6);
+  assert.equal(s.legend.gains, 1);
+  assert(s.legend.total >= 50);
+  assert.equal(s.legend.climb?.stage, 2);
+  assert.equal(s.left, 9);
   assert.equal(pull(), undefined);
 });
 await test("見どころへの切り替えで未告知の当選とボーナスをリセットし、振動設定は引き継ぐ", () => {

@@ -414,9 +414,9 @@ LIVE JUDGE の1Gは開始レバーから7の種類を決めるレバーまで BG
   新しい効果音は[追加方針](/docs/game.md#効果音を追加するとき)に従って用意します。
 
 - 原本を更新するときだけ、[音源の対応表](/assets/source/README.md)に従い、
-  パックに収める94点を現在の名前で `assets/source/se/` に置きます。
+  パックに収める95点を現在の名前で `assets/source/se/` に置きます。
   `node tools/pack-samples.ts` を実行します。原本は Git と Vercel の送信対象外です。
-- ツールは94音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。削除した効果音の位置は空き枠として記録します。
+- ツールは95音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。削除した効果音の位置は空き枠として記録します。
   ビルド時にゲーム本体の JavaScript に埋め込むため、通常の開発・ビルドに原本は要りません。
   オフライン版と単体 HTML も同じ処理で再生します。
   [利用案内](https://www.senses-circuit.com/usage/)に従い、素材単体での公開や配布は行いません。

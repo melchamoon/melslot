@@ -5,6 +5,8 @@ import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { loopGain, musicPlan, prepareFanfare } from "../src/zone-music.ts";
 import { clearBonusTrack } from "../src/bonus-track.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { climbGames } from "../src/engine/climb.ts";
+import { flightOver } from "../src/engine/legend.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { trackNames } from "../src/tracks.ts";
@@ -248,7 +250,7 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せ中だ�
   }
 });
 
-await test("7ゲーム目の合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
+await test("飛行が終わったあとの合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
   let s = initial();
   const drive = { mode: "driveBonus", track: "legend", bpm: 165 };
   const payout = { mode: "originalBonus", track: "legend", bpm: 155 };
@@ -270,10 +272,11 @@ await test("7ゲーム目の合計・BET・復元まで専用曲を継続し、�
   assert.equal(s.bonusNotice?.kind, "legend");
   finishDriveJudge(s);
   turn("strong", drive);
-  assert.equal(s.left, 6);
-  for (let i = 0; i < 6; i++) turn("miss", drive);
+  assert.equal(s.left, climbGames - 1);
+  // The miss after the last game ends the flight.
+  for (let i = 0; i < climbGames; i++) turn("miss", drive);
   assert.equal(s.mode, "bonus");
-  assert.equal(s.scene?.mode, "legend");
+  assert(flightOver(s));
   assert(maxBet(s));
   assert.deepEqual(musicPlan(s), drive);
   s = readTransfer(writeTransfer(snapshot(s))).s;
