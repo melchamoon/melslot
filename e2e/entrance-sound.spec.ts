@@ -47,7 +47,8 @@ function observeDownbeats(onStart: OnBufferStart) {
     const key = window.takes.name(source.buffer);
     if (source.loop)
       log.loops.push({ seconds: source.loopEnd, at, wait: at - now, offset });
-    else if (key) log.cues.push({ key, at });
+    // The clock may pass the booked time before this call reads it.
+    else if (key) log.cues.push({ key, at: when || now });
   });
 }
 const read = (page: Page) => page.evaluate(() => window.downbeats);

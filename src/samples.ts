@@ -22,7 +22,10 @@ type Request<Output> = {
   after?: number;
   preview?: symbol;
   intro?: Cue;
+  began?: Began;
 };
+// Hears where on the audio clock a cue began, for music booked against it.
+type Began = (at: number) => void;
 type Start<Buffer, Output> = (
   bus: Output,
   sample: Sample<Buffer>,
@@ -30,6 +33,7 @@ type Start<Buffer, Output> = (
   delay: number,
   ended: () => void,
   key: Cue,
+  began?: Began,
 ) => Voice["stop"] | undefined;
 
 // Reel strikes have independent tails. The other cues are single voices:
@@ -68,7 +72,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     }
   }
   function sound(
-    { key, output, preview, intro }: Request<Output>,
+    { key, output, preview, intro, began }: Request<Output>,
     sample: Sample<Buffer> | undefined,
     late = 0,
     delay = 0,
@@ -88,6 +92,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
         fading.delete(voice);
       },
       key,
+      began,
     );
     if (!stop) return;
     const voice = { key: preview ?? key, stop };
@@ -122,19 +127,24 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
   }
   // An audition shares a buffer, never the release handle. Stopping an
   // old trial cannot silence a new movie or a live play of the same cue.
-  function playPreview(key: Cue, output: Output) {
+  function playPreview(key: Cue, output: Output, began?: Began) {
     const preview = Symbol();
-    queue({ key, output, time: clock(), preview });
+    queue({ key, output, time: clock(), preview, began });
     return () => stopSample(preview);
   }
-  function playCue(event: Cue | "seven", output: Output, after?: number) {
+  function playCue(
+    event: Cue | "seven",
+    output: Output,
+    after?: number,
+    began?: Began,
+  ) {
     // Keep the strike independent of the landing jingle. No V or flower
     // sound is reused here, including when animation is disabled.
-    if (event !== "seven") return playSingle(event, output, after);
+    if (event !== "seven") return playSingle(event, output, after, began);
     playSingle("reelStop", output);
     playSingle("jackpotHit", output);
   }
-  function playSingle(key: Cue, output: Output, after?: number) {
+  function playSingle(key: Cue, output: Output, after?: number, began?: Began) {
     // The foreground effects share one voice. Cut-ins take over the
     // build-up, and the landing replaces the blue reversal, even on a
     // cold decode. Reel strikes, story progress and speech remain intact.
@@ -143,7 +153,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     } else if (key !== "reelStop") {
       stopSample(key);
     }
-    queue({ key, output, time: clock(), after });
+    queue({ key, output, time: clock(), after, began });
   }
   function queue(req: Request<Output>) {
     const { key } = req;
@@ -166,7 +176,8 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
       pending.delete(req);
       const late = (clock() - req.time) / 1000;
       const delay = !req.preview && gap && late <= 0.25 ? gap * hits++ : 0;
-      playRequest(req, late, delay);
+      // Music never waits for a cue that was still decoding.
+      playRequest({ ...req, began: undefined }, late, delay);
     }
   }
   function finish() {
@@ -193,6 +204,7 @@ const trigger: Start<AudioBuffer, GainNode> = (
   delay,
   ended,
   key,
+  began,
 ) => {
   const ctx = output.context;
   if (ctx.state === "closed" || document.hidden) return undefined;
@@ -218,9 +230,12 @@ const trigger: Start<AudioBuffer, GainNode> = (
     volume.disconnect();
     ended();
   };
-  if (offset) source.start(delay ? ctx.currentTime + delay : 0, offset);
-  else if (delay) source.start(ctx.currentTime + delay);
+  // Read the clock last: it runs on while the nodes above are made.
+  const when = delay || began ? ctx.currentTime + delay : 0;
+  if (offset) source.start(when, offset);
+  else if (when) source.start(when);
   else source.start();
+  began?.(when);
   if (rewindEnd) source.stop(rewindEnd);
   return (duration) => {
     if (duration === 0) {

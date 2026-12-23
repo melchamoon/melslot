@@ -371,26 +371,36 @@ const entrances = {
 let entrance: { mode: Music; downbeat: number } | undefined;
 function enter<T>(
   mode: keyof typeof entrances,
-  start: (key: Cue, output: GainNode) => T,
+  start: (key: Cue, output: GainNode, began: (at: number) => void) => T,
+  after = 0,
 ) {
   entrance = undefined;
   if (!effectsOn()) return undefined;
-  entrance = { mode, downbeat: ctx.currentTime + pickups[mode] };
-  return start(entrances[mode], fx);
+  const next = { mode, downbeat: ctx.currentTime + pickups[mode] };
+  entrance = next;
+  // The clock runs on until the cue starts. Count the bar from the cue
+  // itself, or a busy page pulls the two apart.
+  return start(entrances[mode], fx, (at) => {
+    next.downbeat = at - after + pickups[mode];
+  });
 }
 export const playEntrance = (mode: keyof typeof entrances, after = 0) =>
-  enter(mode, (key, output) => playCue(key, output, after));
+  enter(
+    mode,
+    (key, output, began) => playCue(key, output, after, began),
+    after,
+  );
 export const previewEntrance = (mode: Song) =>
   enter(mode, playPreview) ?? (() => undefined);
 // Where the song stands on its own clock. Negative ahead of the downbeat.
-const sinceDownbeat = (mode: Music) =>
-  entrance?.mode === mode ? ctx.currentTime - entrance.downbeat : undefined;
+const sinceDownbeat = (mode: Music, at: number) =>
+  entrance?.mode === mode ? at - entrance.downbeat : undefined;
 function playLoop(
   mode: Music,
   buffer: AudioBuffer,
-  position = Math.min(0, sinceDownbeat(mode) ?? 0),
+  current = ctx.currentTime,
+  position = Math.min(0, sinceDownbeat(mode, current) ?? 0),
 ) {
-  const current = ctx.currentTime;
   const now = current + Math.max(0, -position);
   const offset = Math.max(0, position);
   // The opening of STAR MINE starts on its own beat instead of fading in.
@@ -431,14 +441,12 @@ export function syncFilmTrack(
   loadRequestedMusic(mode, (buffer) => {
     if (!isCurrent() || film.paused) return;
     selectMix(mode, false);
+    const current = ctx.currentTime;
     const offset =
-      sinceDownbeat(mode) ??
+      sinceDownbeat(mode, current) ??
       film.currentTime / film.playbackRate + (ctx.outputLatency || 0);
-    if (
-      activeMode !== mode ||
-      Math.abs(ctx.currentTime - origin - offset) > 0.04
-    )
-      playLoop(mode, buffer, offset);
+    if (activeMode !== mode || Math.abs(current - origin - offset) > 0.04)
+      playLoop(mode, buffer, current, offset);
   });
 }
 // Opening the default device can block the first frame of a lever pull.

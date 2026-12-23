@@ -46,8 +46,9 @@ function fixture(decode?: Promise<void>) {
         receive(cue, sample);
       }
     },
-    (bus: typeof state, sample, offset, delay, end) => {
+    (bus: typeof state, sample, offset, delay, end, _, began) => {
       if (!bus.visible) return undefined;
+      began?.(state.time / 1000 + delay);
       const stopTimes: number[] = [];
       const args = offset ? [0, offset] : delay ? [delay] : [];
       list.push({
@@ -275,6 +276,22 @@ await test("読込待ちのDUAL開始音はレバーに同期し、退出・消�
       mode === "late" ? [[0, 0.37]] : [],
     );
   }
+});
+
+await test("曲を合わせる効果音は鳴り始めた時刻を伝え、読込待ちで遅れた音は伝えない", async () => {
+  const { list, playCue, state } = fixture();
+  const began: number[] = [];
+  const note = (at: number) => began.push(at);
+  playCue("rise", state, 0, note);
+  state.time = 100;
+  await Promise.resolve();
+  assert.deepEqual(
+    list.map(({ cue }) => cue),
+    ["rise"],
+  );
+  assert.deepEqual(began, []);
+  playCue("rise", state, 0.12, note);
+  assert.deepEqual(began, [0.22]);
 });
 
 await test("導光板プレビューの停止は本物のjackpotと後続プレビューを切らない", async () => {
