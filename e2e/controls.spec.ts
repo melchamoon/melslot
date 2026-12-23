@@ -93,7 +93,9 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
     );
   }
   const notes = page.locator("#payoutBook");
-  await expect(notes).toContainText("6Gの上乗せを保証");
+  await expect(notes).toContainText(
+    "4ゲーム目に打ち上げて枚数が決まります。合計は300枚以上です",
+  );
   await expect(notes).toContainText(
     "目押しや押し順を外すと、そのゲームの払い出しは0枚",
   );

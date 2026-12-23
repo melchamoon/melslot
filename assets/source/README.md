@@ -8,9 +8,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 [パックの入力名](/tools/sound-inputs.ts)はゲーム内の曲名・クレジットと独立しています。
 再パックの方法と各音の使用条件は[音源の更新手順](/docs/balance.md)を参照してください。
 
-## BGM 12 点
+## BGM 13 点
 
-`assets/source/bgm/` の WAV 7 点を `assets/stage.score` にまとめます。
+`assets/source/bgm/` の WAV 7 点と FLAC 1 点を `assets/stage.score` にまとめます。
 ボーナス用の MP3 は 5 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
 出力ファイル名と[再パックの手順](/docs/balance.md#ボーナス曲を更新するとき)を確認してください。
 
@@ -23,6 +23,7 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `live-rush.wav`       | `Loop_TAZ_01.wav`              | 初回・前半ST                           |
 | `encore-rush.wav`     | `loop_10.wav`                  | アンコールST                           |
 | `st-chance.wav`       | `melslot-st-chance.wav`        | 必殺ライブチャレンジ（火花のユニゾン） |
+| `star-mine.flac`      | `bgm-mine.mp3`                 | STAR MINE（青7の枚数決定）             |
 | `bonus-single.mp3`    | `明日を照らそう.mp3`           | 赤7シングル                            |
 | `bonus-blue.mp3`      | `空へ解き放て.mp3`             | 青7                                    |
 | `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | 赤7ダブルほか                          |
@@ -30,6 +31,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `bonus-prologue.mp3`  | `終焉の薔薇.mp3`               | プロローグBONUS                        |
 
 必殺ライブチャレンジ用の `st-chance.wav` は、原曲の第9小節から16小節を切り出してループの継ぎ目を調整した64拍の編集版です。
+
+`star-mine.flac` は、Gemini で生成したインスト曲から150BPM・48拍を切り出した編集版です。
+冒頭の16拍は最初の1回だけ流し、17拍目から後ろを繰り返します。
 
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
@@ -50,9 +54,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 長いイントロや終止の余韻を除き、拍を合わせて切り出します。ループの継ぎ目は短いクロスフェードで調整し、編集中の原本と中間ファイルは配布しません。
 
-## 効果音 59 点
+## 効果音 72 点
 
-`assets/source/se/` のうち 50 点を `assets/cabinet.sfx` の 50 音に収めます。
+`assets/source/se/` のうち 63 点を `assets/cabinet.sfx` の 63 音に収めます。
 旧確定音と未採用の 9 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -118,7 +122,6 @@ LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止で�
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
 どの 7 も揃った瞬間に逆回転音を消し、停止音と `jackpot-hit.wav` を一度だけ鳴らします。
 ボーナス確定のセッション柄揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
-`hot-cut.wav` は合計枚数が確定した瞬間に一度鳴らします。
 `session-accent.mp3` は弱・強セッション目の入賞と、ST の物語で縁が青・黄・緑・赤に変わるときに使います。
 赤から虹に進むレバーでは、代わりに `hot-cut.wav` を一度だけ鳴らします。
 
@@ -167,7 +170,7 @@ DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加�
 
 導入 8 音と結果 8 音を収録します。`half` と `one` は元の素材名にある導入の区分です。ファイル全体の長さは導入が 2 秒、結果が 5 秒です。
 ゲームからの再生には [効果音のキー](/tools/sound-inputs.ts) を使います。
-SKY BONUS で使う組み合わせは[効果音の説明](/docs/balance.md#遊技中の効果音)を参照してください。
+DUAL DRIVE と DUAL BONUS で使う組み合わせは[上乗せ効果音の共通ルール](/docs/balance.md#上乗せ効果音の共通ルール)を参照してください。
 
 | 現在のファイル名               | 元のファイル名                    | 区分               |
 | ------------------------------ | --------------------------------- | ------------------ |
@@ -187,6 +190,28 @@ SKY BONUS で使う組み合わせは[効果音の説明](/docs/balance.md#遊�
 | `overlay-result-large-b.wav`   | `HSS02_016_上乗せ_結果_大_B.wav`  | 結果 大 B          |
 | `overlay-result-rainbow-a.wav` | `HSS02_017_上乗せ_結果_虹_A.wav`  | 結果 虹 A          |
 | `overlay-result-rainbow-b.wav` | `HSS02_018_上乗せ_結果_虹_B.wav`  | 結果 虹 B          |
+
+### STAR MINE の打音
+
+| 現在のファイル名    | 元のファイル名       | 用途                                      |
+| ------------------- | -------------------- | ----------------------------------------- |
+| `sky-tom-low.flac`  | `sky-tom-low.flac`   | 打ち上げるゲームのリール停止              |
+| `sky-tom-mid.flac`  | `sky-tom-mid.flac`   | 玉を込めるゲームのリール停止              |
+| `sky-kick.flac`     | `sky-kick.flac`      | 玉が筒に入る音                            |
+| `sky-crash.flac`    | `sky-crash.flac`     | 開始・復活・合計の決定                    |
+| `sky-clap.flac`     | `sky-clap.flac`      | 合計の決定                                |
+| `sky-power.flac`    | `sky-power.flac`     | 打ち上げるゲームのレバー（ギター）        |
+| `sky-riser.flac`    | `sky-riser.flac`     | 450枚以上の合計が決まる前の上昇音         |
+| `sky-boom.flac`     | `sky-boom.flac`      | 大きな花火の爆発と合計の決定              |
+| `sky-burst.flac`    | `sky-burst.flac`     | 100枚未満の花火の爆発                     |
+| `sky-whistle.flac`  | `sky-whistle.flac`   | 花火が上がる笛                            |
+| `sky-soar.flac`     | `sky-soar.flac`      | 締めの大玉が上がる笛                      |
+| `sky-crackle.flac`  | `sky-crackle.flac`   | 大きな花火のあとに散る火花                |
+| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音と、緑の予告の音 |
+
+FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギターの録音から1打ずつ切り出しました。
+太鼓・爆発の音は、2つの録音を重ねて作りました。
+`session-chime.mp3` はキラキラ効果音工房の「キュイン4」です。
 
 ### 通常・超・和楽器セッションの巻き戻し
 

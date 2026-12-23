@@ -3,7 +3,7 @@ import type { JudgeFrame } from "./judge-frame.ts";
 const lamps = ["left", "center", "right"];
 
 // The director sees exactly the same information as the player. In particular
-// neither the future seven nor any unplayed blue increment is an input.
+// the future seven is not an input.
 // Whatever the stop order, the first stop flashes to めるちゃも on drums,
 // the second to ナギ on guitar, and the third calls for the lever over both.
 const cuts = ["poster", "count", "pick", "unison"] as const;
@@ -11,7 +11,7 @@ export function judgeBeat(
   frame: JudgeFrame | undefined,
 ): { cut: string; badge?: string } | undefined {
   if (frame?.step === "align") return { cut: "focus", badge: "運命の一音" };
-  if (frame?.stops == null || frame.step === "amount") return undefined;
+  if (frame?.stops == null) return undefined;
   return { cut: cuts[frame.stops] };
 }
 
@@ -26,8 +26,7 @@ export function judgeLamp(
     return undefined;
   const button = order.at(-1);
   if (button != null) return lamps[button];
-  const end = frame.stops === 3 || frame.step === "result";
-  if (end && previous.length === 2)
+  if (frame.stops === 3 && previous.length === 2)
     return lamps.find((_, index) => !previous.includes(index));
   return undefined;
 }

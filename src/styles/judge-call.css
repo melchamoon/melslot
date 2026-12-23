@@ -56,11 +56,11 @@ main:not([data-calm]) #judgeView[data-motion] {
     }
   }
   /* Each stop has its own keyframes, so every flash restarts. */
-  &:is([data-cut="count"], [data-sky-flash="1"]) .judge-flash {
-    --streak: #ffedbe;
-    animation: judge-flash-a 520ms ease-out;
-  }
   &[data-cut="count"] {
+    & .judge-flash {
+      --streak: #ffedbe;
+      animation: judge-flash-a 520ms ease-out;
+    }
     & .judge-count {
       animation: judge-punch-a 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
     }
@@ -68,11 +68,11 @@ main:not([data-calm]) #judgeView[data-motion] {
       animation: judge-hit-a 320ms ease-out;
     }
   }
-  &:is([data-cut="pick"], [data-sky-flash="2"]) .judge-flash {
-    --streak: #d6fbff;
-    animation: judge-flash-b 520ms ease-out;
-  }
   &[data-cut="pick"] {
+    & .judge-flash {
+      --streak: #d6fbff;
+      animation: judge-flash-b 520ms ease-out;
+    }
     & .judge-pick {
       animation: judge-punch-b 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
     }

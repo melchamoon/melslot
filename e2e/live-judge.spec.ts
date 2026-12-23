@@ -1,7 +1,6 @@
 import { finishReveal } from "./award-controls.ts";
 import { sevenLanding, sevenHold } from "../src/reveal-timing.ts";
 import type { Page } from "@playwright/test";
-import { skyIntroMs } from "../src/blue-collect.ts";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -19,8 +18,6 @@ async function stop(page: Page, keys = "213") {
 const panel = "#judgeView";
 const step = (page: Page, name: string) =>
   expect(page.locator(panel)).toHaveAttribute("data-step", name);
-const amount = (page: Page, n: number) =>
-  expect(page.locator(".judge-value")).toHaveText(String(n));
 const budget = (s: GameState) => [
   s.games,
   s.totalIn,
@@ -174,77 +171,6 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
   });
 });
 
-for (const outcome of ["bell", "cross", "common", "replay"]) {
-  test("青7の6G保証と第3停止の上乗せ・終了 " + outcome, async ({ page }) => {
-    await seven(page, { kind: "blue", outcome });
-    await expect(page.locator(".judge-title")).toHaveText("SKY BONUS");
-    const gain = page.locator(".judge-add");
-    const base = outcome === "cross" ? 250 : 300;
-    await pull(page);
-    await step(page, "amount");
-    await amount(page, base);
-    await expect(gain).toBeHidden();
-    const remaining = page.locator("#judgeView .award-games");
-    await expect(remaining).toBeVisible();
-    await expect(remaining.locator("b")).toHaveCSS(
-      "color",
-      "rgb(255, 244, 173)",
-    );
-    await expect(remaining.locator("b")).toHaveCSS(
-      "font-size",
-      await remaining.evaluate((el) => getComputedStyle(el).fontSize),
-    );
-    const title = (await page.locator(".judge-title").boundingBox())!;
-    const box = (await remaining.boundingBox())!;
-    expect(box.x).toBeCloseTo(title.x, 0);
-    expect(box.y).toBeGreaterThan(title.y);
-    const label = outcome === "cross" ? "LAST 0G" : "EXTRA";
-    await expect(remaining).toHaveText(label);
-    await expect(page.locator("#bonusOrder")).toBeHidden();
-    await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
-    await stop(page, "33");
-    await amount(page, base);
-    await page.reload();
-    await expect(remaining).toHaveText(label);
-    await expect(page.locator("#bonusOrder")).toBeHidden();
-    await stop(page, "1");
-    await amount(page, base);
-    await expect(gain).toBeHidden();
-    await stop(page, "2");
-    if (outcome === "bell" || outcome === "common") {
-      await step(page, "result");
-      await expect(remaining).toBeHidden();
-      await expect(gain).toBeHidden();
-      expect((await read(page)).amountResult).toEqual({
-        kind: "blue",
-        value: base,
-        last: 0,
-      });
-      return;
-    }
-    await step(page, "amount");
-    await expect(remaining).toHaveText(label);
-    const saved = await read(page);
-    const value = saved.amount!.value;
-    expect(outcome === "cross" ? [300] : [350, 400]).toContain(value);
-    await page.clock.runFor(skyIntroMs);
-    await amount(page, base);
-    await expect(gain).toHaveText("＋" + (value - base));
-    if (outcome === "cross") {
-      await page.reload();
-      await expect(remaining).toHaveText("LAST 0G");
-    }
-    await forceNext(page, "miss");
-    await pull(page);
-    await expect(remaining).toHaveText("EXTRA");
-    expect((await read(page)).totalIn).toBe(
-      saved.totalIn + (outcome === "replay" ? 0 : 3),
-    );
-    await stop(page);
-    await step(page, "result");
-    await amount(page, value);
-  });
-}
 test("残高0でも種類判定を完了し、次のW消化ゲームから500枚を借りて1回だけ賭ける", async ({
   page,
 }) => {

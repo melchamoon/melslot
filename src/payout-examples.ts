@@ -1,4 +1,3 @@
-import { blueGuarantee } from "./engine/bonus-amount.ts";
 import {
   rows,
   sevenPositions,
@@ -7,6 +6,7 @@ import {
   winningRows,
 } from "./engine/reels.ts";
 import { amounts, roles } from "./engine/rules.ts";
+import { skyFloor } from "./engine/sky.ts";
 import type { JudgeKind } from "./engine/types.ts";
 
 type PayRole =
@@ -33,8 +33,7 @@ function seven(kind: JudgeKind, name: string, hint: string, upper = false) {
   return {
     key: upper ? "upperBlue" : kind,
     name,
-    amount:
-      kind === "blue" ? blueGuarantee * 50 + "枚＋" : amounts[kind] + "枚",
+    amount: kind === "blue" ? skyFloor + "枚＋" : amounts[kind] + "枚",
     bonus: true,
     role: kind,
     positions: sevenPositions(kind),

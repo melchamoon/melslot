@@ -96,27 +96,29 @@ export function musicPlan(state: GameState) {
   return sceneMusic(displayedScene(state));
 }
 
-type MusicScene = Pick<
-  GameState,
-  | "mode"
-  | "bonusType"
-  | "park"
-  | "boostView"
-  | "spin"
-  | "scene"
-  | "cue"
-  | "upper"
-  | "phase"
-  | "legend"
-  | "hold"
-  | "verdict"
-  | "rematch"
->;
+type MusicScene = Partial<Pick<GameState, "amount" | "amountResult">> &
+  Pick<
+    GameState,
+    | "mode"
+    | "bonusType"
+    | "park"
+    | "boostView"
+    | "spin"
+    | "scene"
+    | "cue"
+    | "upper"
+    | "phase"
+    | "legend"
+    | "hold"
+    | "verdict"
+    | "rematch"
+  >;
 
 export function sceneMusic(s: MusicScene) {
   const track = sceneTrack(s);
   let mode: Music;
-  if (s.mode === "bonus") mode = bonusMode(s.bonusType);
+  if (s.mode === "bonus")
+    mode = s.amount || s.amountResult ? "starMine" : bonusMode(s.bonusType);
   else if (track === "legend") mode = "driveBonus";
   else if (track === "normal" && parkDisplay(s)) mode = "park";
   // Only the painted room has its own song. The calls before it do not.
@@ -192,6 +194,7 @@ function loadPart(part: Part) {
   if (decoded.size > 2) decoded.delete(decoded.keys().next().value!);
   return job;
 }
+export const prepareSkySong = () => loadPart("starMine");
 export function prepareMusic() {
   if (!sheet) score().catch(() => {});
 }
@@ -213,8 +216,10 @@ export function prepareFanfare(s: GameState) {
 
 // The full stereo song occupies about 61 MiB when decoded at 44.1 kHz.
 // Release references to the previous zone loops before warming it up.
+// STAR MINE still plays while the song after it is on its way.
 export function bonusSong(mode: BonusMusic) {
-  decoded.clear();
+  for (const part of decoded.keys())
+    if (part !== "starMine") decoded.delete(part);
   loops.delete("finale");
   return loadBonusTrack(mode);
 }

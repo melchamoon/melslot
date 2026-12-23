@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startBlueAmount, validAmount } from "../src/engine/bonus-amount.ts";
-import { triggerRates } from "../src/engine/draw-role.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { GameState } from "../src/engine/types.ts";
+import { skyFloor } from "../src/engine/sky.ts";
+import type { GameState, Random } from "../src/engine/types.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { dice, malformed, snapshot } from "./support.ts";
+
+const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 
 function game() {
   const s = initial();
@@ -13,69 +17,59 @@ function game() {
   startBlueAmount(s);
   return s;
 }
-
-function turn(s: GameState, role: Parameters<typeof start>[1], rng = 0) {
-  assert(start(s, role, () => rng));
-  const before = s.amount?.value;
+function turn(s: GameState, role: Parameters<typeof start>[1], rng: Random) {
+  assert(start(s, role, rng));
   assert(validAmount(s));
-  assert(stop(s, 2));
-  assert(!stop(s, 2));
-  assert(stop(s, 1));
-  assert(validAmount(s));
-  assert.equal(s.amount?.value, before);
-  assert(stop(s, 0));
-  assert(validAmount(s));
+  for (const reel of s.spin?.nav ?? [2, 0, 1]) {
+    assert(stop(s, reel));
+    assert(!stop(s, reel));
+    assert(validAmount(s));
+  }
 }
 
-await test("SKY BONUSは最初の6Gは毎回第3停止で加算し、以降のハズレと全ベルで終了する", () => {
-  for (const closing of ["miss", "bell", "common"] as const) {
-    const s = game();
-    for (let i = 1; i <= 6; i++) {
-      turn(s, closing);
-      assert.deepEqual(s.amount, {
-        kind: "blue",
-        games: i,
-        value: i * 50,
-        gain: 50,
-      });
-    }
-    turn(s, closing);
-    assert.equal(s.amount, null);
-    assert.deepEqual(s.amountResult, { kind: "blue", value: 300, last: 0 });
-    assert.equal(s.left, 300);
+await test("1G目から始まり、合計は最後の第3停止で払い出し枚数になる", () => {
+  const s = game();
+  const rng = dice(23);
+  s.points = 100;
+  for (let games = 0; s.amount; games++) {
+    assert(games < 40);
+    assert.equal(s.left, 0);
+    turn(s, "miss", rng);
   }
+  const { amountResult } = s;
+  assert(amountResult);
+  assert(amountResult.value >= skyFloor);
+  assert.deepEqual(amountResult, { kind: "blue", value: s.left, last: 0 });
+  // Nothing else grows until the payout has begun.
+  assert.equal(s.points, 100);
+  assert.deepEqual(s.boxes, []);
+  turn(s, "bell", rng);
+  assert.equal(s.points, 105);
+  assert.equal(s.amountResult, null);
 });
 
-await test("SKY BONUSは6G目まで大量に獲得しても継続し、7G目以降は内部成立役で上乗せする", () => {
-  const s = game();
-  s.points = 100;
-  const picks = [
-    ["cherry", 0, 100],
-    ["melon", 0.1, 200],
-    ["chance", 0.85, 300],
-    ["strong", 0, 100],
-    ["middleCherry", 0.67, 300],
-    ["strong", 0.1, 200],
-    ["replay", 0, 50],
-    ["replay", 0.5, 100],
-    ["cherry", 0.99, 300],
-    ["strong", 0.95, 500],
-    ["middleCherry", 0.99, 500],
-  ] as const;
-  let total = 0;
-  for (const [role, rng, gain] of picks) {
-    turn(s, role, rng);
-    total += gain;
-    assert.equal(s.amount?.value, total);
-    assert.equal(s.left, 0);
-    assert.equal(s.points, 100);
-    assert.deepEqual(s.boxes, []);
+await test("レバーで決めた結果は、停止の途中で復元しても変わらない", () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const rng = dice(seed);
+    let own = game();
+    for (let games = 0; own.amount; games++) {
+      assert(games < 40);
+      assert(start(own, "", rng));
+      const drawn = structuredClone(own.amount.turn);
+      own = reload(own);
+      assert.deepEqual(own.amount?.turn, drawn);
+      for (const reel of own.spin?.nav ?? [1, 2, 0]) {
+        const twin = reload(own);
+        assert(stop(own, reel, 0));
+        assert(stop(twin, reel, 0));
+        assert.deepEqual(twin.amount, own.amount);
+        assert.deepEqual(twin.amountResult, own.amountResult);
+        own = reload(own);
+      }
+      if (own.coins < 3) own.coins += 500;
+    }
+    assert(own.amountResult);
   }
-  turn(s, "miss");
-  assert.equal(s.left, total);
-  assert.equal(s.points, 100);
-  turn(s, "bell");
-  assert.equal(s.points, 105);
 });
 
 await test("SKY BONUSのベルは共通と左中右のみで、別の押し順ベルは抽選しない", () => {
@@ -92,47 +86,53 @@ await test("SKY BONUSのベルは共通と左中右のみで、別の押し順�
     assert.equal(!!s.spin?.common, flag === "common");
     for (const reel of order) assert(stop(s, reel));
     assert.equal(s.pay, pay);
-    assert.equal(s.amount?.value, 50);
+    assert.equal(s.amount?.games, 1);
     assert.equal(s.message, "");
   }
 });
 
-await test("SKY BONUSの平均目標枚数は385枚付近になる", () => {
-  const t = triggerRates;
-  const rare = t.cherry + t.melon + t.chance;
-  const strong = t.strong + t.middleCherry;
-  const extend = t.replay + rare + strong;
-  function mean(role: Parameters<typeof turn>[1], bounds: number[]) {
-    return bounds.slice(1).reduce((sum, end, i) => {
-      const begin = bounds[i];
-      const s = game();
-      turn(s, role, (begin + end) / 2);
-      return sum + (end - begin) * s.amount!.gain;
-    }, 0);
-  }
-  const reward =
-    t.replay * mean("replay", [0, 0.5, 1]) +
-    rare * mean("cherry", [0, 0.1, 0.85, 1]) +
-    strong * mean("strong", [0, 0.1, 0.67, 0.95, 1]);
-  assert(
-    Math.abs(6 * (50 * (1 - extend) + reward) + reward / (1 - extend) - 385) <
-      0.1,
-  );
-});
-
-await test("SKY BONUSの保存チェックはゲーム数・成立役・加算額の矛盾を拒否する", () => {
+await test("SKY BONUSの保存チェックは、枚数・残り・種類の矛盾を拒否する", () => {
   const s = game();
   assert(start(s, "miss", () => 0));
-  const a = s.amount;
-  assert(a);
   assert(validAmount(s));
-  a.gain = 100;
-  assert(!validAmount(s));
-  a.gain = 50;
-  a.games = 6;
-  assert(!validAmount(s));
-  const weak = game();
-  assert(start(weak, "cherry", () => 0.99));
-  weak.amount!.gain = 500;
-  assert(!validAmount(weak));
+  for (const edit of [{ value: -10 }, { left: 9 }, { turn: null }])
+    assert.throws(() => {
+      const copy = structuredClone(s);
+      Object.assign(copy.amount!, edit);
+      reload(copy);
+    });
+  assert.throws(() => reload({ ...s, left: 100 }));
+  assert.throws(() => reload({ ...s, bonusType: "bonus" }));
+
+  const closed = game();
+  while (closed.amount) turn(closed, "miss", () => 0.5);
+  assert(reload(closed).amountResult);
+  for (const edit of [{ value: closed.left + 10 }, { value: skyFloor - 50 }])
+    assert.throws(() => {
+      const copy = structuredClone(closed);
+      Object.assign(copy.amountResult!, edit);
+      reload(copy);
+    });
+});
+
+await test("STAR MINEになる前の保存は、出ていた枚数か最低枚数で払い出しに進む", () => {
+  for (const [shown, value] of [
+    [0, skyFloor],
+    [650, 650],
+  ])
+    for (const spinning of [false, true]) {
+      const s = game();
+      if (spinning) assert(start(s, "miss", () => 0));
+      const old = { kind: "blue", value: shown, games: 4, gain: 50 };
+      const restored = readTransfer(
+        malformed({ ...snapshot(s), s: { ...s, amount: old } }),
+      ).s;
+      assert.equal(restored.amount, null);
+      assert.equal(restored.left, value);
+      assert.equal(restored.amountResult?.value, spinning ? undefined : value);
+      if (!spinning) turn(restored, "bell", dice(1));
+      else for (const reel of [0, 1, 2]) assert(stop(restored, reel));
+      assert.equal(restored.coins >= 0, true);
+      assert.doesNotThrow(() => reload(restored));
+    }
 });

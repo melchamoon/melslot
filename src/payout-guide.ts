@@ -1,6 +1,7 @@
 import { $ } from "./dom.ts";
 import { payoutCells, payoutExamples } from "./payout-examples.ts";
 import type { PayoutExample } from "./payout-examples.ts";
+import { skyFloor } from "./engine/sky.ts";
 import { symbolSource } from "./symbols.ts";
 import "./styles/payout-guide.css";
 
@@ -76,7 +77,7 @@ function sample(example: PayoutExample) {
 const notes =
   "<p>目押しや押し順を外すと、そのゲームの払い出しは0枚です。セッションや上乗せの抽選結果は変わりません。チェリーとスイカは最大4コマ引き込みます。</p>" +
   "<p>7は目押し不要です。7の枚数はボーナスの払い出し目標です。7揃いの瞬間にメダルの投入・払い出しはありません。</p>" +
-  "<p>青7は6Gの上乗せを保証します。7G目以降はリプレイかレア役で上乗せして継続し、ハズレかベルで終了します。</p>";
+  `<p>青7が揃うと、次のゲームから上乗せの「STAR MINE」が始まります。3ゲームで花火玉を込め、4ゲーム目に打ち上げて枚数が決まります。合計は${skyFloor}枚以上です。</p>`;
 
 export function payoutGuide() {
   return (

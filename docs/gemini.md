@@ -63,6 +63,10 @@ npm run gemini:web -- music "$output" \
 Google AI Pro のアカウントでは参考音源のアップロードは利用できない。
 利用条件と楽曲生成の仕様は [Gemini アプリで音楽を生成する](https://support.google.com/gemini/answer/16901237?hl=ja) を参照する。
 
+曲の速さは指定した BPM と違うことがあるので、ゲームで拍に合わせる曲は実測した BPM で切り出す。
+STAR MINE の曲は156の指定に対して150だった。
+効果音にする楽器の録音も、「楽器だけの録音素材」と「1小節に1打」のように間隔を指定すれば同じ手順で作れる。
+
 2026年12月20日のインストゥルメンタルの検証では、短めでテキストだけなら約61秒、参考画像2枚を添付して約96秒、標準でテキストだけなら約162秒と約181秒の MP3 を得られた。すべて 44.1kHz のステレオだった。
 
 ## Web 版の画像生成が2回連続で失敗したとき
@@ -299,13 +303,26 @@ V 確定は画像モデルの世代が表示されなかった。V 確定の背�
 
 SKY BONUS・DUAL DRIVE・DUAL BONUS の上乗せと、SKY BONUS・DUAL DRIVE のリザルトで数字画像を共用する。
 3色とも鋳造した金属の質感、荒々しい筆文字と厚い黒縁で統一する。既存のデザインを参照して生成し、文字ごとに背景を透過して切り出す。プラスの素材は数字と同じ高さに揃え、表示側で70%の高さに縮める。
-[表示処理](/src/drive-score.ts)で枚数に応じて `public/assets/drive-diamond-*.webp`、`public/assets/drive-gold-*.webp`、`public/assets/drive-prism-*.webp` を使い分ける。画像を用意できない場合はテキストを表示する。
+DUAL DRIVE・DUAL BONUS は[表示処理](/src/drive-score.ts)、SKY BONUS は[液晶の描画](/src/sky/numerals.ts)で、枚数に応じて `public/assets/drive-diamond-*.webp`、`public/assets/drive-gold-*.webp`、`public/assets/drive-prism-*.webp` を使い分ける。画像を用意できない場合はテキストを表示する。
 
-SKY BONUS の背景は Gemini アプリの「Neon 高」で、既存画像の雲の位置と画角を維持し、屋上を取り除いた。
-昼の完成画像を参照して、夕日が差し込む夕方と、星や月が輝く夜の絵をそれぞれ生成した。
-3枚とも 1344×756 の WebP で、`public/assets/sky-background-*.webp` に置く。
-[リザルト](/public/assets/bonus-result-sky.jpg) は同じ構図の空を背景に、地上で空を見上げる二人の上半身を描いた。
+SKY BONUS の[終了画面](/public/assets/bonus-result-sky.jpg)は空を背景に、地上で空を見上げる二人の上半身を描いた。
 総払い出し枚数は画面下中央に重ねる。
+
+## STAR MINE の絵
+
+[STAR MINE](/docs/sky-bonus.md) では、空の背景2枚と、切り抜いた雲・人物・小物を組み合わせて使う。
+素材の一覧は[読み込み処理](/src/sky/art.ts)にある。
+
+背景は夕暮れの `public/assets/sky-dusk.jpg` と、合計の画面で使う雲海の `public/assets/sky-sea.jpg`。
+画風をそろえるため既存の空の絵を1枚添付し、中央に数字を重ねる余白を指定した。
+
+切り抜きの素材は `public/assets/sky-*.webp` に置く。
+生成時の背景は素材ごとに変えた。
+
+- 雲4枚は、真っ黒な背景に白い雲を1つずつ描かせ、明るさを透明度に変えた。どの色の空に重ねても縁が目立たない。
+- 二人が並ぶ絵は、描く色と重ならないマゼンタの単色の背景から切り抜いた。
+- 同じ人物の2枚目からは、基本ヴィジュアルに加えて1枚目の絵も添付し、線と塗りをそろえた。
+- 発射筒と花火玉は緑の背景から切り抜いた。花火玉は灰色と白で描き、枚数ごとの色をゲーム側で付ける。
 
 ## ST の必殺ライブチャレンジ
 

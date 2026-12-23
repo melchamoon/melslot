@@ -6,6 +6,7 @@ import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { checkSong, listen, mix, played } from "./music-loop.ts";
+import { playToTotal } from "./sky-stage.ts";
 
 const lever = (page: Page) => page.click("#lowerPanel");
 async function stop(page: Page, order = "123") {
@@ -45,16 +46,7 @@ for (const [kind, mode, tempo] of [
         const url = new URL(request.url());
         if (url.pathname.endsWith(".encore")) requests.push(url.pathname);
       });
-      await forceDetails(
-        page,
-        "judge",
-        kind === "blue"
-          ? {
-              kind,
-              outcome: "bell",
-            }
-          : { kind },
-      );
+      await forceDetails(page, "judge", { kind });
       await turn(page);
       await expect(page.locator("#suspense")).toBeVisible();
       await turn(page);
@@ -69,6 +61,17 @@ for (const [kind, mode, tempo] of [
 
       await lever(page);
       await expect(judge).toHaveAttribute("data-kind", kind);
+      if (kind === "blue") {
+        // The sevens wait in silence. The stage brings a song of its own.
+        await expect(judge).toHaveAttribute("data-step", "seven");
+        const quiet = await played(page);
+        expect(requests).toEqual([]);
+        await lever(page);
+        await playToTotal(page);
+        const added = (await played(page)).slice(quiet.length);
+        expect(added.map(({ loop }) => Math.round(loop))).toEqual([19]);
+        await turn(page, "replay");
+      }
       await checkSong(page, mode);
       await expect(page.locator("main")).toHaveCSS(
         "--beat",
@@ -79,14 +82,6 @@ for (const [kind, mode, tempo] of [
       });
       const first = await played(page);
       expect(await songs(page)).toHaveLength(1);
-      if (kind === "blue") {
-        await lever(page);
-        await expect(judge).toHaveAttribute("data-step", "amount");
-        await stop(page);
-        await expect(judge).toHaveAttribute("data-step", "result");
-        await expect(judge.locator(".judge-value")).toHaveText("300");
-        expect(await played(page)).toEqual(first);
-      }
       await turn(page, "replay");
       await turn(page, "bell");
       await expect(judge).toBeHidden();
@@ -162,6 +157,14 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
     "data-step",
     "ready",
   );
+  expect(await songs(page)).toEqual(first);
+  await lever(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "seven",
+  );
+  await lever(page);
+  await playToTotal(page);
   expect(await songs(page)).toEqual(first);
   await lever(page);
   await checkSong(page, "blueBonus");

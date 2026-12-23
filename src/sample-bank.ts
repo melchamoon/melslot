@@ -60,6 +60,20 @@ export const packedCues = [
   "pageTurn",
   "revivalTitle",
   "sessionRewind",
+  // STAR MINE strikes these on the beat of its own song.
+  "skyTomLow",
+  "skyTomMid",
+  "skyKick",
+  "skyCrash",
+  "skyClap",
+  "skyPower",
+  "skyRiser",
+  "skyBoom",
+  "skyBurst",
+  "skyWhistle",
+  "skySoar",
+  "skyCrackle",
+  "skyChime",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

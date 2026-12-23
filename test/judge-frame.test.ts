@@ -30,7 +30,6 @@ function startJudge() {
     assert.equal(frame?.title, "LIVE JUDGE");
     assert.equal(frame?.stops, index);
     assert.equal(frame?.kind, undefined);
-    assert.equal(frame?.value, undefined);
     assert(stop(s, i));
   }
   assert.equal(view(s)?.step, "ready");
@@ -71,21 +70,18 @@ await test("Wは着地で枚数を出さず、次のレバーでは通常のボ�
   assert.equal(s.left, 200);
 });
 
-await test("青7の上乗せは第3停止で表示し、終了Gは合計だけを表示する", () => {
+await test("青7の上乗せが始まると、合計の画面が終わるまで判定の画面を出さない", () => {
   const s = selected("blue");
-  for (let game = 0; game < 7; game++) {
+  for (let game = 0; !s.amountResult; game++) {
+    assert(game < 60);
     assert(start(s, "miss", rng));
+    assert(s.amount);
     for (const i of [2, 1, 0]) {
-      const frame = view(s);
-      assert(frame);
-      assert.equal(frame.value, game * 50);
-      assert.equal(frame.gain, undefined);
+      assert.equal(view(s), undefined);
       assert(stop(s, i));
     }
-    if (game < 6) assert.equal(view(s)?.gain, 50);
+    assert.equal(view(s), undefined);
   }
-  assert.equal(view(s)?.step, "result");
-  assert.equal(view(s)?.value, 300);
   assert(start(s, "miss", rng));
   assert.equal(view(s), undefined);
 });

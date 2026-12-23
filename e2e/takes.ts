@@ -67,12 +67,18 @@ interface Take {
   stop?: number;
   fade?: number;
 }
+interface Strike {
+  cue: string;
+  at: number;
+}
 interface Trace {
   name: (data: AudioBuffer | null) => Cue | undefined;
   decoded: Partial<
     Record<Cue, { seconds: number; channels: number; rate: number }>
   >;
   played: Take[];
+  /** The SKY BONUS stages strike the samples at levels of their own. */
+  strikes: Strike[];
   muted: boolean;
 }
 declare global {
@@ -98,7 +104,15 @@ function observe(signatures: Catalog) {
     },
     decoded: {},
     played: [],
+    strikes: [],
     muted: true,
+  });
+  const staged = new WeakMap<AudioBufferSourceNode, string>();
+  window.addEventListener("melslot-audio-source", (event) => {
+    if (!(event instanceof CustomEvent)) return;
+    const { source, name, kind } = event.detail;
+    if (kind === "SE" && name.startsWith("sky-"))
+      staged.set(source, name.slice(4));
   });
   const calls = new Map<Cue[], number>();
   const decoder = OfflineAudioContext.prototype;
@@ -150,14 +164,19 @@ function observe(signatures: Catalog) {
   });
   nodes.start = new Proxy(Reflect.get(nodes, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
-      const key = trace.name(node.buffer);
-      if (key && !node.loop) {
+      const cue = staged.get(node);
+      const key = cue ? undefined : trace.name(node.buffer);
+      if (cue || (key && !node.loop)) {
         const dest = node.context.destination;
         trace.muted &&= dest instanceof GainNode && dest.gain.value === 0;
-        const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+      }
+      const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+      const at = performance.now() + delay * 1000;
+      if (cue) trace.strikes.push({ cue, at });
+      if (key && !node.loop) {
         const start: Take = {
           key,
-          at: performance.now() + delay * 1000,
+          at,
           gain: bus.get(node)?.gain.value ?? 0,
           offset: args[1] ?? 0,
         };
@@ -205,4 +224,10 @@ export async function playLog(page: Page) {
   );
   expect(mismatches, "SEの再生ゲインと音源設定の差").toEqual([]);
   return log.plays;
+}
+/** What the SKY BONUS stages have booked. Only the local build names it. */
+export async function strikeLog(page: Page) {
+  const { muted, strikes } = await page.evaluate(() => window.takes);
+  expect(muted).toBe(true);
+  return strikes;
 }

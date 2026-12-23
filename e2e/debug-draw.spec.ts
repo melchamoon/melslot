@@ -326,11 +326,11 @@ test("上位STの途中開始と、次のボーナス詳細を同時に記憶で
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("1");
-  await forceDetails(page, "judge", { kind: "blue", outcome: "bell" });
+  await forceDetails(page, "judge", { kind: "blue" });
   await page.reload();
   expect((await read(page)).debug).toMatchObject({
     force: "judge",
-    details: { kind: "blue", outcome: "bell" },
+    details: { kind: "blue" },
   });
   for (const k of ["2", "3"]) await page.keyboard.press(k);
   expect((await read(page)).s).toMatchObject({

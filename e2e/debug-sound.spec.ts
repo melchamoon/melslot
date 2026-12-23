@@ -1,12 +1,12 @@
 import type { Page } from "@playwright/test";
-import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { songTracks, tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
 import { forceDetails, openDebug, pressScene, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { diagnose } from "./diagnostics.ts";
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { stageReady } from "./sky-stage.ts";
+import { observeTakes, playLog, readyTakes, strikeLog } from "./takes.ts";
 import { delayedStage, waits } from "./debug-stage.ts";
 import { visibility } from "./visibility.ts";
 import { bonusUnlock, judgeLanding, lightSpan } from "./reveal-times.ts";
@@ -480,10 +480,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
         await pressScene(page, "judge-blue");
         await expect(page.locator("#suspense")).toBeVisible();
       } else {
-        await forceDetails(page, "judge", {
-          kind: "blue",
-          outcome: "miss",
-        });
+        await forceDetails(page, "judge", { kind: "blue" });
       }
       expect(await playLog(page)).toEqual([]);
       if (route === "auto") {
@@ -522,26 +519,27 @@ for (const route of ["scene", "manual", "auto"] as const) {
         "jackpotHit",
       ]);
       await page.clock.runFor(lightSpan);
+      await stageReady(page);
+      expect(await strikeLog(page)).toEqual([]);
       await spin(page);
+      await expect(page.locator("#skyView")).toBeVisible();
+      // The stage opens and answers every stop with strikes of its own.
+      const before = await keys(page);
+      let struck = (await strikeLog(page)).length;
+      expect(struck).toBeGreaterThan(0);
+      for (const key of "312") {
+        await page.keyboard.press(key);
+        const strikes = await strikeLog(page);
+        expect(strikes.length).toBeGreaterThan(struck);
+        struck = strikes.length;
+      }
+      await page.clock.runFor(4000);
+      expect(await keys(page)).toEqual(before);
       expect(await events()).toEqual([
         "jackpot",
         "rise",
         "mechanism",
         "jackpotHit",
-      ]);
-      await finish(page);
-      await page.clock.runFor(route === "scene" ? skyIntroMs : travelMs);
-      await expect(page.locator(".judge-value")).toHaveText(
-        route === "scene" ? "0" : "300",
-      );
-      expect(await events()).toEqual([
-        "jackpot",
-        "rise",
-        "mechanism",
-        "jackpotHit",
-        ...(route === "scene"
-          ? ["overlayIntroAHalf", "overlayResultSmallB"]
-          : ["hotCut"]),
       ]);
     },
   );

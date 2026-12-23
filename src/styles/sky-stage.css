@@ -1,0 +1,128 @@
+/* The SKY BONUS stage. The canvas owns the whole glass. Its own sky
+   stands in for the moment before the pictures have arrived. */
+#skyView:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  background: linear-gradient(#1976dc, #6cc6ff 58%, #e6f8ff);
+  &[data-motion] {
+    animation: sky-open 240ms ease-out;
+  }
+  &[data-leaving] {
+    opacity: 0;
+    transition: opacity 300ms ease-in;
+  }
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+    &[data-ready] {
+      opacity: 1;
+    }
+  }
+  & > p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Without WebGL the words carry the result. */
+  &[data-plain] > p {
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip-path: none;
+    display: grid;
+    place-items: center;
+    padding: 4cqw;
+    white-space: normal;
+    text-align: center;
+    color: #fff;
+    font: 700 7cqw/1.4 var(--font-sans);
+    text-shadow:
+      0 0 0.6cqw #0a3b86,
+      0 0.4cqw 1.2cqw #0a3b86;
+  }
+}
+@keyframes sky-open {
+  from {
+    opacity: 0;
+  }
+}
+
+/* One rare plate over the mouth of every tube. */
+.lcd:has(#skyView:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
+  inset: auto auto 30cqw 37.6cqw;
+  width: 55.8cqw;
+  margin: 0;
+  column-gap: 0;
+}
+/* They wait below the name of the stage and take their place as it leaves. */
+.lcd:has(#skyView[data-naming]:not([hidden]))
+  #bonusOrder[data-rare]:not([hidden]) {
+  bottom: 0.6cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lcd:has(#skyView:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
+    transition: bottom 260ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+}
+
+/* A held finger asks for the answer, not for the menu of the browser. */
+main[data-sky] :is(.stops button, .reel) {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The lenses take the colour that the lever has shown, on the beat. */
+main[data-sky] {
+  --lamp-tint: #2f9bff;
+  --lamp-floor: 46%;
+  &[data-sky-heat="2"] {
+    --lamp-tint: #17e477;
+  }
+  &[data-sky-heat="3"] {
+    --lamp-tint: #ff2944;
+  }
+  &[data-sky-heat="4"] {
+    --lamp-tint: #ffb019;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main[data-sky]:not([data-calm]) {
+    --glass-start: 0s;
+    --lamp-wave: cabinet-wave;
+    --lamp-pace: calc(var(--beat, 400ms) * 2);
+    &[data-sky-heat="2"] {
+      --lamp-pace: calc(var(--beat, 400ms) * 1.5);
+    }
+    &[data-sky-heat="3"] {
+      --lamp-pace: var(--beat, 400ms);
+    }
+    &[data-sky-heat="4"] {
+      --lamp-pitch: 88cqw;
+      --lamp-pace: calc(var(--beat, 400ms) * 2);
+      --lamp-spectrum: linear-gradient(
+        #ff2261,
+        #ffa823,
+        #fff452,
+        #22f391,
+        #12dfff,
+        #5265ff,
+        #cc36ff,
+        #ff2261
+      );
+    }
+  }
+}

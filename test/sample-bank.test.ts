@@ -103,6 +103,21 @@ const checksums = {
     "5e9347a7a5866d4c14cac520b24ca27a8a995eeb83a7b4248ce71d154a9fa04b",
   overlayResultRainbowB:
     "955b82a31ff2dc6f2c94dba278eaf5257ed3476556cc72c8096463c75e0bb920",
+  skyTomLow: "46ce2b2dd9f0417292147b22ab724ce0f2e398a56c9b05f4b80e3ab19776ac66",
+  skyTomMid: "703a04c011b22302ba1409faa410188aa749ddb7cd4df92c3ce55ee0bf3bbe1c",
+  skyKick: "9c5140c21cf2b1bdd7b0a858d20b188db3bb780c506a21626ec5e9e11c43e9ae",
+  skyCrash: "86f860e36a1b2cb447b7b72b39a1fa91ce745bc4bad6993cd30a01538ab81d24",
+  skyClap: "de16206949f4bd6a70c789196c70efd16a2886dda1b502e3a4d4c983b6659433",
+  skyPower: "90b608e4b30ad3e371778a4d91d60d6a8488f5ded7e6460c8f644723ef550fd4",
+  skyRiser: "fc4551e967dfc1adc7e274809161162ffeb55cb0c0e2a587b3ab50c8b39369f9",
+  skyBoom: "53f31cf9f1ef2ec983889cf607591968e72057d353b87689b23cc81ca2e34c1d",
+  skyBurst: "f5c5aa5d32f88e2a6073e5227d315698a392849a596047ad27a3f3a14aaa0fcd",
+  skyWhistle:
+    "0e505cc928e88fad2cf37e6005c44b6e54ba3fec954c85469b21ace34dde3ba6",
+  skySoar: "cd2b2b616d760d84fa46fa1caaab3692f399fc828194163cdeef6be99d8075dc",
+  skyCrackle:
+    "0241c2e445fe4dedbdc20894769a4b008248bd8ba7ea27922f5185aff30170b3",
+  skyChime: "557871ce9fce5eac247aaa4b174f983a459fdc899309e7c14a37a04a6f6929d8",
 };
 
 const wav = [
@@ -161,9 +176,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ50音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ63音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 50);
+  assert.equal(bank.size, 63);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -407,7 +422,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   ]);
   for (const [index, [, name, original]] of rows.entries()) {
     const group = index < musicCount ? "bgm" : "se";
-    assert.match(name, /^[a-z]+(?:-[a-z]+)*\.(?:wav|mp3)$/);
+    assert.match(name, /^[a-z]+(?:-[a-z]+)*\.(?:wav|mp3|flac)$/);
     local.push(
       "assets/source/" + group + "/" + name,
       "assets/source/" + group + "/" + original,

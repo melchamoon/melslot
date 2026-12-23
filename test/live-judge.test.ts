@@ -192,21 +192,25 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
     const { games, totalOut, totalIn } = s;
     assert.equal(s.bonusType, kind);
     if (kind === "double") assert.equal(s.left, 200);
+    let deciding = 0;
     if (kind === "blue") {
-      play(s, "bell", 0.99);
-      play(s, "miss", 0.99);
-      play(s, "common", 0);
-      play(s, "bell", 0);
-      for (let i = 0; i < 3; i++) play(s, "miss");
-      assert.equal(s.left, 300);
+      for (const flag of ["bell", "miss", "common", "bell"] as const)
+        play(s, flag, 0.99);
+      deciding = 4;
+      while (!s.amountResult) {
+        assert(deciding < 60);
+        play(s, "miss");
+        deciding++;
+      }
+      assert.equal(s.left, s.amountResult.value);
       assert.equal(s.bonusProgress?.paid, 45);
-      assert.equal(s.bonusProgress?.games, 7);
+      assert.equal(s.bonusProgress?.games, deciding);
     }
     s = reload(s);
     assert.equal(s.judge?.step, kind === "blue" ? undefined : "seven");
     const payout = s.left;
     const allocated = s.games - games;
-    assert.equal(allocated, kind === "blue" ? 7 : 0);
+    assert.equal(allocated, deciding);
     assert(start(s, "bell", () => 0));
     assert(stop(s, 2)); // deliberately miss the first guided payout
     finish(s);

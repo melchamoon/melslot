@@ -30,6 +30,20 @@ export const picture = (path: string) =>
 // The mark says that pressing this tile ends the game in progress.
 export const resetMark = '<i class="reset-mark" aria-hidden="true"></i>';
 
+const playMark = '<i class="play-mark" aria-hidden="true"></i>';
+export function filmTile(
+  attribute: string,
+  title: string,
+  source?: string,
+  mark = playMark,
+) {
+  return (
+    `<div class="tile" data-kind="${source ? "photo" : "text"}">` +
+    `<button type="button" class="tile-main" ${attribute} aria-pressed="false">` +
+    (source ? `<img alt="" loading="lazy" src="${source}">` : "") +
+    `<span>${title}</span>${mark}</button></div>`
+  );
+}
 export function editButton(attribute: string, label: string) {
   return (
     `<button type="button" class="tile-edit" ${attribute} ` +

@@ -9,9 +9,10 @@ import {
   stop,
 } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { skyFloor } from "../src/engine/sky.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { malformed, snapshot } from "./support.ts";
+import { dice, malformed, snapshot } from "./support.ts";
 
 function roundtrip(s: GameState) {
   const restored = readTransfer(writeTransfer(snapshot(s))).s;
@@ -105,48 +106,34 @@ await test("不整合のある枚数抽選を拒否する", () => {
   );
 });
 
-await test("青7はBETと各停止から500枚上乗せを復元し、払い出しと終了も維持する", () => {
-  let s = prepare("blue");
-  const turns = [
-    ["bell", 0.95, 50],
-    ["strong", 0.95, 550],
-    ["common", 0, 600],
-    ["miss", 0, 650],
-    ["miss", 0, 700],
-    ["miss", 0, 750],
-    ["replay", 0, 800],
-    ["melon", 0, 900],
-    ["bell", 0.2, 900],
-  ] as const;
-  for (const [flag, roll, expected] of turns) {
-    const before = s.coins;
-    const replay = s.replay;
-    assert.equal(maxBet(s), !replay);
-    s = roundtrip(s);
-    assert(start(s, flag, () => roll));
-    assert.equal(s.coins, before - (replay ? 0 : 3));
-    if (flag === "bell") assert.deepEqual(s.spin?.nav, [0, 1, 2]);
-    if (flag === "common") assert(!s.spin?.nav);
-    s = roundtrip(s);
-    const total = s.amount?.value;
-    const wrongOrder = flag === "bell" && total === 900;
-    const order = wrongOrder ? [2, 1, 0] : [0, 1, 2];
-    for (const [index, k] of order.entries()) {
-      assert(stop(s, k, flag === "melon" ? 0 : undefined));
-      assert(!stop(s, k));
-      if (index < 2) assert.equal(s.amount?.value, total);
+await test("青7はBETと各停止から上乗せを復元し、メダルの精算と払い出しも維持する", () => {
+  for (const seed of [41, 42, 43]) {
+    const rng = dice(seed);
+    let s = prepare("blue");
+    for (let games = 0; !s.amountResult; games++) {
+      assert(games < 40);
+      const before = s.coins;
+      const replay = s.replay;
+      assert.equal(maxBet(s), !replay);
       s = roundtrip(s);
+      assert(start(s, "", rng));
+      assert.equal(s.coins, before - (replay ? 0 : 3));
+      s = roundtrip(s);
+      for (const reel of s.spin?.nav ?? [2, 0, 1]) {
+        assert(stop(s, reel, 0));
+        assert(!stop(s, reel, 0));
+        s = roundtrip(s);
+      }
+      assert.equal(s.coins, before - (replay ? 0 : 3) + s.pay);
+      assert.equal(s.left, s.amountResult?.value ?? 0);
     }
-    if (wrongOrder || flag === "melon") assert.equal(s.pay, 0);
-    else if (flag === "bell" || flag === "common") assert.equal(s.pay, 15);
-    assert.equal(s.amount?.value ?? s.amountResult?.value, expected);
-    assert.equal(s.left, s.amountResult ? 900 : 0);
+    const { value } = s.amountResult;
+    assert(value >= skyFloor);
+    assert(!s.amount);
+    if (!s.replay) assert(maxBet(s));
+    s = roundtrip(s);
+    assert(start(s, "miss", rng));
+    assert(!s.amountResult);
+    assert.equal(s.left, value);
   }
-  assert.deepEqual(s.amountResult, { kind: "blue", value: 900, last: 0 });
-  assert(!s.amount);
-  assert(maxBet(s));
-  s = roundtrip(s);
-  assert(start(s, "miss", () => 0.89));
-  assert(!s.amountResult);
-  assert.equal(s.left, 900);
 });

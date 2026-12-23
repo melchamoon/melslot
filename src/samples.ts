@@ -170,6 +170,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
   }
   void load(receive).then(finish, finish);
   return {
+    sampleOf: (key: Cue) => samples.get(key),
     playCue,
     playPreview,
     playGainSound,
@@ -233,6 +234,7 @@ const trigger: Start<AudioBuffer, GainNode> = (
 const load =
   typeof document === "undefined" ? () => Promise.resolve() : prepareBank;
 export const {
+  sampleOf,
   playCue,
   playPreview,
   playGainSound,

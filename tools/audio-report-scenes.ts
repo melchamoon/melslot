@@ -27,6 +27,10 @@ export const partScenes: Record<Part, [title: string, scene: string]> = {
     "STの必殺ライブチャレンジ。サビから16小節をループ。失敗で停止し、復活技で再開。",
   ],
   encore: ["ループ#10", "アンコール ST。"],
+  starMine: [
+    "STAR MINE",
+    "青7の SKY BONUS で枚数を決めている間。冒頭の4小節は最初の1回だけ流れる。",
+  ],
 };
 
 export const bonusScenes: Record<BonusMusic, string> = {
@@ -36,7 +40,7 @@ export const bonusScenes: Record<BonusMusic, string> = {
     "プロローグBONUS。確定画面の次のレバーで流れ始める。そのBGMを使用中の3D演奏背景の試写にも使う。",
   singleBonus: "赤7シングルの払い出しと、そのBGMを使用中の3D演奏背景の試写。",
   blueBonus:
-    "青7。SKY BONUS の枚数決定から払い出しまで続く。そのBGMを使用中の3D演奏背景の試写にも使う。",
+    "青7の払い出し。SKY BONUS で枚数が決まったあとに流れ始める。そのBGMを使用中の3D演奏背景の試写にも使う。",
   driveBonus:
     "DUAL DRIVE の上乗せ区間。そのBGMを使用中の3D演奏背景の試写にも使う。",
 };
@@ -53,13 +57,12 @@ export const cueScenes: Record<CabinetCue, string> = {
   dialogue: "新しいセリフや映像の字幕が表示されたとき。",
   result:
     "ボーナス終了後のMAX BETで合計払い出し枚数を表示するとき。完走の獲得枚数表示にも使う。",
-  session:
-    "弱・強セッション目の入賞、練習への誘い、LIVE JUDGEとSKY BONUSの枚数決定中の各リール停止。",
+  session: "弱・強セッション目の入賞、練習への誘い、LIVE JUDGEの各リール停止。",
   navLever:
     "押し順ベルのナビを表示するゲームのレバーオン（ボーナス・グランドフィナーレなど）。上乗せ区間の非表示ナビやレア小役のびっくりナビでは鳴らない。",
   rareNav: "レア小役のびっくりナビが液晶に出現したとき。",
   rapidStop: "STの初回必殺技と復活技の開始時。",
-  bonusTitle: "STの必殺技の第3停止。",
+  bonusTitle: "STの必殺技の第3停止。STAR MINEが始まるレバー。",
   sessionRewind: "通常・超・和楽器セッションで同じパートに再挑戦するレバー。",
   pageTurn: "日常ステージのページをめくる瞬間（DJのスクラッチ1）。",
   revivalTitle:
@@ -80,19 +83,38 @@ export const cueScenes: Record<CabinetCue, string> = {
   cherry: "通常チェリーが第3停止で入賞したとき。",
   skillUp: "練習で青のマスが新しく点灯したとき。",
   fullCombo: "練習で緑のマスが新しく点灯したとき。",
-  excellent: "練習で赤のマスが新しく点灯したとき。",
+  excellent:
+    "練習で赤のマスが新しく点灯したとき。STAR MINEを打ち上げるゲームのレバーと、赤・虹の予告のレバー。",
   rise: "セッション突入・STのチャレンジ開始でセッション柄が揃うとき、STのV確定を知らせる停止、LIVE JUDGEの開始レバー。セッション映像の試写にも使う。",
   buildUp: "予備の上昇音。現行のゲーム内では使用場面なし。",
   normalCut:
     "STの必殺技の第1停止で通常カットが出たとき、練習継続のカットイン。",
   hotCut:
-    "STの必殺技の第1停止の赤カット、復活技の赤・虹カット、練習の赤カット、青7の合計枚数確定、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。",
+    "STの必殺技の第1停止の赤カット、復活技の赤・虹カット、練習の赤カット、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。",
   mechanism: "青7の逆回転が始まるとき。",
-  jackpotHit: "7 が揃った瞬間。",
+  jackpotHit:
+    "7 が揃った瞬間。STAR MINEの復活と、500枚以上の合計が決まったあとの紙吹雪。",
   driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",
   sirenHigh: "DUAL DRIVE のロゴ出現。",
   overlayResultRainbowA:
-    "STの復活技の技名表示、DUAL DRIVEで300枚以上の上乗せを示唆する第1停止の虹カット。",
+    "STの復活技の技名表示、DUAL DRIVEで300枚以上の上乗せを示唆する第1停止の虹カット。STAR MINEで200枚の玉、250枚以上の締めの大玉、450枚以上の合計が出たとき。",
   overlayResultRainbowB:
     "DUAL DRIVEの最終停止後、MAX BETで合計枚数のリザルトを開いたとき。",
+  skyTomLow: "STAR MINEを打ち上げるゲームの各リール停止。",
+  skyTomMid: "STAR MINEの玉を込めるゲームの各リール停止。",
+  skyKick: "STAR MINEの花火玉が筒に入った瞬間。",
+  skyCrash:
+    "STAR MINEの開始と復活のレバー、合計が中央に決まった瞬間、打ち上げを飛ばして合計を出すレバー。",
+  skyClap: "STAR MINEの合計が中央に決まった瞬間。",
+  skyPower: "STAR MINEを打ち上げるゲームのレバー。",
+  skyRiser: "STAR MINEで450枚以上の合計が決まる直前。",
+  skyBoom:
+    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間、合計が中央に決まった瞬間。",
+  skyBurst: "STAR MINEの100枚未満の花火が開いた瞬間。",
+  skyWhistle: "STAR MINEの花火が筒から上がるとき。",
+  skySoar: "STAR MINEの締めの大玉が上がるとき。",
+  skyCrackle:
+    "STAR MINEの100枚以上の花火と締めの大玉が開いたあとの火花、500枚以上の合計が決まったあとの紙吹雪。",
+  skyChime:
+    "STAR MINEの100枚未満の花火玉が筒に入った瞬間と、緑の予告のレバー。",
 };

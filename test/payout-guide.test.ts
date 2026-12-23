@@ -4,6 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { period, stopCount, symbolAt, wrap } from "../src/engine/reels.ts";
 import { isFlag } from "../src/engine/rules.ts";
+import { skyFloor } from "../src/engine/sky.ts";
 import { payoutCue } from "../src/engine/sound-cues.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
@@ -109,7 +110,7 @@ await test("7の見本4例は種類を決める無賭けレバーの停止位置
     assert.equal(s.games, 0);
     assert.equal(
       entry.amount,
-      entry.role === "blue" ? "300枚＋" : s.left + "枚",
+      entry.role === "blue" ? skyFloor + "枚＋" : s.left + "枚",
     );
     const lit = payoutCells(entry).filter((cell) => cell.lit);
     assert.equal(lit.length, entry.role === "double" ? 5 : 3);

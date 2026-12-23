@@ -12,12 +12,14 @@ export function playDriveResultSound(s: GameState) {
   return true;
 }
 
-// A drive gain already covers the replay chime.
+// A drive gain already covers the replay chime. A SKY stage plays every third
+// stop itself, on the beat of its own song.
 export function playSettledCues(
   s: GameState,
   spin: Spin,
   before: SceneHold | undefined,
 ) {
+  if (s.amount || s.amountResult) return;
   if ((before?.mode === "cz" || before?.mode === "extra") && s.run)
     playSample("overlayIntroDHalf");
   const addition = driveGainCue(s, spin);
@@ -26,7 +28,6 @@ export function playSettledCues(
   if (cue === "replay") {
     if (!addition) chime(cue);
   } else if (cue) playSample(cue);
-  if (s.amountResult?.last === 0) playSample("hotCut");
   // The practice invitation shares one power-up with a session-symbol win.
   if (displayedScene(s).practiceNext && cue !== "session")
     playSample("session");

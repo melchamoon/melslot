@@ -217,15 +217,12 @@ export function highlights(): Group[] {
         },
         {
           id: "judge-blue",
-          label: "青7・第3停止で枚数加算",
+          label: "青7・STAR MINE",
           image: "assets/judge-blue",
           flag: "judge",
-          details: {
-            kind: "blue",
-            outcome: "auto",
-          },
+          details: { kind: "blue" },
           guide:
-            "確定画とLIVE JUDGEを各1G。青7が揃ったら0枚で始まり、1G目の第3停止で上乗せ。",
+            "確定画とLIVE JUDGEを各1G。青7が揃ったら、次のレバーから STAR MINE が始まります。",
         },
         {
           id: "judge-double",

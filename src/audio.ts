@@ -8,10 +8,10 @@ import {
   silenceSamples,
   stopSample,
   stopGainSound,
+  sampleOf,
 } from "./samples.ts";
 export { stopSample, stopGainSound };
 import { boostPhase } from "./engine/boost.ts";
-import { blueGainCue } from "./engine/sound-cues.ts";
 import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
@@ -28,6 +28,7 @@ import {
   musicPlan,
   sceneMusic,
 } from "./zone-music.ts";
+import { isPart, loopStart, skyPickup } from "./zone-score.ts";
 import type { GameState } from "./engine/types.ts";
 import { stOpening } from "./st-music.ts";
 import { displayedScene } from "./scene-view.ts";
@@ -35,6 +36,7 @@ import { displayedScene } from "./scene-view.ts";
 let ctx: AudioContext,
   master: GainNode,
   music: GainNode,
+  breath: GainNode,
   fx: GainNode,
   source: AudioBufferSourceNode | null,
   channel: GainNode | null,
@@ -97,7 +99,8 @@ function effectsOn() {
 // alongside its jingle. Only the final result silences subsequent effects.
 function connectChannels(context: AudioContext) {
   music = context.createGain();
-  music.connect(master);
+  breath = context.createGain();
+  music.connect(breath).connect(master);
   fx = context.createGain();
   fx.gain.value = levels.fx / 100;
   fx.connect(master);
@@ -158,14 +161,18 @@ export function playAccent(key: LeverAccent, game: GameState) {
   opening.begin(game);
   playCue(key, fx);
 }
+// The SKY stage books its strikes on the audio clock itself. The song
+// can hold its breath ahead of a strike without losing its place.
+export const effectBus = () =>
+  effectsOn() ? { context: ctx, output: fx } : undefined;
+export const songBreath = () =>
+  ctx && ctx.state !== "closed"
+    ? { context: ctx, gain: breath.gain }
+    : undefined;
+export const cabinetSample = sampleOf;
 type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
 export function playSample(key: Effect | "seven") {
   if (effectsOn()) playCue(key, fx);
-}
-export function playBlueGain(game: GameState, previous: number) {
-  if (game.amountResult?.last === 0) stopGainSound();
-  const key = blueGainCue(game, previous);
-  if (key) playAdditionSound(key);
 }
 export function playAdditionSound(key: GainSound) {
   if (effectsOn()) playGainSound(key, fx);
@@ -259,11 +266,13 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   if (s.resultNotice?.kind === "hold") return "failure";
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
-  const step = s.judge?.step;
+  // Landed blue sevens wait quietly for the lever that opens their stage.
+  const { step, kind } = s.judge ?? {};
   if (
     waiting ||
     step === "live" ||
     step === "ready" ||
+    (step === "seven" && kind === "blue") ||
     s.resultNotice?.kind === "upper"
   )
     return "pause";
@@ -294,7 +303,9 @@ function syncGameMusic(
   const wasPark = target === "park";
   target = levels.music ? mode : null;
   if (!levels.music) return;
-  if (!isBonusMusic(mode)) {
+  // The song of the bonus itself follows STAR MINE on a lever.
+  if (mode === "starMine") void bonusSong("blueBonus").catch(() => {});
+  else if (!isBonusMusic(mode)) {
     clearBonusTrack();
     prepareMusic();
   }
@@ -311,7 +322,7 @@ function syncGameMusic(
   if (activeMode === mode) return;
   // Fade ST on the seven lever, even if the long recording needs
   // time to decode. A failed transfer fades the previous music out.
-  const startBonus = isBonusMusic(mode);
+  const startBonus = isBonusMusic(mode) || mode === "starMine";
   if (startBonus || activeMode === "park" || (mode === "park" && !wasPark))
     fadeLoop();
   loadRequestedMusic(mode, (buffer) => {
@@ -359,15 +370,14 @@ export function playTrainingEntry() {
 function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   const current = ctx.currentTime;
   const now = mode === "training" ? Math.max(current, downbeat) : current;
+  // The opening of STAR MINE starts on its own beat instead of fading in.
+  const attack = mode === "starMine" || now > current ? 0.01 : 0.12;
   fadeLoop();
   channel = ctx.createGain();
   channel.connect(music);
   channel.gain.setValueAtTime(0, now);
   appliedGain = loopGain(mode, gameMix);
-  channel.gain.linearRampToValueAtTime(
-    appliedGain,
-    now + (now > current ? 0.01 : 0.12),
-  );
+  channel.gain.linearRampToValueAtTime(appliedGain, now + attack);
   source = ctx.createBufferSource();
   source.buffer = buffer;
   if (SLOT_LOCAL_DEBUG)
@@ -379,8 +389,9 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   source.loop = true;
   // Each audio file has already been edited to its intended loop length.
   source.loopEnd = buffer.duration;
+  if (isPart(mode)) source.loopStart = loopStart(mode);
   source.connect(channel);
-  origin = now - offset;
+  origin = now - offset + (mode === "starMine" ? skyPickup : 0);
   source.start(now, offset % source.loopEnd);
   activeMode = mode;
 }

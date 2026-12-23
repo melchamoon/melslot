@@ -10,7 +10,7 @@ import {
   startingMedals,
   wager,
 } from "./engine/medals.ts";
-import { validAmount } from "./engine/bonus-amount.ts";
+import { restoreAmount, validAmount } from "./engine/bonus-amount.ts";
 import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
@@ -353,6 +353,7 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   restoreTalk(s, saved);
   validateStory(s);
   restoreBonus(s, saved);
+  restoreAmount(s);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreTalks(s, saved);
   restoreScenery(s, saved);

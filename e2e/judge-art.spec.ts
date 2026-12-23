@@ -173,33 +173,17 @@ for (const [kind, name, roll, label, faces, title] of [
       await expect(page.locator(".judge-flash")).toHaveCSS("opacity", "0");
       await expect(page.locator(".judge-title")).toHaveText(label);
       await expect(page.locator("#points")).toBeHidden();
-      if (kind === "blue")
-        await page.addStyleTag({
-          content:
-            "[data-leaving] { animation-play-state: paused !important; }",
-        });
       await page.click(panel);
-      const outgoing = page.locator(scene);
       if (kind === "blue") {
-        // The picture and its title leave together.
-        await expect(outgoing).toHaveAttribute("data-leaving", "");
+        // The picture stays below until the stage has faded in over it.
+        await expect(page.locator("#skyView")).toBeVisible();
         expect(await shown()).toEqual(still);
-        await expect(page.locator(".sky-background")).toHaveCSS(
-          "background-image",
-          /sky-background-day\.webp/,
-        );
-        await expect(page.locator(".judge-score")).toHaveCSS(
-          "animation-name",
-          "sky-entry-score",
-        );
-        const opacity = await outgoing.evaluate((el) => {
-          el.getAnimations()[0].currentTime = 210;
-          return getComputedStyle(el).opacity;
-        });
-        expect(Number(opacity)).toBeCloseTo(0.5, 2);
-        await outgoing.evaluate((el) => el.getAnimations()[0].finish());
+        await page.clock.runFor(300);
+        await expect(art).toBeVisible();
+        await page.clock.runFor(100);
       }
-      await expect(outgoing).toHaveCount(0);
+      await expect(page.locator("#judgeView")).toBeHidden();
+      await expect(art).toHaveCount(0);
     },
   );
 }

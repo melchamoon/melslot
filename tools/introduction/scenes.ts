@@ -5,6 +5,7 @@ import { describe } from "../../src/debug/draw-plans.ts";
 import { debugPreferences } from "../../src/debug/preferences.ts";
 import { initial } from "../../src/engine/game.ts";
 import { decideJudge } from "../../src/engine/live-judge.ts";
+import { mineLoads } from "../../src/engine/sky.ts";
 import {
   land,
   period,
@@ -368,35 +369,33 @@ export const scenes: Scene[] = [
     },
   },
   {
-    name: "SKY BONUS・＋300枚",
+    name: "SKY BONUS・STAR MINE",
     seed() {
-      const { s, seed } = judge("blue");
+      const { s, seed, turn } = judge("blue");
       assert(decideJudge(s, () => 0.93, "blue"));
+      for (let i = 0; i < mineLoads; i++) turn("miss");
       return seed;
     },
     async prepare(game) {
       await game.reserve("melon", 0.93);
       await game.lever();
       await game
-        .expect(game.page.locator("#judgeView"))
-        .toHaveAttribute("data-step", "amount");
-      await game.expect(game.page.locator(".judge-win")).toHaveCount(0);
+        .expect(game.page.locator("#skyView canvas"))
+        .toHaveAttribute("data-ready", "");
       await game.expect(game.page.locator("#bonusStart")).toBeHidden();
     },
     async play(game) {
-      await game
-        .expect(game.page.locator(".judge-title"))
-        .toHaveText("SKY BONUS");
-      await game.wait(800);
+      const stage = game.page.locator("#skyView");
+      await game.wait(1600);
       await game.stops([0, 1, 2], true);
-      const gain = game.page.locator(".judge-add");
-      await game.expect(gain).toHaveText("＋300");
-      await game.expect(gain).toBeVisible();
+      await game.expect(stage).toHaveAttribute("data-state", "total");
       const settled = await game.state();
       assert.equal(settled.lastRole, "melon");
       assert.equal(settled.pay, roles.melon[1]);
-      assert.equal(settled.amount?.gain, 300);
-      await game.wait(3200);
+      const total = settled.amountResult?.value;
+      assert(total);
+      await game.expect(stage).toHaveAttribute("data-total", String(total));
+      await game.wait(1200);
     },
   },
   {

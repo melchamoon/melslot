@@ -11,7 +11,8 @@ import { placePane } from "./place-view.ts";
 import { autoSpeeds, limits, pauses } from "./preferences.ts";
 import { segments } from "./segments.ts";
 import { talkPane, talkSheet } from "./talk-view.ts";
-import { icon, sectionMarkup, tileGrid } from "./tiles.ts";
+import { skyPane } from "./sky-view.ts";
+import { filmTile, icon, sectionMarkup, tileGrid } from "./tiles.ts";
 
 export const films = {
   drum: challenges.drum[0],
@@ -55,14 +56,6 @@ function poster(id: Preview) {
     finale: "assets/finale",
   };
   return asset((stills[id] ?? "posters/" + id) + ".jpg");
-}
-function filmTile(attribute: string, title: string, source?: string) {
-  return (
-    `<div class="tile" data-kind="${source ? "photo" : "text"}">` +
-    `<button type="button" class="tile-main" ${attribute} aria-pressed="false">` +
-    (source ? `<img alt="" loading="lazy" src="${source}">` : "") +
-    `<span>${title}</span><i class="play-mark" aria-hidden="true"></i></button></div>`
-  );
 }
 const filmGrid = (columns: number, ids: Preview[]) =>
   tileGrid(
@@ -141,6 +134,10 @@ function runPane() {
 }
 
 const page = (id: DrawPage) => () => pages[id].map(sectionMarkup).join("");
+function bonusPane() {
+  const [sevens, ...others] = pages.bonus.map(sectionMarkup);
+  return [sevens, skyPane(), ...others].join("");
+}
 export const tabs = [
   ["role", "役", page("role")],
   ["place", "日常", placePane],
@@ -148,7 +145,7 @@ export const tabs = [
   ["omen", "高確・練習", page("omen")],
   ["cz", "セッション", page("cz")],
   ["st", "ST", page("st")],
-  ["bonus", "ボーナス", page("bonus")],
+  ["bonus", "ボーナス", bonusPane],
   ["films", "試写", filmPane],
   ["run", "台", runPane],
 ] as const;

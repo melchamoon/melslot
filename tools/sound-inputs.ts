@@ -18,6 +18,7 @@ export const loopInputs: Record<Part, string> = {
   park: "night-park.wav",
   stChance: "st-chance.wav",
   encore: "encore-rush.wav",
+  starMine: "star-mine.flac",
 };
 // Cues for chances, upgrades and wins are about 3.5 dB above their
 // original mix. The bank stores gain in whole percent, rounded down.
@@ -45,6 +46,20 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   sessionRewind: ["vinyl-rewind.mp3", 90],
   // -18.2 LUFS before gain. Plays alone on the revival lever.
   revivalTitle: ["revival-title.mp3", 100],
+  // STAR MINE. Cut from a drum and guitar take made for the stage.
+  skyTomLow: ["sky-tom-low.flac", 85],
+  skyTomMid: ["sky-tom-mid.flac", 85],
+  skyKick: ["sky-kick.flac", 70],
+  skyCrash: ["sky-crash.flac", 48],
+  skyClap: ["sky-clap.flac", 80],
+  skyPower: ["sky-power.flac", 66],
+  skyRiser: ["sky-riser.flac", 62],
+  skyBoom: ["sky-boom.flac", 60],
+  skyBurst: ["sky-burst.flac", 55],
+  skyWhistle: ["sky-whistle.flac", 34],
+  skySoar: ["sky-soar.flac", 42],
+  skyCrackle: ["sky-crackle.flac", 50],
+  skyChime: ["session-chime.mp3", 24],
   // Killy（効果音ラボ）「ドーン」don-1.mp3, audition mix at -21 LUFS.
   episodeHit: ["episode-hit.mp3", 100],
   moveTitle: ["move-title.wav", 200, 116707 / 44100],

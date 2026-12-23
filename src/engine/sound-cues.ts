@@ -23,12 +23,6 @@ export function payoutCue(s: GameState, spin: Spin) {
   return role === "bell" || role === "cherry" || role === "melon" ? role : "";
 }
 
-// On the closing stop the amount moves to the result card. Compare
-// totals only across a successful input, never while drawing that card.
-export function blueTotal(s: GameState) {
-  const current = s.amount ?? s.amountResult;
-  return current?.kind === "blue" ? current.value : 0;
-}
 const gainSounds = {
   small: "overlayResultSmallB",
   medium: "overlayResultMediumB",
@@ -37,13 +31,6 @@ const gainSounds = {
 
 export function gainResultSound(added: number) {
   return added <= 0 ? "" : gainSounds[awardAmountTier(added)];
-}
-
-export function blueGainCue(s: GameState, previous: number) {
-  const added = blueTotal(s) - previous;
-  if (added <= 0) return "";
-  if (!s.amount || s.spin) return "";
-  return gainResultSound(added);
 }
 
 // Confirm the settled addition against the wager that earned it. The

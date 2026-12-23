@@ -27,12 +27,9 @@ export async function expectAwardWidth(digits: Locator, ratio: number) {
   expect(difference).toBeLessThan(0.1);
 }
 
-// The grow and pulse targets in src/styles/sky-award.css, without the flight.
-const awardMotion = `:is(
-  #judgeView[data-sky][data-motion]:is([data-sky-award="intro"], [data-sky-award="reveal"]) .judge-add,
-  #judgeView[data-sky][data-motion][data-step="result"] .judge-value,
-  #driveScore[data-motion]:is([data-phase="finish"], [data-sky-award="intro"], [data-sky-award="reveal"]) .drive-figure
-)`;
+// The grow and pulse targets in src/styles/drive-score.css, without the flight.
+const awardMotion =
+  '#driveScore[data-motion]:is([data-phase="finish"], [data-sky-award="intro"], [data-sky-award="reveal"]) .drive-figure';
 
 // CSS animations run on real time even with page.clock paused. The grow
 // lasts 500ms and has no fill, so it leaves getAnimations() before slow

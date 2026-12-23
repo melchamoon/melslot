@@ -55,7 +55,6 @@ await test("STストーリーは初回・前半・アンコールで7の種類�
         holdTotal: "2",
         holdLeft: "1",
         kind: "blue",
-        outcome: "miss",
       });
       const s = initial();
       spin(s, debug);
@@ -88,58 +87,21 @@ await test("赤7は種類だけ指定でき、Wは200枚から開始", () => {
   }
 });
 
-await test("青7の6G目と7G目以降の終了・継続をデバッグで再現する", () => {
-  for (const outcome of [
-    "auto",
-    "cross",
-    "miss",
-    "bell",
-    "common",
-    "replay",
-    "cherry",
-  ]) {
-    const { s, debug } = ready({
-      kind: "blue",
-      outcome,
-    });
-    assert(startDebug(s, debug, () => 0.98));
-    const base = outcome === "auto" ? 0 : outcome === "cross" ? 250 : 300;
-    const done = ["miss", "bell", "common"].includes(outcome);
-    assert.equal(s.amount?.value, base);
-    assert.equal(debug.judge, undefined);
-    assert(stopDebug(s, debug, 2));
-    const copy = restore(s, debug);
-    assert.equal(copy.s.amount?.value, base);
-    assert(!stopDebug(copy.s, copy.debug, 2));
-    assert(stopDebug(copy.s, copy.debug, 1));
-    assert.equal(copy.s.amount?.value, base);
-    assert(stopDebug(copy.s, copy.debug, 0));
-    const settled = restore(copy.s, copy.debug);
-    assert.equal(!!settled.s.amountResult, done);
-    assert.equal(
-      (settled.s.amountResult ?? settled.s.amount)?.value,
-      base +
-        (done
-          ? 0
-          : outcome === "cherry"
-            ? 300
-            : outcome === "replay"
-              ? 100
-              : 50),
-    );
-  }
+await test("青7の次のレバーから上乗せが始まり、保存しても同じ玉のまま", () => {
+  const { s, debug } = ready({ kind: "blue" });
+  assert(startDebug(s, debug, () => 0.98));
+  assert.equal(s.amount?.value, 0);
+  assert.equal(s.amount.turn?.load?.length, 3);
+  assert.equal(debug.judge, undefined);
+  const copy = restore(s, debug);
+  assert.deepEqual(copy.s.amount, s.amount);
 });
 
 await test("対象外の予約は捨てず、壊れた種類・開始条件は復元しない", () => {
-  for (const data of [
-    { kind: "blue", outcome: "invalid" },
-    { kind: "invalid" },
-  ]) {
-    const judge = { ...describe("judge", data).data, ...data };
-    assert.equal(debugPreferences({ debug: { judge } }).judge, undefined);
-  }
+  const broken = { ...describe("judge").data, kind: "invalid" };
+  assert.equal(debugPreferences({ debug: { judge: broken } }).judge, undefined);
   const s = initial();
-  const prefs = queued("judge", { kind: "blue", outcome: "cherry" });
+  const prefs = queued("judge", { kind: "blue" });
   spin(s, prefs);
   const queuedCZ = queued("cz", { game: "3" });
   Object.assign(prefs, queuedCZ);

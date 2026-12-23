@@ -1,9 +1,9 @@
-import { previewAmount } from "./judge.ts";
 import { isRole } from "../engine/rules.ts";
 import { placeRush, placeTrack } from "../engine/entry.ts";
 import { maxStageGames } from "../engine/boost.ts";
 import { start, stop, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
+import type { SkyTurn } from "../engine/sky.ts";
 import type { Flag, GameState, Random } from "../engine/types.ts";
 import { beforeSettlement, holdScene } from "../scene-view.ts";
 import { settleScenery } from "../scenery.ts";
@@ -11,6 +11,7 @@ import { applyPracticeDetails } from "./practice.ts";
 import type { Draft } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
+import { type SkyLuck, steerSky } from "./sky.ts";
 import { startTalk } from "./talk-stage.ts";
 
 // The picture chosen for the card that this lever has just published.
@@ -20,6 +21,14 @@ function showPicture(s: GameState, details: Draft) {
   if (plan?.zone !== "judge" || plan.premiere === "auto") return;
   if (plan.premiere === "none") delete s.premiere;
   else s.premiere = plan.premiere;
+}
+
+function steer(s: GameState, turn: SkyTurn | null, luck: SkyLuck, rng: Random) {
+  if (!s.amount || !s.spin) return;
+  if (!steerSky(s.amount, turn, s.spin.role, luck, rng) || s.spin.forced)
+    return;
+  s.spin.forced = true;
+  s.forced++;
 }
 
 // A queued plan and the in-flight override are separate: choosing the next
@@ -51,9 +60,9 @@ export function startDebug(
     !isRole(prefs.force);
   const force = waiting ? "" : prefs.force;
   const decided = s.judge?.step === "seven";
-  const preview =
-    decided && prefs.judge ? describe("judge", prefs.judge).plan : undefined;
-  const amount = preview?.zone === "judge" ? preview : undefined;
+  const blue = s.amount || (decided && s.judge?.kind === "blue");
+  const luck = blue ? prefs.skyLuck : undefined;
+  const turn = s.amount?.turn ?? null;
   const plan = force && details ? describe(force, details).plan : undefined;
   if (plan?.zone === "cz") prepareCZ(s, plan.preset);
   // Keep only the ST preview on its selected path through the failure lever.
@@ -61,12 +70,7 @@ export function startDebug(
   const role =
     plan?.zone === "cz"
       ? plan.role
-      : force ||
-        (prefs.fixedStory && (s.hold || s.rematch)
-          ? "miss"
-          : amount?.kind === "blue"
-            ? amount.role
-            : "");
+      : force || (prefs.fixedStory && (s.hold || s.rematch) ? "miss" : "");
   if (
     !start(
       s,
@@ -79,7 +83,7 @@ export function startDebug(
     return false;
   delete prefs.skipParkGate;
   if (prefs.judge) showPicture(s, prefs.judge);
-  if (amount) previewAmount(s, amount);
+  if (luck) steer(s, turn, luck, rng);
   if (decided || (!s.judge && !s.hold && !s.rematch)) delete prefs.judge;
   delete prefs.inFlight;
   if (plan?.zone === "practice") applyPracticeDetails(s, force, plan.details);

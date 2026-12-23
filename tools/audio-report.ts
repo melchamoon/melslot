@@ -239,7 +239,7 @@ function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
 function gainScene(amount: string) {
   const points = amount === "1〜99枚" ? "30〜99pt" : amount.replace("枚", "pt");
   return (
-    "SKY BONUS・DUAL DRIVE・DUAL BONUS の " +
+    "DUAL DRIVE・DUAL BONUS の " +
     amount +
     "の上乗せ第3停止、またはライブポイント " +
     points +
@@ -254,7 +254,9 @@ function sampleScene(key: Cue) {
   if (key === "overlayIntroAHalf")
     return gainScene("1〜99枚") + "の導入音。宝箱の当たりの導入音にも使う。";
   if (key === "overlayResultSmallA")
-    return "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。";
+    return "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。STAR MINEの100枚未満の花火が開いた瞬間にも使う。";
+  if (key === "overlayResultLargeA")
+    return "STAR MINEの100枚の花火、150枚か200枚の締めの大玉、449枚までの合計が出たとき。";
   for (const [result, amount] of gains) {
     if (key === gainIntros[result]) return gainScene(amount) + "の導入音。";
     if (key === result)

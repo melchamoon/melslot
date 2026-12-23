@@ -20,7 +20,7 @@ function photo(name: string) {
 
 // Both images are ready for a stop that interrupts the previous wipe.
 export function judgeShots(stage: HTMLElement, frame?: JudgeFrame) {
-  const reel = !frame?.sky && frame?.stops != null ? "pair" : "";
+  const reel = frame?.stops != null ? "pair" : "";
   stage.hidden = !reel;
   if (stage.dataset.reel === reel) return;
   if (reel) stage.dataset.reel = reel;

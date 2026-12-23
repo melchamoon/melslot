@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
 import { acceptAward, pauseAwardClock } from "./award-controls.ts";
-import { expectAwardWidth } from "./award-motion.ts";
 import {
   choose,
   forceNext,
@@ -274,7 +273,7 @@ test("和楽器セッションの合奏突破後に別の見どころへ切り�
   await pull(page);
   await expect(page.locator("main[data-location=night-park]")).toBeVisible();
 });
-test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする", async ({
+test("見どころの青7は次のレバーで STAR MINE を始め、止めた筒に玉を込める", async ({
   page,
 }) => {
   await pressScene(page, "judge-blue");
@@ -295,16 +294,17 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
     timeout: 10000,
   });
+  expect((await saved(page)).s.amount).toBeNull();
   await pull(page);
-  for (const key of ["", "1", "2", "3"]) {
-    if (key) await stop(page, key);
-    await expect(page.locator(".judge-value")).toHaveText("0");
-  }
-  await expect(page.locator(".judge-add")).toHaveText("＋50");
-  await expectAwardWidth(page.locator(".judge-add"), (0.6 / 3) * 2);
-  expect((await saved(page)).s.amount).toMatchObject({ games: 1, value: 50 });
-  await pull(page);
-  await expect(page.locator(".judge-value")).toHaveText("50");
+  const stage = page.locator("#skyView");
+  await expect(stage).toBeVisible();
+  await expect(page.locator("#judgeView")).toBeHidden();
+  expect((await saved(page)).s.amount).toMatchObject({ games: 0, value: 0 });
+  await stop(page);
+  const { amount } = (await saved(page)).s;
+  expect(amount).toMatchObject({ kind: "blue", games: 1, value: 0 });
+  expect(amount!.stock.map((shells) => shells.length)).toEqual([1, 1, 1]);
+  await expect(stage).toHaveAttribute("data-total", "0");
 });
 test("ローカルの予約を本番へ持ち込んでも見どころ・強制抽選は無効", async ({
   page,

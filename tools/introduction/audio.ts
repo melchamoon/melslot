@@ -235,7 +235,8 @@ export function installAudio({
                       Math.min(
                         args[1] ?? Infinity,
                         Math.max(0, target.buffer.duration - (args[0] ?? 0)),
-                      ),
+                      ) /
+                        (params.get("playbackRate")?.value ?? 1),
                   );
               };
             if (key === "stop" && target instanceof AudioScheduledSourceNode)
@@ -279,6 +280,13 @@ export function installAudio({
         currentTime: { get: now },
         state: { get: () => state },
         outputLatency: { value: 0 },
+        baseLatency: { value: 0 },
+        getOutputTimestamp: {
+          value: () => ({
+            contextTime: now(),
+            performanceTime: performance.now(),
+          }),
+        },
         destination: { value: destination },
         suspend: {
           value: async () => {
@@ -296,6 +304,7 @@ export function installAudio({
         "createBufferSource",
         "createOscillator",
         "createBiquadFilter",
+        "createStereoPanner",
         "createWaveShaper",
       ] as const) {
         const create = context[kind].bind(context);

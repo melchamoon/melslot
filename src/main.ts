@@ -22,7 +22,7 @@ import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
 import { storyFrame } from "./st-story.ts";
 import { playStoryCut } from "./st-story-view.ts";
-import { blueTotal, victoryCue, storyStopCut } from "./engine/sound-cues.ts";
+import { victoryCue, storyStopCut } from "./engine/sound-cues.ts";
 import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
@@ -83,7 +83,6 @@ import {
   prepareAudio,
   unlock,
   levels,
-  playBlueGain,
   playSevenLanding,
   playSample,
   playTrainingEntry,
@@ -98,6 +97,8 @@ import {
   resumeFilmScore,
   rollingFinale,
 } from "./movie.ts";
+import { bindPress } from "./sky/press.ts";
+import { clearSky, settleSky, showSky, skyPlays } from "./sky/stage.ts";
 import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
@@ -223,6 +224,7 @@ function clearPlayEffects() {
   liveVerdict = undefined;
   reveal.cancel();
   cancelAwardView();
+  clearSky();
   clearChallengeIntro();
   stopCabinetSamples();
   clearSceneChange();
@@ -367,6 +369,8 @@ function play() {
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
   if (command === "bet") return bet();
+  // A big SKY number that is still on its way arrives first.
+  if (settleSky()) return strikeLever();
   if (s.resultBet && syncOtherTab(true)) return;
   const practising = screenPlace(displayedScene(s)) === "training-room";
   const previousDaily = s.daily.place;
@@ -533,16 +537,16 @@ function halt(i: number) {
   const storyStep = storyFrame(s, false)?.step;
   const before = thirdStop ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
-  const priorBlue = blueTotal(s);
-  const sessionStop = !!s.run || s.judge?.step === "live" || s.amount;
+  const sessionStop = !!s.run || s.judge?.step === "live";
   if (!(debug ? debug.stopReel(i, elapsed) : stop(s, i, elapsed))) return;
+  // The SKY stage answers first. Its strike belongs to this very press.
+  showSky(s);
   const cut = driveStopCut(s);
   stopCabinetSamples("stop");
-  playSample(sessionStop ? "session" : "reelStop");
+  if (!skyPlays()) playSample(sessionStop ? "session" : "reelStop");
   if (typeof storyStep === "number") playSample("overlayIntroDHalf");
   if (thirdStop && storyStep === "final") playSample("bonusTitle");
   if (cut) playSample(cut.sound);
-  playBlueGain(s, priorBlue);
   const payout = s.spin ? undefined : finishStop(spin, before, reply);
   const victory = victoryCue(s, spin);
   if (victory) playSample(victory);
@@ -651,6 +655,12 @@ function bet() {
   save();
   update();
 }
+bindPress(
+  stops.map((button, i) => [button, reels[i]]),
+  cabinet,
+  () => !!s.amount && !!s.spin && !automatic(),
+  halt,
+);
 bindCabinetKeys({
   ignore: (e) => !!debug?.handlesKeys(e) || $("panel").open,
   lever: play,

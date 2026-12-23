@@ -74,7 +74,9 @@ export function cabinetReadout(
   ) {
     $("stage").textContent = "ボーナス";
     count.textContent = "";
-  } else if ((step === "seven" && !s.left) || s.amount) {
+  } else if ((step === "seven" && !s.left) || s.amount || s.amountResult) {
+    // The payout stays unmentioned until its first lever. A zone that only
+    // looks over must not differ from one that is.
     count.textContent = "枚数決定";
   } else if (view.mode === "bonus") {
     const digits = String(view.left);

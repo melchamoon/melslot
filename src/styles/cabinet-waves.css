@@ -44,12 +44,7 @@ main:has(
   &:has(#judgeView[data-step="seven"][data-kind="double"]:not([hidden])) {
     --lamp-tint: #ff601c;
   }
-  &:has(
-    #judgeView[data-kind="blue"]:is(
-        [data-step="seven"],
-        [data-step="amount"]
-      ):not([hidden])
-  ) {
+  &:has(#judgeView[data-step="seven"][data-kind="blue"]:not([hidden])) {
     --lamp-tint: #238aff;
   }
 }
@@ -196,24 +191,15 @@ main:has(
       }
     }
 
-    &:has(
-      #bonusResult[data-arrival]:not([hidden]),
-      #judgeView[data-motion][data-step="result"]:not([hidden])
-    ),
+    &:has(#bonusResult[data-arrival]:not([hidden])),
     &:has(#awardArt:not([hidden], [data-restored])):not(
         :has(.frame[data-reveal], #judgeView:not([hidden]))
       ),
-    &:has(
-      :is(#driveScore, #judgeView)[data-motion][data-sky-award="reveal"]:not(
-          [hidden]
-        )
-    ) {
+    &:has(#driveScore[data-motion][data-sky-award="reveal"]) {
       --glass-start: 0s;
       --lamp-wave: cabinet-wave;
       --lamp-pace: 680ms;
-      &:has(
-        :is(#driveScore, #judgeView)[data-sky-award="reveal"]:not([hidden])
-      ) {
+      &:has(#driveScore[data-sky-award="reveal"]) {
         --lamp-tint: #ffb019;
       }
     }
@@ -240,9 +226,7 @@ main:has(
        or restoring a saved score cannot leave a delayed flash behind. */
     &:has(
       #driveEntry:not([data-strike]),
-      :is(#driveScore, #judgeView)[data-motion][data-sky-award="intro"]:not(
-          [hidden]
-        )
+      #driveScore[data-motion][data-sky-award="intro"]
     ) {
       --lamp-wave: none;
       &::before,

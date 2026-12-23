@@ -3,6 +3,7 @@ import { describe } from "./draw-plans.ts";
 import type { Flag } from "../engine/types.ts";
 import { isFlag } from "../engine/rules.ts";
 import { type TalkChoice, validChoice } from "../talks.ts";
+import { isSkyLuck, type SkyLuck } from "./sky.ts";
 
 export interface DebugPreferences {
   force: Flag | "";
@@ -13,6 +14,8 @@ export interface DebugPreferences {
   // A talk of one game can also be booked with a third stop to practice.
   talk?: TalkChoice & { practice?: true };
   inFlight?: { flag: Flag; details: Draft };
+  /** A setting of the menu, like those of the auto below. */
+  skyLuck?: SkyLuck;
   autoSpeed: (typeof autoSpeeds)[number];
   autoLimit: number;
   autoPause: "never" | "cz" | "at" | "bonus" | "premium";
@@ -82,6 +85,7 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
     ...(details ? { details } : {}),
     ...(active ? { inFlight: active } : {}),
     ...(judge ? { judge } : {}),
+    ...(isSkyLuck(props.skyLuck) ? { skyLuck: props.skyLuck } : {}),
     ...(!selected && validChoice(props.talk)
       ? {
           talk: {

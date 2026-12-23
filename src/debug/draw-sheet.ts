@@ -16,7 +16,7 @@ const groupOf: Record<string, Group> = Object.fromEntries([
   ..."songGame game rank phase left track route gate boostPhase boost"
     .split(" ")
     .map((id) => [id, "開始"]),
-  ..."result prize hold destination kind outcome premiere boostEnd"
+  ..."result prize hold destination kind premiere boostEnd"
     .split(" ")
     .map((id) => [id, "結果"]),
   ..."points doubleNext skill0 skill1 skill2 skill3"

@@ -84,10 +84,12 @@ export async function record(
   const seconds = count / fps;
   const { audio, events } = await readAudio(page, client, first / fps, seconds);
   // Every accepted reel strike must have a corresponding scheduled SE.
+  // The SKY BONUS stage answers a stop with strikes of its own.
   const starts = events.filter(
-    (event) =>
-      event.operation === "start" &&
-      (event.sound?.name === "reelStop" || event.sound?.name === "session"),
+    ({ operation, sound }) =>
+      operation === "start" &&
+      sound?.kind === "SE" &&
+      /^(reelStop$|session$|sky-)/.test(sound.name),
   );
   for (const operation of cabinet.operations) {
     if (!/^[123]$/.test(operation.key)) continue;

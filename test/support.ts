@@ -18,6 +18,16 @@ export function malformed(data: unknown) {
   return sealRecord(JSON.stringify(data), "transfer", true);
 }
 
+/** A repeatable stream of draws, spread evenly over 0 to 1. */
+export function dice(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
 export function playGame(s: GameState, flag: Flag | "", roll: number) {
   assert(start(s, flag, () => roll));
   assert(s.spin);

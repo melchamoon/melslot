@@ -242,6 +242,9 @@
 :is(#debug-st, #debug-bonus) .tile-grid .tile {
   --height: 66px;
 }
+#debug-bonus .tile-grid .tile:has(#skyStart) {
+  --height: 104px;
+}
 #debug-films .tile-grid[style*="4"] .tile-main {
   font-size: 10px;
   padding-inline: 2px;

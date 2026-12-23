@@ -1,18 +1,11 @@
-import { awardGames } from "./award-games.ts";
 import { $, element } from "./dom.ts";
-import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
-import { awardAmountTier } from "./engine/award-amount.ts";
-import { blueGuarantee } from "./engine/bonus-amount.ts";
 import type { GameState } from "./engine/types.ts";
-import { clearJudgeArtFade, showJudgeArt } from "./judge-art.ts";
+import { showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, sameJudgeFrame, type JudgeFrame } from "./judge-frame.ts";
 import { judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
 import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
-import { driveFigure, prepareDriveNumerals } from "./drive-score.ts";
-import { prepareSkyArt } from "./sky-art.ts";
-import { aimSkyNumber, sizeAward } from "./sky-number.ts";
 import stage from "./judge-stage.svg?raw";
 import poster from "./judge-poster.svg?raw";
 import brush from "./judge-brush.svg?raw";
@@ -23,7 +16,6 @@ layer.id = "judgeView";
 layer.hidden = true;
 layer.innerHTML = `
   ${stage}
-  <div class="sky-background" aria-hidden="true"></div>
   <div class="judge-halo" aria-hidden="true"></div>
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
@@ -35,24 +27,13 @@ layer.innerHTML = `
     <div class="judge-sevens"></div>
     ${brush}
     <b class="judge-title"></b>
-    <div class="drive-title" hidden>SKY BONUS<strong>TOTAL</strong></div>
-    <span class="judge-medals" role="img">
-      <em>TOTAL</em><span class="judge-value"></span>
-    </span>
-    <span class="judge-add" aria-hidden="true"></span>
     <span class="judge-call" hidden><b>レバーを叩け！</b></span>
   </div>`;
 element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
-const resultTitle = element(".drive-title", layer);
-const showGames = awardGames(title);
 const sevens = element(".judge-sevens", layer);
-const score = element(".judge-score", layer);
-const medals = element(".judge-medals", layer);
-const value = element(".judge-value", layer);
-const addition = element(".judge-add", layer);
 const call = element(".judge-call", layer);
 
 // The three outcomes under the call, drawn with the reel symbols:
@@ -99,16 +80,7 @@ function drawSevens(frame: JudgeFrame) {
   }
 }
 
-function numeralFace(text: string) {
-  const face = document.createElement("span");
-  face.dataset.face = face.textContent = text;
-  return face;
-}
-
 const panel = $("panel");
-addition.style.setProperty("--travel", travelMs + "ms");
-layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
-
 let previous:
   | {
       game: GameState;
@@ -116,86 +88,9 @@ let previous:
       order: number[];
     }
   | undefined;
-let gainKey = "";
-const counter = blueCounter(({ total, gain, phase }) => {
-  const flying = phase === "flight";
-  const intro = phase === "intro";
-  const revealed = phase === "reveal";
-  const sky = previous?.frame?.sky;
-  const result = previous?.frame?.step === "result";
-  const text = total == null ? "" : String(total);
-  if (sky && flying) aimSkyNumber(addition, value.firstElementChild ?? value);
-  if (sky && gain) layer.dataset.skyAward = phase;
-  else delete layer.dataset.skyAward;
-  medals.hidden = total == null;
-  medals.toggleAttribute("data-credited", phase === "arrival");
-  medals.style.setProperty("--digits", String(Math.max(3, text.length)));
-  const showsFigure =
-    value.firstElementChild?.matches(".drive-figure") ?? false;
-  if (value.textContent !== text || showsFigure !== result) {
-    if (result && total != null) {
-      sizeAward(value, total);
-      value.replaceChildren(driveFigure(total));
-    } else value.replaceChildren(numeralFace(text));
-  }
-  addition.hidden = !gain;
-  const gainText = gain ? "＋" + gain : "";
-  if (gainText !== gainKey || intro) {
-    gainKey = gainText;
-    if (gain) {
-      sizeAward(addition, gain);
-      addition.replaceChildren(driveFigure(gain, true));
-    } else addition.replaceChildren();
-  }
-  score.setAttribute("aria-busy", String(flying || intro));
-  if (total != null) {
-    const award = revealed ? gain + "枚上乗せ、" : "";
-    medals.setAttribute(
-      "aria-label",
-      award + "TOTAL " + total + (result ? "" : "枚"),
-    );
-  } else medals.removeAttribute("aria-label");
-});
-
-const skyAccents = { small: "light", medium: "bright", large: "gold" } as const;
-
-function drawBlue(
-  frame: JudgeFrame | undefined,
-  local: boolean,
-  fresh: boolean,
-) {
-  const sky = frame?.sky;
-  if (sky) layer.dataset.sky = sky;
-  else delete layer.dataset.sky;
-  if (
-    frame?.step === "amount" &&
-    sky &&
-    frame.stops !== 3 &&
-    local &&
-    !document.hidden &&
-    !panel.open &&
-    counter.advanceSky(fresh)
-  )
-    return;
-  const gain = local && !document.hidden && !panel.open ? frame?.gain : 0;
-  if (gain) layer.dataset.accent = skyAccents[awardAmountTier(gain)];
-  else delete layer.dataset.accent;
-  const total = frame?.value;
-  if (total != null && gain) counter.showSky(total, gain, fresh);
-  else counter.show(total);
-}
-
-function settleBlue() {
-  clearJudgeArtFade();
-  counter.settle();
-  // Restoring a media query must not re-run the previous number's glint.
-  medals.removeAttribute("data-credited");
-  delete layer.dataset.skyAward;
-}
-document.addEventListener("visibilitychange", settleBlue);
-panel.addEventListener("toggle", () => {
-  if (panel.open) settleBlue();
-});
+/** The sevens stay under the SKY stage until it has opened. */
+let leaving: ReturnType<typeof setTimeout> | undefined;
+const underSky = 340;
 
 export function showJudge(s: GameState, turning: boolean, landed: boolean) {
   const frame = judgeFrame(s, turning, landed);
@@ -207,45 +102,32 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
     !document.hidden &&
     !panel.open &&
     !layer.closest("[data-calm], [inert]");
-  if (!fresh) {
-    layer.removeAttribute("data-motion");
-    if (!prior?.sky || !local || document.hidden || panel.open) settleBlue();
-  }
+  if (!fresh) layer.removeAttribute("data-motion");
   if (local && sameJudgeFrame(frame, prior)) return !!frame;
   const order = s.spin?.stopped ?? [];
   previous = { game: s, frame, order: frame ? [...order] : [] };
+  clearTimeout(leaving);
+  if (!frame && fresh && prior?.step === "seven" && s.amount) {
+    leaving = setTimeout(draw, underSky);
+    return false;
+  }
+  draw(frame, fresh, order, local ? priorOrder : []);
+  return !!frame;
+}
+
+function draw(
+  frame?: JudgeFrame,
+  fresh = false,
+  order: readonly number[] = [],
+  priorOrder: readonly number[] = [],
+) {
   layer.toggleAttribute("data-motion", !!frame && fresh);
   layer.hidden = !frame;
   judgeShots(shots, frame);
-  const fadeToSky =
-    fresh &&
-    prior?.step === "seven" &&
-    frame?.step === "amount" &&
-    frame.sky != null &&
-    frame.stops === 0;
-  showJudgeArt(layer, frame, fresh, fadeToSky);
-  if (frame?.kind === "blue") {
-    prepareDriveNumerals();
-    prepareSkyArt(layer);
-  }
-  const left =
-    frame?.step === "amount" && s.amount
-      ? blueGuarantee - s.amount.games - (s.spin ? 1 : 0)
-      : undefined;
-  showGames(
-    left != null && left < 0 ? "extra" : left,
-    fresh && frame?.stops === 0,
-  );
+  showJudgeArt(layer, frame, fresh);
   if (frame) layer.dataset.step = frame.step;
   else delete layer.dataset.step;
-  title.hidden = frame?.step === "result";
-  resultTitle.hidden = !title.hidden;
-  drawBlue(frame, local, fresh);
-  const flash = fresh && frame?.sky && order.length === priorOrder.length + 1;
-  if (flash && (order.length === 1 || order.length === 2))
-    layer.dataset.skyFlash = String(order.length);
-  else delete layer.dataset.skyFlash;
-  const lamp = judgeLamp(frame, order, local ? priorOrder : []);
+  const lamp = judgeLamp(frame, order, priorOrder);
   if (lamp) layer.dataset.lamp = lamp;
   else delete layer.dataset.lamp;
   const beat = judgeBeat(frame);
@@ -259,7 +141,7 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
   call.hidden = beat?.cut !== "unison";
   if (!frame) {
     sevens.replaceChildren();
-    return false;
+    return;
   }
   if (frame.step === "ready") prepareMontage();
   title.dataset.face = frame.title;
@@ -272,5 +154,4 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
   badge.hidden = !beat?.badge;
   badge.textContent = beat?.badge ?? "";
   drawSevens(frame);
-  return true;
 }

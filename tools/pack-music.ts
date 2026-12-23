@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import {
+  loopStart,
   padding,
   partNames,
   parts,
@@ -40,10 +41,11 @@ for (const part of partNames) {
   // Circular padding keeps codec priming and resampling transients outside
   // the intended loop. After decode we keep exactly the original frame count.
   const edge = 4 * scoreRate * padding;
+  const again = 4 * Math.round(scoreRate * loopStart(part));
   const padded = Buffer.concat([
     raw.subarray(-edge),
     raw,
-    raw.subarray(0, edge),
+    raw.subarray(again, again + edge),
   ]);
   const payload = render(
     [

@@ -10,6 +10,7 @@ import { enterZone } from "./draw.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
+import { prepareSky } from "./sky.ts";
 import { inviteDetails, placeTalk } from "./talk-stage.ts";
 import type { TalkRequest } from "./talk-view.ts";
 
@@ -143,6 +144,20 @@ export function setupBooking(desk: Desk) {
       desk.replaceState(state);
       desk.done();
     },
+    // Straight to the blue sevens. The next lever opens STAR MINE.
+    takeSky() {
+      desk.leavePreview();
+      desk.stopAuto();
+      const state = prepareSky(current());
+      if (!state) return;
+      keep("STAR MINE の直前へ移動しました");
+      clearRunning(prefs);
+      clearDraw(prefs);
+      delete prefs.skipParkGate;
+      origin = undefined;
+      desk.changeScreen(state, true);
+      desk.done();
+    },
     move({ place, art, scenery }: Visit) {
       const studio = place === "training-room";
       if (!studio && !isDailyPlace(place)) return;
@@ -197,11 +212,12 @@ export function setupBooking(desk: Desk) {
       const { state, prefs: old } = before;
       // These are settings of the menu itself, not part of the lost game.
       state.setting = current().setting;
-      const { autoSpeed, autoLimit, autoPause } = prefs;
+      const { autoSpeed, autoLimit, autoPause, skyLuck } = prefs;
+      const settings = { autoSpeed, autoLimit, autoPause, skyLuck };
       clearRunning(prefs);
       clearDraw(prefs);
       delete prefs.skipParkGate;
-      Object.assign(prefs, old, { autoSpeed, autoLimit, autoPause });
+      Object.assign(prefs, old, settings);
       origin = before.origin;
       before = undefined;
       // Like a reload: the change of picture does not play again.

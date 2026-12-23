@@ -68,10 +68,9 @@ await test("3種類とも着地までは同じカメラ。上位当選・青7の
       cut: "focus",
       badge: "運命の一音",
     });
-    assert.equal(unknown?.gain, undefined);
+    assert.equal(unknown?.kind, undefined);
     const landed = judgeFrame(s, true, true);
     assert.equal(landed?.kind, kind);
     assert.equal(judgeBeat(landed), undefined);
-    assert.equal(landed?.gain, undefined);
   }
 });

@@ -12,7 +12,7 @@ import { finishDriveJudge, snapshot } from "./support.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { partNames, parts, readScore } from "../src/zone-score.ts";
 
-await test("遊技用の7曲は元のフレーム数でループし、曲と譜面を一つのパックから復元する", async () => {
+await test("遊技用の8曲は元のフレーム数でループし、曲と譜面を一つのパックから復元する", async () => {
   const file = await readFile(
     new URL("../assets/stage.score", import.meta.url),
   );
@@ -22,7 +22,7 @@ await test("遊技用の7曲は元のフレーム数でループし、曲と譜�
   assert.deepEqual([...scores.keys()], partNames);
   assert.deepEqual(
     [...scores.values()].map((entry) => entry.frames),
-    [1451521, 1881600, 1638814, 2716750, 2194245, 951372, 1032585],
+    [1451521, 1881600, 1638814, 2716750, 2194245, 951372, 1032585, 846720],
   );
   for (const part of partNames) {
     const { encoded } = scores.get(part)!;
@@ -30,7 +30,8 @@ await test("遊技用の7曲は元のフレーム数でループし、曲と譜�
     assert.equal(new TextDecoder().decode(encoded.subarray(0, 4)), "OggS");
     assert(
       parts[part].gain > 0 &&
-        parts[part].gain <= (part === "stChance" ? 1 : 0.85),
+        parts[part].gain <=
+          (part === "stChance" || part === "starMine" ? 1 : 0.85),
     );
   }
   await assert.rejects(
@@ -193,7 +194,7 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
   }
 });
 
-await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから払い出しまで同じ曲", (t) => {
+await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せ中だけ専用の曲", (t) => {
   const request = t.mock.method(globalThis, "fetch", () =>
     Promise.resolve(new Response(null, { status: 503 })),
   );
@@ -223,16 +224,18 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
     s = readTransfer(writeTransfer(snapshot(s))).s;
     assert.deepEqual(musicPlan(s), track);
     if (expected === "blueBonus") {
-      for (const prior of [0, 50, 100, 150, 200, 250, 300]) {
+      while (!s.amountResult) {
         assert(start(s, "miss", () => 0.98));
-        assert.equal(s.amount?.value, prior);
         for (const reel of [2, 0, 1]) {
           assert(stop(s, reel));
           s = readTransfer(writeTransfer(snapshot(s))).s;
-          assert.deepEqual(musicPlan(s), track);
+          assert.deepEqual(musicPlan(s), {
+            track: "bonus",
+            mode: "starMine",
+            bpm: 150,
+          });
         }
       }
-      assert.equal(s.amountResult?.value, 300);
     }
     assert(start(s, "replay", () => 0.98));
     finish(s);

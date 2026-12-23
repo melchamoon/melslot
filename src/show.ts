@@ -15,6 +15,7 @@ import { type Line, comingArt, playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
 import { isDailyShot, showCueShot, warmShots } from "./cue-shots.ts";
 import { showJudge } from "./judge-view.ts";
+import { showSky } from "./sky/stage.ts";
 import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
@@ -129,7 +130,9 @@ export function setScene(
   }: { auto: boolean; suspense: boolean; driveCut?: DriveCut },
 ) {
   cabinet.toggleAttribute("data-calm", auto);
-  const judge = showJudge(settled, aligning, sevenLanded);
+  const deciding = showJudge(settled, aligning, sevenLanded);
+  // The SKY stage lies over the sevens that opened it.
+  const judge = showSky(settled) || deciding;
   showDrive(s, driveCut);
   const recap = showRecap(settled);
   const cue = practiceDisplay(s);

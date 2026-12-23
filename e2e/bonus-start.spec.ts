@@ -16,7 +16,7 @@ const judged = (flag: Entry): flag is JudgeKind =>
   flag !== "at" && flag !== "legend";
 
 // Direct entries pay one game under their notice. A seven enters through
-// LIVE JUDGE and waits on its decided kind (blue after its amount round).
+// LIVE JUDGE and waits on its decided kind (blue on the TOTAL of its stage).
 function announced(flag: Entry, end = false) {
   const s = initial();
   if (judged(flag)) payingBonus(s, flag);
@@ -61,7 +61,11 @@ for (const [flag, title, sevens] of variants) {
     await resume(page, s);
     const intro = page.locator(startCard);
     const notice = page.locator(
-      judged(flag) ? "#judgeView" : "#awardArt[data-confirmed]",
+      flag === "blue"
+        ? "#skyView"
+        : judged(flag)
+          ? "#judgeView"
+          : "#awardArt[data-confirmed]",
     );
     await expect(notice).toBeVisible();
     await expect(intro).toHaveCount(0);
@@ -74,6 +78,8 @@ for (const [flag, title, sevens] of variants) {
     );
     await expect(intro).toHaveCount(0);
     await press(page);
+    // The TOTAL fades out above the first moments of the payout.
+    if (flag === "blue") await page.clock.runFor(400);
     await expect(notice).toBeHidden();
     await expect(intro.locator("strong")).toHaveText("BONUS START");
     await expect(intro).toHaveCSS("animation-duration", "1.8s");

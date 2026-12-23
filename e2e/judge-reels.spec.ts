@@ -6,6 +6,7 @@ import { forceDetails } from "./debug.ts";
 import { checkPass, landingLights } from "./judge-rainbow.ts";
 import { test, expect } from "./fixtures.ts";
 import { display, checkPulse } from "./reel-pulse.ts";
+import { playOut } from "./sky-stage.ts";
 import { visibility } from "./visibility.ts";
 
 function saved(page: Page): Promise<GameState> {
@@ -392,12 +393,13 @@ for (const [kind, landing, line] of [
       if (kind === "blue") {
         expect(next.amount).toMatchObject({ kind, games: 0, value: 0 });
         await expect(page.locator("#bonusStart")).toHaveCount(0);
-        // Six guaranteed additions followed by the ending miss.
-        for (let n = 0; n < 7 && (await saved(page)).amount; n++) {
-          if (!(await saved(page)).spin) await page.click("#lowerPanel");
-          await stopAll(page);
+        // A lever may only complete the number that is still on its way.
+        for (let n = 0; n < 40 && (await saved(page)).amount; n++) {
+          if ((await saved(page)).spin) await stopAll(page);
+          else await page.click("#lowerPanel");
         }
         expect((await saved(page)).amountResult?.kind).toBe("blue");
+        await playOut(page, "total");
         await expect(page.locator("#bonusStart")).toHaveCount(0);
         await page.click("#lowerPanel");
       } else {

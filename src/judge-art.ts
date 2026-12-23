@@ -12,7 +12,6 @@ const wins = {
 } as const;
 const scenes = new Map<JudgeKind, HTMLElement>();
 let selected: HTMLElement | undefined;
-let outgoing: HTMLElement | undefined;
 
 function picture(file: string) {
   const image = new Image();
@@ -48,21 +47,12 @@ function prepare(kind: JudgeKind) {
     void image.decode().catch(() => {});
 }
 
-export function clearJudgeArtFade() {
-  if (!outgoing) return;
-  outgoing.onanimationend = outgoing.onanimationcancel = null;
-  outgoing.remove();
-  outgoing = undefined;
-}
-
 export function showJudgeArt(
   view: HTMLElement,
   frame: JudgeFrame | undefined,
   fresh: boolean,
-  fadeToSky: boolean,
 ) {
-  if (frame?.step !== "amount" || frame.stops !== 0) clearJudgeArtFade();
-  if (!frame || frame.step === "amount" || frame.step === "result") {
+  if (!frame) {
     scenes.clear();
   } else if (frame.step === "seven" && frame.kind) {
     prepare(frame.kind);
@@ -74,13 +64,7 @@ export function showJudgeArt(
   const kind = frame?.step === "seven" ? frame.kind : undefined;
   const next = kind && scenes.get(kind);
   if (selected === next) return;
-  if (fadeToSky && selected?.parentElement === view) {
-    outgoing = selected;
-    outgoing.setAttribute("data-leaving", "");
-    outgoing.onanimationend = outgoing.onanimationcancel = (event) => {
-      if (event.target === outgoing) clearJudgeArtFade();
-    };
-  } else selected?.remove();
+  selected?.remove();
   selected = next;
   if (!kind || !next) return;
   const images = [...next.querySelectorAll("img")];

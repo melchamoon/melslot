@@ -78,7 +78,7 @@ const captions: Record<string, string> = {
   "scene:training-key": "借りた鍵の会話",
   "scene:st-fixed": "結果を固定して試す",
   "scene:rare-navigation": "びっくりナビ",
-  "scene:judge-blue": "青7・枚数加算",
+  "scene:judge-blue": "青7・STAR MINE",
   "scene:drive": "DUAL DRIVE開幕",
 };
 
