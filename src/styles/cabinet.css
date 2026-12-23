@@ -234,10 +234,11 @@ header button svg {
 .meter > div:first-child {
   min-width: calc((var(--reel-window) - 2 * var(--reel-gap)) * 1cqw / 3);
 }
-/* Seven-segment readouts behind smoked glass, as on a medal counter. */
+/* Seven-segment readouts behind smoked glass, as on a medal counter.
+   Digits sit on the right so the ones place never moves. */
 .meter b {
   display: grid;
-  place-items: center;
+  place-items: center end;
   height: 4.6cqw;
   font: 400 var(--digit)/1 var(--font-segment);
   letter-spacing: 0.06em;
@@ -263,9 +264,9 @@ header button svg {
     grid-area: digits;
   }
 
-  /* Measure five digits and the grouping separator in the display font. */
+  /* Measure five digits in the display font. */
   &::after {
-    content: "00,000" / "";
+    content: "00000" / "";
     visibility: hidden;
   }
 }

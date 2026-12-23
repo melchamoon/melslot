@@ -207,12 +207,12 @@ test("所持メダルの背景は5桁分を保ち、6桁で広がる", async ({ 
 
   await expect(coins).toHaveText("500");
   const fiveDigits = await width();
-  expect(await setBalance(10_000, "10,000")).toBe(fiveDigits);
-  expect(await setBalance(9_999, "9,999")).toBe(fiveDigits);
-  expect(await setBalance(100_000, "100,000")).toBeGreaterThan(fiveDigits);
+  expect(await setBalance(10_000, "10000")).toBe(fiveDigits);
+  expect(await setBalance(9_999, "9999")).toBe(fiveDigits);
+  expect(await setBalance(100_000, "100000")).toBeGreaterThan(fiveDigits);
 
   await page.keyboard.press("b");
-  await expect(coins).toHaveText("99,997");
+  await expect(coins).toHaveText("99997");
   expect(await width()).toBe(fiveDigits);
 });
 
@@ -234,7 +234,7 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
   });
   await page.reload();
   await expect(page.locator("#pay")).toHaveText("15");
-  await expect(page.locator("#coins")).toHaveText("9,007,199,254,740,991");
+  await expect(page.locator("#coins")).toHaveText("9007199254740991");
   await expect(page.locator(".diamonds i")).toHaveCount(3);
   for (const [width, height] of [
     [320, 568],

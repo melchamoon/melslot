@@ -5,7 +5,6 @@ import type { GameState } from "./engine/types.ts";
 
 type Balance = Pick<GameState, "coins" | "pay" | "games">;
 const duration = 500;
-const number = new Intl.NumberFormat();
 const wallet = $("coins");
 const walletAmount = element("span", wallet);
 const payout = $("pay");
@@ -49,7 +48,7 @@ function light(paid: number, total: number) {
 }
 
 function paint(coins: number, pay: number) {
-  const amount = number.format(coins);
+  const amount = String(coins);
   if (walletAmount.textContent !== amount) {
     walletAmount.textContent = amount;
     wallet.style.setProperty("--characters", String(amount.length));

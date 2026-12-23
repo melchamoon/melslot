@@ -40,7 +40,7 @@ const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 async function amounts(page: Page, coins: number, pay: number) {
   const values = await page.locator("#coins, #pay").allTextContents();
-  expect(values).toEqual([coins.toLocaleString("en-US"), String(pay)]);
+  expect(values).toEqual([String(coins), String(pay)]);
 }
 
 test("第3停止で15枚を即精算し、所持と払出を500msで1枚ずつ表示。メニューでも再開しない", async ({
@@ -353,6 +353,37 @@ test("320幅からPCの最大所持枚数でも、数字とラベル、レール
       .locator(".meter")
       .screenshot({ path: info.outputPath("pay-" + width + ".png") });
   }
+});
+
+test("所持と払出の数字は、桁数が変わっても枠の右端にそろう", async ({
+  page,
+}) => {
+  const gaps = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      return ["#coins", "#pay"].map((selector) => {
+        const readout = document.querySelector(selector)!;
+        const digits = document.createRange();
+        digits.selectNodeContents(readout.querySelector("span") ?? readout);
+        const text = digits.getBoundingClientRect();
+        const box = readout.getBoundingClientRect();
+        const padding = parseFloat(getComputedStyle(readout).paddingRight);
+        return {
+          right: Math.abs(box.right - padding - text.right),
+          left: text.left - box.left - padding,
+        };
+      });
+    });
+  await ready(page, "common", { coins: 90 });
+  await amounts(page, 87, 0);
+  for (const { right, left } of await gaps()) {
+    expect(right).toBeLessThan(1);
+    expect(left).toBeGreaterThan(3);
+  }
+  await finish(page);
+  await page.clock.runFor(500);
+  await amounts(page, 102, 15);
+  for (const { right } of await gaps()) expect(right).toBeLessThan(1);
 });
 
 test("残像をメニュー・次レバー・再読込に持ち越さない", async ({ page }) => {
