@@ -194,25 +194,6 @@
       text;
     -webkit-text-stroke: 0.06cqw white;
   }
-  &::before,
-  &::after {
-    content: "";
-    position: absolute;
-    width: 16cqw;
-    height: 0.8cqw;
-    top: 0.4cqw;
-    right: 6%;
-    background: repeating-linear-gradient(
-      120deg,
-      #58f8fc 0 0.8cqw,
-      transparent 0.8cqw 1.15cqw
-    );
-    transform: skew(-25deg);
-  }
-  &::after {
-    inset: auto auto 0.1cqw 6%;
-    filter: hue-rotate(155deg);
-  }
 }
 .session-sparks {
   position: absolute;
