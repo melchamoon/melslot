@@ -8,7 +8,8 @@ run: node_modules/.package-lock.json
 introduction-movie: node_modules/.package-lock.json
 	node tools/introduction/run.ts
 
-audio-report:
+audio-report: node_modules/.package-lock.json
+	python3 tools/private-assets.py
 	node tools/audio-report.ts
 
 # package-lock.json が更新されたときだけ npm ci をやり直す
