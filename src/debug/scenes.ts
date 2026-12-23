@@ -41,7 +41,7 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
       mark6: "3",
     },
     guide:
-      "1G遊ぶと次のレバーから2ビート目。最後の一音を止め、もう一度レバーで結果へ。",
+      "次のレバーから2ビート目。最後の一音を止め、もう一度レバーで結果へ。",
   };
 }
 
@@ -87,7 +87,7 @@ function section(phase: keyof typeof rushGames, name: string): Group {
         kind: "auto",
       },
       guide:
-        "1G遊ぶと次のレバーから" +
+        "次のレバーから" +
         name +
         "で" +
         length +
@@ -198,7 +198,7 @@ export function highlights(): Group[] {
             cutIn: "normal",
           },
           guide:
-            "1G遊ぶと次のレバーから必殺技の演出へ。途中の小役で結果は変わりません。",
+            "次のレバーから必殺技の演出へ。途中の小役で結果は変わりません。",
           fixed: true,
         },
       ],
@@ -213,7 +213,7 @@ export function highlights(): Group[] {
           flag: "finale",
           details: { track: "guitar", left: String(rushGames.main) },
           guide:
-            "1G遊んで完走へ。次に「チェリー」→「通常チェリー」を予約してレバーオン。3本のびっくりナビを確認できます。",
+            "押すとすぐに完走へ。続けて「役」の「通常チェリー」を予約してレバーオン。3本のびっくりナビを確認できます。",
         },
         {
           id: "judge-blue",
@@ -225,7 +225,7 @@ export function highlights(): Group[] {
             outcome: "auto",
           },
           guide:
-            "1G遊び、確定画とLIVE JUDGEを各1G。青7が揃ったら0枚で始まり、1G目の第3停止で上乗せ。",
+            "確定画とLIVE JUDGEを各1G。青7が揃ったら0枚で始まり、1G目の第3停止で上乗せ。",
         },
         {
           id: "judge-double",
@@ -233,8 +233,7 @@ export function highlights(): Group[] {
           image: "assets/judge-double",
           flag: "judge",
           details: { kind: "double" },
-          guide:
-            "1G遊び、確定画とLIVE JUDGEを各1G。次のレバーで赤7が2列に揃います。",
+          guide: "確定画とLIVE JUDGEを各1G。次のレバーで赤7が2列に揃います。",
         },
         ...premiereIds.map((id) => ({
           id: "premiere-" + id,
@@ -243,7 +242,7 @@ export function highlights(): Group[] {
           flag: "judge" as const,
           details: { kind: "bonus", premiere: id },
           guide:
-            "1G遊ぶと次のレバーで通常どおりボーナス確定。告知の絵だけが少し遅れて替わります。",
+            "次のレバーで通常どおりボーナス確定。告知の絵だけが少し遅れて替わります。",
         })),
         {
           id: "drive",
@@ -252,7 +251,7 @@ export function highlights(): Group[] {
           flag: "legend",
           details: { track: "guitar", left: String(driveGames) },
           guide:
-            "1G遊び、確定画とLIVE JUDGEを各1G。次のレバーで暗転し、その次のゲームから上乗せ。",
+            "確定画とLIVE JUDGEを各1G。次のレバーで暗転し、その次のゲームから上乗せ。",
         },
       ],
     },

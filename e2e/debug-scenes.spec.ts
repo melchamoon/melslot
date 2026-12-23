@@ -8,8 +8,10 @@ import {
   moveTo,
   openConditions,
   openDebug,
-  reserveScene,
+  pressScene,
+  pressTile,
   setCondition,
+  submitDetails,
   toggleAuto,
 } from "./debug.ts";
 import { sealRecord } from "../src/save-codec.ts";
@@ -113,7 +115,7 @@ test("内部状態リセットで通常時0Gに戻り、ボーナス途中でも
   await expect(page.locator("#count")).toHaveText("1 G");
   expect((await saved(page)).s.spin?.forced).toBe(false);
 });
-test("320pxで見どころの条件を開いても元の予約を残し、調整してから予約・解除できる", async ({
+test("320pxで見どころの条件を開いても元の予約を残し、調整してからすぐに移動できる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -142,26 +144,28 @@ test("320pxで見どころの条件を開いても元の予約を残し、調整
   await page.click("#queueFlag");
   await page.reload();
   await openDebug(page);
-  await expect(page.locator("#debugQueue")).toHaveText("必殺ライブチャレンジ");
-  await page.click("#editNext");
-  await expect(page.locator("#draw-holdTotal")).toHaveValue("3");
-  await page.click("#cancelFlag");
+  await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
   const { s, debug } = await saved(page);
   expect(debug?.force).toBe("");
   expect(debug?.details).toBeUndefined();
-  expect(s).toMatchObject({ games: 0, coins: 500, forced: 0 });
+  expect(s).toMatchObject({
+    mode: "rush",
+    phase: "st",
+    spin: null,
+    hold: { total: 3, left: 3 },
+  });
 });
 test("回転中に別の見どころを押すとリセットして予約し、次のレバーまで元に戻せる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await reserveScene(page, "park-red");
+  await pressScene(page, "park-red");
   await openDebug(page);
   await expect(page.locator('[data-draw="scene:park-red"]')).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.locator("#undoRow")).toBeHidden();
+  await expect(page.locator("#undoRow")).toBeVisible();
   await page.reload();
   await pull(page);
   await expect(
@@ -171,7 +175,7 @@ test("回転中に別の見どころを押すとリセットして予約し、�
   await page.reload();
   const before = await saved(page);
   const reset = async () => {
-    await reserveScene(page, "training-room");
+    await pressScene(page, "training-room");
     await expect(page.locator(".spinning")).toHaveCount(0);
     const { s, debug } = await saved(page);
     expect(s).toMatchObject({
@@ -198,11 +202,46 @@ test("回転中に別の見どころを押すとリセットして予約し、�
   await openDebug(page);
   await expect(page.locator("#undoRow")).toBeHidden();
 });
+test("ボーナス中や回転中でも、ST・練習・特訓場はリセットして押した時点で開く", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await pressTile(page, "flag:judge");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#undoText")).toHaveText(
+    "「LIVE JUDGE」へ移動しました",
+  );
+  await pull(page);
+  const main = page.locator("main");
+  await submitDetails(page, "flag:at", { phase: "main", left: "21" });
+  await expect(main).toHaveAttribute("data-mode", "rush");
+  await expect(page.locator("#count")).toContainText("21");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await pull(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await stop(page, "1");
+  await pressTile(page, "flag:practice8");
+  await expect(main).toHaveAttribute("data-mode", "normal");
+  await expect(page.locator("#practiceBoard")).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await pressTile(page, "flag:songDrum");
+  await expect(page.locator(".scene-cut")).toHaveCount(1);
+  await expect(page.locator("#practiceBoard")).toBeHidden();
+  await pressTile(page, "flag:boost");
+  await expect(main).toHaveAttribute("data-location", "training-room");
+  await pressTile(page, "flag:park");
+  await expect(main).toHaveAttribute("data-location", "night-park");
+  await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
+  // A small role waits for the lever of the place on the screen.
+  await pressTile(page, "flag:cherry");
+  await expect(main).toHaveAttribute("data-location", "night-park");
+  await expect(page.locator("#debugQueue")).toHaveText("通常チェリー");
+});
 test("和楽器セッションの合奏突破後に別の見どころへ切り替えられる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await reserveScene(page, "extra");
+  await pressScene(page, "extra");
   await page.reload();
   await openDebug(page);
   await expect(page.locator("#debugQueue")).toHaveText(
@@ -224,7 +263,7 @@ test("和楽器セッションの合奏突破後に別の見どころへ切り�
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
     timeout: 8000,
   });
-  await reserveScene(page, "park-duo");
+  await pressScene(page, "park-duo");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect((await saved(page)).s).toMatchObject({
@@ -238,8 +277,8 @@ test("和楽器セッションの合奏突破後に別の見どころへ切り�
 test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする", async ({
   page,
 }) => {
-  await reserveScene(page, "judge-blue");
-  for (let i = 0; i < 3; i++) {
+  await pressScene(page, "judge-blue");
+  for (let i = 0; i < 2; i++) {
     await pull(page);
     await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
     await stop(page);
@@ -270,7 +309,7 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
 test("ローカルの予約を本番へ持ち込んでも見どころ・強制抽選は無効", async ({
   page,
 }) => {
-  await reserveScene(page, "extra");
+  await pressScene(page, "extra");
   const snapshot = await saved(page);
   expect(snapshot.debug?.force).toBe("extra");
   await page.goto(productionURL);
@@ -297,9 +336,7 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
   await readyTakes(page);
   const count = async () =>
     (await playLog(page)).filter(({ key }) => key === "rareNav").length;
-  await reserveScene(page, "rare-navigation");
-  await pull(page);
-  await stop(page);
+  await pressScene(page, "rare-navigation");
   await forceNext(page, "cherry");
   await pull(page);
   const nav = page.locator("#bonusOrder");
@@ -338,11 +375,10 @@ test("見どころからSTの復活を必殺技から予約し、失敗画面の
   await setCondition(page, "move", "3");
   await setCondition(page, "holdLeft", "1");
   await page.click("#queueFlag");
-  expect((await saved(page)).debug).toMatchObject({
-    fixedStory: true,
-    details: { hold: "overturn", move: "3", holdTotal: "3", holdLeft: "1" },
-  });
-  for (let i = 0; i < 3; i++) {
+  const { s, debug } = await saved(page);
+  expect(debug).toMatchObject({ fixedStory: true, force: "" });
+  expect(s.hold).toMatchObject({ move: 3, total: 3, left: 1, revival: "win" });
+  for (let i = 0; i < 2; i++) {
     await page.keyboard.press("Space");
     await stop(page);
   }

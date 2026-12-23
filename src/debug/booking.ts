@@ -5,7 +5,8 @@ import type { OutingArt } from "../outing.ts";
 import { drawScenery, hasScenery } from "../scenery.ts";
 import { locations } from "../story.ts";
 import { isPreset, presetOf, type Tile, tileFor } from "./catalog.ts";
-import type { Draft } from "./draw-fields.ts";
+import { type Draft, staysInPlay } from "./draw-fields.ts";
+import { enterZone } from "./draw.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
@@ -20,7 +21,9 @@ export interface Visit {
 interface Desk {
   state: () => GameState;
   replaceState: (state: GameState) => void;
-  changeDaily: (state: GameState) => void;
+  // Dissolve into the new screen and save it. A jump always dissolves, even
+  // between two screens that the game itself never puts side by side.
+  changeScreen: (state: GameState, jump?: boolean) => void;
   preferences: DebugPreferences;
   stopAuto: () => void;
   leavePreview: () => void;
@@ -97,20 +100,26 @@ export function setupBooking(desk: Desk) {
     },
     take(tile: Tile, details: Draft | undefined = presetOf(tile)) {
       desk.leavePreview();
-      if (tile.scene) {
+      const moves = !staysInPlay(tile.flag);
+      if (moves) {
         desk.stopAuto();
-        const state = current();
-        if (needsSceneReset(state)) {
-          keep("進行中の遊技をリセットして予約しました");
-          clearRunning(prefs);
-          desk.replaceState(resetForScene(state));
-        }
+        keep("遊技をリセットして予約しました");
+        clearRunning(prefs);
+        delete prefs.skipParkGate;
       }
       clearDraw(prefs);
       prefs.force = tile.flag;
       if (details) prefs.details = details;
       if (tile.scene?.fixed) prefs.fixedStory = true;
       origin = tile.key;
+      if (moves) {
+        const next = structuredClone(resetForScene(current()));
+        if (enterZone(next, prefs)) {
+          keep(`「${tile.label}」へ移動しました`);
+          origin = undefined;
+        }
+        desk.changeScreen(next, true);
+      }
       remember({
         draw: tile.key,
         ...(details && !isPreset(tile, details) ? { details } : {}),
@@ -163,7 +172,7 @@ export function setupBooking(desk: Desk) {
         origin = undefined;
       }
       prefs.skipParkGate = true;
-      desk.changeDaily(next);
+      desk.changeScreen(next);
       desk.done();
     },
     reset() {

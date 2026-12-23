@@ -114,7 +114,7 @@ const debug = SLOT_LOCAL_DEBUG
       state: () => s,
       save,
       replaceState,
-      changeDaily: (state) => changeScreen(state, save),
+      changeScreen: (state, jump) => changeScreen(state, save, jump),
       sandbox(state) {
         if (state) {
           resting = s;
@@ -134,15 +134,16 @@ const debug = SLOT_LOCAL_DEBUG
     })
   : undefined;
 const automatic = () => debug?.auto.running ?? false;
-function changeScreen(state: GameState, commit?: () => void) {
+function changeScreen(state: GameState, commit?: () => void, jump = false) {
   const old = paintedStage();
   const change = captureSceneChange(
     state,
     old,
     false,
     // The same place with another picture dissolves as well.
-    old?.location === screenPlace(state) &&
-      !!state.scenery?.alt !== !!s.scenery?.alt,
+    jump ||
+      (old?.location === screenPlace(state) &&
+        !!state.scenery?.alt !== !!s.scenery?.alt),
   );
   replaceState(state);
   commit?.();

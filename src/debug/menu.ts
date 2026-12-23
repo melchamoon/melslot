@@ -52,7 +52,7 @@ interface Cabinet {
   state: () => GameState;
   save: Action;
   replaceState: (state: GameState) => void;
-  changeDaily: (state: GameState) => void;
+  changeScreen: (state: GameState, jump?: boolean) => void;
   update: Action;
   credit: Action;
   showCredit: (state: GameState, confirm: Action) => void;

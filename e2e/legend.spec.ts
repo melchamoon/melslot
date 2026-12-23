@@ -1,5 +1,5 @@
 import { acceptAward, previewFilm } from "./award-controls.ts";
-import { forceNext, reserveScene } from "./debug.ts";
+import { forceNext, pressScene } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
@@ -31,9 +31,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
 
   await page.click("#menu");
   await page.click("#ok");
-  await reserveScene(page, "drive");
-  await page.click("#lowerPanel");
-  await stopAll(page);
+  await pressScene(page, "drive");
   await spin(page, "strong");
   // The confirmation spin pays its role but does not add to the total.
   const card = page.locator("#awardArt[data-confirmed][data-kind=legend]");

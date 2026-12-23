@@ -20,7 +20,7 @@ export function footerMarkup() {
     '<button type="button" id="undoReset">元に戻す</button></div>' +
     '<div class="debug-next" data-state="idle"><img id="nextImage" alt="" hidden>' +
     '<div class="next-text"><small id="nextNote"></small><output id="debugQueue"></output><p id="drawSummary"></p></div>' +
-    '<div class="debug-recents" id="recentDraws" role="group" aria-label="最近の予約"></div>' +
+    '<div class="debug-recents" id="recentDraws" role="group" aria-label="最近使った項目"></div>' +
     '<button type="button" class="debug-key" id="editNext">条件</button>' +
     '<button type="button" class="debug-key" id="cancelFlag">解除</button>' +
     '<button type="button" class="debug-key" id="endPreview" disabled>停止</button></div>'
@@ -77,7 +77,7 @@ export function setupDraw(
     const list = recents().slice(0, shownRecents);
     if (!list.length) {
       $("recentDraws").textContent =
-        "項目を押すと、次のレバーで始まるように予約します。";
+        "小役は次のレバーに予約し、ほかの項目はリセットしてすぐに移ります。";
       return;
     }
     $("recentDraws").replaceChildren(
@@ -87,7 +87,7 @@ export function setupDraw(
         const label = document.createElement("span");
         label.textContent = recentLabel(entry);
         button.append(label);
-        button.title = label.textContent + "をもう一度予約";
+        button.title = label.textContent + "をもう一度使う";
         button.onclick = () => again(entry);
         return button;
       }),

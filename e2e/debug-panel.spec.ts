@@ -388,10 +388,10 @@ test("役は2クリックで予約でき、直前の予約は1クリックで繰
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/");
-  await page.click("#tab-st");
-  await page.click('[data-draw="flag:top"]');
-  await expect(page.locator("#debugQueue")).toHaveText("上位ST");
-  await expect(page.locator('[data-draw="flag:top"]')).toHaveAttribute(
+  await page.click("#tab-role");
+  await page.click('[data-draw="flag:melon"]');
+  await expect(page.locator("#debugQueue")).toHaveText("スイカ");
+  await expect(page.locator('[data-draw="flag:melon"]')).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -400,7 +400,7 @@ test("役は2クリックで予約でき、直前の予約は1クリックで繰
   await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
   await page.reload();
   await page.click("#recentDraws button");
-  await expect(page.locator("#debugQueue")).toHaveText("上位ST");
+  await expect(page.locator("#debugQueue")).toHaveText("スイカ");
 });
 
 for (const [width, height] of [
@@ -488,7 +488,7 @@ for (const [width, height] of [
   [1366, 768],
   [320, 568],
 ] as const)
-  test(`予約しても条件・会話の詳細・分類を保ち、続けて予約できる ${width}x${height}`, async ({
+  test(`移動や予約をしても条件・会話の詳細・分類を保ち、続けて使える ${width}x${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -503,8 +503,9 @@ for (const [width, height] of [
       await openDebug(page);
       await expect(page.locator("#drawSheet")).toBeVisible();
       await expect(group).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator("#debugQueue")).toHaveText("通常ST");
-      await page.click("#cancelFlag");
+      await expect(page.locator("#undoText")).toHaveText(
+        "「通常ST」へ移動しました",
+      );
       await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
     }
     await openDebug(page, "talk");

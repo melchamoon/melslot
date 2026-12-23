@@ -3,7 +3,7 @@ import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { songTracks, tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
-import { forceDetails, openDebug, reserveScene, toggleAuto } from "./debug.ts";
+import { forceDetails, openDebug, pressScene, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { diagnose } from "./diagnostics.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -476,7 +476,9 @@ for (const route of ["scene", "manual", "auto"] as const) {
       await page.clock.pauseAt(epoch + 60000);
       await ready(page);
       if (route === "scene") {
-        await reserveScene(page, "judge-blue");
+        // The menu goes straight to the question before the award.
+        await pressScene(page, "judge-blue");
+        await expect(page.locator("#suspense")).toBeVisible();
       } else {
         await forceDetails(page, "judge", {
           kind: "blue",
@@ -491,7 +493,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
         await page.clock.runFor(900);
         await expect(page.locator("#suspense")).toBeVisible();
         await toggleAuto(page);
-      } else {
+      } else if (route === "manual") {
         await spin(page);
         await finish(page);
       }

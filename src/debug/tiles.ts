@@ -1,6 +1,7 @@
 import { asset } from "../files.ts";
 import { symbolSource } from "../symbols.ts";
 import { hasConditions, type Section, type Tile, tiles } from "./catalog.ts";
+import { staysInPlay } from "./draw-fields.ts";
 
 // Long compounds have no space to break at. Mark where a narrow tile may.
 const seams =
@@ -32,7 +33,7 @@ export const resetMark = '<i class="reset-mark" aria-hidden="true"></i>';
 export function editButton(attribute: string, label: string) {
   return (
     `<button type="button" class="tile-edit" ${attribute} ` +
-    `aria-label="${label}の条件" title="条件を決めて予約">${icon("run")}</button>`
+    `aria-label="${label}の条件" title="条件を決めて始める">${icon("run")}</button>`
   );
 }
 export function tileMarkup(tile: Tile, caption = tile.short) {
@@ -49,7 +50,7 @@ export function tileMarkup(tile: Tile, caption = tile.short) {
     `<div class="tile" data-kind="${kind}">` +
     `<button type="button" class="tile-main" data-draw="${key}" ` +
     `aria-label="${label}" aria-pressed="false" title="${scene?.guide ?? label}">` +
-    `${art}<span>${seamed(caption)}</span>${scene ? resetMark : ""}</button>` +
+    `${art}<span>${seamed(caption)}</span>${staysInPlay(tile.flag) ? "" : resetMark}</button>` +
     (hasConditions(tile) ? editButton(`data-edit="${key}"`, label) : "") +
     "</div>"
   );

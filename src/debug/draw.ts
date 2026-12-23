@@ -1,9 +1,12 @@
 import { previewAmount } from "./judge.ts";
 import { isRole } from "../engine/rules.ts";
 import { placeRush, placeTrack } from "../engine/entry.ts";
+import { maxStageGames } from "../engine/boost.ts";
 import { start, stop, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
-import type { GameState, Random } from "../engine/types.ts";
+import type { Flag, GameState, Random } from "../engine/types.ts";
+import { beforeSettlement, holdScene } from "../scene-view.ts";
+import { settleScenery } from "../scenery.ts";
 import { applyPracticeDetails } from "./practice.ts";
 import type { Draft } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
@@ -103,6 +106,51 @@ export function stopDebug(
   elapsed?: number,
 ) {
   return stop(s, index, elapsed, (state) => finishDebug(state, prefs));
+}
+
+type Plan = ReturnType<typeof describe>["plan"];
+// The training room itself, with no conversation or invitation around it.
+function studioGames(flag: Flag, plan: Plan) {
+  if (flag !== "boost") return undefined;
+  if (!plan) return maxStageGames;
+  if (plan.zone !== "practice") return undefined;
+  const { boostPhase, boostEnd, boost } = plan.details;
+  return boostPhase === "stage" && !boostEnd ? boost : undefined;
+}
+// These conditions describe the very next game, so that lever has to play it.
+export function startsAtLever(flag: Flag, plan: Plan) {
+  if (flag === "boost") return studioGames(flag, plan) === undefined;
+  return plan?.zone === "cz" || plan?.zone === "park";
+}
+
+// Go to the chosen place at once, on a cabinet that has just been reset. The
+// game that leads there is really played, so its award and records are the
+// ordinary ones. False leaves the reservation for the next lever.
+export function enterZone(
+  s: GameState,
+  prefs: DebugPreferences,
+  rng: Random = Math.random,
+) {
+  const { force, details } = prefs;
+  if (!force) return false;
+  const plan = details && describe(force, details).plan;
+  if (startsAtLever(force, plan)) return false;
+  const boost = studioGames(force, plan);
+  if (boost !== undefined) {
+    s.boost = boost;
+    s.boostView = "stage";
+    settleScenery(s);
+    prefs.force = "";
+    delete prefs.details;
+    prefs.skipParkGate = true;
+    return true;
+  }
+  if (!startDebug(s, prefs, rng)) return false;
+  const before = beforeSettlement(s);
+  for (const reel of s.spin?.nav ?? [0, 1, 2]) stopDebug(s, prefs, reel);
+  // An award waits for its lever behind the usual question. A place opens now.
+  if (s.verdict) holdScene(s, before);
+  return true;
 }
 
 // Let the normal award and accounting run first. Starting a scene midway

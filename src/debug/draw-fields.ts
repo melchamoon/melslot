@@ -1,6 +1,15 @@
 import type { Flag } from "../engine/types.ts";
-import { flags } from "../engine/rules.ts";
+import { flags, isRole } from "../engine/rules.ts";
 import { challenges } from "../engine/practice.ts";
+
+// A small role and the color of a mark belong to the next lever of the game in
+// progress. Every other flag names a place, and pressing it goes there.
+const marks: readonly Flag[] = ["skillUp", "fullCombo", "excellent"];
+export const staysInPlay = (flag: Flag) =>
+  isRole(flag) ||
+  flag === "common" ||
+  flag === "orderBell" ||
+  marks.includes(flag);
 
 export const categories: Record<string, [string, Flag[]]> = {
   cherry: ["チェリー", ["cherry", "middleCherry"]],

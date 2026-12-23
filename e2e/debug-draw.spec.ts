@@ -10,6 +10,7 @@ import {
   openConditions,
   openDebug,
   setCondition,
+  submitDetails,
 } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 async function read(page: Page) {
@@ -55,7 +56,7 @@ test("条件は予約を消化しても残り、同じ条件や一部を変え�
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await expect(page.locator("#debugPanel")).toBeVisible();
-  await forceDetails(page, "boost", { boost: "18" });
+  await submitDetails(page, "flag:boost", { boost: "18" });
   const boost = page.locator("#draw-boost");
   await expect(boost).toHaveValue("18");
   await page.click("#lowerPanel");
@@ -296,8 +297,7 @@ test("STの区間・残りGと必殺技を指定し、開始時のVだけを予�
   await expect(page.locator("#drawFields")).not.toContainText(/AT|HOLD/);
   await page.click("#queueFlag");
   await page.reload();
-  await expect(page.locator("#queued")).toContainText("必殺ライブチャレンジ");
-  await play(page);
+  await expect(page.locator("#queued")).toBeEmpty();
   expect((await read(page)).s).toMatchObject({
     phase: "main",
     left: 21,
@@ -437,9 +437,9 @@ test("小画面で8G分岐を切り替え、前半の色を後半直行・再読
   ).toBeLessThanOrEqual(1);
   await page.screenshot({ path: info.outputPath("color-options-mobile.png") });
   await page.click("#queueFlag");
-  await play(page);
+  await expect(page.locator("#practiceBoard")).toBeVisible();
   await page.reload();
-  await expect(page.locator("#practiceBoard")).toBeHidden();
+  await expect(page.locator("#practiceBoard")).toBeVisible();
   const prior = [1, 0, 0, 2, 0, 0, 3, 0];
   expect((await read(page)).s.cue?.course).toMatchObject({
     previous: prior,

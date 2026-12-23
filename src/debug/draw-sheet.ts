@@ -2,6 +2,7 @@ import { $, element } from "../dom.ts";
 import type { Flag } from "../engine/types.ts";
 import { hasConditions, isPreset, presetOf, type Tile } from "./catalog.ts";
 import { categoryOf, type Draft } from "./draw-fields.ts";
+import { startsAtLever } from "./draw.ts";
 import { describe, firstPracticeEnd, practiceEnd } from "./draw-plans.ts";
 import { lastDetails } from "./recent.ts";
 import { segments } from "./segments.ts";
@@ -32,7 +33,7 @@ export function drawSheet() {
     '<form id="drawForm" novalidate><div class="sheet-tabs" id="drawGroups" role="group" aria-label="条件の種類" hidden></div>' +
       '<div class="sheet-body"><p id="drawGuide"></p><div id="drawFields"></div></div>' +
       '<div class="sheet-actions"><button type="button" id="resetDraft">初期値に戻す</button>' +
-      '<button type="submit" class="debug-gold" id="queueFlag">この条件で予約</button></div></form>',
+      '<button type="submit" class="debug-gold" id="queueFlag">この条件で始める</button></div></form>',
   );
 }
 
@@ -246,9 +247,9 @@ export function setupDrawSheet(
     const { plan } = describe(next.flag, details);
     $("drawGuide").textContent =
       next.scene?.guide ??
-      (plan?.zone === "cz"
-        ? "指定したGから開始します。"
-        : "第3停止後に、指定した状態へ移ります。");
+      (startsAtLever(next.flag, plan)
+        ? "遊技をリセットし、次のレバーから指定した場面を始めます。"
+        : "遊技をリセットし、指定した状態へすぐに移ります。");
     openSheet("drawSheet", next.label);
   };
 }
