@@ -13,14 +13,15 @@ main[data-mode="rush"] {
   --glass-intensity: 0.94;
   --glass-start: calc(var(--beat, 400ms) * -1.25);
   --glass-core: #fff4d6;
-  --glass-flare: #ffa747;
+  --scene-tint: #ffa747;
+  --glass-flare: var(--scene-tint);
   --glass-edge: #ffb053;
   --glass-shine: #fff1b8;
   --slit-core: #fff1b7;
 }
 main[data-mode="rush"][data-track="guitar"] {
   --glass-core: #d8f1ff;
-  --glass-flare: #629fff;
+  --scene-tint: #629fff;
   --glass-edge: #4f91f1;
   --glass-shine: #d3e9ff;
   --slit-core: #cfddff;
@@ -55,8 +56,6 @@ main[data-mode]:not([data-calm]):not(
     --glass-side: cabinet-reflection;
     --glass-slit: cabinet-rack;
   }
-  --glass-gem: cabinet-jewel;
-  --glass-result: cabinet-finish;
   --glass-reflection: 1;
 }
 
@@ -181,49 +180,5 @@ main[data-mode="rush"] .cabinet-glass i::after {
       0 0,
       50% 168%,
       0 0;
-  }
-}
-
-/* Follow only the next visible order icon. Ordinary bell and replay stops
-   receive no moving accent. On the result the three bars answer once. */
-.diamonds i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, #fffffb 49%, transparent);
-  transform: translateX(-110%);
-  animation-play-state: var(--glass-clock, running);
-}
-main:has(#bonusOrder:not([hidden]) > span.next:first-child)
-  .diamonds
-  i:first-child::after,
-main:has(#bonusOrder:not([hidden]) > span.next:nth-child(2))
-  .diamonds
-  i:nth-child(2)::after,
-main:has(#bonusOrder:not([hidden]) > span.next:nth-child(3))
-  .diamonds
-  i:nth-child(3)::after {
-  animation-name: var(--glass-gem, none);
-  animation-duration: 560ms;
-  animation-timing-function: ease-in-out;
-}
-main:has(:is(#bonusResult, #recap):not([hidden])) .diamonds i::after {
-  animation-name: var(--glass-result, none);
-  animation-duration: 560ms;
-  animation-timing-function: ease-in-out;
-}
-
-@keyframes cabinet-finish {
-  from {
-    transform: translateY(-140%);
-  }
-  to {
-    transform: translateY(140%);
-  }
-}
-@keyframes cabinet-jewel {
-  to {
-    transform: translateX(111%);
   }
 }

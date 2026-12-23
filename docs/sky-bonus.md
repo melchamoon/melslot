@@ -170,6 +170,7 @@ npm run e2e -- e2e/sky-bonus.spec.ts e2e/sky-sound.spec.ts e2e/debug-sky.spec.ts
 試験から状態を読むときは、次の属性を使います。
 
 - `main` の `data-sky` は上乗せ中に付き、`data-sky-heat` は予告の色を0〜4で示す
+- `#skyView` の `data-lever` は、画面を開いたままレバーを叩いて始めたゲームに付く。再読み込みで戻したゲームには付かない
 - `#skyView` の `data-total` は画面の合計枚数を示す
 - `#skyView` の `data-state` は場面の状態を示す
   - `play` は停止操作の途中

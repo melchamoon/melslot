@@ -138,6 +138,3 @@ main[data-cue]:not([data-cue=""]) .lcd:after {
     inset 0 0 5cqw #ff227b,
     inset 0 0 1cqw #fff06a;
 }
-.rainbow .diamonds i {
-  animation: hue 1.15s linear infinite;
-}

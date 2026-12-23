@@ -112,6 +112,13 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     for (const k of "231") await page.keyboard.press(k);
     await expect(failure).toBeVisible();
     await expect(page.locator("#stamp")).toBeEmpty();
+    // The colour of the practice under the reels would announce the revival.
+    const lamps = await page
+      .locator(".diamonds i")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node, "::before").opacity),
+      );
+    expect(lamps).toEqual(["0", "0", "0"]);
   }
 });
 test("応答用の画像が遅れても停止可能。次のカットで前の分割を再生しない", async ({

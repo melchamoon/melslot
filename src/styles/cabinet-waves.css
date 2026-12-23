@@ -20,6 +20,48 @@ main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
   }
 }
 
+/* The colour of the visible stage and of the paid role. The moving lamps
+   and the three lamps under the reels share them. */
+main:is([data-zone="chance"], [data-drive]) {
+  --scene-tint: #9165ff;
+}
+main[data-zone="cz"] {
+  --scene-tint: #10c4ff;
+}
+main[data-bonus] {
+  --scene-tint: #ffb019;
+  &[data-bonus="legend"] {
+    --scene-tint: #fc3585;
+  }
+  &[data-bonus="bonus"] {
+    --scene-tint: #ff244e;
+  }
+  &[data-bonus="double"] {
+    --scene-tint: #ff601c;
+  }
+  &[data-bonus="blue"] {
+    --scene-tint: #238aff;
+  }
+}
+main[data-payout] {
+  --role-tint: #3fdfff;
+  &[data-payout="bell"] {
+    --role-tint: #ffcf32;
+  }
+  &[data-payout="melon"] {
+    --role-tint: #13ed92;
+  }
+  &:is([data-payout="cherry"], [data-payout="middleCherry"]) {
+    --role-tint: #ff244e;
+  }
+  &[data-payout="chance"] {
+    --role-tint: #bb75ff;
+  }
+  &[data-payout="strong"] {
+    --role-tint: #ff3486;
+  }
+}
+
 /* A held or restored card keeps its colour without replaying the cue.
    Before the decision only the visible stop count changes the lamps. */
 main:has(
@@ -93,24 +135,9 @@ main:has(
     --glass-start: 0s;
     --glass-period: 420ms;
     --glass-slit: cabinet-rise;
-    --glass-flare: #3fdfff;
+    --glass-flare: var(--role-tint);
     --glass-intensity: 0.95;
     --lamp-passes: 1;
-    &[data-payout="bell"] {
-      --glass-flare: #ffcf32;
-    }
-    &[data-payout="melon"] {
-      --glass-flare: #13ed92;
-    }
-    &:is([data-payout="cherry"], [data-payout="middleCherry"]) {
-      --glass-flare: #ff244e;
-    }
-    &[data-payout="chance"] {
-      --glass-flare: #bb75ff;
-    }
-    &[data-payout="strong"] {
-      --glass-flare: #ff3486;
-    }
     &:not([data-payout="bell"], [data-payout="replay"]) {
       --glass-side: cabinet-climb;
       --lamp-passes: 3;
@@ -144,28 +171,14 @@ main:has(
       ) {
       --glass-start: 0s;
       --lamp-wave: cabinet-wave;
-      --lamp-tint: #9165ff;
+      --lamp-tint: var(--scene-tint);
       --lamp-pace: calc(var(--beat, 500ms) * 3);
       &[data-zone="cz"] {
-        --lamp-tint: #10c4ff;
         --lamp-pace: calc(var(--beat, 500ms) * 2);
       }
       &[data-bonus] {
         --lamp-pace: calc(var(--beat, 500ms) * 2);
-        --lamp-tint: #ffb019;
         --lamp-floor: 38%;
-        &[data-bonus="legend"] {
-          --lamp-tint: #fc3585;
-        }
-        &[data-bonus="bonus"] {
-          --lamp-tint: #ff244e;
-        }
-        &[data-bonus="double"] {
-          --lamp-tint: #ff601c;
-        }
-        &[data-bonus="blue"] {
-          --lamp-tint: #238aff;
-        }
       }
     }
 

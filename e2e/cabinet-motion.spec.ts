@@ -4,6 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
+import { blueSevens, skyView, stageReady } from "./sky-stage.ts";
 
 function play(s: GameState, flag: Flag) {
   expect(start(s, flag, () => 0.92)).toBe(true);
@@ -168,18 +169,28 @@ test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮�
   expect((await page.evaluate(lamps)).rail.play).toBe("running");
 });
 
-function diamonds() {
+// The light of a scene or an order lies under the answer to a paid role.
+function jewels() {
   return Array.from(document.querySelectorAll(".diamonds i"), (node) => {
-    const reflection = getComputedStyle(node, "::after");
-    return {
-      color: getComputedStyle(node).boxShadow,
-      name: reflection.animationName,
-      offset: parseFloat(reflection.animationDelay),
+    const read = (part: string) => {
+      const css = getComputedStyle(node, part);
+      return {
+        lit: css.backgroundImage !== "none" && css.opacity !== "0",
+        color: css.backgroundColor,
+        name: css.animationName,
+        duration: css.animationDuration,
+        delay: parseFloat(css.animationDelay),
+        times: css.animationIterationCount,
+      };
     };
+    return { light: read("::before"), role: read("::after") };
   });
 }
+const lights = async (page: Page) =>
+  (await page.evaluate(jewels)).map(({ light }) => light);
+const dark = [false, false, false];
 
-test("通常ベル・リプレイは精算時にルーバーだけを光らせ、どこから停止しても対応するダイヤだけ消灯", async ({
+test("通常時のベル・リプレイは精算時にルーバーだけを光らせ、リール下のランプは消したまま", async ({
   page,
 }) => {
   for (const flag of ["bell", "replay"] as const) {
@@ -187,15 +198,11 @@ test("通常ベル・リプレイは精算時にルーバーだけを光らせ�
     expect(start(s, flag, () => 0.92)).toBe(true);
     await restore(page, s);
     await expect(page.locator(".spinning")).toHaveCount(3);
-    const first = await page.evaluate(diamonds);
-    expect(new Set(first.map((g) => g.color)).size).toBe(1);
-    expect((await page.evaluate(lamps)).slit.name).toBe("none");
-    await page.keyboard.press("3");
-    expect((await page.evaluate(lamps)).slit.name).toBe("none");
-    const moved = await page.evaluate(diamonds);
-    expect(moved.slice(0, 2)).toEqual(first.slice(0, 2));
-    expect(moved[2].color).not.toBe(first[2].color);
-    for (const key of ["1", "2"]) await page.keyboard.press(key);
+    for (const key of ["3", "1", "2"]) {
+      expect((await page.evaluate(lamps)).slit.name).toBe("none");
+      expect((await lights(page)).map((x) => x.lit)).toEqual(dark);
+      await page.keyboard.press(key);
+    }
     const paid = await page.evaluate(lamps);
     expect(paid.slit.name).toBe("cabinet-rise");
     expect(paid.slit).toEqual(paid.otherSlit);
@@ -203,9 +210,10 @@ test("通常ベル・リプレイは精算時にルーバーだけを光らせ�
     expect(paid.slit.hue).toContain(
       flag === "bell" ? "255, 207, 50" : "63, 223, 255",
     );
-    const end = await page.evaluate(diamonds);
-    expect(end.map((x) => x.name)).toEqual(["none", "none", "none"]);
-    expect(new Set(end.map((g) => g.color)).size).toBe(1);
+    for (const { light, role } of await page.evaluate(jewels)) {
+      expect(light.lit).toBe(false);
+      expect(role.name).toBe("none");
+    }
     await expect(page.locator(".faceplate, #lowerPanel")).toHaveCount(2);
     await expect(page.locator("#lowerPanel")).toHaveCSS(
       "animation-name",
@@ -214,7 +222,60 @@ test("通常ベル・リプレイは精算時にルーバーだけを光らせ�
   }
 });
 
-test("ボーナスの押し順とダイヤの光を合わせ、全停止後は結果画に合わせて3灯を同時に光らせる", async ({
+test("レア小役は第3停止で役の色をリール下の3灯に流し、再読み込みでは繰り返さない", async ({
+  page,
+}) => {
+  const s = initial();
+  expect(start(s, "chance", () => 0.92)).toBe(true);
+  await restore(page, s);
+  for (const key of ["1", "2", "3"]) {
+    await expect(page.locator("main")).not.toHaveAttribute("data-payout");
+    await page.keyboard.press(key);
+  }
+  await expect(page.locator("main")).toHaveAttribute("data-payout", "chance");
+  const roles = (await page.evaluate(jewels)).map(({ role }) => role);
+  for (const role of roles)
+    expect(role).toMatchObject({
+      color: "rgb(187, 117, 255)",
+      name: "jewel-pay",
+      times: "3",
+    });
+  expect(roles.map(({ delay }) => delay)).toEqual([0, 0.11, 0.22]);
+  await page.reload();
+  await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
+  for (const { light, role } of await page.evaluate(jewels)) {
+    expect(light.lit).toBe(false);
+    expect(role.name).toBe("none");
+  }
+});
+
+test("セッション・STではリール下のランプが場面の色で光り、止めたリールの下だけ消える", async ({
+  page,
+}) => {
+  const rush = { mode: "rush", phase: "main", left: 17 } as const;
+  for (const [fields, color] of [
+    [{ mode: "cz", left: 4 }, "rgb(16, 196, 255)"],
+    [{ ...rush, track: "drum" }, "rgb(255, 167, 71)"],
+    [{ ...rush, track: "guitar" }, "rgb(98, 159, 255)"],
+  ] as const) {
+    const s = { ...initial(), games: 80, ...fields };
+    expect(start(s, "miss", () => 0.92)).toBe(true);
+    await restore(page, s);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const light of await lights(page))
+      expect(light).toMatchObject({ lit: true, color, name: "jewel-pulse" });
+    await page.keyboard.press("2");
+    await expect
+      .poll(async () => (await lights(page)).map((x) => x.lit))
+      .toEqual([true, false, true]);
+    for (const key of ["1", "3"]) await page.keyboard.press(key);
+    await expect
+      .poll(async () => (await lights(page)).map((x) => x.lit))
+      .toEqual([true, true, true]);
+  }
+});
+
+test("ボーナスの押し順は次に止めるリールの下だけを金色に点け、全停止後は結果画に合わせて3灯を同時に光らせる", async ({
   page,
 }) => {
   const s = initial();
@@ -234,21 +295,57 @@ test("ボーナスの押し順とダイヤの光を合わせ、全停止後は�
     await expect(page.locator("#bonusOrder > span").nth(reel)).toHaveClass(
       /next/,
     );
-    const stones = await page.evaluate(diamonds);
-    expect(stones.map((item) => item.name)).toEqual(
-      [0, 1, 2].map((index) => (index === reel ? "cabinet-jewel" : "none")),
-    );
+    await expect
+      .poll(async () => (await lights(page)).map((x) => x.lit))
+      .toEqual([0, 1, 2].map((index) => index === reel));
+    expect((await lights(page))[reel]).toMatchObject({
+      color: "rgb(255, 187, 38)",
+      name: "none",
+    });
     await page.keyboard.press(String(reel + 1));
   }
   await expect(page.locator("#pay")).toHaveText("15");
+  for (const { role } of await page.evaluate(jewels))
+    expect(role).toMatchObject({ name: "jewel-pay", times: "1" });
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
   const total = await page.evaluate(lamps);
   expect(total.rail.hue).toContain("255, 176, 25");
   expect(total.slit.duration).toBe(0.68);
-  const finish = await page.evaluate(diamonds);
-  expect(finish.every((g) => g.name === "cabinet-finish")).toBe(true);
-  expect(finish.map((g) => g.offset)).toEqual([0, 0, 0]);
+  const finish = await lights(page);
+  expect(finish[0]).toMatchObject({
+    lit: true,
+    color: "rgb(255, 176, 25)",
+    // The answer to the last bell has already faded.
+    name: "jewel-pulse, jewel-yield",
+  });
+  for (const light of finish) expect(light).toEqual(finish[0]);
+});
+
+test("上乗せの虹はリール下の3灯が同じ色で同時に変わり、再読み込みではレバーの点灯を繰り返さない", async ({
+  page,
+}) => {
+  const s = blueSevens();
+  await restore(page, s);
+  await page.click("#lowerPanel");
+  await stageReady(page);
+  await expect(page.locator(skyView)).toHaveAttribute("data-lever", "");
+
+  expect(start(s, "miss", () => 0.98)).toBe(true);
+  s.amount!.turn!.heat = 4;
+  await restore(page, s);
+  await stageReady(page);
+  await expect(page.locator("main")).toHaveAttribute("data-sky-heat", "4");
+  await expect(page.locator(skyView)).not.toHaveAttribute("data-lever");
+  const colors = new Set<string>();
+  for (let i = 0; i < 6; i++) {
+    const [left, ...others] = await lights(page);
+    expect(left).toMatchObject({ lit: true, name: "jewel-spectrum" });
+    for (const light of others) expect(light).toEqual(left);
+    colors.add(left.color);
+    await page.waitForTimeout(120);
+  }
+  expect(colors.size).toBeGreaterThan(1);
 });
 
 test("当落待ちは静止し、導光板の外枠を保ちながら左右のルーバーを点灯", async ({

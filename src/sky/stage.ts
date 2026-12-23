@@ -107,6 +107,7 @@ function hide() {
   layer.hidden = true;
   layer.removeAttribute("data-leaving");
   layer.removeAttribute("data-motion");
+  layer.removeAttribute("data-lever");
   delete cabinet.dataset.sky;
   delete cabinet.dataset.skyHeat;
   status.textContent = "";
@@ -131,6 +132,7 @@ function orderOf({ spin }: GameState, act: Act, prior: Seen | undefined) {
 
 /** Shows the present state as it is, without playing the way there. */
 function settle() {
+  layer.removeAttribute("data-lever");
   const view = seen?.act?.view;
   if (!view || !show?.parts) return report();
   if (!show.ready) {
@@ -173,6 +175,8 @@ function pull(view: View, first: boolean) {
     scene.rest(view);
   }
   scene.lever(view, first);
+  // The lamps under the reels light one by one for a lever, not a reload.
+  layer.toggleAttribute("data-lever", true);
   report();
 }
 function stopReel(view: View, reel: number) {

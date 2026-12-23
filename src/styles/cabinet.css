@@ -361,20 +361,9 @@ header button svg {
 }
 .diamonds i {
   position: relative;
-  overflow: hidden;
   width: 7cqw;
   height: 0.94cqw;
   border-radius: 2cqw;
-  background: linear-gradient(#fff6ce, #ffa541);
-  box-shadow: 0 0 1.3cqw #ff782678;
-}
-.bay:has(.spinning) .diamonds i {
   background: #283950;
   box-shadow: inset 0 0.2cqw 0.3cqw #0008;
-}
-.bay:has(.reel:first-child.spinning) .diamonds i:first-child,
-.bay:has(.reel:nth-child(2).spinning) .diamonds i:nth-child(2),
-.bay:has(.reel:nth-child(3).spinning) .diamonds i:nth-child(3) {
-  background: linear-gradient(#b3fcff, #0680e5);
-  box-shadow: 0 0 1.4cqw #28afff;
 }
