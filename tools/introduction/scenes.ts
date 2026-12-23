@@ -380,7 +380,7 @@ export const scenes: Scene[] = [
       await game
         .expect(game.page.locator("#judgeView"))
         .toHaveAttribute("data-step", "amount");
-      await game.expect(game.page.locator(".sky-outgoing-art")).toHaveCount(0);
+      await game.expect(game.page.locator(".judge-win")).toHaveCount(0);
       await game.expect(game.page.locator("#bonusStart")).toBeHidden();
     },
     async play(game) {

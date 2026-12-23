@@ -1,170 +1,254 @@
-/* A single plate below the performers, resting on the bottom edge of
-   the display. */
-#judgeView[data-step="seven"] {
-  --enamel: #d00d31;
-  --rim: #ffd486;
-  --metal: #e46145;
-  --matte: #350316;
+/* A win shows its picture under a molten title. tools/molten renders the
+   pieces and prints their places. See docs/molten.md. */
+.judge-win {
+  --ember: #ff8a3aaa;
+  --fire: #ff2a1044;
+  --pool: #ff421680;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  isolation: isolate;
 
-  &[data-kind="double"] {
-    --enamel: #dc6e00;
-    --rim: #fff5b2;
-    --metal: #ffa51e;
-    --matte: #3e0b0c;
+  &[data-win="double"] {
+    --ember: #ffb83aaa;
+    --fire: #ff7a1044;
+    --pool: #ffb02a44;
   }
-  &[data-kind="blue"] {
-    --enamel: #054dcb;
-    --rim: #a6faff;
-    --metal: #55c4ff;
-    --matte: #051c54;
+  &[data-win="blue"] {
+    --ember: #8fe0ffaa;
+    --fire: #2a7aff44;
+    --pool: #3ab4ff66;
   }
-  & .judge-sweep,
-  & .judge-art ~ .judge-rig {
+  & ~ .judge-rig {
     display: none;
   }
   & .judge-art {
     position: absolute;
     inset: 0;
-    z-index: -2;
+    z-index: -1;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transform-origin: center 34%;
-    background: var(--matte);
   }
-  &[data-kind="bonus"] .judge-art {
-    top: -1.85cqw;
-  }
-  &[data-kind="blue"] .judge-art {
-    top: -1.25cqw;
-  }
+  /* The heat of the letters on the performers. */
   &::before {
-    inset: 0;
-    width: auto;
-    height: auto;
-    z-index: -1;
-    background: linear-gradient(transparent 55%, #0b051333 61%, #0b0618 83%);
-    box-shadow:
-      inset 0 0 0.33cqw 0.19cqw var(--rim),
-      inset 0 0 5.8cqw -1.3cqw var(--enamel);
-  }
-  & .judge-score {
-    inset: auto 0 0;
-    height: 12.4cqw;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    isolation: isolate;
-  }
-  & .judge-score::before {
     content: "";
     position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-block: 0.34cqw solid var(--rim);
-    box-shadow:
-      inset 0 0 0.8cqw var(--rim),
-      0 -0.14cqw 0.8cqw var(--enamel);
+    inset: auto -4cqw -2cqw;
+    height: 34cqw;
     background:
-      linear-gradient(174deg, #fff3, transparent 52%),
-      linear-gradient(
-        115deg,
-        var(--enamel),
-        var(--matte) 17%,
-        var(--enamel) 56%,
-        var(--matte) 84%,
-        var(--enamel)
+      radial-gradient(15cqw 9cqw at 19cqw 100%, var(--pool), transparent),
+      radial-gradient(15cqw 9cqw at 97cqw 100%, var(--pool), transparent),
+      radial-gradient(
+        70% 96% at 50% 104%,
+        var(--ember),
+        var(--fire) 44%,
+        transparent 74%
       );
+    mix-blend-mode: screen;
   }
-  & .judge-score::after {
+}
+.judge-embers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  main[data-calm] & {
+    display: none;
+  }
+}
+.judge-piece {
+  position: absolute;
+
+  & img {
+    display: block;
+    width: 100%;
+  }
+  /* The metal rim alone catches the passing glint. */
+  &::after {
     content: "";
     position: absolute;
-    inset: 0.6cqw 0;
-    z-index: -1;
-    background: repeating-linear-gradient(
-      115deg,
-      transparent 0 1.25cqw,
-      var(--rim) 1.3cqw 1.86cqw
-    );
-    mask-image: linear-gradient(90deg, #0008, transparent 12% 88%, #0008);
+    inset: 0;
+    mask: var(--glint-mask) 0 0 / 100% 100% no-repeat;
+    background: linear-gradient(
+        105deg,
+        #fff0 46%,
+        #fffb 49.4%,
+        #fff 50%,
+        #fffb 50.6%,
+        #fff0 54%
+      )
+      115% 0 / 320% 100% no-repeat;
   }
-  & :is(.judge-sevens, .judge-title) {
-    position: relative;
-    inset: auto;
-    translate: none;
+  &[data-piece="red-7"] {
+    left: 0.08cqw;
+    top: 33.49cqw;
+    width: 25.53cqw;
+    --at: 140ms;
   }
-  /* The 7 plate is taller than the band. Keep it above the bottom edge. */
+  &[data-piece="red-big"] {
+    left: 18.44cqw;
+    top: 40.41cqw;
+    width: 30.73cqw;
+    --at: 300ms;
+    --glint: 0.35s;
+  }
+  &[data-piece="red-bonus"] {
+    left: 45.94cqw;
+    top: 38.41cqw;
+    width: 53.77cqw;
+    --at: 460ms;
+    --glint: 0.6s;
+  }
+  &[data-piece="blue-7"] {
+    left: 0.29cqw;
+    top: 33.69cqw;
+    width: 25.2cqw;
+    --at: 140ms;
+  }
+  &[data-piece="blue-sky"] {
+    left: 17.38cqw;
+    top: 41.08cqw;
+    width: 34.27cqw;
+    --at: 300ms;
+    --glint: 0.35s;
+  }
+  &[data-piece="blue-bonus"] {
+    left: 48.88cqw;
+    top: 39.05cqw;
+    width: 50.74cqw;
+    --at: 460ms;
+    --glint: 0.6s;
+  }
+  &[data-piece="gold-w"] {
+    left: 36.94cqw;
+    top: 20.42cqw;
+    width: 27.1cqw;
+    --at: 160ms;
+  }
+  &[data-piece="gold-bonus"] {
+    left: 19.99cqw;
+    top: 37.53cqw;
+    width: 60.99cqw;
+    --at: 340ms;
+    --glint: 0.35s;
+  }
+  /* The double sets one 7 on either side of its title. */
+  [data-win="double"] > &[data-piece="red-7"] {
+    left: 0.2cqw;
+    top: 39.08cqw;
+    width: 20cqw;
+    --at: 480ms;
+    --from: -60cqw;
+    --glint: 0.1s;
+    & + & {
+      left: 79.8cqw;
+      --from: 60cqw;
+      --glint: 0.7s;
+    }
+  }
+}
+#judgeView[data-step="seven"] {
+  --streak: #ffd9a0;
+
+  &[data-kind="double"] {
+    --streak: #ffe9a0;
+  }
+  &[data-kind="blue"] {
+    --streak: #a8e8ff;
+  }
+  &::before,
+  &::after,
+  & .judge-sweep {
+    display: none;
+  }
+  /* The text of the status stands in for a missing picture. The delay keeps it
+     from showing for a moment while the pictures of a restored win decode. */
+  & .judge-score {
+    animation: judge-wait 1ms 400ms both;
+  }
   & .judge-sevens {
+    bottom: 13cqw;
     display: flex;
-    margin-bottom: 0.7cqw;
-    filter: drop-shadow(0 0 0.35cqw white)
-      drop-shadow(0 0.45cqw 0.45cqw var(--ink));
-  }
-  & .judge-sevens img {
-    width: 23.2cqw;
-    height: 13.05cqw;
-    object-fit: contain;
-  }
-  & .judge-sevens img + img {
-    margin-left: -9.4cqw;
-    translate: 0 0.34cqw;
+    & img {
+      height: 13cqw;
+    }
   }
   & .judge-title {
-    font-size: 8.25cqw;
-    line-height: 1.15;
-    letter-spacing: -0.23cqw;
-    -webkit-text-stroke-width: 1.35cqw;
-    filter: drop-shadow(0 -0.23cqw 0 var(--rim))
-      drop-shadow(0 0.5cqw 0.06cqw var(--ink));
+    bottom: 1.5cqw;
   }
-  & .judge-title::after {
-    background-image: linear-gradient(
-      var(--rim) 4%,
-      white 32%,
-      #fffcf8 46%,
-      var(--metal) 51%,
-      var(--rim) 75%,
-      white 89%
-    );
+  &:has(.judge-piece) .judge-score {
+    opacity: 0;
   }
 }
 main:has(.frame[data-reveal="seven"])
-  #judgeView[data-step="seven"][data-kind="blue"]
-  .judge-flash {
-  z-index: 2;
-  background: radial-gradient(ellipse at 50% 45%, #fff 35%, #d9ecff);
-  animation: judge-landing-fade 620ms ease-out;
-}
-main:has(.frame[data-reveal-paused])
   #judgeView[data-step="seven"]
   .judge-flash {
-  animation-play-state: paused;
+  z-index: 2;
+  animation: judge-landing-fade 620ms ease-out;
 }
 @keyframes judge-landing-fade {
   from {
     opacity: 1;
   }
 }
-main:not([data-calm]):has(.frame[data-reveal="seven"])
-  #judgeView[data-step="seven"] {
-  & .judge-score {
-    animation: judge-strike 360ms ease-out both;
+main:not([data-calm]) {
+  & .judge-win::before {
+    animation: judge-heat 2.6s ease-in-out infinite alternate;
   }
-  & .judge-art {
-    animation: judge-focus 540ms ease-out both;
+  & .judge-piece::after {
+    animation: judge-glint 3.6s var(--glint, 0s) linear infinite;
   }
-}
-@keyframes judge-strike {
-  from {
-    translate: 0 1.35cqw;
-    filter: brightness(1.44);
-  }
-  50% {
-    filter: brightness(1.1);
+  &:has(.frame[data-reveal="seven"]) .judge-piece {
+    animation: judge-slam 460ms var(--at) cubic-bezier(0.3, 0.05, 0.2, 1) both;
+
+    [data-win="double"] > &[data-piece="red-7"] {
+      animation: judge-slide 440ms var(--at) cubic-bezier(0.12, 0.9, 0.2, 1)
+        both;
+    }
   }
 }
-@keyframes judge-focus {
+main:has(.frame[data-reveal-paused])
+  #judgeView[data-step="seven"]
+  :is(.judge-flash, .judge-piece) {
+  animation-play-state: paused;
+}
+@keyframes judge-wait {
   from {
-    scale: 1.023;
+    opacity: 0;
+  }
+}
+@keyframes judge-heat {
+  from {
+    opacity: 0.72;
+  }
+}
+@keyframes judge-glint {
+  34%,
+  to {
+    background-position: -15% 0;
+  }
+}
+@keyframes judge-slam {
+  from {
+    opacity: 0;
+    scale: 2.5;
+    filter: brightness(3);
+  }
+  30% {
+    opacity: 1;
+  }
+  58% {
+    scale: 0.95;
+    filter: brightness(2.2);
+  }
+  76% {
+    scale: 1.035;
+  }
+}
+@keyframes judge-slide {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
   }
 }

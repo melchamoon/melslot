@@ -326,13 +326,11 @@ for (const [kind, landing, line] of [
       const screenFlash = view.locator(".judge-flash");
       await expect(screenFlash).toHaveCSS(
         "animation-name",
-        kind === "blue" ? "judge-landing-fade" : "none",
+        "judge-landing-fade",
       );
-      if (kind === "blue") {
-        await expect(screenFlash).toHaveCSS("animation-delay", "0s");
-        await expect(screenFlash).toHaveCSS("animation-duration", "0.62s");
-        await expect(screenFlash).toHaveCSS("animation-iteration-count", "1");
-      } else await expect(screenFlash).toHaveCSS("opacity", "0");
+      await expect(screenFlash).toHaveCSS("animation-delay", "0s");
+      await expect(screenFlash).toHaveCSS("animation-duration", "0.62s");
+      await expect(screenFlash).toHaveCSS("animation-iteration-count", "1");
       expect(await windows(page)).toEqual(line);
       await expectRun(page, false);
       await expect(page.locator(".frame.flash")).toHaveCount(1);

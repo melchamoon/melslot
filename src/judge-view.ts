@@ -223,7 +223,7 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
     frame?.step === "amount" &&
     frame.sky != null &&
     frame.stops === 0;
-  showJudgeArt(layer, frame, fadeToSky);
+  showJudgeArt(layer, frame, fresh, fadeToSky);
   if (frame?.kind === "blue") {
     prepareDriveNumerals();
     prepareSkyArt(layer);

@@ -41,16 +41,6 @@
       var(--sky-day, none) center / cover;
   }
 
-  & .sky-outgoing-art {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center calc(50% - 1.25cqw);
-  }
-
   &[data-sky="sunset"] {
     --sky-scene: var(--sky-sunset);
     --trace: #ffb273;
@@ -183,8 +173,9 @@
   }
 }
 
-#judgeView[data-sky][data-motion]:has(> .sky-outgoing-art) {
-  & > .sky-outgoing-art {
+#judgeView[data-sky][data-motion]:has(> .judge-win) {
+  & > .judge-win {
+    z-index: 0;
     animation: sky-entry-out 420ms ease-in-out both;
   }
   & > .judge-score {

@@ -5,9 +5,22 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { lightSpan, judgeLanding } from "./reveal-times.ts";
 import { test, expect } from "./fixtures.ts";
 
-const artwork = "#judgeView > .judge-art";
+const scene = "#judgeView > .judge-win";
+const artwork = scene + " > .judge-art";
+const pieces = scene + " > .judge-piece";
 const panel = "#lowerPanel";
-const files = ["judge-blue.jpg", "judge-double.jpg", "judge-single.jpg"];
+const pictures = ["judge-blue.jpg", "judge-double.jpg", "judge-single.jpg"];
+const letters = [
+  "molten-blue-7.webp",
+  "molten-blue-bonus.webp",
+  "molten-blue-sky.webp",
+  "molten-gold-bonus.webp",
+  "molten-gold-w.webp",
+  "molten-red-7.webp",
+  "molten-red-big.webp",
+  "molten-red-bonus.webp",
+];
+const files = [...pictures, ...letters];
 
 async function prepare(page: Page, roll: number) {
   const s = initial();
@@ -31,14 +44,42 @@ async function prepare(page: Page, roll: number) {
   );
 }
 
-// Measured lower lip positions in the uncropped, text-free originals.
-for (const [kind, name, roll, lip, label] of [
-  ["bonus", "single", 0.98, 0.634, "BIG BONUS"],
-  ["double", "double", 0.3, 0.54, "W BONUS"],
-  ["blue", "blue", 0.01, 0.594, "SKY BONUS"],
+// Each face from the brows to the lower lip in the text-free originals, as
+// left, top, right and bottom. The title pieces are listed back to front.
+for (const [kind, name, roll, label, faces, title] of [
+  [
+    "bonus",
+    "single",
+    0.98,
+    "BIG BONUS",
+    [[0.5, 0.35, 0.72, 0.634]],
+    ["red-7", "red-big", "red-bonus"],
+  ],
+  [
+    "double",
+    "double",
+    0.3,
+    "W BONUS",
+    [
+      [0.24, 0.34, 0.365, 0.54],
+      [0.65, 0.34, 0.77, 0.54],
+    ],
+    ["gold-w", "red-7", "red-7", "gold-bonus"],
+  ],
+  [
+    "blue",
+    "blue",
+    0.01,
+    "SKY BONUS",
+    [
+      [0.24, 0.41, 0.39, 0.594],
+      [0.59, 0.3, 0.75, 0.51],
+    ],
+    ["blue-7", "blue-sky", "blue-bonus"],
+  ],
 ] as const) {
   test(
-    name + "の7着地と復元で顔・獲得枚数・満タン時のMAXが重ならない",
+    name + "の7着地と復元で立体文字が液晶に収まり、顔に重ならない",
     async ({ page }) => {
       const now = Date.UTC(2026, 1, 1);
       await page.clock.install({ time: now });
@@ -69,35 +110,58 @@ for (const [kind, name, roll, lip, label] of [
       await expect(page.locator(".judge-sevens img")).toHaveCount(
         kind === "double" ? 2 : 1,
       );
+      // The molten title covers the same words in the status.
+      const shown = () =>
+        page
+          .locator(pieces)
+          .evaluateAll((all) =>
+            all.map((el) => [
+              el.getAttribute("data-piece"),
+              getComputedStyle(el).animationName,
+            ]),
+          );
+      expect(await shown()).toEqual(
+        title.map((piece) => [
+          piece,
+          kind === "double" && piece === "red-7" ? "judge-slide" : "judge-slam",
+        ]),
+      );
+      await expect(page.locator(".judge-score")).toHaveCSS("opacity", "0");
+      await expect(page.locator(".judge-flash")).toHaveCSS(
+        "animation-name",
+        "judge-landing-fade",
+      );
       // LIVE JUDGE shows neither the medal count nor the live points.
       await expect(page.locator("#points")).toBeHidden();
       await page.clock.runFor(lightSpan);
-      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const still = title.map((piece) => [piece, "none"]);
+      expect(await shown()).toEqual(still);
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({
           width,
           height: width === 320 ? 568 : 900,
         });
-        const bounds = await page.locator("#judgeView").evaluate((view) => {
-          const box = (selector: string) =>
-            document.querySelector(selector)!.getBoundingClientRect();
-          const photo = box(".judge-art");
-          const screen = view.getBoundingClientRect();
-          const band = box(".judge-score");
-          return {
-            clear: (band.top - photo.top) / photo.height,
-            fits: [".judge-sevens", ".judge-title"].every((sel) => {
-              const rect = box(sel);
-              return (
-                rect.left >= screen.left &&
-                rect.right <= screen.right &&
-                rect.bottom <= screen.bottom
-              );
-            }),
-          };
+        const boxes = await page.locator(pieces).evaluateAll((all) => {
+          const screen = all[0].parentElement!.getBoundingClientRect();
+          return all.map((el) => {
+            const box = el.getBoundingClientRect();
+            return [
+              (box.left - screen.left) / screen.width,
+              (box.top - screen.top) / screen.height,
+              (box.right - screen.left) / screen.width,
+              (box.bottom - screen.top) / screen.height,
+            ];
+          });
         });
-        expect(bounds.clear).toBeGreaterThan(lip);
-        expect(bounds.fits).toBe(true);
+        expect(boxes).toHaveLength(title.length);
+        for (const [left, top, right, bottom] of boxes) {
+          expect(Math.min(left, top)).toBeGreaterThanOrEqual(0);
+          expect(Math.max(right, bottom)).toBeLessThanOrEqual(1);
+          for (const [x0, y0, x1, y1] of faces)
+            expect(left > x1 || right < x0 || top > y1 || bottom < y0).toBe(
+              true,
+            );
+        }
       }
       await page.reload();
       await expect(art).toHaveAttribute(
@@ -105,21 +169,21 @@ for (const [kind, name, roll, lip, label] of [
         "./assets/judge-" + name + ".jpg",
       );
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+      expect(await shown()).toEqual(still);
+      await expect(page.locator(".judge-flash")).toHaveCSS("opacity", "0");
       await expect(page.locator(".judge-title")).toHaveText(label);
       await expect(page.locator("#points")).toBeHidden();
       if (kind === "blue")
         await page.addStyleTag({
           content:
-            ".sky-outgoing-art { animation-play-state: paused !important; }",
+            "[data-leaving] { animation-play-state: paused !important; }",
         });
       await page.click(panel);
-      await expect(art).toHaveCount(0);
-      const outgoing = page.locator(".sky-outgoing-art");
+      const outgoing = page.locator(scene);
       if (kind === "blue") {
-        await expect(outgoing).toHaveAttribute(
-          "src",
-          "./assets/judge-blue.jpg",
-        );
+        // The picture and its title leave together.
+        await expect(outgoing).toHaveAttribute("data-leaving", "");
+        expect(await shown()).toEqual(still);
         await expect(page.locator(".sky-background")).toHaveCSS(
           "background-image",
           /sky-background-day\.webp/,
@@ -140,18 +204,24 @@ for (const [kind, name, roll, lip, label] of [
   );
 }
 
-test("画像が欠けた場合も7と種類は舞台上に残る", async ({ page }) => {
-  await page.route("**/assets/judge-single.jpg", (route) => route.abort());
-  await prepare(page, 0.98);
-  await page.goto("/");
-  await page.click(panel);
-  await expect(page.locator(".judge-title")).toHaveText("BIG BONUS");
-  await expect(page.locator(".judge-sevens img")).toHaveCount(1);
-  await expect(page.locator(artwork)).toHaveCount(0);
-  await expect(page.locator(".judge-rig")).toBeVisible();
-  await page.click(panel);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-});
+for (const [missing, art] of [
+  ["judge-single.jpg", 0],
+  ["molten-red-big.webp", 1],
+] as const)
+  test(missing + "が欠けた場合も7と種類は文字で残る", async ({ page }) => {
+    await page.route("**/assets/" + missing, (route) => route.abort());
+    await prepare(page, 0.98);
+    await page.goto("/");
+    await page.click(panel);
+    await expect(page.locator(".judge-title")).toHaveText("BIG BONUS");
+    await expect(page.locator(".judge-sevens img")).toHaveCount(1);
+    await expect(page.locator(".judge-score")).toHaveCSS("opacity", "1");
+    await expect(page.locator(artwork)).toHaveCount(art);
+    await expect(page.locator(pieces)).toHaveCount(0);
+    await expect(page.locator(".judge-rig")).toBeVisible({ visible: !art });
+    await page.click(panel);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+  });
 
 test("遅れて届いた絵が次のゲームを上書きしない", async ({ page }) => {
   let release!: () => void;
@@ -179,7 +249,7 @@ test("遅れて届いた絵が次のゲームを上書きしない", async ({ pa
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("オフラインの単体HTMLにも文字のない3枚の確定画を同梱する", async ({
+test("オフラインの単体HTMLにも3枚の確定画と立体文字を同梱する", async ({
   page,
   context,
 }) => {
@@ -194,10 +264,11 @@ test("オフラインの単体HTMLにも文字のない3枚の確定画を同梱
           await image.decode();
           return (
             image.src.startsWith("blob:") &&
-            image.naturalWidth * 9 === image.naturalHeight * 16
+            (name.startsWith("molten-") ||
+              image.naturalWidth * 9 === image.naturalHeight * 16)
           );
         }),
       );
     }, files),
-  ).toEqual([true, true, true]);
+  ).toEqual(files.map(() => true));
 });
