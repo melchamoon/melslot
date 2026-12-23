@@ -2,6 +2,7 @@ import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { holdReel } from "./aim-reel.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -152,6 +153,8 @@ test("下部パネル・スペース・レバーの順でもナビの実位置�
       el.dataset.clicks = String(Number(el.dataset.clicks ?? 0) + 1);
     });
   });
+  // The bell pays 15 only when the first reel stops on its seven.
+  await holdReel(page, 2);
   await panel.tap();
   await hits(page, "2");
   await expect(page.locator(".spinning")).toHaveCount(2);

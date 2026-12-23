@@ -5,8 +5,28 @@ import { savedGame } from "./save.ts";
 // Match a real reel angle to the engine's ideal stop, then set that angle
 // and press the physical stop in the same browser task.
 export async function aimReel(page: Page, reel: number, button?: string) {
+  const elapsed = await aimed(page, reel);
+  if (elapsed !== undefined) await stopReelAt(page, reel, elapsed, button);
+}
+
+/** Holds a turning reel at its aim, so that a real tap or key stops it there. */
+export async function holdReel(page: Page, reel: number) {
+  const elapsed = await aimed(page, reel);
+  await page
+    .locator(".reel")
+    .nth(reel)
+    .evaluate((node, timing) => {
+      const animation = node.firstElementChild?.getAnimations()[0];
+      if (!animation || timing === undefined)
+        throw new Error("回転中のリールがありません");
+      animation.pause();
+      animation.currentTime = timing;
+    }, elapsed);
+}
+
+async function aimed(page: Page, reel: number) {
   const saved = await savedGame(page);
-  if (!saved.spin || saved.spin.stopped.includes(reel)) return;
+  if (!saved.spin || saved.spin.stopped.includes(reel)) return undefined;
   const ideal = structuredClone(saved);
   land(ideal, reel);
   const interval = period / stopCount;
@@ -14,9 +34,7 @@ export async function aimReel(page: Page, reel: number, button?: string) {
     const elapsed = (step + 0.5) * interval;
     const candidate = structuredClone(saved);
     land(candidate, reel, elapsed);
-    if (candidate.positions[reel] !== ideal.positions[reel]) continue;
-    await stopReelAt(page, reel, elapsed, button);
-    return;
+    if (candidate.positions[reel] === ideal.positions[reel]) return elapsed;
   }
   throw new Error("指定したリールの入賞位置に合わせられません");
 }

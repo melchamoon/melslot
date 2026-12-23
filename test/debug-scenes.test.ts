@@ -32,8 +32,8 @@ function restore(s: GameState, debug: DebugPreferences) {
   return { s: saved.s, debug: saved.debug };
 }
 function finish(s: GameState, debug: DebugPreferences) {
-  for (const n of [2, 0, 1])
-    if (!s.spin?.stopped.includes(n)) assert(stopDebug(s, debug, n));
+  for (const n of [0, 1, 2])
+    if (s.spin && !s.spin.stopped.includes(n)) assert(stopDebug(s, debug, n));
 }
 function play(s: GameState, prefs: DebugPreferences) {
   assert(startDebug(s, prefs, miss));
