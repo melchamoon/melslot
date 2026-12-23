@@ -83,6 +83,21 @@ await test("高確・練習・後半・3G楽曲は途中G、目盛り色と抽�
   assert.equal(song.cue?.course?.target, 16);
   assert.equal(song.lastClip, "");
 });
+await test("高確の第3停止のあとを練習へにすると、どの開始位置でも次のレバーから前半の練習に入る", () => {
+  for (const boostPhase of ["first", "second", "stage"]) {
+    const s = setup("boost", { boostPhase, boostEnd: "practice" });
+    assert.equal(s.cue?.left, 8);
+    assert.equal(s.cue?.course?.target, 8);
+    assert.deepEqual(s.cue?.course?.marks, []);
+    assert.equal(s.boost, 0);
+  }
+  const { data } = describe("boost", {
+    boostPhase: "miss",
+    boostEnd: "practice",
+  });
+  assert.equal(data.boostEnd, undefined);
+});
+
 await test("詳細CZのレバーで指定G、成立役、告知タイミングを確定。通常突入の選択も可能", () => {
   const s = initial();
   const config = queued("high", {

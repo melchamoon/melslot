@@ -411,7 +411,9 @@ export function advanceGame(s: GameState, spin: Spin) {
     s.cue =
       event === "prelude"
         ? (spin.cue ?? { track: "duo", left: 3, prize: "cz" })
-        : null;
+        : event === "boost"
+          ? (spin.cue ?? null)
+          : null;
     if (s.cue && !inPractice(s.cue) && s.cue.left === 3)
       s.lastClip = s.cue.track;
     s.message =

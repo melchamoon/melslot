@@ -43,18 +43,23 @@ function clearRunning(prefs: DebugPreferences) {
 export function prepareTalk(
   own: GameState,
   prefs: DebugPreferences,
-  { id, ending, enters }: TalkRequest,
+  { id, ending, route }: TalkRequest,
 ) {
   const state = structuredClone(resetForScene(own));
   placeTalk(state, id, own.daily);
   if (state.daily.place === own.daily.place && own.scenery)
     state.scenery = { ...own.scenery };
   clearDraw(prefs);
-  const details = inviteDetails(id, enters);
+  const details = inviteDetails(id, route);
   if (details) {
     prefs.force = "boost";
     prefs.details = details;
-  } else prefs.talk = { id, ...(ending ? { ending } : {}) };
+  } else
+    prefs.talk = {
+      id,
+      ...(ending ? { ending } : {}),
+      ...(route ? { practice: true } : {}),
+    };
   prefs.skipParkGate = true;
   return state;
 }
@@ -124,8 +129,8 @@ export function setupBooking(desk: Desk) {
       const state = prepareTalk(own, prefs, request);
       clearRunning(prefs);
       origin = undefined;
-      const { id, ending, enters } = request;
-      remember({ talk: { id, ...(ending ? { ending } : {}), enters } });
+      const { id, ending, route } = request;
+      remember({ talk: { id, ...(ending ? { ending } : {}), route } });
       desk.replaceState(state);
       desk.done();
     },

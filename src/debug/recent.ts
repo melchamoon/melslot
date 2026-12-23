@@ -1,13 +1,14 @@
-import { type TalkChoice, validChoice } from "../talks.ts";
+import { type TalkChoice, talks, validChoice } from "../talks.ts";
 import { tiles } from "./catalog.ts";
 import type { Draft } from "./draw-fields.ts";
 import { restored } from "./preferences.ts";
+import { type TalkRoute, talkRoutes } from "./talk-stage.ts";
 
 // What was reserved last, so the same check can run again with one press.
 // It belongs to this browser and never travels with the save.
 export type Recent =
   | { draw: string; details?: Draft }
-  | { talk: TalkChoice & { enters: boolean } };
+  | { talk: TalkChoice & { route: TalkRoute } };
 const key = "mel.debug.recent";
 const kept = 6;
 
@@ -23,8 +24,12 @@ function valid(value: unknown): Recent | undefined {
   }
   if (!("talk" in value) || !validChoice(value.talk)) return undefined;
   const { id, ending } = value.talk;
-  const enters = Reflect.get(value.talk, "enters") !== false;
-  return { talk: { id, ...(ending ? { ending } : {}), enters } };
+  const saved: unknown = Reflect.get(value.talk, "route");
+  const route = talkRoutes(talks.get(id)!).find(
+    ([name]) => name === saved,
+  )?.[0];
+  if (route === undefined) return undefined;
+  return { talk: { id, ...(ending ? { ending } : {}), route } };
 }
 function read(): Recent[] {
   try {

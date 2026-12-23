@@ -31,6 +31,7 @@ import { setupPlaces } from "./place-view.ts";
 import { segment } from "./segments.ts";
 import { startDebug, stopDebug } from "./draw.ts";
 import { describe } from "./draw-plans.ts";
+import { routeTurns } from "./talk-stage.ts";
 import { setupTalks, talkLabel, type TalkRequest } from "./talk-view.ts";
 import { talks } from "../talks.ts";
 import { AutoPlay } from "./auto.ts";
@@ -137,12 +138,10 @@ export function setupDebug(host: Cabinet) {
   function rehearse(request: TalkRequest, playing: boolean) {
     const prefs = debugPreferences();
     const state = prepareTalk(host.state(), prefs, request);
-    // Going to the third game shows the training room itself.
     const talk = talks.get(request.id);
-    const games = talk?.turns.length ?? 1;
     perform(state, prefs, {
       title: "会話　" + (talk ? talkLabel(talk) : request.id),
-      games: request.enters && games === 3 ? 2 : games,
+      games: talk ? routeTurns(talk, request.route).length : 1,
       playing,
     });
   }

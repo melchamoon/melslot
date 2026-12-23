@@ -235,6 +235,49 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   expect((await saved(page)).talks?.recent ?? []).not.toContain("diner.potato");
 });
 
+test("デバッグで練習へ進む会話も選べ、第3停止の返事と絵を保ったまま次のレバーで練習が始まる", async ({
+  page,
+}) => {
+  await open(page, { games: 40, since: 40 });
+  const before = await saved(page);
+  const lines = page.locator("#talkLines li");
+  for (const [id, route, turn] of [
+    ["diner.fries", "practice", 0],
+    ["diner.rare.receipt", "practice2", 1],
+    ["studio.cat", "practice", 0],
+    ["daily.key.nagi", "practice", 0],
+  ] as const) {
+    const call = practiceBeat(id, turn)!;
+    await openTalk(page, id);
+    await choose(page, "talkEnding", route);
+    await expect(lines).toHaveCount(4);
+    await expect(lines.last()).toContainText(call.text);
+    if (call.art) await expect(lines.last()).toContainText(`［${call.art}］`);
+    await page.click("#stepTalk");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const key of "123") await page.keyboard.press(key);
+    await line(page, call.speaker, call.text, call.art);
+    expect(await saved(page)).toEqual(before);
+    await openDebug(page);
+    await page.click("#endPreview");
+    await line(page, "", "");
+  }
+  const call = practiceBeat("daily.key.nagi")!;
+  await openTalk(page, "daily.key.nagi");
+  await choose(page, "talkEnding", "practice");
+  await page.click("#reserveTalk");
+  await lever(page);
+  for (const key of "123") await page.keyboard.press(key);
+  await line(page, call.speaker, call.text, call.art);
+  await page.reload();
+  await line(page, call.speaker, call.text, call.art);
+  expect(await quiet(page)).toBe(0);
+  await expect(page.locator("#practiceBoard")).toBeHidden();
+  await lever(page);
+  await line(page, "", "");
+  await expect(page.locator("#practiceBoard")).toBeVisible();
+});
+
 test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行で収まる", async ({
   page,
 }, info) => {

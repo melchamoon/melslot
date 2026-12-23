@@ -4,10 +4,16 @@ import { broke, start } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { Flag, GameState, Random } from "../engine/types.ts";
 import { talkPool } from "../talk-pool.ts";
-import { type TalkChoice, talks, validChoice } from "../talks.ts";
+import type { Talk } from "../talk-script.ts";
+import { talks, validChoice } from "../talks.ts";
 import type { Draft } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
-import { type PracticeDetails, practiceCue } from "./practice.ts";
+import {
+  type PracticeDetails,
+  practiceCue,
+  practiceStart,
+} from "./practice.ts";
+import type { DebugPreferences } from "./preferences.ts";
 
 const groups = [
   ["daily.night", "放課後"],
@@ -49,6 +55,32 @@ export const talkGroups = groups.map(([id, title]) => ({
   title,
   talks: [...talks.values()].filter(({ pool }) => inGroup(id, pool)),
 }));
+
+// Where the third stop leads. An invitation reaches the training room after two
+// games or passes by it in a third, and either of the two can end in practice.
+const invited = [
+  ["", "特訓場へ"],
+  ["miss", "見送り"],
+  ["practice", "1G目で練習へ"],
+  ["practice2", "2G目で練習へ"],
+] as const;
+export type TalkRoute = (typeof invited)[number][0];
+export function talkRoutes({
+  pool,
+  turns,
+}: Talk): readonly (readonly [TalkRoute, string])[] {
+  if (turns.length === 3) return invited;
+  const usual = ["", "通常のオチ"] as const;
+  return /^(daily|studio)\b/.test(pool)
+    ? [usual, ["practice", "練習へ"]]
+    : [usual];
+}
+// The games of a talk on this route. A success leaves the third to the room.
+export function routeTurns({ turns }: Talk, route: TalkRoute) {
+  if (route === "practice2") return [1];
+  if (turns.length < 3 || route === "practice") return [0];
+  return route === "miss" ? [0, 1, 2] : [0, 1];
+}
 
 // Which practice game shows this script. A song starts from its own game.
 function practiceGame(pool: string): PracticeDetails | undefined {
@@ -128,22 +160,30 @@ export function placeTalk(s: GameState, id: string, previous = s.daily) {
 }
 
 // An invitation is an ordinary reservation of the high stage. Its details
-// also decide whether the third game enters the training room.
-export function inviteDetails(id: string, enters: boolean): Draft | undefined {
+// also decide where the conversation leads.
+export function inviteDetails(id: string, route: TalkRoute): Draft | undefined {
   if (talks.get(id)?.turns.length !== 3) return undefined;
   return describe("boost", {
-    boostPhase: enters ? "first" : "miss",
+    boostPhase:
+      route === "miss" ? "miss" : route === "practice2" ? "second" : "first",
     boostTalk: id,
+    boostEnd: route.startsWith("practice") ? "practice" : "",
   }).data;
 }
 
 const tries = 200;
 // Pull the ordinary lever, and redraw while another award takes the scene.
 // The rejected draws never leave their copies.
-export function startTalk(s: GameState, choice: TalkChoice, rng: Random) {
+export function startTalk(
+  s: GameState,
+  choice: NonNullable<DebugPreferences["talk"]>,
+  rng: Random,
+) {
   const talk = talks.get(choice.id);
   if (!talk || !validChoice(choice) || broke(s)) return false;
   const { pool } = talk;
+  const practice =
+    choice.practice && talkRoutes(talk).some(([route]) => route === "practice");
   for (let i = 0; i < tries; i++) {
     const next = structuredClone(s);
     if (pool === "session" || pool === "unison" || pool === "breaks")
@@ -154,6 +194,9 @@ export function startTalk(s: GameState, choice: TalkChoice, rng: Random) {
       });
     if (!start(next, roles[pool] ?? "miss", rng, undefined, true)) return false;
     if (!next.spin || talkPool(next) !== pool) continue;
+    // A rare role in the training room often leads to practice by itself.
+    if (practice) next.spin.cue ??= practiceStart();
+    else if (!next.cue && next.spin.cue) continue;
     next.spin.talk = {
       id: choice.id,
       ...(choice.ending ? { ending: choice.ending } : {}),

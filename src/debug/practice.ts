@@ -15,6 +15,7 @@ export interface PracticeDetails {
   boost?: number;
   boostPhase?: Exclude<BoostPhase, "">;
   boostTalk?: string;
+  boostEnd?: "" | "practice";
   game?: number;
   route?: Route;
   prize?: Cue["prize"];
@@ -31,6 +32,8 @@ function within(n: number | undefined, max: number) {
 export function practiceCue(details: PracticeDetails) {
   return configure({ track: "duo", left: 3, prize: "" }, details);
 }
+// An ordinary practice from its first game, as a third stop leads to one.
+export const practiceStart = () => practiceCue({ game: 1, songGame: 0 });
 function configure(c: Cue, d: PracticeDetails): Cue {
   const prize = d.prize ?? c.prize;
   const fixedTrack = d.track && d.track !== "auto" ? d.track : undefined;
@@ -86,6 +89,7 @@ export function applyPracticeDetails(
     if (phase !== "stage") spin.boostTalk = details.boostTalk || drawn;
     if (phase === "miss") delete spin.boost;
     else spin.boost = details.boost ?? maxStageGames;
+    if (details.boostEnd) spin.cue = practiceStart();
     return true;
   }
   if (spin.event !== "prelude") return false;

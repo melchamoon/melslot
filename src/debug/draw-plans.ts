@@ -71,9 +71,15 @@ function practice(flag: Flag, f: Form): PracticeDetails {
             ...talkIds.map((id) => [id, talkTitle(id) + "　" + id] as const),
           ]);
     if (boostPhase === "miss") return { boostPhase, boostTalk };
+    const boostEnd = f.pick("boostEnd", "第3停止のあと", [
+      ["", "高確を続ける"],
+      ["practice", "練習へ"],
+    ]);
+    if (boostEnd) return { boostPhase, boostTalk, boostEnd };
     return {
       boostPhase,
       boostTalk,
+      boostEnd,
       boost: f.number("boost", "高確の残りG", 1, maxStageGames, maxStageGames),
     };
   }

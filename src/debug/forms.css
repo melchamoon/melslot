@@ -344,6 +344,11 @@
   width: 15px;
   height: 15px;
 }
+/* Up to four choices in a row. Break between words, not inside them. */
+#talkEndings label {
+  min-width: min-content;
+  word-break: keep-all;
+}
 #talkLines {
   display: grid;
   gap: 7px;

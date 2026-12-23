@@ -3,17 +3,21 @@ import { $ } from "../dom.ts";
 import { shotFile } from "../cue-shot.ts";
 import { expressionFor } from "../expression.ts";
 import type { Beat, Talk } from "../talk-script.ts";
-import { type TalkChoice, talkArt, talks } from "../talks.ts";
+import { practiceBeat, type TalkChoice, talks } from "../talks.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { segment, segments } from "./segments.ts";
 import { openSheet, sheetMarkup } from "./sheet.ts";
-import { talkGroups } from "./talk-stage.ts";
+import {
+  routeTurns,
+  talkGroups,
+  type TalkRoute,
+  talkRoutes,
+} from "./talk-stage.ts";
 import { icon } from "./tiles.ts";
 
 export type TalkAction = "reserve" | "play" | "step";
 export interface TalkRequest extends TalkChoice {
-  // The third game of an invitation: the training room or a detour.
-  enters: boolean;
+  route: TalkRoute;
 }
 
 export function talkPane() {
@@ -49,10 +53,10 @@ function words({ speaker, text, mood, art, aside }: Beat) {
 const stops = ["レバー", "第1停止", "第2停止", "第3停止"];
 const found = 60;
 
-function matches({ id, turns, endings }: Talk, word: string) {
+function matches({ id, turns, endings, practice }: Talk, word: string) {
   return (
     id.includes(word) ||
-    [...turns.flat(), ...endings.map(({ beat }) => beat)].some(
+    [...turns.flat(), ...endings.map(({ beat }) => beat), ...practice].some(
       ({ text, aside }) => text.includes(word) || aside?.text.includes(word),
     )
   );
@@ -76,16 +80,27 @@ export function setupTalks(
     // A reservation may move the cabinet. That keeps the group chosen here.
     if (action === "reserve") visited = place();
   }
+  // The endings and the routes of a conversation share one row of choices.
+  function chosen(talk: Talk): TalkRequest {
+    const { value } = segment("talkEnding");
+    const ending = talk.endings.find(({ id }) => id === value)?.id;
+    const route = talkRoutes(talk).find(([key]) => key === value)?.[0] ?? "";
+    return { id: talk.id, ...(ending ? { ending } : {}), route };
+  }
   function lines() {
     const box = $("talkLines");
     box.replaceChildren();
     if (!shown) return;
-    const { value } = segment("talkEnding");
-    const chosen = shown.endings.find(({ id }) => id === value);
-    for (const [turn, beats] of shown.turns.entries()) {
-      if (turn === 2 && value !== "miss") continue;
+    const { id, ending, route } = chosen(shown);
+    const pictures = new Set<string>();
+    for (const turn of routeTurns(shown, route)) {
+      const beats = shown.turns[turn];
+      const last = route.startsWith("practice")
+        ? practiceBeat(id, turn)
+        : shown.endings.find((entry) => entry.id === ending)?.beat;
       for (const [stop, beat] of beats.entries()) {
-        const next = stop === 3 && chosen ? chosen.beat : beat;
+        const next = (stop === 3 && last) || beat;
+        if (next.art) pictures.add(next.art);
         const line = document.createElement("li");
         const label = document.createElement("small");
         label.textContent =
@@ -97,7 +112,7 @@ export function setupTalks(
         box.append(line);
       }
     }
-    for (const art of talkArt({ id: shown.id, ending: chosen?.id })) {
+    for (const art of pictures) {
       const image = document.createElement("img");
       image.alt = "";
       image.src = asset(shotFile(art));
@@ -107,25 +122,19 @@ export function setupTalks(
   function open(talk: Talk) {
     shown = talk;
     $("talkId").textContent = talk.id;
-    $("talkEndings").innerHTML = segments(
-      "talkEnding",
-      "オチ",
-      talk.turns.length === 3
-        ? [
-            ["enter", "特訓場へ"],
-            ["miss", "見送り"],
-          ]
-        : [
-            ["", "通常のオチ"],
-            ...talk.endings.map(({ id }) => [id, "別オチ: " + id] as const),
-          ],
-    );
-    $("talkChoice").hidden = talk.turns.length < 3 && !talk.endings.length;
+    const [usual, ...routes] = talkRoutes(talk);
+    const choices = [
+      usual,
+      ...talk.endings.map(({ id }) => [id, "別オチ: " + id] as const),
+      ...routes,
+    ];
+    $("talkEndings").innerHTML = segments("talkEnding", "オチ", choices);
+    $("talkChoice").hidden = choices.length < 2;
     lines();
     openSheet("talkSheet", talkLabel(talk));
   }
   $("talkEndings").onchange = lines;
-  const plain = (talk: Talk): TalkRequest => ({ id: talk.id, enters: true });
+  const plain = (talk: Talk): TalkRequest => ({ id: talk.id, route: "" });
   for (const [id, action] of [
     ["playTalk", "play"],
     ["stepTalk", "step"],
@@ -133,15 +142,7 @@ export function setupTalks(
   ] as const)
     $(id).onclick = () => {
       if (!shown) return;
-      const { value } = segment("talkEnding");
-      const ending = shown.endings.some(({ id: key }) => key === value)
-        ? value
-        : undefined;
-      request(action, {
-        id: shown.id,
-        ...(ending ? { ending } : {}),
-        enters: value !== "miss",
-      });
+      request(action, chosen(shown));
     };
 
   function button(className: string, label: string, action: () => void) {

@@ -5,9 +5,12 @@ import { debugPreferences } from "../src/debug/preferences.ts";
 import {
   inviteDetails,
   placeTalk,
+  routeTurns,
   talkGroups,
+  talkRoutes,
 } from "../src/debug/talk-stage.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { practiceDisplay } from "../src/engine/practice.ts";
 import type { GameState } from "../src/engine/types.ts";
 import {
   closingReply,
@@ -22,9 +25,11 @@ import {
   displayedScene,
   holdScene,
 } from "../src/scene-view.ts";
+import { screenPlace } from "../src/story.ts";
 import { chooseTalk, pickTalk, talkRates } from "../src/talk-draw.ts";
 import { talkPool } from "../src/talk-pool.ts";
-import { talkBeat, talkPools, talks } from "../src/talks.ts";
+import { practiceBeat, talkBeat, talkPools, talks } from "../src/talks.ts";
+import { talkIds } from "../src/training-room.ts";
 import { fixTalkDraw, malformed, snapshot } from "./support.ts";
 
 const reload = (s: GameState) => restoreGameState(structuredClone(s));
@@ -87,8 +92,10 @@ await test("全会話・全オチを本番の抽選と停止で流し、段階�
       assert.equal(s.games, games + 1);
       assert(s.coins >= coins - 3);
       const last = playLine(displayedScene(s));
-      // A freeze, a result or the way to the practice may take the screen.
-      if (!s.reply || displayedScene(s).practiceNext) continue;
+      // Only the route of its own leads to the practice.
+      assert(!displayedScene(s).practiceNext, id);
+      // A freeze or a result may take the screen.
+      if (!s.reply) continue;
       assert.equal(last.text, talkBeat(choice, 3)!.text, id);
       if (!s.replay) assert(maxBet(s));
       assert.deepEqual(playLine(displayedScene(reload(s))), last, id);
@@ -99,12 +106,12 @@ await test("全会話・全オチを本番の抽選と停止で流し、段階�
 await test("誘いは全会話で突入と見送りが2G目まで同じ。見送りは専用のひと言で日常に戻る", () => {
   for (const { id, turns, pool } of talks.values()) {
     if (turns.length < 3) continue;
-    const runs = [true, false].map((enters) => {
+    const runs = (["", "miss"] as const).map((route) => {
       const s = initial();
       placeTalk(s, id);
       const { place } = s.daily;
       const prefs = debugPreferences({
-        debug: { force: "boost", details: inviteDetails(id, enters) },
+        debug: { force: "boost", details: inviteDetails(id, route) },
       });
       const lines = [];
       for (let game = 0; game < 3; game++) {
@@ -115,7 +122,7 @@ await test("誘いは全会話で突入と見送りが2G目まで同じ。見送
           assert(stop(s, n));
         }
         lines.push(playLine(displayedScene(s)));
-        if (pool.startsWith("invite.") && (game < 2 || !enters))
+        if (pool.startsWith("invite.") && (game < 2 || route === "miss"))
           assert.equal(s.daily.place, place);
       }
       return lines;
@@ -132,6 +139,55 @@ await test("誘いは全会話で突入と見送りが2G目まで同じ。見送
       id,
     );
   }
+});
+
+await test("練習へ移る会話は全会話で第2停止まで通常と同じ。第3停止の返事をBETと再読込で保ち、次のレバーで練習に入る", () => {
+  let ways = 0;
+  for (const talk of talks.values()) {
+    const { id, turns } = talk;
+    for (const [route] of talkRoutes(talk)) {
+      if (!route.startsWith("practice")) continue;
+      ways++;
+      const s = initial();
+      placeTalk(s, id);
+      const { games } = s;
+      const details = inviteDetails(id, route);
+      const prefs = debugPreferences(
+        details ? { debug: { force: "boost", details } } : undefined,
+      );
+      if (!details) prefs.talk = { id, practice: true };
+      lever(s, prefs);
+      const place = screenPlace(s);
+      const [turn] = routeTurns(talk, route);
+      const art = comingArt(s);
+      const order = s.spin?.nav ?? [2, 0, 1];
+      for (let n = 0; n < 3; n++) {
+        const { text, speaker } = turns[turn][n];
+        const line = playLine(s);
+        assert.deepEqual([line.text, line.speaker], [text, speaker], id);
+        assert.deepEqual(playLine(reload(s)), line, id);
+        if (n < 2) assert(stop(s, order[n]));
+      }
+      close(s, order[2]);
+      assert.equal(s.games, games + 1);
+      assert(displayedScene(s).practiceNext, id);
+      const call = playLine(displayedScene(s));
+      assert.deepEqual(call, { ...practiceBeat(id, turn), strong: true }, id);
+      if (call.art) assert(art.includes(call.art), id);
+      if (!s.replay) assert(maxBet(s));
+      const saved = reload(s);
+      assert.deepEqual(playLine(displayedScene(saved)), call, id);
+      assert.equal(screenPlace(displayedScene(saved)), place, id);
+      assert.equal(practiceDisplay(displayedScene(saved)), null, id);
+      lever(saved, debugPreferences(), () => 0.98);
+      assert.equal(playLine(displayedScene(saved)).text, "", id);
+      assert.equal(practiceDisplay(displayedScene(saved))?.left, 8, id);
+    }
+  }
+  // Both games of an invitation, and the only one of the other ordinary talks.
+  const pools = [...talks.values()].map(({ pool }) => pool);
+  const once = pools.filter((pool) => /^(daily|studio)/.test(pool)).length;
+  assert.equal(ways, talkIds.length * 2 + once);
 });
 
 await test("レバーで一度だけ選ぶ。描画・停止・再読込は選び直さず、遊技の乱数も使わない", (t) => {

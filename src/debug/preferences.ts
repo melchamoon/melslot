@@ -10,7 +10,8 @@ export interface DebugPreferences {
   fixedStory?: true;
   details?: Draft;
   judge?: Draft;
-  talk?: TalkChoice;
+  // A talk of one game can also be booked with a third stop to practice.
+  talk?: TalkChoice & { practice?: true };
   inFlight?: { flag: Flag; details: Draft };
   autoSpeed: (typeof autoSpeeds)[number];
   autoLimit: number;
@@ -86,6 +87,9 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
           talk: {
             id: props.talk.id,
             ...(props.talk.ending ? { ending: props.talk.ending } : {}),
+            ...(Reflect.get(props.talk, "practice") === true
+              ? { practice: true as const }
+              : {}),
           },
         }
       : {}),
