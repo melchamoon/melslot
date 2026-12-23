@@ -47,7 +47,9 @@ await test("上位CZを経ても同じATとして集計し、結果を直近10�
     s.points = 1000;
     s.left = 1;
     spin(s, "miss");
+    spin(s, "miss");
     spin(s, "strong");
+    for (let i = 0; i < 3; i++) spin(s, "miss");
     assert(s.upper);
     spin(s, "miss"); // The upper CZ result is a paid game before the ST.
     assert.equal(s.left, 50);
@@ -57,7 +59,7 @@ await test("上位CZを経ても同じATとして集計し、結果を直近10�
     assert(run.upper);
     assert.equal(run.chain, 1);
     // LIVE JUDGE adds two paid games, and the upper CZ result adds one.
-    assert.equal(run.games, 72);
+    assert.equal(run.games, 76);
     assert.equal(run.paid, 106);
   }
   assert.equal(s.lives.length, 10);

@@ -15,6 +15,7 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   previous = s;
   if (
     pendingSession(s.verdict) ||
+    (aligning && s.spin?.verdict?.won && s.spin.verdict.session) ||
     s.resultBet ||
     s.bonusResult ||
     (playingResult(s) && !aligning) ||

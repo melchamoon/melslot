@@ -40,7 +40,7 @@ async function seek(card: Locator, time: number) {
   }, time);
 }
 
-test("祭りのあと。屋上の二人より下で大見出しを先に、励ましを後から出す", async ({
+test("祭りのあと。祭りの二人より下で大見出しを先に、励ましを後から出す", async ({
   page,
 }, info) => {
   await pin(page);
@@ -84,7 +84,7 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
   await expect(card.locator("b")).toHaveCSS("animation-name", "none");
 });
 
-test("和楽器セッション突入は演出名と結果の一行。左右の光粒だけで旧照明と虹文字なし", async ({
+test("和楽器セッション突入は二段の見出し。左右の光粒だけで旧照明と虹文字なし", async ({
   page,
 }, info) => {
   await pin(page);
@@ -93,30 +93,12 @@ test("和楽器セッション突入は演出名と結果の一行。左右の�
   await acceptAward(page, "paused");
   const card = page.locator("#awardArt");
   const line = card.locator("> div");
-  const glow = card.locator("> .wagakki-glow");
-  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "突入！"]);
-  await expect(line.locator("> b")).toHaveAttribute("data-role", "name");
-  await expect(line.locator("> span")).toHaveAttribute("data-role", "result");
-  await expect(line.locator("> span")).toHaveAttribute("data-text", "突入！");
-  await expect(line.locator("> span")).not.toHaveAttribute("data-headline");
-  await expect(glow).toHaveAttribute("aria-hidden", "true");
-  await expect(glow).toHaveCSS("pointer-events", "none");
-  await expect(glow.locator("i")).toHaveCount(26);
-  await expect(glow.locator("i").first()).toHaveCSS(
-    "animation-name",
-    "wagakki-glow",
-  );
+  const glow = card.locator("> .entry-dust");
+  await expect(line.locator("> *")).toHaveText([
+    "和楽器セッション",
+    "セッション成功で上位ライブRUSH！？",
+  ]);
   await expect(card.locator(".award-lights")).toHaveCount(0);
-  await expect(line).toHaveCSS("animation-name", "wagakki-line");
-  await expect(card.locator("> img")).toHaveCSS("animation-name", "none");
-  const rainbow = await line
-    .locator("> span")
-    .evaluate(
-      (e) =>
-        getComputedStyle(e, "::before").animationName === "polished-letters",
-    );
-  expect(rainbow).toBe(false);
-  // The gold copy covers the word itself, not the old banner ornament.
   const overlay = await line.locator("> b").evaluate((e) => {
     const after = getComputedStyle(e, "::after");
     return [after.content, after.backgroundClip, after.width === "7cqw"];
@@ -130,17 +112,75 @@ test("和楽器セッション突入は演出名と結果の一行。左右の�
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(card).toBeVisible();
-  await expect(glow.locator("i")).toHaveCount(26);
+  await expect(glow.locator("i")).toHaveCount(13);
   await page.reload();
   await expect(card).toHaveAttribute("data-restored", "");
-  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "突入！"]);
+  await expect(line.locator("> *")).toHaveText([
+    "和楽器セッション",
+    "セッション成功で上位ライブRUSH！？",
+  ]);
   await expect(line).toHaveCSS("animation-name", "none");
   await expect(line).toHaveCSS("opacity", "1");
   await expect(card.locator("> img")).not.toHaveAttribute("data-entry-fade");
   await expect(card.locator("> img")).toHaveCSS("animation-name", "none");
-  await expect(glow.locator("i")).toHaveCount(26);
+  await expect(glow.locator("i")).toHaveCount(13);
   await expect(card.locator(".award-lights")).toHaveCount(0);
 });
+
+for (const kind of ["cz", "high", "extra"]) {
+  test(
+    kind + " 突入見出しの塗りと縁は次レバーで一緒に消える",
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await forceNext(page, kind);
+      await turn(page);
+      await acceptAward(page, "paused");
+      await stop(page);
+      await page.clock.runFor(900);
+      const clip = await page.locator("#awardArt b").boundingBox();
+      if (!clip) throw Error("セッション見出しがありません");
+      // A computed gradient can be present even if Chrome painted only the
+      // stroke. Compare the actual lit pixels before and after the handoff.
+      const litPixels = async () => {
+        const shot = await page.screenshot({ clip });
+        return page.evaluate(async (png) => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + png;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(image, 0, 0);
+          const { data } = ctx.getImageData(0, 0, image.width, image.height);
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] + data[i + 1] + data[i + 2] > 600) count++;
+          return count;
+        }, shot.toString("base64"));
+      };
+      const before = await litPixels();
+      expect(before).toBeGreaterThan(0);
+      await page.keyboard.press("Space");
+      const frame = page.locator(".scene-cut > .scene-frame");
+      await frame.evaluate((el) => {
+        for (const animation of el.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+      });
+      expect(await litPixels()).toBeGreaterThan(before * 0.85);
+      await seek(frame, 210);
+      const opacity = await frame.evaluate((el) =>
+        Number(getComputedStyle(el).opacity),
+      );
+      expect(opacity).toBeGreaterThan(0);
+      expect(opacity).toBeLessThan(1);
+      await page.clock.runFor(400);
+      await expect(frame).toHaveCount(0);
+    },
+  );
+}
 
 test("judge の幕開けは左右の固有照明と虹の題字", async ({ page }, info) => {
   await pin(page);

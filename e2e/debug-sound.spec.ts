@@ -157,7 +157,7 @@ async function preview(page: Page, clip: string) {
   await page.click('[data-preview="' + clip + '"]');
   await expect(
     page.locator(
-      clip === "session" || clip === "high-session"
+      clip === "session" || clip === "high-session" || clip === "wa-session"
         ? "#awardArt:not([data-primed])"
         : `${movie}[src="./assets/${clip}.mp4"], .lcd > .challenge-preview[data-track="${clip}"]`,
     ),

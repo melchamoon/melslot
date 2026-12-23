@@ -279,7 +279,7 @@ function playChallenge(clip: keyof typeof songTracks, done: Action) {
   card.onclick = endMovie;
 }
 export function playSessionPreview(
-  kind: "cz" | "high",
+  kind: "cz" | "high" | "extra",
   landing: Action,
   done: Action,
 ) {

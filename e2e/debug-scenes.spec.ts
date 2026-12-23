@@ -18,7 +18,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { expect, test } from "./fixtures.ts";
 
 const saved = (page: Page): Promise<Snapshot> =>
-  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!));
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3") ?? ""));
 const pull = (page: Page) => page.click("#lowerPanel");
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
@@ -198,17 +198,17 @@ test("回転中に別の見どころを押すとリセットして予約し、�
   await openDebug(page);
   await expect(page.locator("#undoRow")).toBeHidden();
 });
-test("超セッションのBAR操作中に別の見どころへ切り替えられる", async ({
+test("和楽器セッションの合奏突破後に別の見どころへ切り替えられる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await reserveScene(page, "high");
+  await reserveScene(page, "extra");
   await page.reload();
   await openDebug(page);
   await expect(page.locator("#debugQueue")).toHaveText(
-    "超セッション・ランプ点灯",
+    "和楽器セッション・合奏突破",
   );
-  await expect(page.locator("#drawSummary")).toContainText("BAR");
+  await expect(page.locator("#drawSummary")).toContainText("セッション柄");
   if (await page.locator("#debugClose").isVisible())
     await page.click("#debugClose");
   await pull(page);
@@ -217,10 +217,13 @@ test("超セッションのBAR操作中に別の見どころへ切り替えら�
     await stop(page, key);
   }
   expect((await saved(page)).s).toMatchObject({
-    verdict: { kind: "opening" },
+    verdict: { kind: "upper" },
   });
   await pull(page);
-  await expect(page.locator(".frame")).toHaveAttribute("data-bar");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: 8000,
+  });
   await reserveScene(page, "park-duo");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(0);
@@ -267,7 +270,7 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
 test("ローカルの予約を本番へ持ち込んでも見どころ・強制抽選は無効", async ({
   page,
 }) => {
-  await reserveScene(page, "high");
+  await reserveScene(page, "extra");
   const snapshot = await saved(page);
   expect(snapshot.debug?.force).toBe("high");
   await page.goto(productionURL);

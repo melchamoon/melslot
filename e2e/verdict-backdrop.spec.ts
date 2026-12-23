@@ -87,7 +87,7 @@ async function freezeExit(page: Page) {
   });
 }
 
-test("和楽器の失敗画は屋上で表示し、MAX BET後はリザルトから復帰する", async ({
+test("和楽器の失敗画は専用画像で表示し、MAX BET後はリザルトから復帰する", async ({
   page,
 }, info) => {
   await forceDetails(page, "extra", { result: "fail" });
@@ -99,7 +99,7 @@ test("和楽器の失敗画は屋上で表示し、MAX BET後はリザルトか�
   const image = await card.evaluate(
     (layer) => getComputedStyle(layer, "::before").backgroundImage,
   );
-  expect(image).toContain("rooftop.jpg");
+  expect(image).toContain("wa-miss.jpg");
   const stage = page.locator("main");
   await expect(stage).toHaveAttribute("data-location", "night-park");
   await page.keyboard.press("b");
@@ -112,7 +112,7 @@ test("和楽器の失敗画は屋上で表示し、MAX BET後はリザルトか�
   await expect(frame.locator("[id]")).toHaveCount(0);
   await page
     .locator(".lcd")
-    .screenshot({ path: info.outputPath("rooftop.png") });
+    .screenshot({ path: info.outputPath("wagakki-return.png") });
   await page.keyboard.press("1");
   await expect(frame).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -236,7 +236,7 @@ test("8G失敗から後半に続くときも共通の失敗画面。次のレバ
 test("成功絵の読み込みは3停止を妨げず次のレバー後に届いても再表示しない", async ({
   page,
 }, info) => {
-  const release = await postpone(page, "session-entry");
+  const release = await postpone(page, "cz-entry");
   // Firefox and WebKit reuse the copy loaded at startup without a request.
   // Reload so that copy waits too and the card really misses its picture.
   await page.reload({ waitUntil: "domcontentloaded" });

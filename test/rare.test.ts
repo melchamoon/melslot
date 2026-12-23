@@ -88,10 +88,14 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   assert.equal(t.upper, true);
   play(t, "miss");
   play(t, "extra");
+  play(t, "miss");
   play(t, "middleCherry");
+  assert.equal(t.lastRole, "middleCherry");
+  assert(t.run?.drive);
+  for (let i = 0; i < 3; i++) play(t, "miss");
   assert.equal(t.mode, "legend");
   assert.equal(t.verdict?.kind, "legend");
-  assert.equal(t.lastRole, "middleCherry");
+  assert.equal(t.lastRole, "miss");
   play(t, "replay");
   assert.equal(t.bonusNotice?.kind, "legend");
   assert.equal(t.legend?.total, 0);

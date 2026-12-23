@@ -1,5 +1,5 @@
-/* The session entry is a single line above the static portrait and dust. */
-#awardArt:is([data-kind="cz"], [data-kind="high"]) {
+/* The session entry is a two-line title above the static portrait and dust. */
+#awardArt:is([data-kind="cz"], [data-kind="high"], [data-kind="extra"]) {
   --entry-ink: #061b47;
   --entry-edge: #007899;
   --entry-top: #efffff;
@@ -7,6 +7,14 @@
   --entry-light: #8ce6ff;
   --entry-dust: #8ce6ff;
 
+  &[data-kind="extra"] {
+    --entry-ink: #3e1323;
+    --entry-edge: #c33915;
+    --entry-top: #fffbd1;
+    --entry-low: #ffd665;
+    --entry-light: #ffdf94;
+    --entry-dust: #ffdf75;
+  }
   &[data-kind="high"] {
     --entry-ink: #490d36;
     --entry-edge: #b21746;
@@ -27,13 +35,14 @@
     filter: brightness(var(--entry-brightness, 1));
   }
   & > div {
-    display: block;
+    display: grid;
+    gap: 0.3cqw;
     left: 50%;
     right: auto;
-    bottom: 6%;
+    bottom: 5%;
     width: max-content;
     font:
-      9.4cqw/1.23 Dela,
+      8.35cqw/1.23 Dela,
       var(--font-sans);
     letter-spacing: -0.055em;
     transform: translateX(-50%) skew(-9deg) rotate(-4deg);
@@ -75,16 +84,17 @@
     -webkit-text-stroke: 0.19cqw white;
   }
   & span {
-    display: inline;
+    display: block;
     width: auto;
     background: none;
     font:
-      6.3cqw Dela,
+      4.3cqw/1.35 Dela,
       var(--font-sans);
     letter-spacing: -0.06em;
     margin-left: 1.35cqw;
-    color: white;
-    -webkit-text-stroke: 0;
+    color: #fffcca;
+    -webkit-text-stroke: 0.9cqw var(--entry-ink);
+    paint-order: stroke fill;
     text-shadow:
       0 0.3cqw var(--entry-ink),
       0.3cqw 0 var(--entry-ink),
@@ -118,7 +128,7 @@
 /* Override the shared award sweep and title animation while retaining
    the guide-handoff on the entire primed card. */
 main:not([data-calm])
-  #awardArt:is([data-kind="cz"], [data-kind="high"]):not(
+  #awardArt:is([data-kind="cz"], [data-kind="high"], [data-kind="extra"]):not(
     [data-restored],
     [hidden]
   ) {

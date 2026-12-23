@@ -55,6 +55,8 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement) || !node.matches(".scene-cut"))
             continue;
+          if (node.querySelector(".session-success text"))
+            document.documentElement.dataset.star = "yes";
           const letters = [...node.querySelectorAll("span")].filter(
             (e) => e.style.backgroundClip === "text",
           );
@@ -68,15 +70,17 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   const card = page.locator('#awardArt[data-kind="upper"]');
 
   await page.click("#lowerPanel");
-  await halt(page);
-  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 12000 });
+  await expect(page.locator(".light-guide")).toBeVisible();
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: 8000,
+  });
   await expect(page.locator("#count")).toHaveText("残り 50 G");
   await expect(card.locator("span")).toHaveText("上位ライブRUSH確定");
-  await expect(card.locator("b")).toHaveText("成功！");
+  await expect(card.locator("b")).toHaveText("セッション成功");
   await expect(card.locator(".gold-letters")).toHaveCount(0);
-  await expect(card.locator("> .wagakki-glow > i")).toHaveCount(26);
+  await expect(card.locator("> .session-success")).toHaveCount(1);
   await expect(page.locator(cut)).toHaveCount(0);
-  await expect(card.locator("img")).toHaveAttribute("src", /wagakki-win\.jpg$/);
+  await expect(card.locator("img")).toHaveAttribute("src", /wa-win\.jpg$/);
   await expect(page.locator(bad)).toHaveCount(0);
   await halt(page, "3");
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -87,16 +91,17 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await page.reload();
   await expect(card).toHaveAttribute("data-restored");
   await expect(card.locator("b")).toBeVisible();
-  await expect(card.locator("b")).toHaveText("成功！");
+  await expect(card.locator("b")).toHaveText("セッション成功");
   await expect(card.locator(".gold-letters")).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await lever(page);
   await expect(card).toBeHidden();
   await expect(page.locator("#encoreStart")).toHaveText("超ライブRUSH！");
   await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+  await expect(page.locator("html")).toHaveAttribute("data-star", "yes");
   await expect(page.locator("html")).toHaveAttribute(
     "data-letters",
-    "上位ライブRUSH確定|成功！",
+    "上位ライブRUSH確定",
   );
 });
 
@@ -300,7 +305,7 @@ test("上位前半STの途中に戻るレバーでも開演。見出しはライ
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
   const saved = await page.evaluate(
-    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+    () => JSON.parse(window.testSave.getItem("melslot.v3") ?? "").s,
   );
   expect(saved).toMatchObject({
     mode: "rush",

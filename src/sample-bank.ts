@@ -56,9 +56,10 @@ export const packedCues = [
   "rapidStop",
   "bonusTitle",
   "episodeHit",
-  "sessionChime",
+  null, // Keep the retired lamp sound slot in existing MSF1 banks.
   "pageTurn",
   "revivalTitle",
+  "sessionRewind",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

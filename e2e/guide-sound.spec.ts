@@ -151,11 +151,11 @@ test("ミュート後の再開・SE音量ゼロ・リロードで導光板の音
   expect(await jackpots(page)).toHaveLength(0);
 });
 
-test("セッション最終ゲームのBAR揃いで導光板と合成音を出さない", async ({
+test("和楽器セッション合奏突破の次レバーで導光板を出し、合成音を出さない", async ({
   page,
 }) => {
   await fixedClock(page);
-  await forceDetails(page, "high", {
+  await forceDetails(page, "extra", {
     game: "8",
     role: "bell",
     result: "now",
@@ -168,11 +168,8 @@ test("セッション最終ゲームのBAR揃いで導光板と合成音を出�
   await expect(page.locator(plate)).toHaveCount(0);
   expect((await read(page)).started).toBe(0);
   await page.click("#lowerPanel");
-  await expect(page.locator(plate)).toHaveCount(0);
-  expect(await jackpots(page)).toHaveLength(0);
-  for (const key of "213") await page.keyboard.press(key);
-  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
-  await expect(page.locator(plate)).toHaveCount(0);
+  await expect(page.locator(plate)).toHaveCount(1);
+  await page.clock.runFor(4630);
   const fanfare = await jackpots(page);
   expect(fanfare).toHaveLength(1);
   expect(fanfare[0].stop).toBeUndefined();
@@ -180,11 +177,7 @@ test("セッション最終ゲームのBAR揃いで導光板と合成音を出�
   expect(await read(page)).toEqual(silent);
   await page.keyboard.press("Space");
   await expect(page.locator(plate)).toHaveCount(0);
-  await page.clock.runFor(2499);
-  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
-  await page.clock.runFor(1);
-  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(0);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("#awardArt span")).toHaveText("上位ライブRUSH確定");
   await page.clock.runFor(130);
   await expect(page.locator(plate)).toHaveCount(0);
   expect(await jackpots(page)).toEqual(fanfare);

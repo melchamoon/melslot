@@ -340,7 +340,10 @@ test("突入札を出したまま3停止し、貸出後の有効レバーだけ�
   await expect(page.locator("#coins")).toHaveText("497");
   await expect(page.locator("#games")).toHaveText("4");
   await expect(page.locator("#phrase")).toHaveCount(0);
-  await expect(page.locator("#count")).toHaveText("残り 7 G");
+  await expect(page.locator("#count")).toHaveText("残り 8 G");
+  await expect(page.locator(".performance [data-current]")).toHaveText(
+    "ドラム",
+  );
   await page.keyboard.press("2");
   await expect(page.locator(".spinning")).toHaveCount(2);
 });

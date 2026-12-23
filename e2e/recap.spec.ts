@@ -19,9 +19,9 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await spin();
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#phrase")).toHaveCount(0);
-  for (let i = 0; i < 7; i++) await spin();
+  for (let i = 0; i < 9; i++) await spin();
   await expect(page.locator("#stage")).toHaveText("超セッション");
-  await expect(page.locator("#count")).toHaveText("残り 1 G");
+  await expect(page.locator("#count")).toHaveText("残り 0 G");
   await expect(page.locator("#phrase")).toHaveCount(0);
   await page.reload();
   await page.keyboard.press("Space");
@@ -42,7 +42,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   const read = () =>
     page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
   expect(await read()).toMatchObject({
-    games: 9,
+    games: 11,
     at: 0,
     mode: "normal",
     spin: null,
@@ -74,7 +74,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
     path: "test-results/" + testInfo.project.name + "/failure.png",
   });
   expect(await read()).toMatchObject({
-    games: 9,
+    games: 11,
     at: 0,
     mode: "normal",
     spin: { stopped: [], verdict: { won: false, kind: "high" } },
@@ -88,7 +88,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   for (const key of "21") await page.keyboard.press(key);
   const settled = await read();
   expect(settled).toMatchObject({
-    games: 10,
+    games: 12,
     spin: null,
     resultNotice: { won: false, kind: "high" },
   });
@@ -110,7 +110,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await expect(failure).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await read()).toMatchObject({
-    games: 10,
+    games: 12,
     coins: bet.coins,
     resultNotice: null,
   });

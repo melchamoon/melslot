@@ -11,6 +11,7 @@ import { showFinaleStill, showing } from "./movie.ts";
 import { showMedals } from "./payout-counter.ts";
 import { displayedScene } from "./scene-view.ts";
 import { setScene } from "./show.ts";
+import { showPerformance } from "./session-performance.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showSuspense } from "./suspense.ts";
 
@@ -77,5 +78,6 @@ export function renderPlayScreen(
     recap ||
     speed > 1;
   stageFilm(view, filmCovered);
+  showPerformance(s, view, reveal.active);
   return fresh;
 }

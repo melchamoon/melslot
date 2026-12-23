@@ -24,8 +24,10 @@ await test("設定0は天井前の直撃・練習・スタンプ・通常CZで�
       Object.assign(s, { setting: 0, mode: "cz", high, left: 1, since: 200 });
       assert(start(s, role, () => 0));
       assert.equal(s.spin?.event, "");
-      assert.notEqual(s.spin?.intensity, "rainbow");
+      assert.equal(s.spin?.signal, undefined);
       for (const i of [0, 1, 2]) assert(stop(s, i));
+      assert.equal(s.left, 0);
+      playGame(s, "miss", 0.99);
       assert.equal(s.mode, "normal");
       assert.equal(s.at, 0);
     }

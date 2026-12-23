@@ -304,7 +304,7 @@ await test("満タンなら前半の残数消化後、後半なら払い出し�
         play(s, "miss");
       }
       assert.equal(s.mode, upper ? "rush" : "extra");
-      assert.equal(s.left, upper ? 50 : 10);
+      assert.equal(s.left, upper ? 50 : 8);
       assert.equal(s.points, 0);
       assert.equal(s.upper, upper);
     }

@@ -43,7 +43,9 @@ test("試写の描画が止まっても導光板の着地音は一度だけ鳴�
   await expect(page.locator(".light-guide")).toBeVisible();
   const card = page.locator("#awardArt:not([data-primed])");
   await expect(card).toBeVisible({ timeout: 9500 });
-  await expect(card.locator("> div")).toHaveText("セッション 突入！");
+  await expect(card.locator("> div")).toHaveText(
+    "セッションチャレンジ セッション成功でボーナス！？",
+  );
   await expect(card.locator(".entry-dust i")).toHaveCount(13);
   await expect(page.locator(".lcd > video")).toBeHidden();
   const log = (await playLog(page)).filter((take) => take.key !== "dialogue");

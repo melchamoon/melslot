@@ -255,18 +255,15 @@ for (const reload of [false, true])
       await heard(page, 0, 1);
 
       await lever(page);
-      await stop(page, "31");
-      expect((await heard(page, 0, 1)).stopped).toEqual([]);
-      await stop(page, "2");
-      await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+      await expect(page.locator(".light-guide")).toBeVisible();
+      await page.clock.runFor(4630);
       expect((await heard(page, 0, 1)).stopped).toEqual([former.frames]);
       expect(
         (await playLog(page)).filter((t) => t.key === "jackpot"),
       ).toHaveLength(1);
-      await page.clock.runFor(2630);
       await expect(page.locator('#awardArt[data-kind="upper"]')).toBeVisible();
       await expect(page.locator("#encoreStart")).toHaveCount(0);
-      await expect(page.locator("#awardArt b")).toHaveText("成功！");
+      await expect(page.locator("#awardArt b")).toHaveText("セッション成功");
       await expect(page.locator("#count")).toHaveText("残り 50 G");
       await stop(page);
       await heard(page, 0, 1);

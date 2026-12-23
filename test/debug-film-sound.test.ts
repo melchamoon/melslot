@@ -22,13 +22,14 @@ function preview(clip: Preview, fx = 65, cabinetMusic: Music = "normal") {
   return { score, log };
 }
 
-await test("演出プレビュー10種に現行の曲とST突入音を割り当てる", () => {
+await test("演出プレビュー11種に現行の曲とST突入音を割り当てる", () => {
   const cases = {
     drum: ["songDrum", "chime:drum"],
     guitar: ["songGuitar", "chime:guitar"],
     duo: ["songDuo", "chime:duo"],
     session: ["session", "reveal"],
     "high-session": ["session", "reveal"],
+    "wa-session": ["festival", "reveal"],
     live: [null, "stEntry"],
     finale: ["finale", ""],
     "stage-drum": ["originalBonus", ""],
@@ -41,6 +42,7 @@ await test("演出プレビュー10種に現行の曲とST突入音を割り当�
     "duo",
     "session",
     "high-session",
+    "wa-session",
     "live",
     "finale",
     "stage-drum",
@@ -89,7 +91,7 @@ await test("ライブ開幕はSEゼロでSTの実曲に切り替える", () => {
 });
 
 await test("セッションの試写は着地で一度だけ昇格音を鳴らし、停止後は鳴らさない", () => {
-  for (const clip of ["session", "high-session"] as const) {
+  for (const clip of ["session", "high-session", "wa-session"] as const) {
     const { score, log } = preview(clip);
     score.land();
     score.land();

@@ -45,7 +45,8 @@ export function filmScore(clip: Preview, audio: Playback) {
       break;
     case "session":
     case "high-session":
-      track = "session";
+    case "wa-session":
+      track = clip === "wa-session" ? "festival" : "session";
       pending.push(audio.previewSample("reveal"));
       landing = () => pending.push(audio.previewSample("rise"));
       break;

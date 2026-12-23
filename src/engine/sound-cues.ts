@@ -16,7 +16,7 @@ export function payoutCue(s: GameState, spin: Spin) {
   if (role === "replay") {
     // The failure card's replay sounds the same on either rematch outcome.
     const rematch = spin.rush?.final && spin.verdict?.kind === "hold";
-    return s.replay && (!s.verdict || rematch) ? "replay" : "";
+    return s.replay && (!s.verdict || rematch || !!s.run) ? "replay" : "";
   }
   if (!s.pay) return "";
   if (role === "chance" || role === "strong") return "session";

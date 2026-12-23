@@ -13,7 +13,6 @@ import { beat } from "./audio.ts";
 import { performanceRate } from "./bonus-track.ts";
 import { currentLegend } from "./engine/legend.ts";
 import { gameZone } from "./engine/zone.ts";
-import { showWagakki } from "./wagakki.ts";
 import { showRushScenes } from "./encore-scenes.ts";
 import { showPrologue } from "./prologue-scenes.ts";
 import { showSessionStage } from "./session-stage.ts";
@@ -125,7 +124,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   showPrologue(prologue, busy || !!s.scene || document.hidden);
   showRushScenes(s, busy || document.hidden);
   showSessionStage(s);
-  showWagakki(s, busy || document.hidden);
+
   const next = camera(s, busy || document.hidden);
   if (!next) {
     if (view) clear();

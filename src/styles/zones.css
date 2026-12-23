@@ -12,10 +12,13 @@
   background-image: url(/assets/frets.jpg);
 }
 [data-zone="cz"] .lcd {
-  background-image: url(/assets/session.jpg);
+  background-image: url(/assets/cz-intro.webp);
 }
 [data-zone="cz"][data-high] .lcd {
-  background-image: url(/assets/session-high.jpg);
+  background-image: url(/assets/high-intro.webp);
+}
+[data-mode="extra"] .lcd {
+  background-image: url(/assets/wa-intro.webp);
 }
 [data-zone="at"][data-track="drum"] .lcd {
   background-image: url(/assets/stage-red.jpg);

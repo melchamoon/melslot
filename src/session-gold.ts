@@ -1,7 +1,7 @@
 // No gameplay RNG. A short, one-shot scatter leaves both faces clear.
-export function playBarGold(award: HTMLElement) {
+export function playSessionGold(award: HTMLElement) {
   const gold = document.createElement("section");
-  gold.className = "bar-gold";
+  gold.className = "session-gold";
   gold.setAttribute("aria-hidden", "true");
   for (let j = 0; j < 40; j++) {
     const dot = document.createElement("i");

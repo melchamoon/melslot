@@ -8,6 +8,7 @@ import { holdDetails } from "./hold.ts";
 import { Form, type MarkBlock } from "./draw-fields.ts";
 import { rushGames } from "../engine/rush.ts";
 import type { Flag, Hint } from "../engine/types.ts";
+import { sections, festivalSections } from "../engine/session-run.ts";
 import { sessionGames, type CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
 import { challenges } from "../engine/practice.ts";
@@ -166,15 +167,15 @@ function practice(flag: Flag, f: Form): PracticeDetails {
 function session(kind: CZPreset["kind"], f: Form) {
   const upper = kind === "extra";
   const length = sessionGames[kind];
+  const partLabels = upper ? festivalSections : sections;
   const choice = f.pick("result", "セッションの抽選", [
     ["auto", "通常抽選"],
-    ["now", "即当選"],
-    ["miss", "このGは非当選"],
-    ["fail", "最終Gで失敗"],
-    ...(upper ? [["revive", "最終Gで復活"] as const] : []),
+    ["now", partLabels.at(-1) + "突破"],
+    ["miss", "このGは再挑戦"],
+    ["fail", "残り0Gで終了"],
   ]);
   const game =
-    choice === "revive" || choice === "fail"
+    choice === "fail"
       ? length
       : f.pick(
           "game",
@@ -185,46 +186,37 @@ function session(kind: CZPreset["kind"], f: Form) {
           ),
         );
   const result = choice === "fail" ? "miss" : choice;
-  const role = f.pick(
-    "role",
-    "当該Gの役",
-    [
-      ["miss", "ハズレ"],
-      ["bell", "ベル"],
-      ["replay", "リプレイ"],
-      ["cherry", "通常チェリー"],
-      ["melon", "スイカ"],
-      ["chance", "弱セッション目"],
-      ...(result === "auto"
-        ? ([
-            ["strong", "強セッション目"],
-            ["middleCherry", "中段チェリー"],
-            ["", "通常抽選"],
-          ] as const)
-        : []),
-    ],
-    result === "auto" ? "" : "miss",
-  );
-  const timing =
-    result === "revive" || result === "miss"
-      ? "auto"
-      : f.pick("timing", "SESSIONランプ", [
-          auto,
-          ["lever", "レバーON"],
-          ["first", "第1停止"],
-          ["second", "第2停止"],
-          ["third", "第3停止"],
-          ["delay", "遅れ（500ms）"],
-        ]);
-  const preset: CZPreset = { kind, result, game, timing };
-  if (result !== "miss") {
-    const chime = f.pick("chime", "告知音", [
-      auto,
-      ["on", "キュイン4"],
-      ["off", "無音"],
-    ]);
-    if (chime !== "auto") preset.chime = chime === "on";
-  }
+  const role =
+    choice === "fail"
+      ? "miss"
+      : f.pick(
+          "role",
+          "当該Gの役",
+          [
+            ["miss", "ハズレ"],
+            ["bell", "ベル"],
+            ["replay", "リプレイ"],
+            ["cherry", "通常チェリー"],
+            ["melon", "スイカ"],
+            ["chance", "弱セッション目"],
+            ...(result === "auto"
+              ? ([
+                  ["strong", "強セッション目"],
+                  ["middleCherry", "中段チェリー"],
+                  ["", "通常抽選"],
+                ] as const)
+              : []),
+          ],
+          result === "auto" ? "" : "miss",
+        );
+  const preset: CZPreset = { kind, result, game };
+  if (choice === "fail") preset.overtime = true;
+  if (choice !== "now")
+    preset.part = f.pick(
+      "part",
+      "演奏パート",
+      partLabels.map((name, i) => [i, name] as const),
+    );
   return { zone: "cz", preset, role } as const;
 }
 

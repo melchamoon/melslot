@@ -254,7 +254,7 @@ await test("掛け合いは停止に合わせて進み、第3停止の返事を�
   t.after(fixTalkDraw(0).restore);
   // A bell keeps the reply.
   const s = draw({ mode: "cz", left: 5 }, "bell");
-  assert.equal(s.spin?.intensity, undefined);
+  assert.equal(s.spin?.signal, undefined);
   const old = structuredClone(s);
   const a = playLine(s);
   assert(a.speaker);
@@ -330,13 +330,12 @@ await test("超セッションの赤い返事は赤のまま。当落・V確定�
     playLine(draw({ mode: "cz", high: true, left: 5 }, "cherry", 0.3)).strong,
     false,
   );
-  for (const timing of ["lever", "first", "delay"] as const) {
+  {
     const s = initial();
     prepareCZ(s, {
       kind: "high",
       game: 2,
       result: "miss",
-      timing,
     });
     // A strong role promises the rainbow, so its lines stay red.
     assert(start(s, "strong", () => 0.98));
@@ -358,7 +357,10 @@ await test("超セッションの赤い返事は赤のまま。当落・V確定�
     const reply = closingWords(s);
     assert(reply.text);
     const closing = third(s, 2);
-    if (s.verdict?.won ? s.verdict.session : s.verdict?.kind === "cz")
+    if (
+      s.run ||
+      (s.verdict?.won ? s.verdict.session : s.verdict?.kind === "cz")
+    )
       assert.deepEqual(closing, reply);
     else {
       assert.equal(closing.text, "");

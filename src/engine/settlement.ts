@@ -1,3 +1,4 @@
+import { sessionEntry } from "./session-run.ts";
 import { livePointLimit } from "./live-points.ts";
 import { medalDifference } from "./medals.ts";
 import { normalCeiling } from "./ceiling.ts";
@@ -71,7 +72,7 @@ export function rewriteStoryFailure(s: GameState, verdict: Verdict | null) {
   showVerdict(s, win);
   spin.verdict = win;
 }
-function upperAward(s: GameState, drive = false, revive = false) {
+function upperAward(s: GameState, drive = false) {
   if (!s.live) openLive(s);
   if (drive) {
     startLegend(s);
@@ -82,7 +83,7 @@ function upperAward(s: GameState, drive = false, revive = false) {
   s.mode = "rush";
   s.phase = "main";
   s.left = rushGames.main;
-  announce(s, "live", revive ? "復活！　上位ライブへ" : "上位ライブRUSH！");
+  announce(s, "live", "上位ライブRUSH！");
 }
 function beginCZ(s: GameState, type: Party, drive = false) {
   const guaranteed = type === "extra" && s.upperTicket;
@@ -91,6 +92,7 @@ function beginCZ(s: GameState, type: Party, drive = false) {
   s.phase = "";
   s.high = type === "high";
   s.upperTicket = false;
+  delete s.run;
   s.left = sessionGames[type];
   if (type === "extra") {
     if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
@@ -441,9 +443,16 @@ export function advanceGame(s: GameState, spin: Spin) {
     case "cz":
       if (event === "pass") {
         if (s.mode === "cz") return beginAT(s, track, s.returning);
-        return upperAward(s, false, !!spin.revive);
+        return upperAward(s);
       }
-      if (--s.left > 0) return;
+      if (sessionEntry(spin.verdict) && !s.run) return;
+      if (s.run) {
+        if (s.left > 0) {
+          s.left--;
+          return;
+        }
+        if (s.run.locked || s.lastRole !== "miss") return;
+      } else if (--s.left > 0) return;
       if (s.mode === "extra") return finishAT(s);
       if (s.since >= 101) s.returning = false;
       s.mode = "normal";

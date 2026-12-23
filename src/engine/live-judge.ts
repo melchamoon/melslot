@@ -108,7 +108,6 @@ export function validJudge(s: GameState) {
       spin.event ||
       spin.rush ||
       spin.points ||
-      spin.intensity ||
       spin.cue ||
       !!spin.nav !==
         (spin.role === "bell" &&

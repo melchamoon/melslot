@@ -194,6 +194,12 @@ const trigger: Start<AudioBuffer, GainNode> = (
   const volume = ctx.createGain();
   volume.gain.value = sample.level;
   source.buffer = sample.buffer;
+  const rewindEnd =
+    key === "sessionRewind" ? ctx.currentTime + delay + 1.07 : 0;
+  if (rewindEnd) {
+    volume.gain.setValueAtTime(sample.level, rewindEnd - 0.12);
+    volume.gain.linearRampToValueAtTime(0, rewindEnd);
+  }
   if (SLOT_LOCAL_DEBUG)
     window.dispatchEvent(
       new CustomEvent("melslot-audio-source", {
@@ -209,6 +215,7 @@ const trigger: Start<AudioBuffer, GainNode> = (
   if (offset) source.start(delay ? ctx.currentTime + delay : 0, offset);
   else if (delay) source.start(ctx.currentTime + delay);
   else source.start();
+  if (rewindEnd) source.stop(rewindEnd);
   return (duration) => {
     if (duration === 0) {
       volume.disconnect();
@@ -216,6 +223,7 @@ const trigger: Start<AudioBuffer, GainNode> = (
       return;
     }
     const now = ctx.currentTime;
+    if (rewindEnd) volume.gain.cancelScheduledValues(now);
     volume.gain.setValueAtTime(volume.gain.value, now);
     volume.gain.linearRampToValueAtTime(0, now + duration);
     source.stop(now + duration + 0.001);

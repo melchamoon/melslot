@@ -98,7 +98,7 @@ for (const [flag, stage] of [
         await expect(page.locator("#practiceRail")).toBeVisible();
       if (flag === "cz") {
         await expect(page.locator("#phrase")).toHaveCount(0);
-        await expect(page.locator("#count")).toHaveText("残り 7 G");
+        await expect(page.locator("#count")).toHaveText("残り 8 G");
       }
       if (flag === "hold") {
         await expect(page.locator("#stStory[data-step='1']")).toBeVisible();

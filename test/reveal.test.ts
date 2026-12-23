@@ -331,7 +331,7 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
   for (const kind of ["cz", "high", "extra"] as const) {
     const s = initial();
     play(s, kind);
-    while (s.left > 1) {
+    while (s.left > 0) {
       play(s, "miss");
       assert.equal(s.verdict, null);
     }
@@ -347,17 +347,19 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
   }
 });
 
-await test("上位CZからのAT直行もDUAL当選も、次のレバーでBARから本回転に入る", () => {
+await test("上位CZからのAT直行もDUAL当選も、次のレバーでセッション図柄が揃う", () => {
   for (const role of ["strong", "middleCherry"] as const) {
     const s = initial();
     play(s, "extra");
+    play(s, "miss");
     play(s, role);
+    for (let i = 0; i < 3; i++) play(s, "miss");
     const t = restore(s);
     const dual = role === "middleCherry";
     assert.equal(t.verdict?.kind, dual ? "legend" : "upper");
     assert(t.verdict?.won && t.verdict.session?.kind === "extra");
     assert(start(t, "miss", () => 0.98));
-    assert.deepEqual(t.centers, [5, 5, 5]);
+    assert.deepEqual(t.positions, revealPositions());
     assert.deepEqual(t.spin?.verdict, s.verdict);
     assert.deepEqual(restore(t).spin, t.spin);
     assert.equal(t.verdict, null);

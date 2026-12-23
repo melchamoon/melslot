@@ -6,7 +6,7 @@ import { addSaveInitScript } from "./save-script.ts";
 import { choose, forceDetails, openDebug } from "./debug.ts";
 
 test.use({ hasTouch: true });
-test("公開版の小画面でSESSION当選からタッチ操作でBARを揃える", async ({
+test("公開版の小画面でSESSION当選からセッション柄を自動で揃える", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -19,37 +19,34 @@ test("公開版の小画面でSESSION当選からタッチ操作でBARを揃え�
       );
       Math.random = () => 0;
     },
-    { ...initial(), setting: productionSetting, mode: "extra", left: 5 },
+    {
+      ...initial(),
+      setting: productionSetting,
+      mode: "extra",
+      left: 5,
+      run: { part: 3, clear: false, locked: false, drive: false },
+    },
   );
   await page.goto(productionURL);
   const lamp = page.locator("#sessionLamp");
-  await expect(lamp).toHaveAttribute("data-state", "off");
+  await expect(lamp).toHaveCount(0);
   await pullLever(page);
   for (const i of [2, 0, 1]) await page.locator(".stops button").nth(i).click();
-  await expect(lamp).toHaveAttribute("data-state", "on");
-  const filter = await lamp.evaluate((el) => getComputedStyle(el).filter);
-  const box = (await lamp.boundingBox())!;
-  const reels = (await page.locator("#reels").boundingBox())!;
-  expect(box.x + box.width).toBeLessThan(reels.x);
-  expect(box.y).toBeGreaterThan(reels.y + reels.height / 2);
+  await expect(lamp).toHaveCount(0);
   await pullLever(page);
-  await expect(page.locator(".bar-cut")).toBeVisible();
-  await page.locator(".reel").nth(1).tap();
-  await page.locator(".stops button").first().tap();
-  await page.click("#lowerPanel");
-  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
-  await expect(lamp).toHaveAttribute("data-state", "on");
-  await expect(lamp).toHaveCSS("filter", filter);
+  await expect(page.locator(".light-guide")).toBeVisible();
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: 8000,
+  });
   await expect(page.locator("#awardArt")).toContainText("DUAL DRIVE");
-  await expect(lamp).toHaveAttribute("data-state", "off");
+  await expect(lamp).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
-test("4倍速オートでBARを揃えて本回転を精算する", async ({ page }) => {
+test("4倍速オートでは逆回転を省略して本回転を精算する", async ({ page }) => {
   await page.goto("/");
-  await forceDetails(page, "cz", {
+  await forceDetails(page, "extra", {
     game: "2",
     result: "now",
-    timing: "lever",
     role: "bell",
   });
   await pullLever(page);
@@ -58,6 +55,6 @@ test("4倍速オートでBARを揃えて本回転を精算する", async ({ page
   await choose(page, "autoSpeed", 4);
   await page.selectOption("#autoPause", "never");
   await page.click("#auto");
-  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#games")).not.toHaveText("1");
 });

@@ -45,23 +45,22 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
   };
 }
 
-function lamp(flag: Party): Highlight {
+function sessionWin(flag: Party): Highlight {
   return {
     id: flag,
-    label: flags[flag] + "・ランプ点灯",
+    label: flags[flag] + (flag === "extra" ? "・合奏突破" : "・ユニゾン突破"),
     image: {
-      cz: "assets/session",
-      high: "assets/session-high",
-      extra: "assets/wagakki",
+      cz: "assets/cz-win",
+      high: "assets/high-win",
+      extra: "assets/wa-win",
     }[flag],
     flag,
     details: {
       game: "4",
       result: "now",
       role: "miss",
-      timing: "lever",
     },
-    guide: "ランプ点灯後、1G遊んで次のレバーでBARを狙おう！",
+    guide: "第3停止で集中線が入り、次のレバーでセッション柄が揃います。",
   };
 }
 
@@ -179,7 +178,7 @@ export function highlights(): Group[] {
     },
     {
       name: "セッション",
-      scenes: [lamp("cz"), lamp("high"), lamp("extra")],
+      scenes: [sessionWin("cz"), sessionWin("high"), sessionWin("extra")],
     },
     section("intro", "初回ST"),
     section("main", "前半ST"),

@@ -1,0 +1,110 @@
+import { activeCeiling } from "./ceiling.ts";
+import { rareRole } from "./rules.ts";
+import type { CZPreset } from "./session-cz.ts";
+import type { GameState, Outcome, Random, Role, Verdict } from "./types.ts";
+
+export const sections = ["ドラム", "ギター", "掛け合い", "ユニゾン"] as const;
+export const festivalSections = [
+  "和太鼓",
+  "三味線",
+  "掛け合い",
+  "合奏",
+] as const;
+export function sessionEntry(v: Verdict | null | undefined) {
+  return (
+    !!v?.won && (v.kind === "extra" || v.kind === "cz" || v.kind === "high")
+  );
+}
+
+export interface SessionRun {
+  part: number;
+  clear: boolean;
+  locked: boolean;
+  drive: boolean;
+}
+
+// Eight attempts plus paying extensions. Calibrated against the previous
+// 8-spin draw for each setting, including the last game's rare-role guarantee.
+const rates = {
+  // Match the old 10-game festival including its last-game revival.
+  extra: [
+    0.295611, 0.48348, 0.488892, 0.493461, 0.501547, 0.506592, 0.462257,
+    0.443525,
+  ],
+  cz: [0, 0.39221, 0.39678, 0.40064, 0.40746, 0.41172, 0.37426, 0.35712],
+  high: [0, 0.56433, 0.5704, 0.57554, 0.58464, 0.59033, 0.54063, 0.51546],
+};
+
+export function drawSection(
+  s: GameState,
+  role: Role,
+  common: boolean,
+  rng: Random,
+  preset?: CZPreset,
+): Outcome {
+  const prev = s.run;
+  const last = sections.length - 1;
+  const forced = preset?.result;
+  const part =
+    forced === "now"
+      ? last
+      : (preset?.part ??
+        (prev ? Math.min(last, prev.part + Number(prev.clear)) : 0));
+  const run: SessionRun = {
+    part,
+    clear: false,
+    locked: prev?.locked ?? false,
+    drive: prev?.drive ?? false,
+  };
+  s.run = run;
+  const festival = s.mode === "extra";
+  if (!festival && s.since + 1 >= activeCeiling(s)) {
+    run.clear = true;
+    return s.setting === 0 || run.drive ? "legend" : "pass";
+  }
+  if (forced === "miss") return "";
+  if (forced === "now") {
+    run.clear = true;
+    return "pass";
+  }
+  const middle = role === "middleCherry";
+  const rare = middle || rareRole(role);
+  if ((festival || s.setting !== 0) && rare) {
+    if (middle && (festival || rng() < 0.125)) run.drive = true;
+    if (middle || role === "strong" || rng() < 0.25) run.locked = true;
+  }
+  const chance =
+    rates[festival ? "extra" : s.high ? "high" : "cz"][s.setting] +
+    (common || role === "replay" ? 0.12 : 0);
+  run.clear =
+    run.locked || rare || ((s.left > 0 || role !== "miss") && rng() < chance);
+  if (part !== last) return "";
+  if (!festival && s.setting === 0) run.clear = false;
+  return run.clear ? (run.drive ? "legend" : "pass") : "";
+}
+
+export function restoreRun(s: GameState, saved: GameState) {
+  const r = saved.run;
+  if (!r) {
+    if (
+      (s.mode === "extra" || s.mode === "cz") &&
+      s.spin &&
+      !sessionEntry(s.spin.verdict)
+    ) {
+      const clear = !!s.spin.signal;
+      s.run = { part: clear ? 3 : 0, clear, locked: false, drive: false };
+    }
+    return;
+  }
+  if (
+    !Number.isInteger(r.part) ||
+    r.part < 0 ||
+    r.part >= sections.length ||
+    typeof r.clear !== "boolean" ||
+    typeof r.locked !== "boolean" ||
+    typeof r.drive !== "boolean" ||
+    (r.drive && !r.locked)
+  )
+    throw Error("invalid session progress");
+  s.run = { part: r.part, clear: r.clear, locked: r.locked, drive: r.drive };
+}

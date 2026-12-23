@@ -1,3 +1,4 @@
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -7,18 +8,11 @@ import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(
-    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
-  );
-}
-function row(page: Page, at: number) {
-  return page
-    .locator(".reel .strip")
-    .evaluateAll(
-      (strips, n) =>
-        strips.map((strip) => strip.children[n].getAttribute("data-symbol")),
-      at,
-    );
+  return page.evaluate(() => {
+    const data = window.testSave.getItem("melslot.v3");
+    if (!data) throw new Error("保存データがありません");
+    return JSON.parse(data).s;
+  });
 }
 async function press(page: Page, keys = "123") {
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -31,113 +25,186 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-for (const [step, timing] of [
-  "lever",
-  "first",
-  "second",
-  "third",
-  "delay",
-].entries()) {
-  test("SESSIONランプ " + timing, async ({ page }) => {
-    await forceDetails(page, "high", {
-      result: "now",
-      game: "4",
-      role: "bell",
-      timing,
-    });
-    const lamp = page.locator("#sessionLamp");
-    await pullLever(page);
-    for (let i = 0; i <= 3; i++) {
-      if (i) await press(page, String(i));
-      await expect(lamp).toHaveAttribute(
-        "data-state",
-        i >= step ? "on" : "off",
+for (const [kind, prefix, lines] of [
+  [
+    "cz",
+    "cz",
+    [
+      "リズムを掴め…！",
+      "乗れるか…！？",
+      "応えられるか…！？",
+      "ひとつになれ！！",
+    ],
+  ],
+  [
+    "high",
+    "high",
+    ["火をつけろ…！", "かき鳴らせ！", "応えてみせろ！", "限界を超えろ！！"],
+  ],
+  [
+    "extra",
+    "wa",
+    ["打ち鳴らせ…！", "響かせろ…！", "呼吸を合わせろ！", "咲き誇れ！！"],
+  ],
+] as const)
+  test(
+    kind + " 突入Gは判定なし。各停止で演奏、集中線から次レバーで突破・再挑戦",
+    async ({ page }, info) => {
+      await observeTakes(page);
+      const names =
+        kind === "extra"
+          ? ["和太鼓", "三味線", "掛け合い", "合奏"]
+          : ["ドラム", "ギター", "掛け合い", "ユニゾン"];
+      await forceNext(page, kind);
+      await pullLever(page);
+      await press(page);
+      await forceNext(page, "strong");
+      await pullLever(page);
+      await finishReveal(page);
+      await press(page, "1");
+      await page.reload();
+      await readyTakes(page);
+      await press(page, "23");
+      await expect(page.locator("#awardArt")).toContainText(
+        kind === "extra" ? "和楽器セッション" : "セッションチャレンジ",
       );
-    }
-    await expect(lamp).toHaveAttribute("data-state", "on");
-    await page.keyboard.press("b");
-    await page.reload();
-    await expect(lamp).toHaveAttribute("data-state", "on");
-    await forceNext(page, "bell");
-    await pullLever(page);
-    await expect(page.locator(".bar-cut")).toContainText("BARを狙え");
-    const still = page.locator(".bar-cut img");
-    const held = await read(page);
-    for (const key of "3112") {
-      await press(page, key);
-      expect((await read(page)).spin).toEqual(held.spin);
-      if (key !== "2") {
-        await expect(still).toHaveAttribute("src", /session-win\.jpg$/);
-        await expect(still).toHaveCSS("transform", "none");
+      await expect(page.locator("#awardArt > img")).toHaveAttribute(
+        "src",
+        new RegExp(prefix + "-entry[.]jpg$"),
+      );
+      await page
+        .locator(".lcd")
+        .screenshot({ path: info.outputPath("entry.png") });
+      expect((await read(page)).left).toBe(8);
+      await forceNext(page, "miss");
+      await pullLever(page);
+      const part = page.locator(".performance");
+      const cut = part.locator(":scope > img").last();
+      const current = part.locator("[data-current]");
+      const answer = part.locator(".session-answer");
+      await expect(current).toHaveText(names[0]);
+      await expect(cut).toHaveAttribute("data-cut", "intro");
+      await expect(part.locator("b")).toHaveCount(0);
+      await press(page, "1");
+      await expect(cut).toHaveAttribute("data-cut", "beat");
+      await press(page, "2");
+      await expect(cut).toHaveAttribute("data-cut", "strike");
+      await press(page, "3");
+      await expect(part.locator(".focus-lines")).toBeVisible();
+      await expect(part.locator("b")).toHaveText(lines[0]);
+      await expect(answer).toHaveCount(0);
+      await forceNext(page, "strong");
+      for (const [n, photo] of [
+        "strike",
+        "bend",
+        "groove",
+        "finale",
+      ].entries()) {
+        const name = names[n],
+          line = lines[n];
+        await pullLever(page);
+        await expect(current).toHaveText(name);
+        await expect(part.locator("[data-lit]")).toHaveCount(n);
+        await expect(part.locator("b")).toHaveCount(0);
+        await expect(answer).toHaveText(n ? "突破！" : "もう一度！");
+        if (n < 2) {
+          await answer.evaluate((el) => {
+            for (const a of el.getAnimations({ subtree: true })) {
+              a.pause();
+              a.currentTime = 420;
+            }
+          });
+          const rewinds = (await playLog(page)).filter(
+            (t) => t.key === "sessionRewind",
+          );
+          // Reloading the third stop starts a new page and an empty audio log.
+          expect(rewinds).toHaveLength(n === 0 ? 1 : 0);
+          if (n) await expect(answer.locator(".split")).toHaveCount(2);
+          else
+            expect(
+              await answer
+                .locator("img")
+                .evaluateAll((imgs) => imgs.map((img) => img.dataset.cut)),
+            ).toEqual(["strike", "beat", "intro"]);
+          await page
+            .locator(".lcd")
+            .screenshot({ path: info.outputPath("hit" + n + ".png") });
+        }
+        await press(page, "1");
+        await expect(answer).toHaveCount(0);
+        await press(page, "2");
+        if (n === 1) await page.reload();
+        await expect(cut).toHaveAttribute("data-cut", photo);
+        await expect(current).toHaveText(name);
+        await expect(page.locator("#sessionLamp")).toHaveCount(0);
+        await press(page, "3");
+        await expect(part.locator("b")).toHaveText(line);
+        await expect(part.locator(".focus-lines")).toBeVisible();
         await page.reload();
+        await expect(part.locator("b")).toHaveText(line);
+        await expect(part.locator(".focus-lines")).toBeVisible();
+        await expect(answer).toHaveCount(0);
+        await page
+          .locator(".lcd")
+          .screenshot({ path: info.outputPath("stage" + n + ".png") });
       }
-    }
-    await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
-    await expect(lamp).toHaveAttribute("data-state", "on");
-    expect(await row(page, 1)).toEqual(["5", "5", "5"]);
-    await expect(page.locator(guide)).toHaveCount(0);
-    await expect(page.locator("#awardArt .bar-gold i")).toHaveCount(40);
-    await expect(page.locator("#awardArt b")).toBeEmpty();
-    await expect(page.locator("#awardArt")).toHaveText("ボーナス確定");
-    await page.reload();
-    await expect(page.locator(".bar-gold")).toHaveCount(0);
-    await expect(page.locator(guide)).toHaveCount(0);
-    await expect(lamp).toHaveAttribute("data-state", "off");
-    expect(await read(page)).toMatchObject({
-      games: 1,
-      totalIn: 6,
-      spin: held.spin,
-      left: 100,
-    });
-    await press(page);
-    expect(await read(page)).toMatchObject({
-      games: 2,
-      totalIn: 6,
-      spin: null,
-      left: 85,
-    });
-  });
-}
+      await expect(page.locator("#sessionLamp")).toHaveCount(0);
+      await pullLever(page);
+      await expect(page.locator("#sessionLamp")).toHaveCount(0);
+      await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");
+      expect((await read(page)).positions).toEqual([7, 2, 7]);
+      await expect(page.locator(".bar-cut")).toHaveCount(0);
+      await finishReveal(page);
+      await expect(page.locator("#awardArt b")).toHaveText("セッション成功");
+      await expect(page.locator("#awardArt span")).toHaveText(
+        kind === "extra" ? "上位ライブRUSH確定" : "ボーナス確定",
+      );
+      await expect(page.locator("#awardArt > img")).toHaveAttribute(
+        "src",
+        new RegExp(prefix + "-win[.]jpg$"),
+      );
+      await page.reload();
+      await expect(page.locator("#awardArt b")).toHaveText("セッション成功");
+      await expect(page.locator("#awardArt .session-success")).toBeVisible();
+      await page
+        .locator(".lcd")
+        .screenshot({ path: info.outputPath("win.png") });
+    },
+  );
 for (const kind of ["cz", "high", "extra"]) {
   test(kind + " 最終Gの失敗は次のレバーで告知", async ({ page }) => {
-    await forceDetails(page, kind, { result: "fail", role: "miss" });
+    await forceDetails(page, kind, { result: "fail" });
     await pullLever(page);
     await press(page);
-    await expect(page.locator("#sessionLamp")).toHaveAttribute(
-      "data-state",
-      "off",
-    );
+    await expect(page.locator("#sessionLamp")).toHaveCount(0);
     await pullLever(page);
     await expect(page.locator("#failure")).toHaveAttribute("data-kind", kind);
+    if (kind === "cz")
+      expect(
+        await page
+          .locator("#failure")
+          .evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
+      ).toContain("cz-miss.jpg");
     await press(page);
   });
 }
-for (const result of ["now", "revive", "auto"]) {
-  test("和楽器 BAR " + result, async ({ page }) => {
+for (const result of ["now", "auto"]) {
+  test("和楽器 合奏突破 " + result, async ({ page }) => {
     await forceDetails(
       page,
       "extra",
-      result === "auto" ? { result, role: "middleCherry" } : { result },
+      result === "auto"
+        ? { result, part: "3", role: "middleCherry" }
+        : { result },
     );
     await pullLever(page);
     await press(page);
-    if (result === "revive")
-      await expect(page.locator("#sessionLamp")).toHaveAttribute(
-        "data-state",
-        "off",
-      );
+
     await pullLever(page);
-    await expect(page.locator("#sessionLamp")).toHaveAttribute(
-      "data-state",
-      "on",
-    );
+    await expect(page.locator("#sessionLamp")).toHaveCount(0);
     await finishReveal(page);
     await expect(page.locator("#awardArt")).toContainText(
-      result === "auto"
-        ? "DUAL DRIVE"
-        : result === "revive"
-          ? "復活"
-          : "上位ライブRUSH",
+      result === "auto" ? "DUAL DRIVE" : "上位ライブRUSH",
     );
     await press(page);
     expect((await read(page)).left).toBe(result === "auto" ? 7 : 50);
@@ -186,79 +253,25 @@ test("BONUSの期待演出からレバーでセッション柄を揃える", asy
     await page.click("#lowerPanel");
     await finishReveal(page);
     await expect(result).toBeHidden();
-    await expect(page.locator("#awardArt")).toHaveText("ボーナス確定");
+    await expect(page.locator("#awardArt span")).toHaveText("ボーナス確定");
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
   }
 });
 
-test("突入画に説明を重ねず、リール左下のロゴは非当選なら消灯したまま", async ({
+test("突入画に説明を重ねず、リール左下にSESSIONランプを置かない", async ({
   page,
 }) => {
   const lamp = page.locator("#sessionLamp");
-  const frame = () => lamp.evaluate((el) => getComputedStyle(el).filter);
-  const dark = await frame();
   await forceNext(page, "cz");
   await pullLever(page);
   await press(page);
   await forceNext(page, "miss");
   await pullLever(page);
   await expect(page.locator(guide)).toHaveAttribute("data-tone", "cyan");
-  await expect(lamp).toHaveAttribute("data-state", "off");
+  await expect(lamp).toHaveCount(0);
   await finishReveal(page);
   await expect(page.locator("#awardArt")).not.toContainText("ランプ");
-  await expect(page.locator(".bay > img#sessionLamp")).toBeVisible();
-  await expect(lamp).toHaveCSS("box-shadow", "none");
-  expect(await frame()).toBe(dark);
   await press(page);
-  await expect(lamp).toHaveAttribute("data-state", "off");
-  expect(await frame()).toBe(dark);
-});
-test("BAR停止は次の中段まで等速で正回転する", async ({ page }) => {
-  await forceDetails(page, "cz", { result: "now", role: "miss" });
-  await pullLever(page);
-  await press(page);
-  await pullLever(page);
-  const speeds = await page.locator(".reel").evaluateAll((reels) =>
-    reels.map((reel, i) => {
-      const strip = reel.firstElementChild!;
-      const spin = strip.getAnimations()[0];
-      spin.pause();
-      const period = Number(spin.effect!.getTiming().duration);
-      const cells = strip.children.length - 4;
-      const bar = [...strip.children].findIndex(
-        (e) =>
-          e.getAttribute("data-symbol") === "5" &&
-          e !== strip.firstElementChild,
-      );
-      const travel = [0.5, 9.25, 19.75][i];
-      spin.currentTime = (2 - (bar - 1 + travel) / cells) * period;
-      if (!(reel instanceof HTMLElement)) throw Error("Missing reel");
-      reel.click();
-      const landed = reel.firstElementChild!;
-      const move = landed.getAnimations().find((a) => a.id === "reel-landing")!;
-      move.pause();
-      const duration = Number(move.effect!.getTiming().duration);
-      const top = (part: number) => {
-        move.currentTime = duration * part;
-        return landed.getBoundingClientRect().top;
-      };
-      const initialTop = top(0),
-        mid = top(0.5),
-        end = top(1);
-      move.finish();
-      return {
-        duration,
-        expected: (travel * period) / cells,
-        first: mid - initialTop,
-        second: end - mid,
-      };
-    }),
-  );
-  for (const s of speeds) {
-    expect(s.duration).toBeCloseTo(s.expected, 2);
-    expect(s.first).toBeGreaterThan(0);
-    expect(s.second).toBeCloseTo(s.first, 1);
-  }
-  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+  await expect(lamp).toHaveCount(0);
 });

@@ -18,6 +18,8 @@ export function playSettledCues(
   spin: Spin,
   before: SceneHold | undefined,
 ) {
+  if ((before?.mode === "cz" || before?.mode === "extra") && s.run)
+    playSample("overlayIntroDHalf");
   const addition = driveGainCue(s, spin);
   if (addition) playAdditionSound(addition);
   const cue = payoutCue(s, spin);

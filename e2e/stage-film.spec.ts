@@ -133,7 +133,7 @@ for (const [count, art, name, place] of [
 
 for (const [flag, name, zone, music, art] of [
   ["prelude", "楽曲チャレンジ", "chance", "songDuo", /backstage[.]jpg/],
-  ["cz", "セッション", "cz", "cz", /session[.]jpg/],
+  ["cz", "セッション", "cz", "cz", /cz-intro[.]webp/],
   ["top", "上位RUSHとSTの物語", "at", "upper", /stage-(red|blue)[.]jpg/],
 ] as const) {
   test(

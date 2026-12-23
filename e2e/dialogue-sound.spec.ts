@@ -63,10 +63,7 @@ const played = (page: Page, n: number) =>
     .toMatchObject({ played: n, muted: true, overlap: false });
 
 async function talk(page: Page) {
-  await forceDetails(page, "high", {
-    result: "miss",
-    role: "replay",
-  });
+  await forceDetails(page, "park", { tone: "red", destination: "normal" });
   await page.click("#lowerPanel");
 }
 async function movie(page: Page) {
@@ -76,6 +73,9 @@ async function movie(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(observeChimes);
   await page.addInitScript(observeBubbles);
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
   await page.goto("/");
 });
 
@@ -110,9 +110,6 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   page,
 }) => {
   await fixTalks(page, talkRolls("night.closing"));
-  await page.addInitScript(() => {
-    Math.random = () => 0.98;
-  });
   await page.evaluate(
     (s) => {
       window.testSave.setItem("melslot.v3", JSON.stringify({ s, sound: true }));

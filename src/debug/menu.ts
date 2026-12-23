@@ -268,14 +268,13 @@ export function setupDebug(host: Cabinet) {
       const state = resetForScene(host.state());
       const prefs = debugPreferences();
       const route = button.dataset.sessionPreview ?? "";
-      prefs.force = route === "opening" ? "cz" : "extra";
+      prefs.force =
+        route === "opening" ? "cz" : route === "high" ? "high" : "extra";
       prefs.details = describe(prefs.force, {
         game: "4",
-        result:
-          route === "revive" ? "revive" : route === "legend" ? "auto" : "now",
+        part: "3",
+        result: route === "legend" ? "auto" : "now",
         role: route === "legend" ? "middleCherry" : "miss",
-        timing: "lever",
-        chime: segment("sessionChime").value,
       }).data;
       const [title] = sessionPreviews[route];
       perform(state, prefs, { title, games: 2, playing: true });
@@ -341,9 +340,9 @@ export function setupDebug(host: Cabinet) {
       host.resume();
       host.update();
     };
-    if (id === "session" || id === "high-session")
+    if (id === "session" || id === "high-session" || id === "wa-session")
       playSessionPreview(
-        id === "session" ? "cz" : "high",
+        id === "session" ? "cz" : id === "wa-session" ? "extra" : "high",
         () => score.land(),
         done,
       );

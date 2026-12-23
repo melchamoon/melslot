@@ -1,3 +1,4 @@
+import { drawSection, sessionEntry } from "./session-run.ts";
 import { activeCeiling } from "./ceiling.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
@@ -10,11 +11,10 @@ import { isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
 import { bonusConsumption, isFlag, isRole, roles } from "./rules.ts";
-import { chooseTiming, sessionWin } from "./session-signal.ts";
-import { sessionDraw, takeCZ } from "./session-cz.ts";
+import { sessionWin } from "./session-signal.ts";
+import { takeCZ } from "./session-cz.ts";
 import type {
   Flag,
-  SessionColor,
   GameState,
   Outcome,
   Random,
@@ -32,7 +32,6 @@ const orders = [
   [2, 1, 0],
 ];
 function cherryAward(s: GameState, rng: Random): Outcome {
-  if (s.mode === "extra") return "legend";
   if (s.mode === "normal" || s.mode === "cz")
     return rng() < 0.125 ? "legend" : "at";
   return "";
@@ -93,8 +92,6 @@ export function drawSpin(
 ) {
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
-  let revive = false;
-  let intensity: SessionColor | undefined;
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
   const upperReveal = verdict?.kind === "upper";
@@ -111,7 +108,21 @@ export function drawSpin(
     s.setting === 0 && (s.mode === "normal" || s.mode === "cz");
   const ceilingDrive =
     ceilingOnly && (!force || isRole(force)) && s.since + 1 >= activeCeiling(s);
-  if (ending || deciding || upperReveal) {
+  if (s.mode !== "cz" && s.mode !== "extra") delete s.run;
+  const section =
+    (s.mode === "extra" || s.mode === "cz") &&
+    (!force || isRole(force) || force === "common");
+  if (section && force === "common") role = "bell";
+  const sectionCommon =
+    section &&
+    role === "bell" &&
+    (force === "common" || (!force && commonBell(s, rng)));
+  if (section && sessionEntry(verdict)) {
+    delete s.run;
+    event = "";
+  } else if (section) {
+    event = drawSection(s, role, sectionCommon, rng, czPreset);
+  } else if (ending || deciding || upperReveal) {
     if (force === "common") role = "bell";
     else if (blueTurn && force && orderBell) role = "miss";
     event = "";
@@ -142,24 +153,18 @@ export function drawSpin(
             : "miss";
   } else if (ceilingDrive) {
     event = "legend";
-    if (s.mode === "cz") intensity = "rainbow";
   } else if (role === "middleCherry" && s.mode !== "rush" && !ceilingOnly) {
     event = cherryAward(s, rng);
-    if (s.mode === "cz" || s.mode === "extra") intensity = "rainbow";
   } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
-  else if (s.mode === "cz" || s.mode === "extra") {
-    const outcome = sessionDraw(s, role, rng, czPreset);
-    event = outcome.event;
-    intensity = outcome.color;
-    revive = !!outcome.revive;
-  } else event = "";
-  // 中段チェリーの直行分は cherryAward で決定済み。
+  else event = "";
+  // 中段チェリーの行き先はパート抽選で記録済み。
   const upperPass = s.mode === "extra" && event === "pass";
   if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
   if (
+    !section &&
     !ceilingDrive &&
     role !== "middleCherry" &&
     event === "legend" &&
@@ -206,24 +211,13 @@ export function drawSpin(
         ? pointDraw(s, role, rng)
         : null,
   };
-  if (common) s.spin.common = true;
+  if (common || sectionCommon) s.spin.common = true;
   if (verdict) s.spin.verdict = verdict;
   if (sessionWin(s.mode, event)) {
-    const timing = czPreset?.timing;
-    // Neither presentation draw advances the gameplay RNG.
-    const [phase, sound] = crypto.getRandomValues(new Uint32Array(2));
     s.spin.signal = {
-      chime: czPreset?.chime ?? sound < 2 ** 31,
       kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
-      timing: revive
-        ? "revive"
-        : timing && timing !== "auto"
-          ? timing
-          : chooseTiming(phase / 2 ** 32),
     };
   }
-  if (intensity) s.spin.intensity = intensity;
-  if (revive) s.spin.revive = true;
   if (ending || deciding || upperReveal) {
     if (blueTurn) startBlueTurn(s, s.spin, rng);
     return;
@@ -240,6 +234,7 @@ export function drawSpin(
   }
   // The practice lamps tell common bells from the rest, so decide it first.
   if (
+    !section &&
     !force &&
     (s.mode === "normal" || s.mode === "cz") &&
     role === "bell" &&

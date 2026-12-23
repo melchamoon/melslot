@@ -33,8 +33,8 @@ export function playGuide() {
     scene("練習・楽曲チャレンジ", "rehearsal") +
     arrow("演奏成功") +
     '<div class="flow-pair">' +
-    scene("セッション", "session") +
-    scene("超セッション", "session-high", "成功期待度アップ") +
+    scene("セッション", "cz-entry") +
+    scene("超セッション", "high-entry", "成功期待度アップ") +
     "</div>" +
     arrow("成功") +
     scene("プロローグBONUS", "prologue-sing", "100枚") +
@@ -51,10 +51,10 @@ export function playGuide() {
     '<p class="flow-repeat"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M13 7a5 5 0 1 0-1.5 4.6M13 2v5H8"/></svg>' +
     " ボーナス後もライブRUSH継続</p></section>" +
     arrow("1,000pt到達がチャンス") +
-    scene("上位セッション", "wagakki") +
+    scene("上位セッション", "wa-entry") +
     '<div class="flow-pair"><div>' +
     arrow("成功") +
-    scene("上位ライブRUSH", "wagakki-win") +
+    scene("上位ライブRUSH", "wa-win") +
     "</div><div>" +
     arrow("一部で") +
     '<figure><div class="flow-mystery">？？？</div>' +

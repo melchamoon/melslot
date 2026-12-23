@@ -1,0 +1,106 @@
+.session-gold {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  & i {
+    position: absolute;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fffbd4;
+    opacity: 0;
+    box-shadow: 0 0 1.1cqw 0.36cqw #ffb120a6;
+    animation: session-gold ease-out both;
+  }
+}
+@keyframes session-gold {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift-x), var(--rise-y)) scale(0.45);
+  }
+}
+#awardArt[data-session-win] {
+  & > div b {
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+  }
+  & > svg.session-success {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+  }
+}
+.session-success text {
+  font-family: Dela, var(--font-sans);
+  text-anchor: middle;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  letter-spacing: -1px;
+}
+#awardArt[data-session-win] {
+  &[data-kind="upper"] span {
+    font-size: 8.35cqw;
+  }
+  &[data-kind="legend"] span[data-headline="DUAL DRIVE"] {
+    font-size: 11cqw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm])
+    #awardArt[data-session-win]:not([data-restored])
+    .session-success {
+    & :is(.type, .wing, .light, .glow) {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: encore-pop 340ms 30ms cubic-bezier(0.2, 0.75, 0.22, 1)
+        backwards;
+    }
+    & .wing {
+      animation: encore-wing 330ms ease-out backwards;
+    }
+    & .light {
+      animation-delay: 100ms;
+    }
+    & .glow {
+      animation-delay: 225ms;
+    }
+    & .shine {
+      animation: encore-shine 280ms 325ms both;
+    }
+  }
+}
+@keyframes encore-pop {
+  from {
+    scale: 0.58;
+    opacity: 0;
+  }
+  50% {
+    scale: 1.1;
+    opacity: 1;
+  }
+}
+@keyframes encore-wing {
+  from {
+    translate: -4.8cqw 0;
+    opacity: 0;
+  }
+}
+@keyframes encore-shine {
+  40% {
+    opacity: 0.78;
+  }
+}

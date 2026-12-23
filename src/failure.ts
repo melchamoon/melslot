@@ -18,9 +18,19 @@ const captions = {
 // Until it arrives the card keeps the played stage underneath.
 let still: HTMLImageElement | undefined;
 function primeFailure(s: GameState) {
-  if (still || (s.mode !== "cz" && !s.cue)) return;
+  if (s.mode !== "cz" && s.mode !== "extra" && !s.cue) return;
+  const prefix =
+    s.mode === "extra"
+      ? "wa"
+      : s.mode === "cz"
+        ? s.high
+          ? "high"
+          : "cz"
+        : "session";
+  const src = asset("assets/" + prefix + "-miss.jpg");
+  if (still?.getAttribute("src") === src) return;
   still = new Image();
-  still.src = asset("assets/session-miss.jpg");
+  still.src = src;
 }
 let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 

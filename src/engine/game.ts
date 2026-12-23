@@ -190,8 +190,7 @@ export function stop(
   afterSettlement?: (s: GameState) => void,
 ) {
   const spin = s.spin;
-  if (s.bar || !spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i))
-    return false;
+  if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
@@ -218,7 +217,6 @@ function finishSpin(
   s.verdict = settleVerdict(s, contest, stamp);
   if (s.verdict?.won && spin.signal) {
     s.verdict.session = spin.signal;
-    if (spin.signal.timing === "delay") spin.signal.due = Date.now() + 500;
   }
   if (
     challenge?.story &&

@@ -1,4 +1,4 @@
-import { playBarGold } from "./bar-gold.ts";
+import { playSessionGold } from "./session-gold.ts";
 import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
@@ -17,10 +17,12 @@ import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
 import "./styles/award-lights.css";
 import "./styles/session-entry.css";
-import { isWagakkiAward, playWagakkiAward } from "./wagakki-award.ts";
+import success from "./session-success.svg?raw";
+import "./styles/session-success.css";
 
 type Win = Extract<Verdict, { won: true }>;
-const isSessionEntry = (win: Win) => win.kind === "cz" || win.kind === "high";
+const isSessionEntry = (win: Win) =>
+  win.kind === "cz" || win.kind === "high" || win.kind === "extra";
 interface Card {
   art: string;
   title: string;
@@ -44,39 +46,46 @@ function notice(
 }
 
 function awardCard({ kind, clip, session }: Win): Card {
+  if (session || kind === "upper") {
+    const prefix =
+      session?.kind === "high" ? "high" : session?.kind === "cz" ? "cz" : "wa";
+    return {
+      ...notice("セッション成功"),
+      art: "assets/" + prefix + "-win",
+      detail:
+        kind === "upper"
+          ? "上位ライブRUSH確定"
+          : kind === "legend" && prefix === "wa"
+            ? "DUAL DRIVE"
+            : "ボーナス確定",
+    };
+  }
   switch (kind) {
     case "cz":
       return {
-        art: "assets/session-entry",
-        title: "セッション",
-        detail: "突入！",
+        art: "assets/cz-entry",
+        title: "セッションチャレンジ",
+        detail: "セッション成功でボーナス！？",
         color: "aqua",
       };
     case "high":
       return {
-        art: "assets/high-session",
-        title: "超セッション",
-        detail: "突入！",
+        art: "assets/high-entry",
+        title: "超セッションチャレンジ",
+        detail: "セッション成功でボーナス！？",
         color: "rose",
       };
     case "extra":
       return {
-        art: "assets/wagakki-entry",
+        art: "assets/wa-entry",
         title: "和楽器セッション",
-        detail: "突入！",
-        color: "gold",
-      };
-    case "upper":
-      return {
-        art: "assets/wagakki-win",
-        title: session?.timing === "revive" ? "復活！" : "成功！",
-        detail: session ? "上位ライブRUSH確定" : "和楽器セッション",
+        detail: "セッション成功で上位ライブRUSH！？",
         color: "gold",
       };
     case "opening":
-      return notice(session ? "" : bonusCaption(kind));
+      return notice(bonusCaption(kind));
     case "legend":
-      return notice(session ? "DUAL DRIVE" : "");
+      return notice("");
     case "judge":
       return notice("");
     case "bonus":
@@ -149,7 +158,9 @@ let prepared: HTMLImageElement | undefined;
 let presented: Win | undefined;
 let previewing = false;
 let stopSessionEntry: (() => void) | undefined;
-let stopWagakki: (() => void) | undefined;
+const seal = document.createElement("template");
+seal.innerHTML = success;
+const stars = seal.content.firstElementChild!;
 function prepare(win: Win) {
   const src = asset(awardCard(win).art + ".jpg");
   if (prepared?.getAttribute("src") === src) return;
@@ -158,8 +169,11 @@ function prepare(win: Win) {
   prepared.src = src;
 }
 function dress(win: Win, card: Card, confirmed: boolean) {
-  award.toggleAttribute("data-confirmed", confirmed);
-  award.toggleAttribute("data-bar-win", !!win.session);
+  award.toggleAttribute("data-confirmed", confirmed || win.kind === "upper");
+  award.toggleAttribute(
+    "data-session-win",
+    !!win.session || win.kind === "upper",
+  );
   award.dataset.kind = win.kind;
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
@@ -219,12 +233,11 @@ function removeCard() {
   dropBacking();
   clearAwardFilm();
   lights.remove();
-  award.querySelector(".bar-gold")?.remove();
-  delete award.dataset.barWin;
+  award.querySelector(".session-gold")?.remove();
+  stars.remove();
+  delete award.dataset.sessionWin;
   stopSessionEntry?.();
   stopSessionEntry = undefined;
-  stopWagakki?.();
-  stopWagakki = undefined;
   band.append(detail, title);
   delete award.dataset.confirmed;
   delete award.dataset.restored;
@@ -331,13 +344,12 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   }
   if (sessionEntry) title.dataset.text = card.title;
   else delete title.dataset.text;
-  const wagakki = isWagakkiAward(win.kind);
-  if (wagakki) delete detail.dataset.headline;
+  if (win.session || win.kind === "upper") award.insertBefore(stars, trim);
   showSevens(card.seven);
   const reveal = () => {
     if (win !== presented) return;
     if (image.naturalWidth && image.parentNode !== award) {
-      if ((sessionEntry || wagakki) && fresh && !handoff)
+      if (sessionEntry && fresh && !handoff)
         image.setAttribute("data-entry-fade", "");
       else image.removeAttribute("data-entry-fade");
       award.prepend(image);
@@ -354,14 +366,10 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
       handoff,
       () => win === presented,
     );
-  else if (wagakki)
-    stopWagakki =
-      win.kind === "upper"
-        ? playWagakkiAward(award, band, detail, title)
-        : playWagakkiAward(award, band, title, detail);
-  else if (!win.session) award.insertBefore(lights, band);
+  else if (!win.session && win.kind !== "upper")
+    award.insertBefore(lights, band);
   if (fresh && win.session && !award.closest("main[data-calm]"))
-    playBarGold(award);
+    playSessionGold(award);
   award.hidden = false;
   showPremiere(win, s.premiere);
   if (fresh && s.bonusNotice && win.story) playStoryWin();
@@ -375,13 +383,13 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
     win.clip !== "legend" &&
     win.kind !== "upper"
   )
-    queueAwardFilm(award, win.kind === "extra" ? "wagakki" : win.clip);
+    queueAwardFilm(award, win.clip);
 }
 
 // Preview the same handoff and card as play, without reserving a draw or
 // modifying the cabinet's state. Cleanup lets the actual card restore.
 export function previewSessionAward(
-  kind: "cz" | "high",
+  kind: "cz" | "high" | "extra",
   landing: () => void,
   done: () => void,
 ) {

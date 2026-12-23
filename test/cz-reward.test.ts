@@ -17,12 +17,12 @@ function finish(s: GameState) {
   assert.deepEqual(s.centers, spin.centers);
   return s.verdict?.won;
 }
-await test("上位CZの1/32は当選したGで抽選。最初・途中・最終Gの保存からでも再抽選しない", () => {
-  for (const left of [10, 6, 1])
+await test("上位CZの1/32は当選したGで抽選。途中・最終G・延長の保存からでも再抽選しない", () => {
+  for (const left of [5, 1, 0])
     for (const roll of [0, 1 / 32 - 1e-7, 1 / 32, 0.99]) {
       const s: GameState = { ...initial(), mode: "extra", left };
-      // 0.2 draws the bell, 0 freezes it and 0.99 picks the rainbow.
-      const rolls = [0.2, 0, 0.99, roll];
+      s.run = { part: 3, clear: false, locked: false, drive: false };
+      const rolls = [0.2, 0.99, 0, roll];
       assert(start(s, "", () => rolls.shift() ?? 0.99));
       assert.equal(s.spin?.event, roll < 1 / 32 ? "legend" : "pass");
       assert(stop(s, 1));

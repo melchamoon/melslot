@@ -4,9 +4,8 @@ import { isHoldStory, isMove, performer } from "./hold-story.ts";
 import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
 
 type Win = Extract<Verdict, { won: true }>;
-// A played session uses the BAR presentation instead.
 export function alignsReels(verdict: Verdict | null | undefined) {
-  return !!verdict?.won && !verdict.session;
+  return !!verdict?.won;
 }
 // Only a new bonus earns a screen and a jingle. Neither entering a CZ
 // nor returning straight to upper AT is itself a bonus.
@@ -29,8 +28,9 @@ type Contest = Extract<Verdict, { won: false }>["kind"];
 export function finalContest(s: GameState, spin: Spin): Contest | null {
   if (spin.event) return null;
   if (finalSong(s)) return "song";
-  if (s.mode === "cz" && s.left === 1) return s.high ? "high" : "cz";
-  if (s.mode === "extra" && s.left === 1) return "extra";
+  if (s.mode === "cz" && s.left === (s.run ? 0 : 1))
+    return s.high ? "high" : "cz";
+  if (s.mode === "extra" && s.left === (s.run ? 0 : 1)) return "extra";
   // The failure card's game never announces a second loss.
   if (s.mode === "rush" && spin.rush?.final) return s.rematch ? null : "hold";
   return null;

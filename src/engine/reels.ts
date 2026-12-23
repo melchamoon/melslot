@@ -294,7 +294,6 @@ export function forwardTravel(from: number, to: number, elapsed: number) {
   const next = nextAlignedStep(steps);
   return wrap(from - next - to) + (next - steps);
 }
-export const barPositions = strips.map((strip) => strip.indexOf(5));
 // Presentation only. These are physical centre indices in the existing
 // strips, not an extra paying line. The 7s flanking each session symbol
 // form the two diagonals through the middle reel's single red 7.
@@ -312,8 +311,6 @@ export function beginReels(s: GameState) {
   s.verdict = null;
   if (alignsReels(verdict) || story) {
     s.positions = revealPositions();
-  } else if (verdict?.won && verdict.session) {
-    s.positions = barPositions.slice();
   } else {
     return verdict;
   }

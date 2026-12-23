@@ -116,9 +116,9 @@ test("練習2面・楽曲・セッション・RUSH全5カットは絵だけが�
       "backstage",
       "backstage-pair",
     ],
-    [{ mode: "cz", left: 4 }, "session", "session-pair"],
-    [{ mode: "cz", left: 4, high: true }, "session-high", "session-pair"],
-    [{ mode: "extra", left: 8 }, "wagakki", "wagakki-pair"],
+    [{ mode: "cz", left: 4 }, "cz-intro", "session-pair"],
+    [{ mode: "cz", left: 4, high: true }, "high-intro", "session-pair"],
+    [{ mode: "extra", left: 8 }, "wa-intro", "session-pair"],
     [rush, "stage-red", "red-stage"],
     [{ ...rush, upper: true, track: "guitar" }, "stage-blue", "blue-stage"],
   ];
@@ -130,7 +130,9 @@ test("練習2面・楽曲・セッション・RUSH全5カットは絵だけが�
       ? deck.locator(".rush-scenes > img:first-child")
       : deck;
     await expect(picture).toHaveCSS("animation-name", pan);
-    const source = new RegExp(still + "[.]jpg");
+    const source = new RegExp(
+      still + (pan === "session-pair" ? "[.]webp" : "[.]jpg"),
+    );
     if (player) await expect(picture).toHaveAttribute("src", source);
     else await expect(deck).toHaveCSS("background-image", source);
     const hud = await cameraFrames(picture, pan, player);

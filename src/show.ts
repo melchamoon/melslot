@@ -169,7 +169,9 @@ export function setScene(
     location !== "training-room" || aligning || judging;
   showExchange(
     s,
-    aligning || (judging && s.mode !== "cz" && s.mode !== "extra"),
+    aligning ||
+      !!settled.run ||
+      (judging && s.mode !== "cz" && s.mode !== "extra"),
     settled,
     recap,
   );

@@ -15,13 +15,6 @@ export async function finishReveal(
   page: Page,
   clock: "live" | "paused" = "live",
 ) {
-  if (await page.locator(".frame[data-bar]").count()) {
-    for (const key of "123") await page.keyboard.press(key);
-    await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
-    if (clock === "paused") await page.clock.runFor(2630);
-    await expect(page.locator(".frame[data-bar]")).toHaveCount(0);
-    return;
-  }
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     "wait",
@@ -49,8 +42,7 @@ export async function acceptAward(
 ) {
   await expect(page.locator("#awardArt")).toBeHidden();
   await page.click("#lowerPanel");
-  if (!(await page.locator(".frame[data-bar]").count()))
-    await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await finishReveal(page, clock);
   await expect(page.locator("#awardArt")).toBeVisible();
 }

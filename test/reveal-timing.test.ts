@@ -112,6 +112,10 @@ await test("和楽器の成功告知を精算した次のレバーで前半STが
     if (award === "extra") {
       assert.equal(lever(u, "strong"), undefined);
       finish(u);
+      for (let i = 0; i < 3; i++) {
+        lever(u, "miss");
+        finish(u);
+      }
       assert.equal(u.verdict?.kind, "upper");
     }
     const upper = award === "extra";

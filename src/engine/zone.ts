@@ -4,6 +4,7 @@ import type { GameState } from "./types.ts";
 // previous zone may have left, so a jump looks like a fresh entry.
 export function clearZone(s: GameState) {
   s.phase = s.bonusType = s.boostView = "";
+  delete s.run;
   delete s.boostTalk;
   delete s.boostRare;
   s.park = s.cue = s.stamps = s.legend = s.hold = s.rematch = null;

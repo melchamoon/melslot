@@ -1,0 +1,215 @@
+<svg class="session-success" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 562.5">
+<defs>
+<linearGradient id="session-award-metal" x2="0" y2="1">
+<stop offset="0" stop-color="#fff"/>
+<stop offset="0.2" stop-color="#fff0a5"/>
+<stop offset="0.4" stop-color="#f5b538"/>
+<stop offset="0.6" stop-color="#a9370b"/>
+<stop offset="0.8" stop-color="#ffe06f"/>
+<stop offset="1" stop-color="#fffbdb"/>
+</linearGradient>
+<linearGradient id="session-award-bull" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#ffab10"/>
+<stop offset="13%" stop-color="#fff5a1"/>
+<stop offset="23%" stop-color="#fffef4"/>
+<stop offset="43%" stop-color="#ffdf4a"/>
+<stop offset="48%" stop-color="#ffa615"/>
+<stop offset="50%" stop-color="#d9600d"/>
+<stop offset="55%" stop-color="#ff9d0b"/>
+<stop offset="78%" stop-color="#ffdf35"/>
+<stop offset="86%" stop-color="#fffeb8"/>
+<stop offset="100%" stop-color="#fb7d0b"/>
+</linearGradient>
+<linearGradient id="session-award-platinum" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#a8bdff"/>
+<stop offset="21%" stop-color="#fff"/>
+<stop offset="41%" stop-color="#e7ffff"/>
+<stop offset="49%" stop-color="#76bfff"/>
+<stop offset="50%" stop-color="#397bcd"/>
+<stop offset="58%" stop-color="#87efff"/>
+<stop offset="76%" stop-color="#fff"/>
+<stop offset="92%" stop-color="#94a9f3"/>
+</linearGradient>
+</defs>
+<g class="label">
+<g transform="translate(500 0) scale(1 1)">
+<g class="wing">
+<path d="M210 37 281 58 302 30 303 48 371 23 334 61 390 90 312 75 305 101 270 79 212 95Z" fill="url(#session-award-metal)" stroke="#50183a" stroke-width="4" stroke-linejoin="round" />
+<path d="M268 60 364 30 316 58 368 84Z" fill="#fff2b4" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<g class="light">
+<g transform="translate(270 61) rotate(10)">
+<path d="M0.00 -42.00 10.86 -14.95 39.94 -12.98 17.58 5.71 24.69 33.98 0.00 18.48 -24.69 33.98 -17.58 5.71 -39.94 -12.98 -10.86 -14.95Z" fill="#fff8b0" stroke="#301338" stroke-width="9.24" stroke-linejoin="round" />
+<path d="M0.00 -42.00 10.86 -14.95 39.94 -12.98 17.58 5.71 24.69 33.98 0.00 18.48 -24.69 33.98 -17.58 5.71 -39.94 -12.98 -10.86 -14.95Z" fill="#fffdf0" stroke="#fffdf0" stroke-width="4.41" stroke-linejoin="round" />
+<path d="M0 0 0.00 -42.00 10.86 -14.95Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 10.86 -14.95 39.94 -12.98Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 39.94 -12.98 17.58 5.71Z" fill="#ffd233" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 17.58 5.71 24.69 33.98Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 24.69 33.98 0.00 18.48Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 0.00 18.48 -24.69 33.98Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -24.69 33.98 -17.58 5.71Z" fill="#ffdc40" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -17.58 5.71 -39.94 -12.98Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -39.94 -12.98 -10.86 -14.95Z" fill="#fffdf0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -10.86 -14.95 0.00 -42.00Z" fill="#ffd233" stroke="none" stroke-width="0" stroke-linejoin="round" />
+</g>
+</g>
+<g class="light">
+<g transform="translate(333 58) rotate(16) scale(0.8)">
+<path d="M0 -25 21 0 0 25 -21 0Z" fill="#96eaff" stroke="#321435" stroke-width="5" stroke-linejoin="round" />
+<path d="M0 -22 18 0 0 22 -18 0Z" fill="#469ff0" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
+<path d="M0 -22 18 0 7 0Z M-18 0 0 22 -7 0Z" fill="#e2fdff" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 -22 -18 0 -7 0Z M0 22 18 0 7 0Z" fill="#254498" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 -12 9 0 0 12 -9 0Z" fill="#ffffff" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M-9 0 9 0 0 12Z" fill="#96eaff" stroke="none" stroke-width="0" stroke-linejoin="round" />
+</g>
+</g>
+<g class="light">
+<g transform="translate(371 33) rotate(0)">
+<path d="M0.00 -16.00 4.98 -4.98 16.00 -0.00 4.98 4.98 0.00 16.00 -4.98 4.98 -16.00 0.00 -4.98 -4.98Z" fill="#fff8b0" stroke="#301338" stroke-width="4" stroke-linejoin="round" />
+<path d="M0.00 -16.00 4.98 -4.98 16.00 -0.00 4.98 4.98 0.00 16.00 -4.98 4.98 -16.00 0.00 -4.98 -4.98Z" fill="#fffdf0" stroke="#fffdf0" stroke-width="1.68" stroke-linejoin="round" />
+<path d="M0 0 0.00 -16.00 4.98 -4.98Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 4.98 -4.98 16.00 -0.00Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 16.00 -0.00 4.98 4.98Z" fill="#ffd233" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 4.98 4.98 0.00 16.00Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 0.00 16.00 -4.98 4.98Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -4.98 4.98 -16.00 0.00Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -16.00 0.00 -4.98 -4.98Z" fill="#ffdc40" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -4.98 -4.98 0.00 -16.00Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+</g>
+</g>
+<circle cx="319" cy="86" r="6" fill="#fff3c1" stroke="#521248" stroke-width="2"/>
+<circle cx="317.62" cy="84.14" r="2.4000000000000004" fill="white" stroke="none" stroke-width="0"/>
+<g class="glow">
+<g transform="translate(247 30) scale(0.9654545454545453)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(247 30) scale(0.5563636363636364)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+<g class="glow">
+<g transform="translate(359 83) scale(0.9118181818181817)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(359 83) scale(0.5254545454545455)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(500 0) scale(-1 1)">
+<g class="wing">
+<path d="M210 37 281 58 302 30 303 48 371 23 334 61 390 90 312 75 305 101 270 79 212 95Z" fill="url(#session-award-metal)" stroke="#50183a" stroke-width="4" stroke-linejoin="round" />
+<path d="M268 60 364 30 316 58 368 84Z" fill="#fff2b4" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<g class="light">
+<g transform="translate(270 61) rotate(10)">
+<path d="M0.00 -42.00 10.86 -14.95 39.94 -12.98 17.58 5.71 24.69 33.98 0.00 18.48 -24.69 33.98 -17.58 5.71 -39.94 -12.98 -10.86 -14.95Z" fill="#fff8b0" stroke="#301338" stroke-width="9.24" stroke-linejoin="round" />
+<path d="M0.00 -42.00 10.86 -14.95 39.94 -12.98 17.58 5.71 24.69 33.98 0.00 18.48 -24.69 33.98 -17.58 5.71 -39.94 -12.98 -10.86 -14.95Z" fill="#fffdf0" stroke="#fffdf0" stroke-width="4.41" stroke-linejoin="round" />
+<path d="M0 0 0.00 -42.00 10.86 -14.95Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 10.86 -14.95 39.94 -12.98Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 39.94 -12.98 17.58 5.71Z" fill="#ffd233" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 17.58 5.71 24.69 33.98Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 24.69 33.98 0.00 18.48Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 0.00 18.48 -24.69 33.98Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -24.69 33.98 -17.58 5.71Z" fill="#ffdc40" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -17.58 5.71 -39.94 -12.98Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -39.94 -12.98 -10.86 -14.95Z" fill="#fffdf0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -10.86 -14.95 0.00 -42.00Z" fill="#ffd233" stroke="none" stroke-width="0" stroke-linejoin="round" />
+</g>
+</g>
+<g class="light">
+<g transform="translate(333 58) rotate(16) scale(0.8)">
+<path d="M0 -25 21 0 0 25 -21 0Z" fill="#ffb8bb" stroke="#321435" stroke-width="5" stroke-linejoin="round" />
+<path d="M0 -22 18 0 0 22 -18 0Z" fill="#ff5596" stroke="#fffef6" stroke-width="2" stroke-linejoin="round" />
+<path d="M0 -22 18 0 7 0Z M-18 0 0 22 -7 0Z" fill="#fff0d4" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 -22 -18 0 -7 0Z M0 22 18 0 7 0Z" fill="#9e1959" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 -12 9 0 0 12 -9 0Z" fill="#fffef6" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M-9 0 9 0 0 12Z" fill="#ffb8bb" stroke="none" stroke-width="0" stroke-linejoin="round" />
+</g>
+</g>
+<g class="light">
+<g transform="translate(371 33) rotate(0)">
+<path d="M0.00 -16.00 4.98 -4.98 16.00 -0.00 4.98 4.98 0.00 16.00 -4.98 4.98 -16.00 0.00 -4.98 -4.98Z" fill="#fff8b0" stroke="#301338" stroke-width="4" stroke-linejoin="round" />
+<path d="M0.00 -16.00 4.98 -4.98 16.00 -0.00 4.98 4.98 0.00 16.00 -4.98 4.98 -16.00 0.00 -4.98 -4.98Z" fill="#fffdf0" stroke="#fffdf0" stroke-width="1.68" stroke-linejoin="round" />
+<path d="M0 0 0.00 -16.00 4.98 -4.98Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 4.98 -4.98 16.00 -0.00Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 16.00 -0.00 4.98 4.98Z" fill="#ffd233" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 4.98 4.98 0.00 16.00Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 0.00 16.00 -4.98 4.98Z" fill="#fff8b0" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -4.98 4.98 -16.00 0.00Z" fill="#b32b0b" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -16.00 0.00 -4.98 -4.98Z" fill="#ffdc40" stroke="none" stroke-width="0" stroke-linejoin="round" />
+<path d="M0 0 -4.98 -4.98 0.00 -16.00Z" fill="#ff8a0a" stroke="none" stroke-width="0" stroke-linejoin="round" />
+</g>
+</g>
+<circle cx="319" cy="86" r="6" fill="#fff3c1" stroke="#521248" stroke-width="2"/>
+<circle cx="317.62" cy="84.14" r="2.4000000000000004" fill="white" stroke="none" stroke-width="0"/>
+<g class="glow">
+<g transform="translate(247 30) scale(0.9654545454545453)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(247 30) scale(0.5563636363636364)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+<g class="glow">
+<g transform="translate(359 83) scale(0.9118181818181817)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(359 83) scale(0.5254545454545455)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+</g>
+</g>
+<g class="type">
+<g transform="translate(421 80) skewX(-8)">
+<text x="0" y="7" font-size="59" textLength="271" lengthAdjust="spacingAndGlyphs" fill="#321535" stroke="#321535" stroke-width="24" >セッション</text>
+<text x="0" y="6" font-size="59" textLength="271" lengthAdjust="spacingAndGlyphs" fill="#af340f" stroke="#af340f" stroke-width="19" >セッション</text>
+<text x="0" y="0" font-size="59" textLength="271" lengthAdjust="spacingAndGlyphs" fill="url(#session-award-platinum)" stroke="url(#session-award-platinum)" stroke-width="19" >セッション</text>
+<text x="0" y="0" font-size="59" textLength="271" lengthAdjust="spacingAndGlyphs" fill="#431339" stroke="#431339" stroke-width="14" >セッション</text>
+<text x="0" y="-2" font-size="59" textLength="271" lengthAdjust="spacingAndGlyphs" fill="url(#session-award-bull)" stroke="#431339" stroke-width="1.829" style="paint-order:fill stroke">セッション</text>
+</g>
+<g transform="translate(641 86) skewX(-9)">
+<text x="0" y="9" font-size="77" textLength="147" lengthAdjust="spacingAndGlyphs" fill="#321535" stroke="#321535" stroke-width="24" >成功</text>
+<text x="0" y="8" font-size="77" textLength="147" lengthAdjust="spacingAndGlyphs" fill="#c2280a" stroke="#c2280a" stroke-width="19" >成功</text>
+<text x="0" y="0" font-size="77" textLength="147" lengthAdjust="spacingAndGlyphs" fill="#fff9a3" stroke="#fff9a3" stroke-width="19" >成功</text>
+<text x="0" y="0" font-size="77" textLength="147" lengthAdjust="spacingAndGlyphs" fill="#49163c" stroke="#49163c" stroke-width="14" >成功</text>
+<text x="0" y="-2" font-size="77" textLength="147" lengthAdjust="spacingAndGlyphs" fill="url(#session-award-bull)" stroke="#49163c" stroke-width="2.387" style="paint-order:fill stroke">成功</text>
+<g class="shine" opacity="0">
+<text x="0" y="-2" font-size="77" textLength="147" lengthAdjust="spacingAndGlyphs" fill="white" stroke="none" stroke-width="0" >成功</text>
+</g>
+</g>
+</g>
+<g class="glow">
+<g transform="translate(292 26) scale(1.1263636363636362)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(292 26) scale(0.6490909090909092)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+<g class="glow">
+<g transform="translate(572 88) scale(0.7509090909090909)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(572 88) scale(0.4327272727272728)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+<g class="glow">
+<g transform="translate(667 22) scale(0.8581818181818182)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(667 22) scale(0.49454545454545457)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+<g class="glow">
+<g transform="translate(707 78) scale(1.1263636363636362)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#fff9cd" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+<g transform="translate(707 78) scale(0.6490909090909092)">
+<path d="M0 -22 Q2 -3 17 0 Q2 3 0 22 Q-2 3 -17 0 Q-2 -3 0 -22Z" fill="#ffffff" stroke="none" stroke-width="1.3" stroke-linejoin="round" />
+</g>
+</g>
+</g>
+</svg>

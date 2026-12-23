@@ -42,11 +42,13 @@ await test("CZ、AT、ボーナスと復帰", () => {
   assert.equal(s.hits, 1);
   assert.equal(s.at, 1);
 });
-await test("CZ成功時は1G目でも即移行し天井は850G", () => {
+await test("超セッションは突入後4段階で成功し通常の天井は850G", () => {
   const s = initial();
   round(s, "high");
+  round(s, "miss");
   round(s, "strong");
-  assert.equal(s.games, 2);
+  for (let i = 0; i < 3; i++) round(s, "miss");
+  assert.equal(s.games, 6);
   assert.equal(s.left, 100);
   assert.equal(s.bonusType, "opening");
   assert.equal(s.at, 1);
@@ -93,8 +95,10 @@ await test("1000ptから上位CZを経て上位AT、虹の再セット", () => {
   s.left = 1;
   round(s, "miss");
   assert.equal(s.mode, "extra");
-  assert.equal(s.left, 10);
+  assert.equal(s.left, 8);
+  round(s, "miss");
   round(s, "strong");
+  for (let i = 0; i < 3; i++) round(s, "miss");
   assert(s.upper);
   round(s, "miss");
   assert.equal(s.left, 50);

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { finishReveal } from "./award-controls.ts";
 import { forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -31,22 +32,22 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("CZ最終Gの当たりとハズレはともに予告なし。下パネルのBET・復元で引き延ばし、レバーで分岐", async ({
+test("CZ最終Gは第3停止で集中線。下パネルのBET・復元で引き延ばし、レバーで分岐", async ({
   page,
 }, info) => {
   let previous = "";
-  for (const result of ["miss", "now"]) {
+  for (const result of ["fail", "now"]) {
     if (previous) {
       await page.evaluate(() => localStorage.clear());
       await page.reload();
     }
     await forceDetails(page, "cz", {
-      game: "8",
       result,
-      role: "miss",
+      ...(result === "now" ? { game: "8", role: "miss" } : { part: "3" }),
     });
     await end(page);
     const text = await question(page, true);
+    await expect(page.locator(".performance .focus-lines")).toBeVisible();
     if (previous) expect(text).toBe(previous);
     previous = text;
     await expect(page.locator("#suspense")).toBeHidden();
@@ -63,10 +64,10 @@ test("CZ最終Gの当たりとハズレはともに予告なし。下パネル�
     await page.click("#lowerPanel");
     await expect(page.locator("#coins")).toHaveText("494");
     if (result === "now") {
-      for (const key of "123") await page.keyboard.press(key);
+      await finishReveal(page);
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator(".light-guide")).toHaveCount(0);
-      await expect(page.locator("#awardArt")).toHaveText("ボーナス確定");
+      await expect(page.locator("#awardArt span")).toHaveText("ボーナス確定");
     } else {
       await expect(page.locator("#failure")).toContainText("セッション失敗");
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -105,7 +106,7 @@ test("最終曲の煽りは二段の記録に重ねず、曲・目盛り・当�
   await expect(page.locator(".light-guide[data-tone=cyan]")).toBeVisible();
   await page.reload();
   await expect(page.locator("#suspense")).toBeHidden();
-  await expect(page.locator("#awardArt")).toContainText("突入！");
+  await expect(page.locator("#awardArt")).toContainText("セッションチャレンジ");
   await expect(page.locator("#games")).toHaveText("2");
   await expect(page.locator("#coins")).toHaveText("491");
 });

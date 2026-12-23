@@ -1,0 +1,225 @@
+.session-answer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  isolation: isolate;
+  animation: session-answer-out 1070ms linear both;
+  &[data-clear] {
+    animation-duration: 1100ms;
+  }
+  & .split {
+    position: absolute;
+    inset: -2%;
+    clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+    background-position: center;
+    background-size: cover;
+    border-block: 1.1cqw solid #ffdf57;
+    animation: twin-slide 222ms cubic-bezier(0.18, 0.75, 0.32, 1) both;
+    --start: -65%;
+  }
+  & .split.right {
+    clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+    --start: 65%;
+  }
+  & .slash {
+    position: absolute;
+    width: 1.4cqw;
+    height: 124%;
+    left: 49%;
+    top: -12%;
+    transform: rotate(20deg);
+    box-shadow: 0 0 2cqw 1cqw #ffdf57;
+    background: white;
+    animation: session-appear 84ms 110ms both;
+  }
+  & .breakthrough {
+    position: absolute;
+    top: 79.2%;
+    left: 50%;
+    font:
+      17.5cqw/1.2 Dela,
+      var(--font-sans);
+    white-space: nowrap;
+    letter-spacing: -0.08em;
+    transform: translate(-48%, -50%) skew(-16deg);
+    filter: drop-shadow(0 0.9cqw 0 #520827) drop-shadow(0 0 0.6cqw #ffdf57);
+    -webkit-text-stroke: 3cqw #520827;
+    animation:
+      session-appear 100ms 130ms both,
+      twin-word 200ms 130ms cubic-bezier(0.18, 0.75, 0.32, 1) both,
+      twin-bounce 167ms 210ms both;
+    &::after,
+    &::before {
+      content: attr(data-ink) / "";
+      position: absolute;
+      inset: 0;
+      -webkit-text-stroke: 1.9cqw #fff9bc;
+    }
+    &::after {
+      color: transparent;
+      background: linear-gradient(
+          #fff 12%,
+          #ffe23c 43%,
+          #f1490a 47%,
+          #ffb018 70%,
+          #fffdd6 89%
+        )
+        text;
+      -webkit-text-stroke: 0.45cqw #520827;
+    }
+  }
+  & img {
+    scale: 1.06;
+    --start: 270ms;
+    animation:
+      session-appear 100ms var(--start) linear both,
+      tape-slide 333ms var(--start) linear both,
+      tape-wash 143ms both;
+  }
+  & img:first-child {
+    scale: 1.115;
+    --start: 0ms;
+    animation-name: none, tape-slide, tape-wash;
+  }
+  & img:nth-child(3) {
+    --start: 540ms;
+  }
+  & .tape {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: repeating-linear-gradient(
+      transparent 0 0.6cqw,
+      #16223332 0.6cqw 0.8cqw
+    );
+  }
+  & .rewind {
+    position: absolute;
+    z-index: 2;
+    left: 5%;
+    top: 15%;
+    filter: drop-shadow(0 0.5cqw #19354e);
+    display: flex;
+    animation: tape-cue 714ms linear both;
+  }
+  & .rewind::before,
+  & .rewind::after {
+    content: "";
+    width: 6cqw;
+    height: 7cqw;
+    background: #f2fcff;
+    clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  }
+  & .retry {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font:
+      9.5cqw/1.25 Dela,
+      var(--font-sans);
+    bottom: 8cqw;
+    transform: skew(-13deg);
+    color: #d2f8ff;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 1.35cqw #172143;
+    text-shadow: 0 0.8cqw #315678;
+    animation:
+      session-appear 143ms 90ms both,
+      tape-word 333ms ease-out both;
+  }
+  & .seek {
+    position: absolute;
+    z-index: 2;
+    inset: auto 6% 10% 6%;
+    height: 0.75cqw;
+    background: #29324c;
+  }
+  & .seek i {
+    background: #d2f8ff;
+    display: block;
+    height: 100%;
+    position: relative;
+    animation: tape-seek 850ms linear both;
+  }
+  & .seek i::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: -0.55cqw;
+    width: 1.7cqw;
+    height: 1.7cqw;
+    border-radius: 50%;
+    background: white;
+  }
+}
+@keyframes session-answer-out {
+  0%,
+  81.5% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes session-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes twin-slide {
+  from {
+    translate: var(--start);
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes twin-word {
+  from {
+    translate: 0 142%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes twin-bounce {
+  50% {
+    scale: 1.085;
+  }
+}
+@keyframes tape-slide {
+  to {
+    translate: -2.5% 0;
+  }
+}
+@keyframes tape-wash {
+  to {
+    filter: saturate(0.65);
+  }
+}
+@keyframes tape-cue {
+  to {
+    translate: -3cqw 0;
+  }
+}
+@keyframes tape-word {
+  from {
+    translate: 0 -20%;
+  }
+}
+@keyframes tape-seek {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+main[inert] .performance * {
+  animation-play-state: paused;
+}

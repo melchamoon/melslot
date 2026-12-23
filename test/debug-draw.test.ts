@@ -98,14 +98,12 @@ await test("高確の第3停止のあとを練習へにすると、どの開始�
   assert.equal(data.boostEnd, undefined);
 });
 
-await test("詳細CZのレバーで指定G、成立役、告知タイミングを確定。通常突入の選択も可能", () => {
+await test("詳細CZのレバーで指定Gと成立役を確定。通常突入の選択も可能", () => {
   const s = initial();
   const config = queued("high", {
     game: "6",
     result: "now",
     role: "cherry",
-    timing: "first",
-    chime: "on",
   });
   assert(startDebug(s, config, () => 0.97));
   assert.equal(s.mode, "cz");
@@ -113,8 +111,7 @@ await test("詳細CZのレバーで指定G、成立役、告知タイミング�
   assert.equal(s.left, 3);
   assert.equal(s.spin?.event, "pass");
   assert.equal(s.spin?.role, "cherry");
-  assert.equal(s.spin?.signal?.timing, "first");
-  assert.equal(s.spin?.signal?.chime, true);
+  assert.deepEqual(s.spin?.signal, { kind: "high" });
   assert.deepEqual(restored(s, config).s.spin, s.spin);
   complete(s, config);
   assert.equal(s.mode, "bonus");
@@ -129,45 +126,40 @@ await test("詳細CZのレバーで指定G、成立役、告知タイミング�
   assert.equal(t.left, 8);
   assert(t.high);
   const upper = initial();
-  assert(startDebug(upper, queued("extra", { result: "revive" }), () => 0.97));
+  assert(
+    startDebug(
+      upper,
+      queued("extra", { part: "2", game: "8", result: "miss" }),
+      () => 0.97,
+    ),
+  );
   assert.equal(upper.left, 1);
-  assert.equal(upper.spin?.revive, true);
-  assert.equal(upper.spin?.intensity, "rainbow");
+  assert.equal(upper.run?.part, 2);
 });
-await test("CZ予約の点灯タイミングは現行の選択肢のみ復元する", () => {
+await test("CZの詳細予約にランプと告知音の設定を出さない", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
-    const { data, fields } = describe(kind, {
+    const { fields, data } = describe(kind, {
       game: "3",
       result: "now",
       role: "bell",
       timing: "third",
+      chime: "on",
     });
-    const colors = fields.find((field) => field.id === "timing")?.options;
-    assert.deepEqual(
-      colors?.map(([key]) => key),
-      ["auto", "lever", "first", "second", "third", "delay"],
-    );
-    const prefs = debugPreferences({
-      debug: { force: kind, details: { ...data, timing: "yellow" } },
-    });
-    assert.equal(prefs.details, undefined);
-    const s = initial();
-    prefs.details = data;
-    assert(startDebug(s, prefs, () => 0.97));
-    assert.equal(s.spin?.event, "pass");
-    assert.equal(s.spin?.signal?.timing, "third");
-    assert.equal(s.left, kind === "extra" ? 8 : 6);
+    for (const key of ["timing", "chime"]) {
+      assert(!fields.some((field) => field.id === key));
+      assert(!(key in data));
+    }
   }
 });
-await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・復活を個別に選べる", () => {
+await test("CZは当該Gの第3停止で移行。再挑戦・延長終了・最終突破を個別に選べる", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
     const upper = kind === "extra";
-    const length = upper ? 10 : 8;
+    const length = 8;
     const progress = setup(kind, { game: "1", result: "miss" });
     assert.equal(progress.mode, upper ? "extra" : "cz");
     assert.equal(progress.left, length - 1);
-    for (const timing of ["lever", "first", "second", "third", "delay"]) {
-      const win = setup(kind, { game: "2", result: "now", timing });
+    {
+      const win = setup(kind, { game: "2", result: "now" });
       assert.equal(win.mode, upper ? "rush" : "bonus");
       if (upper) assert(win.upper);
       else {
@@ -178,9 +170,6 @@ await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・
     const lose = setup(kind, { result: "fail", game: "2" });
     assert.equal(lose.mode, "normal");
   }
-  const revival = setup("extra", { result: "revive" });
-  assert.equal(revival.mode, "rush");
-  assert(revival.upper);
 });
 await test("残高不足や回転途中は予約を消費せず、次回予約と適用中のST詳細を別に復元", () => {
   const s = initial();

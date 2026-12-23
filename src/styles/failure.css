@@ -19,6 +19,9 @@
   background: var(--outgoing, var(--still)) center / cover #11152e;
   text-shadow: 0 0.28cqw 0.65cqw #000c;
 }
+.failure-card[data-kind="cz"] {
+  --still: url(/assets/cz-miss.jpg);
+}
 .failure-card::before {
   content: "";
   position: absolute;
@@ -42,11 +45,12 @@
   --night: #25102a;
 }
 .failure-card[data-kind="high"] {
+  --still: url(/assets/high-miss.jpg);
   --tone: #ffaed2;
   --night: #25102c;
 }
 .failure-card[data-kind="extra"] {
-  --still: url(/assets/rooftop.jpg);
+  --still: url(/assets/wa-miss.jpg);
   --tone: #ffe095;
   --night: #21152b;
   --ink: #311532;

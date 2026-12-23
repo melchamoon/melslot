@@ -8,8 +8,6 @@ declare global {
   interface Window {
     bonusStart: () => {
       align: number;
-      landed: number;
-      plates: number;
       old: number;
       reveal: number;
       jackpot: number[];
@@ -33,24 +31,18 @@ function observeAwards() {
   let muted = true;
   const timing = {
     align: 0,
-    landed: 0,
-    plates: 0,
     old: 0,
     reveal: 0,
     jackpot: [] as number[],
   };
   window.bonusStart = () => timing;
   new MutationObserver(() => {
-    if (!timing.landed && document.querySelector(".frame[data-bar-flash]")) {
-      timing.landed = performance.now();
-      timing.plates = document.querySelectorAll(".light-guide").length;
-    }
     if (!timing.align && document.querySelector(".frame[data-jackpot]"))
       timing.align = performance.now();
   }).observe(document, {
     subtree: true,
     childList: true,
-    attributeFilter: ["data-jackpot", "data-bar-flash"],
+    attributeFilter: ["data-jackpot"],
   });
   const samples = AudioBufferSourceNode.prototype;
   samples.start = new Proxy(Reflect.get(samples, "start"), {
@@ -160,7 +152,7 @@ test("セッション3種は予告音で青く点灯。旧12音を重ねず、�
     await reset(page);
   }
 });
-test("突入札を消さずに音を切り替え、停止・メニュー・復元で当選音を繰り返さない", async ({
+test("イントロで音を切り替え、停止・メニュー・復元で当選音を繰り返さない", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -196,9 +188,9 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
   expect(await read(page)).toEqual(silence);
 });
 
-for (const kind of ["high", "extra"]) {
+for (const kind of ["extra"]) {
   test(
-    kind + " BARの着地で導光板を出さず、大当り音を一度だけ鳴らす",
+    kind + " 合奏突破後は導光板と逆回転で、大当り音を一度だけ鳴らす",
     async ({ page }) => {
       await readyTakes(page);
       await forceDetails(page, kind, {
@@ -207,23 +199,15 @@ for (const kind of ["high", "extra"]) {
         role: "bell",
       });
       await round(page);
-      await expect(page.locator(".bar-cut")).toBeVisible();
-      for (const key of "31") await page.keyboard.press(key);
-      expect((await timing(page)).jackpot).toEqual([]);
-      await expect(page.locator("#awardArt")).toBeHidden();
-      await page.keyboard.press("2");
-      await expect(page.locator(".frame[data-bar-flash] .hit-lit")).toHaveCount(
-        3,
-      );
+      await expect(page.locator(".light-guide")).toBeVisible();
+      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+        timeout: 8000,
+      });
       await expect(page.locator("#awardArt")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
       const seen = await timing(page);
       expect(seen.jackpot).toHaveLength(1);
-      expect(seen.align).toBe(0);
-      expect(seen.plates).toBe(0);
-      expect(Math.abs(seen.landed - seen.jackpot[0])).toBeLessThan(375);
-      await page.keyboard.press("Space");
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      expect(seen.align).toBeGreaterThan(0);
       expect((await timing(page)).jackpot).toEqual(seen.jackpot);
       expect(await read(page)).toEqual(silence);
     },

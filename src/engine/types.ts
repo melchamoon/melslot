@@ -89,20 +89,9 @@ export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
 export type { Setting } from "./settings.ts";
 
-export type Timing =
-  "lever" | "first" | "second" | "third" | "delay" | "revive";
 export interface SessionSignal {
   kind: Party;
-  timing: Timing;
-  chime?: boolean;
-  due?: number;
 }
-export interface BarPlay {
-  from: number[];
-  stopped: number[];
-  landedAt?: number;
-}
-
 export type SessionColor = "blue" | "green" | "red" | "rainbow";
 export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
@@ -179,10 +168,8 @@ export interface Spin {
   points: Points | null;
   openingSkill?: Skill;
   afterFinale?: boolean;
-  // A V ticket can skip all ten extra games. Store its 1/32 at the lever.
+  // A V ticket skips the festival challenge. Store its 1/32 at the lever.
   ticketDrive?: boolean;
-  revive?: boolean;
-  intensity?: SessionColor;
   signal?: SessionSignal;
   sessionOrigin?: SessionOrigin;
   common?: boolean;
@@ -232,6 +219,7 @@ export interface SceneHold {
   legend?: NonNullable<GameState["legend"]>;
 }
 export interface GameState {
+  run?: import("./session-run.ts").SessionRun;
   daily: DailyStage;
   vibrate: boolean;
   scene?: SceneHold;
@@ -300,7 +288,6 @@ export interface GameState {
   chain: number;
   upper: boolean;
   high: boolean;
-  bar?: BarPlay;
   upperTicket: boolean;
   track: Instrument;
   resume: number;

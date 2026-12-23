@@ -150,8 +150,9 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     const s = { ...initial(), mode, left: 1 };
     assert(start(s, "", () => 0));
     assert.equal(s.spin!.role, "middleCherry");
-    assert.equal(s.spin!.event, "legend");
+    assert.equal(s.spin!.event, mode !== "normal" ? "" : "legend");
     for (const i of [1, 0, 2]) assert(stop(s, i));
+    if (mode !== "normal") for (let i = 0; i < 3; i++) round(s, "miss");
     assert.equal(s.mode, "legend");
     assert.equal(s.judge?.drive, true);
     round(s, "miss");
@@ -164,10 +165,11 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     [0.018, "legend"],
   ] as const) {
     const s: GameState = { ...initial(), left: 1, mode: "extra" };
-    const rolls = [0.006, upgrade];
+    s.run = { part: 3, clear: false, locked: false, drive: false };
+    const rolls = [0.006, 0.8, upgrade];
     assert(start(s, "", () => rolls.shift() ?? 0.8));
     assert.equal(s.spin?.role, "cherry");
-    assert.equal(s.spin?.intensity, "rainbow");
+    assert.equal(s.run?.clear, true);
     for (const reel of [0, 1, 2]) assert(stop(s, reel));
     assert.equal(s.mode, destination);
     assert.equal(s.judge?.drive, destination === "legend" ? true : undefined);

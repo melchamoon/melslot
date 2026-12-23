@@ -23,22 +23,25 @@ await test("CZ突入・突破・失敗を別の判定で保存し、復元後に
   const s = initial();
   assert.equal(round(s, "cz")?.kind, "cz");
   assert(!round(s, "bell"));
+  for (let i = 0; i < 3; i++) assert(!round(s, "strong"));
   assert.equal(round(s, "strong")?.kind, "opening");
   const saved = restore(s);
   for (let i = 0; i < 6; i++) assert(!round(saved, "strong"));
   assert.equal(saved.bonusType, "opening");
   const fail = initial();
   assert.equal(round(fail, "high")?.kind, "high");
-  for (let i = 0; i < 7; i++) assert(!round(fail, "miss"));
+  assert(!round(fail, "miss"));
+  assert.equal(fail.left, 8);
+  for (let i = 0; i < 8; i++) assert(!round(fail, "miss"));
   assert.deepEqual(round(fail, "miss"), { won: false, kind: "high" });
   assert.equal(fail.mode, "normal");
 });
 
-await test("上位CZの成功・復活・V保証は上位ライブの告知だけを1回予約する", () => {
+await test("上位CZの成功・V保証は上位ライブの告知だけを1回予約する", () => {
   const s = initial();
   prepareCZ(s, {
     kind: "extra",
-    game: 9,
+    game: 8,
     result: "now",
   });
   assert.equal(round(s, "replay")?.kind, "upper");
@@ -50,15 +53,6 @@ await test("上位CZの成功・復活・V保証は上位ライブの告知だ�
   assert.equal(late.left, 50);
   assert(!round(late, "miss"));
   assert.equal(late.left, 49);
-  const revived = initial();
-  revived.mode = "extra";
-  revived.left = 1;
-  const rolls = [0.9, 0.05];
-  assert.equal(
-    round(revived, "miss", () => rolls.shift() ?? 0.8)?.kind,
-    "upper",
-  );
-  assert.match(revived.message, /復活/);
   const ticket = initial();
   ticket.upperTicket = true;
   assert.equal(round(ticket, "extra")?.kind, "upper");
@@ -73,6 +67,7 @@ await test("BONUS告知も次の有効レバーへ一度だけ引き継ぐ", () 
   const s = initial();
   s.mode = "cz";
   s.left = 2;
+  s.run = { part: 3, clear: false, locked: false, drive: false };
   const rolls = [0.01];
   assert.equal(round(s, "bell", () => rolls.shift() ?? 0.99)?.kind, "opening");
   assert.equal(s.bonusType, "opening");
@@ -104,6 +99,9 @@ await test("HOLD途中は未確定。復元後もボーナスの種類を引き�
   assert.equal(other.hits, 1);
   const next = initial();
   assert.equal(round(next, "cz")?.kind, "cz");
+  assert(!round(next, "strong"));
+  assert.equal(next.run, undefined);
+  for (let i = 0; i < 3; i++) assert(!round(next, "strong"));
   assert.equal(round(next, "strong")?.kind, "opening");
   assert.equal(next.bonusType, "opening");
 });

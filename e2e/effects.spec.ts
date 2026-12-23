@@ -42,7 +42,7 @@ test("次回レバー予告の途中で再入力しても抽選は一度だけ�
   await expect(page.locator("#games")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("495");
   await finish(page);
-  await expect(page.locator("#count")).toHaveText("残り 7 G");
+  await expect(page.locator("#count")).toHaveText("残り 8 G");
 });
 test("特訓場で右下がりベルの払出と停止位置を復元", async ({ page }, info) => {
   await play(page, "boost");

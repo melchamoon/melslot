@@ -33,8 +33,8 @@ const checksums = {
   revivalTitle:
     "bccd846d58d03c110c8f9042d259d441bbc74e219dd77ecace6fb3b0e1598727",
   pageTurn: "349d26b1f058c9fa369848930962557e3ae77bf69acddceb4c2a3e6dfbd0acf0",
-  sessionChime:
-    "557871ce9fce5eac247aaa4b174f983a459fdc899309e7c14a37a04a6f6929d8",
+  sessionRewind:
+    "4046dae2bc5fde0787365aa4fc688c75ea4c2bc4f3e0fa07313623109df77005",
   episodeHit:
     "64c2b4715a007e0ecdc7f34755eb93e6241548768a93855cdf8d137a38bc9946",
   rapidStop: "fd52bc40d0c0fc3d7714a6b205a0a2d3d95911a749a16ed6ae2569eb6d10043e",
@@ -164,6 +164,7 @@ const bank = await readBank(
 await test("組み込んだ50音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
   assert.equal(bank.size, 50);
+  assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;

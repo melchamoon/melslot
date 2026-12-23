@@ -73,6 +73,9 @@ await test("短縮天井は設定とAT終了条件から選択し、最終GのCZ
   s.since = 598;
   spin(s, "cz");
   spin(s, "miss");
+  assert.equal(s.left, 8);
+  assert.equal(s.since, 600);
+  spin(s, "miss");
   assert.equal(s.mode, "bonus");
   assert.equal(s.since, 0);
   spin(s, "extra");
@@ -111,9 +114,10 @@ await test("上位後は101Gの公園から練習・セッションまで引き�
     spin(s, "strong", 0.09);
     for (let i = 0; i < 10; i++) spin(s, "miss");
     assert.equal(s.mode, "cz");
+    spin(s, "miss");
     for (let i = 0; i < 7; i++) spin(s, "miss");
-    const last = spin(s, win ? "cherry" : "miss");
-    if (win) assert.equal(last.intensity, "rainbow");
+    spin(s, win ? "strong" : "miss");
+    for (let i = 0; i < (win ? 3 : 1); i++) spin(s, "miss");
     assert.equal(s.upper, win);
     assert.equal(s.returning, false);
     assert.equal(s.mode, win ? "bonus" : "normal");
@@ -141,8 +145,7 @@ await test("高確・内部色の壊れた引き継ぎデータを拒否", () =>
   for (const patch of [
     { ceiling: 1 },
     { boost: 36 },
-    { spin: { ...s.spin, intensity: "white" } },
-    { spin: { ...s.spin, revive: true } },
+    { spin: { ...s.spin, signal: { kind: "extra" } } },
     { spin: { ...s.spin, common: true } },
   ]) {
     assert.throws(() => readTransfer(malformed({ s: { ...s, ...patch } })));

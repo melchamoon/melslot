@@ -63,11 +63,12 @@ await test("全セッションの突入・最終失敗・上位AT復帰を各停
     play(s, kind);
     held(reload(s), { won: true, kind, clip: "session" });
     const failed = reload(s);
-    const rounds = failed.left;
+    const rounds = failed.left + 2;
     for (let i = 0; i < rounds; i++) play(failed, "miss");
     held(failed, { won: false, kind });
     if (kind === "extra") {
-      play(s, "strong");
+      play(s, "miss");
+      for (let i = 0; i < 4; i++) play(s, "strong");
       assert(s.verdict?.won && s.verdict.session?.kind === "extra");
       held(s, {
         won: true,
@@ -127,11 +128,16 @@ await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確�
     }
 });
 
-await test("セッション突入画を出す1G目のボーナス当選を別に保持し、直後の発表で入れ替える", () => {
+await test("セッション突入画と最終パートのボーナス当選を別に保持し、直後の発表で入れ替える", () => {
   const s = initial();
   play(s, "cz");
-  const shown = s.verdict;
   play(s, "strong");
+  assert.deepEqual(s.resultNotice, { won: true, kind: "cz", clip: "session" });
+  assert.equal(s.left, 8);
+  assert.equal(s.run, undefined);
+  play(s, "strong");
+  for (let i = 0; i < 3; i++) play(s, "miss");
+  const shown = null;
   const t = reload(s);
   assert.deepEqual(t.resultNotice, shown);
   assert(s.verdict?.won && s.verdict.session?.kind === "cz");
@@ -152,8 +158,8 @@ await test("セッション突入画を出す1G目のボーナス当選を別に
   assert.equal(u.bonusNotice?.kind, "opening");
   assert.equal(u.bonusNotice, u.spin?.verdict);
   assert.equal(u.verdict, null);
-  assert.equal(u.totalIn, 9);
-  assert.equal(u.games, 2);
+  assert.equal(u.totalIn, 21);
+  assert.equal(u.games, 6);
   assert.equal(u.at, 1);
 });
 

@@ -90,7 +90,11 @@ function freezeLetters(source: HTMLElement, photo: HTMLElement) {
   const letters = document.createElement("span");
   copyPaint(letters, view);
   letters.style.backgroundClip = view.backgroundClip;
-  letters.textContent = source.dataset.text ?? "";
+  // Computed style flattens the entry fill's translateZ(0) to a 2D matrix.
+  // Keep it composited or Chrome can lose the gradient on the first frame.
+  if (source.matches("#awardArt b[data-text]"))
+    letters.style.transform = "translateZ(0)";
+  letters.textContent = source.dataset.text ?? source.dataset.headline ?? "";
   photo.append(letters);
 }
 
@@ -101,6 +105,22 @@ function freeze(source: Element): HTMLElement | undefined {
   if (source instanceof HTMLVideoElement) {
     const frame = lastFrame(source);
     if (frame) copyPaint(frame, style);
+    return frame;
+  }
+  // Preserve the vector lettering and its gradients during the exit dissolve.
+  if (source instanceof SVGSVGElement && source.matches(".session-success")) {
+    const frame = document.createElement("div");
+    copyPaint(frame, style);
+    const clone = source.cloneNode(true);
+    if (!(clone instanceof SVGSVGElement)) return undefined;
+    for (const gradient of clone.querySelectorAll("[id]")) {
+      for (const shape of clone.querySelectorAll(
+        '[fill="url(#' + gradient.id + ')"]',
+      ))
+        shape.setAttribute("fill", "url(#outgoing-" + gradient.id + ")");
+      gradient.id = "outgoing-" + gradient.id;
+    }
+    frame.append(clone);
     return frame;
   }
   const photo = document.createElement(
@@ -123,7 +143,11 @@ function freeze(source: Element): HTMLElement | undefined {
       if (layer) photo.append(layer);
     }
   }
-  if (source instanceof HTMLElement && source.dataset.text)
+  if (
+    source instanceof HTMLElement &&
+    (source.dataset.text ||
+      source.matches("#awardArt[data-confirmed] span[data-headline]"))
+  )
     freezeLetters(source, photo);
   if (lighting) freezeLight(source, photo, "::after");
   return photo;

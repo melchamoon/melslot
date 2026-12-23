@@ -14,7 +14,7 @@ import {
 import { test, expect } from "./fixtures.ts";
 async function read(page: Page) {
   return page.evaluate((): Snapshot =>
-    JSON.parse(window.testSave.getItem("melslot.v3")!),
+    JSON.parse(window.testSave.getItem("melslot.v3") ?? ""),
   );
 }
 async function play(page: Page) {
@@ -177,14 +177,13 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   for (const key of "123") await page.keyboard.press(key);
   expect((await read(page)).s.boost).toBe(18);
 });
-test("CZの5G目から指定した役・ランプの告知タイミングで開始し途中停止を復元", async ({
+test("CZの5G目から指定役で開始し、途中停止の復元後も次レバーで告知", async ({
   page,
 }) => {
   await forceDetails(page, "high", {
     game: "5",
     role: "melon",
     result: "now",
-    timing: "first",
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("2");
@@ -195,7 +194,7 @@ test("CZの5G目から指定した役・ランプの告知タイミングで開�
     high: true,
     spin: {
       role: "melon",
-      signal: { timing: "first" },
+      signal: { kind: "high" },
       stopped: [1],
     },
   });
@@ -217,7 +216,7 @@ test("CZの5G目から指定した役・ランプの告知タイミングで開�
     left: 100,
   });
 });
-test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最終復活を選び分ける", async ({
+test("CZの1G目から開始、当該Gだけ外す、延長終了と和楽器の合奏突破を選び分ける", async ({
   page,
 }) => {
   await openConditions(page, "flag:cz");
@@ -226,9 +225,9 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   );
   await expect(page.locator("#draw-result label")).toHaveText([
     "通常抽選",
-    "即当選",
-    "このGは非当選",
-    "最終Gで失敗",
+    "ユニゾン突破",
+    "このGは再挑戦",
+    "残り0Gで終了",
   ]);
   await setCondition(page, "result", "miss");
   await page.click("#queueFlag");
@@ -243,7 +242,7 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await play(page);
   await expect(page.locator("#failure b")).toHaveText("セッション失敗");
   await expect(page.locator("#phrase")).toHaveCount(0);
-  await forceDetails(page, "extra", { result: "revive" });
+  await forceDetails(page, "extra", { result: "now", game: "8" });
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("残り 1 G");
   await expect(page.locator("#stage")).toHaveText("和楽器セッション");

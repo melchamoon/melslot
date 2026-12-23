@@ -19,21 +19,22 @@ export const films = {
   duo: challenges.duo[0],
   session: "セッション突入",
   "high-session": "超セッション突入",
+  "wa-session": "和楽器セッション突入",
   live: "ライブ開幕",
   finale: "NEXT STAGE",
   "stage-drum": "ドラム背景",
   "stage-guitar": "ギター背景",
   "stage-duo": "合奏背景",
 };
-export type Preview = Film | "session" | "high-session";
+export type Preview = Film | "session" | "high-session" | "wa-session";
 export function isPreview(id: string): id is Preview {
   return Object.hasOwn(films, id);
 }
 export const sessionPreviews: Record<string, [string, string]> = {
-  opening: ["点灯→プロローグ", "assets/session"],
-  upper: ["点灯→上位RUSH", "assets/wagakki"],
-  revive: ["和楽器・復活", "assets/wagakki-win"],
-  legend: ["点灯→DUAL DRIVE", "posters/stage-duo"],
+  opening: ["ユニゾン→ボーナス", "assets/cz-win"],
+  upper: ["合奏→上位RUSH", "assets/wa-win"],
+  high: ["超ユニゾン→ボーナス", "assets/high-win"],
+  legend: ["合奏→DUAL DRIVE", "posters/stage-duo"],
 };
 export const notices: Record<string, [string, string]> = {
   none: ["告知・通常", "assets/bonus-celebrate"],
@@ -48,8 +49,9 @@ export const notices: Record<string, [string, string]> = {
 function poster(id: Preview) {
   if (isChallenge(id)) return challengeArt(id);
   const stills: Partial<Record<Preview, string>> = {
-    session: "assets/session-entry",
-    "high-session": "assets/high-session",
+    session: "assets/cz-entry",
+    "high-session": "assets/high-entry",
+    "wa-session": "assets/wa-entry",
     finale: "assets/finale",
   };
   return asset((stills[id] ?? "posters/" + id) + ".jpg");
@@ -87,13 +89,8 @@ function filmPane() {
     "<section><h3>楽曲チャレンジ</h3>" +
     filmGrid(3, ["drum", "guitar", "duo"]) +
     '</section><section><h3>セッション</h3><div class="tile-stack">' +
-    filmGrid(2, ["session", "high-session"]) +
+    filmGrid(3, ["session", "high-session", "wa-session"]) +
     pictureGrid("data-session-preview", 2, sessionPreviews) +
-    '</div><div class="debug-options"><span>点灯の告知音</span>' +
-    segments("sessionChime", "点灯の告知音", [
-      ["on", "キュイン4"],
-      ["off", "無音"],
-    ]) +
     '</div></section><section><h3>ボーナス</h3><div class="tile-stack">' +
     pictureGrid("data-notice", 4, notices) +
     filmGrid(3, ["stage-drum", "stage-guitar", "stage-duo"]) +

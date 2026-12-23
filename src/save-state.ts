@@ -50,8 +50,8 @@ import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
+import { restoreRun } from "./engine/session-run.ts";
 import { restoreSession } from "./engine/session-signal.ts";
-import { sessionColors } from "./engine/session-cz.ts";
 import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import {
@@ -159,9 +159,6 @@ function validPoints(points: Points) {
 function validStamp(n: unknown) {
   return n == null || small(n, stampCapacity);
 }
-function validIntensity(color: unknown) {
-  return color === undefined || sessionColors.some((c) => c === color);
-}
 function validRoll(roll: Spin) {
   const { points, rush } = roll;
   return (
@@ -169,11 +166,6 @@ function validRoll(roll: Spin) {
     (roll.betCost === 0 || roll.betCost === wager) &&
     isSetting(roll.setting) &&
     (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
-    (roll.revive === undefined ||
-      (typeof roll.revive === "boolean" &&
-        roll.revive &&
-        ["pass", "legend"].includes(roll.event))) &&
-    validIntensity(roll.intensity) &&
     (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
       (roll.boostView !== undefined &&
@@ -308,8 +300,6 @@ function restoreCabinet(s: GameState) {
     throw Error("invalid bet");
   s.vibrate = enabled(s.vibrate);
   if (s.spin) {
-    if (s.spin.revive && (s.mode !== "extra" || s.left !== 1))
-      throw Error("invalid session revival");
     const { role, stopped, nav } = s.spin;
     if (
       !validRoll(s.spin) ||
@@ -396,6 +386,7 @@ export function restoreGameState(saved: GameState | undefined) {
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);
   restoreCabinet(s);
+  restoreRun(s, saved);
   restoreSession(s, saved);
   if (!validReels(s, saved.positions)) throw Error("invalid reels");
   restorePendingPlay(s, saved);
