@@ -1,24 +1,21 @@
-/* A slow move from the pool of lamplight across the two players. The
-   duplicate background underneath the camera always covers the LCD. */
+/* Frame zero of the loop is also the LCD still, so a reload starts on it. */
 main[data-zone="normal"][data-location="night-park"] .lcd {
   background-color: #0a1f32;
   background-image: url(/assets/night-park.jpg);
 }
 [data-location="night-park"] #backdrop[data-camera] {
-  --pan: park-stroll 16.5s;
+  /* The loop is a locked camera. A pan would sway the whole park again. */
+  --pan: none;
   --glow-time: 6.4s;
   --illumination:
     radial-gradient(ellipse 10% 17% at 22.5% 20.2%, #ffdf8385, transparent),
     radial-gradient(ellipse 23% 80% at 98% 32%, #56c4d329, transparent);
-  transform-origin: 51% 36%;
 }
-@keyframes park-stroll {
-  from {
-    transform: translate(1.4%, -0.1%) scale(1.041);
-  }
-  to {
-    transform: translate(-2.5%, 0.7%) scale(1.069);
-  }
+/* Below the lamplight, the falling leaves and the fireflies. */
+#backdrop .parkLoop {
+  z-index: -1;
+  cursor: auto;
+  pointer-events: none;
 }
 [data-location="night-park"] .lcd > #stage {
   background: linear-gradient(109deg, #051528 9%, #0c3c48f5 78%, #104950);

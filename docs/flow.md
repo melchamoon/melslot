@@ -279,7 +279,7 @@ ffmpeg -v error -i finale.mp4 \
 
 場面の後ろで流し続ける映像は、同じ画像を開始画像と終了画像の両方に指定して生成します。
 最初と最後のコマがほぼ同じになり、つなぎ目で絵が飛びません。
-例：完走後の[ループ映像](/public/assets/finale-loop.mp4)は、[再生処理](/src/finale-loop.ts)で無音のまま繰り返します。
+例：完走後の[ループ映像](/public/assets/finale-loop.mp4)は、[再生処理](/src/background-video.ts)で無音のまま繰り返します。
 
 - **顔を見せない指示は破られやすい**。「真後ろ向き」と書いても、会話の芝居で横を向くことがあります。
   頭は正面に固定し、うなずきや肩の動きで芝居をさせるように書き、生成後に顔が出ていないかコマを並べて確認します。
@@ -305,7 +305,21 @@ ffmpeg -i loop.mp4 -i loop.mp4 -filter_complex \
 ```sh
 ffmpeg -v error -i loop.mp4 -an \
   -vf "select='(lt(n\,12)*not(mod(n\,2)))+(gte(n\,12)*lt(n\,156))+(gte(n\,156)*lt(n\,172)*not(mod(n\,2)))',setpts=N/24/TB,scale=960:540:flags=lanczos:out_color_matrix=bt709" \
-  -r 24 -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -r 24 -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 \
   -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart out.mp4
 ffmpeg -v error -i out.mp4 -frames:v 1 -q:v 3 out.jpg
 ```
+
+### 静止画を動かして作る
+
+夜の公園の[ループ映像](/public/assets/night-park-loop.mp4)は、[背景の静止画](/public/assets/night-park.jpg)を変形して作りました。
+同じ絵を Google Flow に渡した生成は、2回とも `PUBLIC_ERROR_MINOR` で拒否されました。
+
+1. 閉じた目や口などの表情差分と、髪と小物を消した下地を Gemini で生成し、元の絵に位置を合わせます。
+2. 目と口を差分に差し替え、頭・肩・髪・葉を少しずつ変形して動かします。
+3. どの揺れも映像の長さの中で整数回にし、先頭のコマで元の絵に戻します。
+
+- **首の長さを変えない**。頭だけを上下に動かすと、首が伸び縮みして見えます。
+  頭と肩を同じ量だけ動かし、首をかしげる回転の中心は顔の真下に置きます。
+- **静止画と色をそろえる**。書き出しの `-color_trc` は `iec61966-2-1` にします。
+  `bt709` では Chrome が静止画より明るく表示し、映像に替わる瞬間に明るさが変わります。

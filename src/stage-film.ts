@@ -1,4 +1,4 @@
-import { releaseVideo } from "./background-video.ts";
+import { backgroundLoop, releaseVideo } from "./background-video.ts";
 import "./styles/normal-camera.css";
 import "./styles/normal-atmosphere.css";
 import { showAtmosphere } from "./normal-atmosphere.ts";
@@ -19,6 +19,8 @@ import { showSessionStage } from "./session-stage.ts";
 const deck = $("backdrop");
 const cabinet = element("main");
 const lcd = element(".lcd");
+
+const parkLoop = backgroundLoop("parkLoop", "assets/night-park-loop.mp4");
 
 // Match the still to the live camera even while a menu or a
 // pending media request prevents playback. The prologue keeps its AT stage.
@@ -86,6 +88,11 @@ function frameStill(s: GameState, busy: boolean, prologue: boolean) {
   if (zone === "normal") {
     if (deck.dataset.camera !== state) deck.dataset.camera = state;
   } else delete deck.dataset.camera;
+  // The pair chats in the park under a locked camera.
+  parkLoop(
+    zone === "normal" && cabinet.dataset.location === "night-park",
+    pause,
+  );
   // Fast play pauses the camera but still finishes a dissolve.
   deck.toggleAttribute("data-held", document.hidden || $("panel").open);
   showOuting(

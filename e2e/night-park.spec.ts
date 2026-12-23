@@ -10,6 +10,7 @@ const location = 'main[data-location="night-park"]';
 const title = "夜の公園";
 const speech = ".lcd > .lyric[data-park]";
 const cut = '.scene-cut[data-cut="night-park"]';
+const loop = "#backdrop > video.parkLoop";
 const lever = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
@@ -108,10 +109,9 @@ test("ライブ後の1回転目と101・251・401・601回転目の当該レバ�
       "background-image",
       /night-park[.]jpg/,
     );
-    await expect(page.locator("#backdrop")).toHaveCSS(
-      "animation-name",
-      "park-stroll",
-    );
+    // The loop is a locked camera.
+    await expect(page.locator("#backdrop")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(loop)).toHaveCount(1);
     await expect(page.locator(cut)).toHaveCount(1);
     const before = await saved(page);
     expect(before.since).toBe(game - 1);
@@ -128,6 +128,76 @@ test("ライブ後の1回転目と101・251・401・601回転目の当該レバ�
     await expect(page.locator(speech)).toHaveText(text);
     expect((await saved(page)).park).toMatchObject({ gate: game, left: 31 });
   }
+});
+
+test("背景の談笑は無音で繰り返す。停止と次のレバーでは続きを流し、メニューで止め、公園を出たら外す", async ({
+  page,
+}) => {
+  const film = page.locator(loop);
+  const time = () => film.evaluate((v: HTMLVideoElement) => v.currentTime);
+  const rolling = async () => {
+    await expect(film).toHaveJSProperty("paused", false);
+    const shown = await time();
+    await expect.poll(time).not.toBe(shown);
+  };
+  await from(page, 100);
+  await expect(film).toHaveCount(0);
+  await lever(page);
+  await park(page, 101);
+  await expect(film).toHaveAttribute("src", /night-park-loop[.]mp4$/);
+  await expect(film).toHaveAttribute("aria-hidden", "true");
+  await expect(film).toHaveJSProperty("muted", true);
+  await expect(film).toHaveJSProperty("loop", true);
+  await expect(film).toHaveCSS("pointer-events", "none");
+  await rolling();
+  const player = await film.elementHandle();
+  await stop(page);
+  await lever(page);
+  await stop(page, "2");
+  expect(await player?.evaluate((v) => v.isConnected)).toBe(true);
+  await expect(film).toHaveCount(1);
+  await rolling();
+  await page.click("#menu");
+  await expect(film).toHaveJSProperty("paused", true);
+  await page.click("#ok");
+  await rolling();
+  await page.reload();
+  await expect(film).toHaveCount(1);
+  await rolling();
+  await stop(page, "13");
+
+  await from(page, 100);
+  await forceDetails(page, "park", {
+    gate: "101",
+    left: "1",
+    destination: "normal",
+    tone: "normal",
+  });
+  await page.reload();
+  await lever(page);
+  await expect(film).toHaveCount(1);
+  await stop(page);
+  await lever(page);
+  await expect(page.locator(location)).toHaveCount(0);
+  await expect(film).toHaveCount(0);
+});
+
+test("談笑の映像を読めないときは、公園の静止画のまま遊べる", async ({
+  page,
+}) => {
+  await page.route("**/assets/night-park-loop.mp4", (route) => route.abort());
+  await from(page, 100);
+  await lever(page);
+  await park(page, 101);
+  await expect(page.locator(loop)).toHaveCount(0);
+  await expect(page.locator(".lcd")).toHaveCSS(
+    "background-image",
+    /night-park[.]jpg/,
+  );
+  await stop(page);
+  await lever(page);
+  await park(page, 102, "quiet");
+  await expect(page.locator(loop)).toHaveCount(0);
 });
 
 test("公園の初回抽選を保持し、16回転で練習へ、32回転で通常へ。最終停止と再読込では舞台を保つ", async ({
