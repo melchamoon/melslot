@@ -77,10 +77,10 @@ export function loopGain(mode: Music, playing: boolean) {
     : isPart(mode)
       ? parts[mode].gain
       : 1;
-  return playing &&
-    (mode === "normal" || mode === "training" || mode === "park")
-    ? level * 0.4
-    : level;
+  if (!playing) return level;
+  // The room sits higher, so its loop holds up against the fill that opens it.
+  if (mode === "training") return level * 0.63;
+  return mode === "normal" || mode === "park" ? level * 0.4 : level;
 }
 
 function livePart(

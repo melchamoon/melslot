@@ -17,14 +17,12 @@ export const stageCues = [
 // One moment each: a win, a stop, a title or a cut. The next lever ends them.
 export const momentCues = [
   "practiceRed",
-  "replay",
   "orderBell",
   "strongSession",
   "middleCherry",
   "gaugeMax",
   "invitation",
   "stampCard",
-  "practiceStart",
   "practiceRetry",
   "question",
   "nightPark",

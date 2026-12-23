@@ -49,7 +49,7 @@ export function winCues(
   before: SceneHold | undefined,
   outgoing: Outgoing,
 ) {
-  const list: [cue: Effect, after?: number][] = [];
+  const list: [cue: Effect | "replay", after?: number][] = [];
   const upgrade = practiceCue(s, before?.cue);
   const cue = winCue(s, spin, before, outgoing);
   const heavy = cue === "middleCherry" || cue === "strongSession";

@@ -1,4 +1,4 @@
-import { playAdditionSound, playSample } from "./audio.ts";
+import { chime, playAdditionSound, playSample } from "./audio.ts";
 import { drivePlays } from "./drive.ts";
 import { driveGainCue } from "./engine/sound-cues.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
@@ -17,5 +17,6 @@ export function playSettledCues(
   const addition = driveGainCue(s, spin);
   if (addition) playAdditionSound(addition);
   for (const [cue, after] of winCues(s, spin, before, outgoing))
-    playSample(cue, after);
+    if (cue === "replay") chime(cue);
+    else playSample(cue, after);
 }

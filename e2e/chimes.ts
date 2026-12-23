@@ -23,7 +23,6 @@ export function observeChimes() {
     53341: "orderBell",
     43842: "melon",
     49375: "cherry",
-    20825: "replay",
     31888: "skillUp",
     41467: "fullCombo",
     69260: "practiceRed",
@@ -90,7 +89,6 @@ export async function readyChimes(page: Page) {
       "melon",
       "orderBell",
       "practiceRed",
-      "replay",
       "skillUp",
     ]);
 }

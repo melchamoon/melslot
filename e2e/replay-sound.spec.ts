@@ -8,7 +8,7 @@ declare global {
   }
 }
 
-test("リプレイは第3停止だけで専用音が鳴り、旧合成音・ベル・消音・SEゼロと区別できる", async ({
+test("リプレイは第3停止だけで高い3音が上り、ベル・消音・SEゼロと区別できる", async ({
   page,
 }) => {
   await page.addInitScript(observeChimes);
@@ -46,10 +46,10 @@ test("リプレイは第3停止だけで専用音が鳴り、旧合成音・ベ�
     await page.keyboard.press("3");
     return notes();
   };
-  expect(await spin("replay")).toEqual([]);
-  await expectChimes(page, "replay");
+  expect(await spin("replay")).toEqual([1295, 1739, 2217, 4438]);
+  await expectChimes(page);
   expect(await spin("common")).toEqual([]);
-  await expectChimes(page, "replay", "bell");
+  await expectChimes(page, "bell");
   await page.click("#sound");
   expect(await spin("replay")).toEqual([]);
   await page.click("#sound");
@@ -57,5 +57,4 @@ test("リプレイは第3停止だけで専用音が鳴り、旧合成音・ベ�
   await page.fill("#fx", "0");
   await page.click("#ok");
   expect(await spin("replay")).toEqual([]);
-  await expectChimes(page, "replay", "bell");
 });

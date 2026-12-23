@@ -518,7 +518,7 @@ test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経�
   );
   expect(replay).toBe(true);
   await onlyEffects(page, started);
-  expect((await playLog(page)).map(({ key }) => key)).toContain("replay");
+  expect((await read(page)).tones.slice(-4)).toEqual([1295, 1739, 2217, 4438]);
   await judgeInSilence(page, started);
 });
 

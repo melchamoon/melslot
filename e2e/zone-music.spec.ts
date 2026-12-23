@@ -64,7 +64,7 @@ test("誘いの間は町の曲のまま。特訓場で専用曲に替わり、�
   await turn(page, "miss");
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await verifyLooseLoop(page, 3840 / tracks.training[1]);
-  await mix(page, 0.4);
+  await mix(page, 0.63);
   const training = await played(page);
   await turn(page, "miss");
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
@@ -73,7 +73,7 @@ test("誘いの間は町の曲のまま。特訓場で専用曲に替わり、�
   await expect(page.locator("#music")).toHaveValue("36");
   await expect(page.locator("#fx")).toHaveValue("65");
   await page.keyboard.press("Escape");
-  await mix(page, 0.4);
+  await mix(page, 0.63);
   expect(await played(page)).toEqual(training);
   await turn(page, "miss");
   await expect(page.locator("#stage")).not.toHaveText("秘密の特訓場");

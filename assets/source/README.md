@@ -56,8 +56,8 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ## 効果音 104 点
 
-`assets/source/se/` のうち 95 点を `assets/cabinet.sfx` の 95 音に収めます。
-旧確定音と未採用の 9 点はパックへ収録せず、そのまま保管します。
+`assets/source/se/` のうち 93 点を `assets/cabinet.sfx` の 93 音に収めます。
+旧確定音と未採用の 11 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -211,14 +211,14 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、この表の打音を使います
 | `order-nav.mp3`           | `navi_a.wav`       | 押し順ナビ出現時のレバーオン               |
 | `practice-step-red.mp3`   | `prac_red.wav`     | 練習の赤                                   |
 | `bet.mp3`                 | `bet_a.wav`        | MAX BET                                    |
-| `replay-win.mp3`          | `replay_a.wav`     | リプレイ入賞                               |
+| `replay-win.mp3`          | `replay_a.wav`     | 未採用（保管）                             |
 | `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                 |
 | `strong-session.mp3`      | `sesstrong_a.wav`  | 強セッション目の入賞                       |
 | `middle-cherry.mp3`       | `chudan_a.wav`     | 中段チェリーの入賞                         |
 | `gauge-max.mp3`           | `gaugemax_a.wav`   | ST の中段チェリーで必殺ゲージMAX           |
 | `practice-invite.mp3`     | `invite_a.wav`     | 練習への誘い                               |
 | `stamp-card.mp3`          | `stamp_a.wav`      | スタンプカードの獲得と満了                 |
-| `practice-start.mp3`      | `pstart_a.wav`     | 「練習開始！」の題字                       |
+| `practice-start.mp3`      | `pstart_a.wav`     | 未採用（保管）                             |
 | `practice-retry.mp3`      | `next_a.wav`       | 「もう一回！」の題字                       |
 | `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面             |
 | `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                           |

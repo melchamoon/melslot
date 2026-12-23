@@ -121,7 +121,6 @@ const checksums = {
   skyChime: "557871ce9fce5eac247aaa4b174f983a459fdc899309e7c14a37a04a6f6929d8",
   practiceRed:
     "227449129872b9a36acf320ff09b3006c7dc4d33024a056a221fe47c3d4a5e0c",
-  replay: "d0eac43e166425bd8f986cc1b2e7709c7efd12a4e6fd8beba16a4c50dbcfe19c",
   orderBell: "bde14567ef994614a82f8d6eec328d6e1437d4a46765b29f2318fb8d47f52a58",
   strongSession:
     "df2ce255314de8ae1f5c39327d32ffa91839c1fea5b4561dc64f9b2ef0002cca",
@@ -131,8 +130,6 @@ const checksums = {
   invitation:
     "5f8323de1babc1132736b240af4f083a442d4b715f5321ed26603ce56e6040a5",
   stampCard: "9503e3663045d512d1941833d13c9479aa98d12451bd3d98a75e71fec690ebbd",
-  practiceStart:
-    "a6e2d7ed9979bb217751a4694a0274f992ebe8e4051e9dd0d509b7378ffcee5a",
   practiceRetry:
     "171c898b075ce7fcdbbd7151d9cad9ea4c37a4059c5e5b18150dc35d9d06dfa9",
   question: "34ade88d1427c2f660e4cc2d4a0dc491697adb7035f3bff7a1077313a3ac7181",
@@ -229,7 +226,7 @@ const bank = await readBank(
 
 await test("組み込んだ95音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 95);
+  assert.equal(bank.size, 93);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -472,6 +469,8 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "suspense.wav",
     "siren-low.wav",
     "tremor.wav",
+    "replay-win.mp3",
+    "practice-start.mp3",
   ]);
   for (const [index, [, name, original]] of rows.entries()) {
     const group = index < musicCount ? "bgm" : "se";

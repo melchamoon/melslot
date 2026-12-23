@@ -546,6 +546,15 @@ export function lever() {
   tone(392, 0.22, 0.2, 0.06, 784);
 }
 export function chime(type: string) {
+  if (type === "replay") {
+    if (!levels.fx) return;
+    // A quick E–A–C♯ pickup. Only the last note has a glassy octave.
+    tone(1295, 0.21, 0.2, 0, 1319, "sine");
+    tone(1739, 0.205, 0.21, 0.062, 1760, "sine");
+    tone(2217, 0.185, 0.36, 0.13, 2217, "sine");
+    tone(4438, 0.032, 0.14, 0.13, 4434, "sine");
+    return;
+  }
   const notes = chimeNotes(type);
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) hiss(4700, 0.95, 0.25, 0.12);

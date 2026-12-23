@@ -1,4 +1,3 @@
-import { playSample } from "./audio.ts";
 import { drawTitle, titleCard, type PassingCard } from "./title-card.ts";
 import { tick } from "./titles/scenes/practice.ts";
 import "./styles/practice-title.css";
@@ -16,7 +15,5 @@ export function practiceTitle(): PassingCard {
   card.prepend(board, lesson);
   const { ms } = drawTitle(card, "practice");
   card.style.setProperty("--tick", tick * 1000 + "ms");
-  // The sound lands together with the sticks.
-  playSample("practiceStart", tick - 0.317);
   return { card, ms };
 }

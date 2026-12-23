@@ -66,28 +66,26 @@ test("スタンプは途中ならリプレイの音、12個目は専用音だけ
   await press(page, "12");
   expect(await names(page)).toEqual([]);
   await press(page, "3");
-  expect(await names(page)).toEqual(["replay"]);
+  // The replay chime is synthesized, so no packed sample answers it.
+  expect(await names(page)).toEqual([]);
   await lever(page, "replay");
   await press(page, "123");
   // The full card also invites them to practice, after the stamp has landed.
-  const landed = ["replay", "stampCard", "invitation"];
+  const landed = ["stampCard", "invitation"];
   expect(await names(page)).toEqual(landed);
   await restored(page);
 });
 
-test("練習の開始は題字の出るレバーで1回だけ鳴らす", async ({ page }) => {
+test("練習の開始は効果音を鳴らさず、BGMだけで入る", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(page, { since: 9, games: 9 });
   // The settled game still shows the old place. The title comes on the lever.
   await lever(page, "practice16");
   await press(page, "123");
   const waiting = await names(page);
-  expect(waiting).not.toContain("practiceStart");
   await lever(page, "miss");
-  const all = [...waiting, "practiceStart"];
-  await expect.poll(() => names(page)).toEqual(all);
   await press(page, "123");
-  expect(await names(page)).toEqual(all);
+  expect(await names(page)).toEqual(waiting);
   await restored(page);
 });
 
