@@ -135,6 +135,8 @@ jobs:
           FLAKY_REPORT_PATH: ${{ runner.temp }}/flaky-browser.json
           FLAKY_JOB: ${{ matrix.project }} ${{ matrix.shard }}
           E2E_DIAGNOSTICS_DIR: ${{ runner.temp }}/failure-diagnostics
+          # e2e/diagnostics.ts keeps these lines for a browser that dies.
+          DEBUG: pw:browser
         run: >-
           npm run e2e -- --project=${{ matrix.project }}
           --shard=${{ matrix.shard }}/19

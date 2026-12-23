@@ -116,6 +116,9 @@ gh run download <ID> --pattern 'failure-diagnostics-*' --dir tmp/diagnostics
     `sinceBeat` は最後の心拍からの時間で、大きければページが止まっています。そのときの最後の心拍が、止まる直前の状態です。
   - ページが応答しないとき、Linux では `browser` にこのワーカーのブラウザの全スレッドの状態（`wchan`）、
     0.5秒間の CPU 使用率、PulseAudio の応答（`pactl`）を残します。
+  - ブラウザのプロセスやページが落ちたときは、`died` にブラウザのエラー出力と終了シグナル（`log`）、
+    カーネルの記録（`kernel`）、Ubuntu のクラッシュ収集の記録（`apport`）を残します。
+    `log` は CI が指定する `DEBUG=pw:browser` の出力で、失敗しなければどこにも表示しません。
   - ページ内の取得は3秒で打ち切り、応答しないページでもそれ以外の記録は残します。
 - `page-<n>.png`：失敗時の画面。
 

@@ -9,6 +9,7 @@ import { join } from "node:path";
 // private audio into CI artifacts.
 
 const keep = 80;
+const ansi = new RegExp(String.fromCharCode(27) + "\\[[0-9;]*m", "g");
 const heartbeat = "[e2e-heartbeat]";
 const probeTimeout = 3000;
 
@@ -86,6 +87,51 @@ export function watchPage({
 function bounded<T>(list: T[], item: T) {
   list.push(item);
   if (list.length > keep) list.shift();
+}
+
+// With DEBUG=pw:browser, Playwright writes what the browser process says and
+// how it exits to the error stream of the worker. Keep the last lines for a
+// browser that dies, instead of filling the CI log with every launch.
+const browserLog: string[] = [];
+if (process.env.TEST_WORKER_INDEX !== undefined)
+  process.stderr.write = new Proxy(Reflect.get(process.stderr, "write"), {
+    apply(write, stream, args: [string | Uint8Array]) {
+      const text = String(args[0]);
+      if (!text.includes("pw:browser"))
+        return Reflect.apply(write, stream, args);
+      bounded(browserLog, text.replace(ansi, "").trim().slice(0, 1000));
+      return true;
+    },
+  });
+
+// Why the browser or a page of it died: its last words, the signal and the
+// fault address the kernel noted, and what the crash handler of Ubuntu saw.
+async function deadBrowser() {
+  // The connection breaks before the process has exited.
+  for (let i = 0; i < 20; i++) {
+    if (browserLog.some((line) => line.includes("process did exit"))) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  const run = (args: string[]) => {
+    try {
+      return execFileSync("sudo", ["-n", ...args], {
+        encoding: "utf8",
+        timeout: 3000,
+        stdio: ["ignore", "pipe", "pipe"],
+      })
+        .trim()
+        .split("\n")
+        .slice(-20);
+    } catch (error) {
+      return "error: " + String(error).slice(0, 300);
+    }
+  };
+  const linux = process.platform === "linux" && process.env.CI;
+  return {
+    log: browserLog,
+    kernel: linux ? run(["dmesg", "-T"]) : undefined,
+    apport: linux ? run(["cat", "/var/log/apport.log"]) : undefined,
+  };
 }
 
 function within<T>(work: Promise<T>, ms = probeTimeout) {
@@ -351,8 +397,14 @@ export function watchContext(context: BrowserContext) {
       loads,
       atFailure: host(),
       browser: undefined as unknown,
+      died: undefined as unknown,
       pages: [] as unknown[],
     };
+    if (
+      context.browser()?.isConnected() === false ||
+      [...pages.values()].some((log) => log.crashed !== undefined)
+    )
+      report.died = await deadBrowser();
     let index = 0;
     for (const [page, log] of pages) {
       const n = index++;
