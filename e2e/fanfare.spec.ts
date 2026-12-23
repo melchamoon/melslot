@@ -391,10 +391,10 @@ test("開演中に別のボーナス告知へ移ったら予約中のST曲を流
   page,
 }) => {
   await prepare(page);
-  await entry(page);
-  await stop(page);
+  // Reserving a draw reloads the save, which ends the wait for the ST song.
+  // Do it before the lever that starts the wait.
   await forceNext(page, "judge");
-  await lever(page);
+  await entry(page);
   await stop(page);
   await expect(page.locator("#suspense")).toBeVisible();
   await lever(page);
