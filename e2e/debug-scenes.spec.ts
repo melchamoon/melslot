@@ -272,7 +272,7 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
 }) => {
   await reserveScene(page, "extra");
   const snapshot = await saved(page);
-  expect(snapshot.debug?.force).toBe("high");
+  expect(snapshot.debug?.force).toBe("extra");
   await page.goto(productionURL);
   await page.evaluate(
     (raw) => localStorage.setItem("melslot.v3", raw),

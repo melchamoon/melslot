@@ -160,7 +160,7 @@ await test("規定Gまで24Gなら日常を切り替え、23G以下なら保留�
 await test("公園への移行直前でもCZからの復帰は新しい場所を選ぶ", () => {
   let s = initial({ place: "diner", remaining: 32, pending: false });
   s.mode = "cz";
-  s.left = 1;
+  s.left = 0;
   s.since = 97;
   s.games = 97;
   assert(start(s, "miss", () => 0.98));

@@ -91,7 +91,10 @@ await test("CZ・高確・上位AT直行には確定も終了もなく、スト�
   }
   const upper = initial();
   play(upper, "extra");
+  play(upper, "miss"); // 突入画面
   play(upper, "strong");
+  assert(upper.run?.locked);
+  for (let i = 0; i < 3; i++) play(upper, "miss");
   assert.equal(upper.verdict?.kind, "upper");
   play(upper, "miss");
   assert.equal(upper.bonusNotice, null);
@@ -111,7 +114,11 @@ await test("CZ・高確・上位AT直行には確定も終了もなく、スト�
   assert.equal(rush.bonusResult, null);
   const fail = initial();
   play(fail, "cz");
+  play(fail, "miss"); // 突入画面
   for (let i = 0; i < 8; i++) play(fail, "miss");
+  assert.equal(fail.left, 0);
+  assert.equal(fail.verdict, null);
+  play(fail, "miss");
   assert.deepEqual(fail.verdict, { won: false, kind: "cz" });
   assert.equal(fail.bonusResult, null);
 });

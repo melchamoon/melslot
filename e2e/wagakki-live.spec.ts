@@ -55,10 +55,15 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement) || !node.matches(".scene-cut"))
             continue;
-          if (node.querySelector(".session-success text"))
-            document.documentElement.dataset.star = "yes";
+          if (!node.querySelector(".session-success text")) continue;
+          document.documentElement.dataset.star = "yes";
+          // Chrome may serialize one clip per gradient layer ("text, text").
           const letters = [...node.querySelectorAll("span")].filter(
-            (e) => e.style.backgroundClip === "text",
+            (e) =>
+              e.style.backgroundImage.includes("linear-gradient") &&
+              e.style.backgroundClip
+                .split(",")
+                .every((clip) => clip.trim() === "text"),
           );
           document.documentElement.dataset.letters = letters
             .map((e) => e.textContent)
