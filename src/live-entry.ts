@@ -1,88 +1,46 @@
 import { spinCard } from "./spin-card.ts";
-import { overture } from "./concert-opening.ts";
 import { element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import "./styles/encore-start.css";
-import "./styles/st-entry.css";
+import { playTitle, titles, type TitleName } from "./rush-title/player.ts";
 import "./styles/gold-letters.css";
-import "./styles/rush-entry.css";
+import "./styles/rush-title.css";
+
+export { prepareTitles } from "./rush-title/player.ts";
 
 const lcd = element(".lcd");
-// The moving ライブRUSH！ title stays longer than the other entry cards.
-const titleHold = { long: 2200, short: 1580 } as const;
+const stillMs = 1580;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const entry = spinCard();
 // The reels wait for the entry card. Its removal starts them.
 export const holdingReels = () => entry.holdingReels;
 
-// Only a new, accepted lever starts a cut. A restored save can show
-// the complete title without reconstructing the shutters or firing a sample.
+// Only a new, accepted lever starts a title. A restored save goes straight to
+// the stage.
 export function syncLiveEntry(s: GameState, paused: boolean) {
   entry.sync(s.spin, paused);
 }
 
-// Rays, a flash and gold sparks behind the letters. A fixed pattern, so no
-// draw RNG is consumed. Sparks fly wide from the impact of RUSH！.
-function burst() {
-  const back = document.createElement("i");
-  back.className = "rush-burst";
-  back.setAttribute("aria-hidden", "true");
-  const sparks = document.createElement("i");
-  sparks.className = "rush-sparks";
-  for (let i = 0; i < 18; i++) {
-    const spark = document.createElement("i");
-    const angle = (i / 18) * Math.PI * 2 + 0.17;
-    const reach = 44 + ((i * 7) % 5) * 6;
-    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
-    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.5 + "cqw");
-    spark.style.setProperty("--lead", 510 + (i % 4) * 25 + "ms");
-    sparks.append(spark);
+// The words are read out, and they stand in for the drawn title until it is
+// ready or where the graphics driver cannot draw it.
+function goldWords(name: TitleName) {
+  const title = document.createElement("strong");
+  for (const text of titles[name].words) {
+    const word = document.createElement("b");
+    word.className = "gold-letters";
+    word.dataset.text = word.textContent = text;
+    title.append(word);
   }
-  for (const name of ["rush-shade", "rush-rays", "rush-flash"]) {
-    const layer = document.createElement("i");
-    layer.className = name;
-    back.append(layer);
-  }
-  back.append(sparks);
-  return back;
+  return title;
 }
-
-// Speed lines and a white-out across the whole screen for the second slam.
-function screenBurst() {
-  const screen = document.createElement("i");
-  screen.className = "rush-screen";
-  screen.setAttribute("aria-hidden", "true");
-  for (const name of ["rush-lines", "rush-white"]) {
-    const layer = document.createElement("i");
-    layer.className = name;
-    screen.append(layer);
-  }
-  return screen;
-}
-
-// The stage behind jolts with the letters. Added on top of any camera move,
-// it zooms in a little so the shaken edges never show the bare screen.
-const jolt = [
-  [0, 0, 1, 0],
-  [-0.8, 0.6, 1.02, 0.06],
-  [0.6, -0.4, 1.02, 0.12],
-  [0, 0, 1.01, 0.37],
-  [-3, 2, 1.07, 0.4],
-  [2.6, -1.8, 1.07, 0.45],
-  [-2, -1.2, 1.06, 0.5],
-  [1.6, 1.2, 1.05, 0.56],
-  [-1, 0.6, 1.04, 0.63],
-  [0.6, -0.4, 1.03, 0.72],
-  [-0.3, 0.2, 1.01, 0.84],
-  [0, 0, 1, 1],
-].map(([x, y, zoom, offset]) => ({
-  transform: `translate(${x}cqw, ${y}cqw) scale(${zoom})`,
-  offset,
-}));
 
 // An entry can share the return clip, but never a result or a bonus order.
 // Restrict both the visual and its lifetime to this actual spin.
 // Lever, then the card, then the reels: redraw holds them until it ends.
-export function liveStart(s: GameState, redraw: () => void, upgrade: boolean) {
+export function liveStart(
+  s: GameState,
+  redraw: () => void,
+  { upgrade, onset }: { upgrade: boolean; onset: number },
+) {
   if (
     !s.spin ||
     s.spin.verdict ||
@@ -90,57 +48,20 @@ export function liveStart(s: GameState, redraw: () => void, upgrade: boolean) {
     lcd.querySelector("#bonusOrder:not([hidden])")
   )
     return;
+  const name = s.phase === "st" ? "encore" : upgrade ? "upper" : "live";
   const card = document.createElement("div");
   card.id = "encoreStart";
   card.setAttribute("role", "status");
-  card.dataset.tier = s.upper ? "upper" : "regular";
-  card.dataset.phase = s.phase;
-  card.toggleAttribute("data-still", !!lcd.closest("[data-calm]"));
-  if (!card.hasAttribute("data-still")) card.append(overture(s, lcd));
-  const title = document.createElement("strong");
-  if (s.phase === "st") {
-    const call = document.createElement("span");
-    call.textContent = "開演";
-    title.append("アンコール", call, "！");
-  } else {
-    const live = document.createElement("b");
-    live.className = "gold-letters rush-live";
-    live.dataset.text = live.textContent = "ライブ";
-    const rush = document.createElement("b");
-    rush.className = "gold-letters rush-name";
-    rush.dataset.text = rush.textContent = "RUSH！";
-    if (upgrade) {
-      const row = document.createElement("span");
-      row.className = "rush-upgrade-row";
-      const prefix = document.createElement("b");
-      prefix.className = "gold-letters rush-upgrade-letter";
-      prefix.dataset.text = prefix.textContent = "超";
-      row.append(prefix, live);
-      title.append(row);
-    } else {
-      title.append(live);
-    }
-    title.append(rush);
-    if (!card.hasAttribute("data-still")) {
-      title.prepend(burst());
-      card.append(screenBurst());
-      if (upgrade) {
-        const bolt = document.createElement("i");
-        bolt.className = "rush-upgrade-bolt";
-        bolt.setAttribute("aria-hidden", "true");
-        card.append(bolt);
-      }
-      lcd
-        .querySelector("#backdrop")
-        ?.animate(jolt, { duration: 700, delay: 260, composite: "add" });
-    }
-  }
-  card.append(title);
-  // The moving gold title stays longer than the other cards.
-  const long = s.phase !== "st" && !card.hasAttribute("data-still");
-  const ms = long ? titleHold.long : titleHold.short;
-  // The CSS animations read the same length, so the card fades as it leaves.
+  card.dataset.title = name;
+  card.append(goldWords(name));
+  const drawn = playTitle(name, onset, calm.matches);
+  if (drawn) card.append(drawn.canvas);
+  card.toggleAttribute("data-still", calm.matches || !drawn);
+  const ms = calm.matches ? stillMs : titles[name].seconds * 1000;
   card.style.setProperty("--title-ms", ms + "ms");
-  entry.mount(lcd, card, s.spin, ms, redraw);
+  entry.mount(lcd, card, s.spin, ms, () => {
+    drawn?.stop();
+    redraw();
+  });
   redraw();
 }

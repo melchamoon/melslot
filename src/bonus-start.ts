@@ -76,7 +76,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   words[1].onanimationend = (event) => {
     if (
       event.animationName === "opening-drum" ||
-      event.animationName === "rush-slam"
+      event.animationName === "pro-slam"
     )
       card.dataset.folded = "";
   };

@@ -83,7 +83,7 @@ for (const [flag, title, sevens] of variants) {
     const gold = intro.locator("strong .gold-letters");
     if (flag === "at") {
       await expect(gold).toHaveText(["BONUS", "START"]);
-      await expect(gold.last()).toHaveCSS("animation-name", "rush-slam");
+      await expect(gold.last()).toHaveCSS("animation-name", "pro-slam");
       await expect(intro.locator(".pro-halo")).toHaveAttribute(
         "aria-hidden",
         "true",

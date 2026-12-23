@@ -5,7 +5,7 @@ import {
   type ConcertShot,
 } from "./concert-map.ts";
 import type { GameState } from "./engine/types.ts";
-import { foil } from "./concert-opening.ts";
+import { foil } from "./concert-foil.ts";
 import { audience } from "./front-row.ts";
 import "./styles/concert.css";
 

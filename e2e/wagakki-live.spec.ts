@@ -156,19 +156,15 @@ for (const upper of [false, true])
         el.click();
         const card = document.querySelector<HTMLElement>("#encoreStart");
         return {
-          phase: card?.dataset.phase,
-          tier: card?.dataset.tier,
-          title: card?.textContent,
+          title: card?.dataset.title,
+          words: card?.textContent,
           clicks: card && getComputedStyle(card).pointerEvents,
-          folds: card && getComputedStyle(card, "::before").animationName,
         };
       });
       expect(entry).toEqual({
-        phase: "st",
-        tier: upper ? "upper" : "regular",
-        title: "アンコール開演！",
+        title: "encore",
+        words: "アンコールRUSH！",
         clicks: "none",
-        folds: "encore-wings",
       });
       await expect(page.locator("#count")).toHaveText("残り 10 G");
       await expect(page.locator(bad)).toHaveCount(0);
@@ -227,37 +223,12 @@ for (const [phase, upper, left] of [
         if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
         panel.click();
         const card = document.querySelector<HTMLElement>("#encoreStart");
-        return {
-          phase: card?.dataset.phase,
-          tier: card?.dataset.tier,
-          title: card?.textContent,
-        };
+        return { title: card?.dataset.title, words: card?.textContent };
       });
       expect(entry).toEqual({
-        phase,
-        tier: upper ? "upper" : "regular",
-        title: upper ? "超ライブRUSH！" : "ライブRUSH！",
+        title: upper ? "upper" : "live",
+        words: upper ? "超ライブRUSH！" : "ライブRUSH！",
       });
-      const opener = page.locator("#encoreStart");
-      const bolt = opener.locator(".rush-upgrade-bolt");
-      await expect(bolt).toHaveCount(upper ? 1 : 0);
-      if (upper) {
-        const timing = await opener.evaluate((el) => {
-          const read = (part: string) => {
-            const animation = el.querySelector(part)?.getAnimations()[0];
-            const effect = animation?.effect?.getComputedTiming();
-            if (!effect) throw Error("Missing animation for " + part);
-            return { delay: Number(effect.delay), end: Number(effect.endTime) };
-          };
-          return {
-            rush: read(".rush-name"),
-            bolt: read(".rush-upgrade-bolt"),
-            upgrade: read(".rush-upgrade-letter"),
-          };
-        });
-        expect(timing.bolt.delay).toBeGreaterThanOrEqual(timing.rush.end);
-        expect(timing.upgrade.delay).toBeGreaterThan(timing.bolt.delay);
-      }
       await expect(page.locator(bad)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await halt(page);
@@ -324,10 +295,9 @@ test("上位前半STの途中に戻るレバーでも開演。見出しはライ
     if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
     panel.click();
     const card = document.querySelector<HTMLElement>("#encoreStart");
-    return { phase: card?.dataset.phase, title: card?.textContent };
+    return { title: card?.dataset.title, words: card?.textContent };
   });
-  expect(entry).toEqual({ phase: "main", title: "ライブRUSH！" });
-  await expect(page.locator(".rush-upgrade-bolt")).toHaveCount(0);
+  expect(entry).toEqual({ title: "live", words: "ライブRUSH！" });
   const title = page.locator("#encoreStart > strong");
   const subtitle = page.locator(".lyric");
   await expect(title).toHaveCSS("flex-direction", "column");

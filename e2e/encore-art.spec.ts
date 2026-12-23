@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { openLive } from "../src/engine/results.ts";
 import { expect, test } from "./fixtures.ts";
+import { entryTitle } from "./reveal-times.ts";
 
 const deck = "#backdrop > .st-scenes";
 
@@ -113,7 +114,7 @@ for (const upper of [false, true]) {
           return before !== after;
         }),
       ).toBe(true);
-      await page.clock.fastForward(1700);
+      await page.clock.fastForward(entryTitle.encore);
       for (const key of "123") {
         await page.keyboard.press(key);
         expect(
@@ -124,7 +125,7 @@ for (const upper of [false, true]) {
         ).toBe(true);
       }
       await expect(page.locator("#count")).toHaveText("残り 9 G");
-      await page.clock.fastForward(1699);
+      await page.clock.fastForward(3400 - entryTitle.encore - 1);
       await expect(stage).toHaveAttribute("data-shot", first);
       await page.clock.fastForward(1);
       const next = await shot(page, other);

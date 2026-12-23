@@ -1,0 +1,53 @@
+/* Each RUSH opens with its title. It has the LCD to itself until the reels
+   start, and the stage stays visible around the letters. */
+#encoreStart {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  & > strong {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    white-space: nowrap;
+    font:
+      400 17cqw/1.12 Dela,
+      var(--font-sans);
+    /* Should the drawn title fail, its words fade in. */
+    transition: opacity 0.2s;
+  }
+  & > strong > b:first-child {
+    font-size: 0.72em;
+  }
+  /* The drawn title covers the same words. */
+  &:has(> canvas) > strong {
+    opacity: 0;
+  }
+}
+.lcd:has(> #encoreStart) > .lyric {
+  visibility: hidden;
+}
+/* A title that does not move only fades in and out. */
+#encoreStart[data-still] {
+  animation: title-still var(--title-ms) both;
+}
+@keyframes title-still {
+  0%,
+  to {
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+}

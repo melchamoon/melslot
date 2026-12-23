@@ -7,7 +7,11 @@ import { expect, test } from "./fixtures.ts";
 import { entryTitle } from "./reveal-times.ts";
 
 const house = "#backdrop > .st-concert-house";
-const start = "#encoreStart .concert-overture";
+const opening = {
+  intro: ["live", "ライブRUSH！"],
+  main: ["upper", "超ライブRUSH！"],
+  st: ["encore", "アンコールRUSH！"],
+} as const;
 const lever = (page: Page) => page.keyboard.press("Space");
 
 test.beforeEach(async ({ page }) => {
@@ -170,32 +174,17 @@ for (const [phase, left, track, sequence] of [
       await lever(page);
       // The reels wait for the opener.
       await expect(page.locator(".spinning")).toHaveCount(0);
-      const opener = page.locator(start);
-      await expect(opener).toHaveCount(1);
-      expect(await page.locator("#encoreStart").textContent()).toBe(
-        phase === "st"
-          ? "アンコール開演！"
-          : phase === "main"
-            ? "超ライブRUSH！"
-            : "ライブRUSH！",
-      );
+      const opener = page.locator("#encoreStart");
+      const [name, words] = opening[phase];
+      await expect(opener).toHaveAttribute("data-title", name);
+      expect(await opener.textContent()).toBe(words);
       await expect(opener).toHaveCSS("pointer-events", "none");
-      await expect(opener).toHaveCSS("mask-image", /linear-gradient/);
-      if (phase === "st") {
-        await expect(opener.locator(".concert-foil i")).toHaveCount(16);
-        await expect(room.locator(".concert-foil i")).toHaveCount(16);
-      } else {
-        await expect(opener).toHaveCSS("mask-image", /radial-gradient/);
-        await expect(opener.locator("path")).toHaveCount(4);
-        expect(
-          await opener.evaluate(
-            (el) => getComputedStyle(el, "::after").animationName,
-          ),
-        ).toBe(phase === "intro" ? "st-rim" : "st-opening-cross");
-      }
+      await expect(room.locator(".concert-foil i")).toHaveCount(
+        phase === "st" ? 16 : 0,
+      );
       await page.keyboard.press("1");
       await expect(page.locator(".spinning")).toHaveCount(0);
-      const title = phase === "st" ? entryTitle.short : entryTitle.long;
+      const title = entryTitle[name];
       await page.clock.fastForward(title);
       await expect(opener).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
@@ -228,7 +217,7 @@ for (const [upper, track] of [
 
     const title = page.locator("#encoreStart > strong");
     const lyric = page.locator(".lcd > .lyric");
-    await expect(title).toHaveText("アンコール開演！");
+    await expect(title).toHaveText("アンコールRUSH！");
     await expect(title).toHaveCSS("left", "0px");
     await expect(title).toHaveCSS("right", "0px");
     const words = await lyric.textContent();
@@ -236,7 +225,7 @@ for (const [upper, track] of [
     await expect(lyric).toBeHidden();
     await expect(page.locator(".spinning")).toHaveCount(0);
 
-    await page.clock.fastForward(entryTitle.short);
+    await page.clock.fastForward(entryTitle.encore);
     await expect(title).toHaveCount(0);
     await expect(lyric).toBeVisible();
     await expect(lyric).toHaveText(words!);

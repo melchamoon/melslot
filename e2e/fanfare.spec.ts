@@ -7,6 +7,7 @@ import {
   stop as land,
 } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { titleTime } from "./entry-title.ts";
 import { entryTitle, flowerUnlock } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { enterBonus } from "./bonus-entry.ts";
@@ -162,12 +163,7 @@ let held = 0;
 async function entry(page: Page) {
   const lifted = await page.evaluate(() => performance.now());
   await lever(page);
-  const card = page.locator("#encoreStart");
-  held = !(await card.count())
-    ? 0
-    : (await card.getAttribute("data-phase")) === "st"
-      ? entryTitle.short
-      : entryTitle.long;
+  held = await titleTime(page);
   if (held) {
     await expect(page.locator(".spinning")).toHaveCount(0);
     await page.clock.runFor(held);
@@ -281,7 +277,7 @@ for (const reload of [false, true])
       }
       const previous = reload ? 0 : 1;
       const start = await entry(page);
-      expect(held).toBe(entryTitle.long);
+      expect(held).toBe(entryTitle.upper);
       if (!reload) expect((await notices())[0].stop).toBe(start);
       await expect(page.locator("#count")).toHaveText("残り 50 G");
       await stop(page);
@@ -450,7 +446,7 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   await expect(page.locator("#bonusResult")).toBeVisible();
   await heard(page, 0, 0);
   const t = await entry(page);
-  expect(held).toBe(entryTitle.long);
+  expect(held).toBe(entryTitle.live);
   await expect(page.locator("#bonusResult")).toBeHidden();
   await expect(page.locator(".lcd > video")).toBeHidden();
   await stop(page, "1");

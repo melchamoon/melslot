@@ -96,8 +96,8 @@ for (const [flag, clip, index] of clips) {
       if (held) {
         // The return to a set shows only its title, never a film.
         await expect(page.locator("#encoreStart")).toHaveAttribute(
-          "data-phase",
-          "st",
+          "data-title",
+          "encore",
         );
         await expect(page.locator(".reel.spinning")).toHaveCount(3);
         await expect(film).toBeHidden();

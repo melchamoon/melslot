@@ -11,7 +11,12 @@ import { installCabinetPanel } from "./cabinet-panel.ts";
 import { registerServiceWorker } from "./service-worker.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward } from "./award-view.ts";
-import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
+import {
+  holdingReels,
+  liveStart,
+  prepareTitles,
+  syncLiveEntry,
+} from "./live-entry.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
@@ -466,6 +471,8 @@ function play() {
     s.phase === "main" &&
     (priorUpperAward ||
       (entry === "start" && (!priorBonus || priorBonus.kind === "opening")));
+  // The title lands on the beats of the fanfare that starts here.
+  const onset = performance.now();
   if (
     leverEffects.play(s, {
       from,
@@ -495,7 +502,7 @@ function play() {
   if (notice && !movie) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
   if ((entry || upperEntry) && !auto && !finale)
-    liveStart(s, update, upperEntry);
+    liveStart(s, update, { upgrade: upperEntry, onset });
 }
 function resume() {
   syncSound(sound, s);
@@ -669,6 +676,7 @@ if (sound) prepareAudio();
 $("cabinet").inert = false;
 $("startupLoading").remove();
 prepareLightGuide();
+prepareTitles();
 if (broke(s)) credit();
 
 registerServiceWorker();

@@ -1,0 +1,52 @@
+.concert-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.concert-foil i {
+  position: absolute;
+  top: -3cqw;
+  width: 0.88cqw;
+  height: 2.4cqw;
+  background: linear-gradient(
+    25deg,
+    #a25216,
+    #fff2b4 52%,
+    #ffc234 74%,
+    #ffe681
+  );
+  animation: concert-fall 5.1s linear infinite;
+  animation-delay: calc(-1 * var(--drop));
+}
+.concert-foil i:nth-child(3n + 1) {
+  background: linear-gradient(45deg, #74c7ff, white 45%, #e6feff);
+  width: 1.1cqw;
+  height: 1.5cqw;
+}
+.concert-foil i:nth-child(4n + 2) {
+  width: 0.62cqw;
+  height: 1.85cqw;
+  animation-duration: 4.4s;
+}
+.st-concert-house > .concert-foil {
+  opacity: 0.81;
+  mask-image: linear-gradient(transparent 10%, #000 23% 65%, transparent 90%);
+}
+@keyframes concert-fall {
+  from {
+    transform: rotate(-23deg);
+  }
+  23% {
+    transform: translate(var(--shift), 14cqw) rotate(54deg) scaleX(0.28);
+  }
+  53% {
+    transform: translate(0, 32cqw) rotate(132deg);
+  }
+  75% {
+    transform: translate(var(--shift), 45cqw) rotate(219deg) scaleX(0.4);
+  }
+  to {
+    transform: translate(0, 62cqw) rotate(var(--turn));
+  }
+}
