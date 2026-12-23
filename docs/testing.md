@@ -206,7 +206,7 @@ CI ではこの計測結果の表示・保存を省きます。
 - [液晶の配置](/e2e/readout.spec.ts)は場面ごとに試験を分け、同じ画面で幅を変えます。
   初回表示前に `const seed = await addSaveInitScript(page, saveGame, state)` でセーブを渡し、
   `page.goto` の完了後に `await seed.dispose()` で解除します。登録を残すと再読込のたびに進行が上書きされます。
-- [DUAL DRIVE の途中復旧](/e2e/legend.spec.ts)では、押し順の復元から最終ゲーム後のリザルト、次の払い出しまでを続けて確認します。
+- [DUAL DRIVE の途中復旧](/e2e/legend.spec.ts)では、確定画面から上乗せ、合計の画面、次の払い出しまでを続けて確認します。
   固定の待ち時間を表示内容の確認に替え、長い試験だけ `test.slow()` で全体の時間を確保します。
 
 ## 既知の失敗

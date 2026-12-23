@@ -75,7 +75,7 @@ LIVE JUDGE の3本停止 → 次のレバーで青7を抽選 → 逆回転で7�
 
 合計を表示したあと、8%の割合で上乗せが続きます。
 合計の画面は本当に終わるときと同じ見た目なので、レバーを叩くまで復活するかどうかは分かりません。
-合計が決まる音は、枚数にかかわらず `confirmation.wav` の1音だけです。DUAL DRIVE の合計でも同じ音を使います。
+合計が決まる音は、枚数にかかわらず `confirmation.wav` の1音だけです。[DUAL DRIVE](/docs/dual-drive.md#終了と復活) の合計でも同じ音を使います。
 
 復活すると、玉を込めるゲームと打ち上げるゲームを1回ずつ遊べます。
 このときの締めの大玉は50枚が95%、100枚が5%で、レア役を引いたゲームでは100枚になります。
@@ -149,7 +149,7 @@ SKY BONUS では当たる時刻を先に決め、音と絵の両方をその時�
 抽選、保存、演出、デバッグを変更したら、次の試験を実行します。
 
 ```sh
-node --test test/sky.test.ts test/sky-stage.test.ts test/debug-sky.test.ts test/bonus-amount.test.ts test/amount-recovery.test.ts
+node --test test/sky.test.ts test/sky-stage.test.ts test/debug-stages.test.ts test/bonus-amount.test.ts test/amount-recovery.test.ts
 ```
 
 [演出の試験](/test/sky-stage.test.ts)は描画なしで最後まで動かし、音の打点と数字が当たる瞬間のずれが半フレーム以内に収まること、画面に積み上がる枚数が保存した枚数と一致することを確かめます。

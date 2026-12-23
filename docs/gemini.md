@@ -214,7 +214,7 @@ DUAL DRIVE の確定画面では押し順ナビを表示しない。
 - **LIVE JUDGE**　開始レバーでは人物を出さず、稲妻のポスターにロゴを重ねる。
   第 1 停止で `judge-count.jpg`（めるちゃも）、第 2 停止で `judge-pick.jpg`（ナギ）を単独で映す。
   第 3 停止で二人を斜めに並べ、黒い筆跡の上に「レバーを叩け！」を重ね、その下に赤7・赤7ダブル・青7をリールの図柄で並べる。
-- **DUAL DRIVE**　上乗せ中の赤と青の照明も、リザルトの金色の放射線と紙吹雪も Canvas で描く。中央の枚数を主役にし、人物は置かない。
+- **DUAL DRIVE**　上乗せ中と合計の画面は、[場面ごとの空の絵](#dual-drive-の絵)の前に数字を重ねる。
 - **DUAL BONUS の終了画面**　`bonus-result-dual.jpg` は 1344×756。Gemini アプリの新規チャットで「Neon 高」を選び制作した。
   赤と青のペンライトで埋まった客席に向かい、二人がつないだ手を高く掲げる後ろ姿を描いた。総払い出し枚数は画面下部に重なる。
 - **ST の V 演出**　`st-victory.jpg` は左右から二人がのぞき込む構図にする。中央を広く空け、翼の上に目と口を残す。
@@ -303,7 +303,7 @@ V 確定は画像モデルの世代が表示されなかった。V 確定の背�
 
 SKY BONUS・DUAL DRIVE・DUAL BONUS の上乗せと、SKY BONUS・DUAL DRIVE のリザルトで数字画像を共用する。
 3色とも鋳造した金属の質感、荒々しい筆文字と厚い黒縁で統一する。既存のデザインを参照して生成し、文字ごとに背景を透過して切り出す。プラスの素材は数字と同じ高さに揃え、表示側で70%の高さに縮める。
-DUAL DRIVE・DUAL BONUS は[表示処理](/src/drive-score.ts)、SKY BONUS は[液晶の描画](/src/sky/numerals.ts)で、枚数に応じて `public/assets/drive-diamond-*.webp`、`public/assets/drive-gold-*.webp`、`public/assets/drive-prism-*.webp` を使い分ける。画像を用意できない場合はテキストを表示する。
+[液晶の描画](/src/sky/numerals.ts)で、100枚未満は `public/assets/drive-diamond-*.webp`、100枚以上は `public/assets/drive-gold-*.webp`、300枚以上は `public/assets/drive-prism-*.webp` を使い分ける。
 
 SKY BONUS の[終了画面](/public/assets/bonus-result-sky.jpg)は空を背景に、地上で空を見上げる二人の上半身を描いた。
 総払い出し枚数は画面下中央に重ねる。
@@ -323,6 +323,17 @@ SKY BONUS の[終了画面](/public/assets/bonus-result-sky.jpg)は空を背景�
 - 二人が並ぶ絵は、描く色と重ならないマゼンタの単色の背景から切り抜いた。
 - 同じ人物の2枚目からは、基本ヴィジュアルに加えて1枚目の絵も添付し、線と塗りをそろえた。
 - 発射筒と花火玉は緑の背景から切り抜いた。花火玉は灰色と白で描き、枚数ごとの色をゲーム側で付ける。
+
+## DUAL DRIVE の絵
+
+[DUAL DRIVE の上乗せ](/docs/dual-drive.md)では、ギターに乗った二人 `public/assets/sky-duo-ride.webp` を、縦長の空の絵の前に重ねる。
+空の絵は `public/assets/climb-*` に置き、雲の中・雲の上・夕焼け・星空・大気圏・月の6枚を下から順に積み重ねる。
+
+- 縦長 9:16 で描き、上へ昇るほど次の場面の色に近づける
+- 雲の中を除く5枚は下端を透明にし、下の絵と溶け合わせる
+- 数字とギターが重なる中央は、模様の少ない空にする
+
+昇ったときの「もっと高く！」`climb-call.webp` は画像生成ではなく、書体の輪郭を Blender で金属の立体にした。
 
 ## ST の必殺ライブチャレンジ
 
