@@ -59,63 +59,6 @@ main:not([data-calm]) #awardArt[data-confirmed]::after {
   display: none;
 }
 
-/* Names the bonus at the top edge, clear of both faces. */
-.award-plate {
-  --edge: #a93218;
-  --ink: #3b0c27;
-  position: absolute;
-  z-index: 1;
-  top: 2.15cqw;
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7cqw;
-  min-width: 38cqw;
-  padding: 0.18cqw 4.9cqw;
-  border-block: 0.29cqw solid #ffe390;
-  background: linear-gradient(125deg, #220b39, var(--edge) 48%, #260631);
-  clip-path: polygon(0 0, 96% 0, 100% 50%, 96% 100%, 0 100%, 4% 50%);
-  color: white;
-  font:
-    700 3.85cqw/1.27 Dela,
-    var(--font-sans);
-  letter-spacing: 0.06cqw;
-  text-shadow: 0 0.47cqw var(--ink);
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.55cqw var(--ink);
-  transform: skewX(-10deg);
-  white-space: nowrap;
-}
-#awardArt[data-tone="red"] > .award-plate {
-  --edge: #d6191e;
-  --ink: #450622;
-}
-#awardArt[data-tone="blue"] > .award-plate {
-  --edge: #0d54d0;
-  --ink: #090933;
-}
-main:not([data-calm]) #awardArt:not([data-restored]) > .award-plate {
-  animation: award-part-in 145ms ease-out;
-}
-.award-plate > i {
-  display: inline-flex;
-  align-items: center;
-  margin-inline-end: 0.7cqw;
-  transform: skewX(10deg);
-}
-.award-plate img {
-  object-fit: contain;
-  filter: drop-shadow(0 0 0.23cqw #fff);
-  height: 6.1cqw;
-  width: 8.55cqw;
-}
-.award-plate img + img {
-  margin-left: -4.25cqw;
-  translate: 0.25cqw 0.22cqw;
-}
-
 /* No partial alpha on a portrait that missed the light guide. It is uncovered
    once it has loaded. The bright edge travels 144% across a 16:9 display. */
 main:not([data-calm])

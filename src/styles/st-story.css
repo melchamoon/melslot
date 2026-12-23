@@ -91,13 +91,6 @@
     transparent
   );
 }
-.lcd:has(#stStory[data-step="win"]:not([hidden])) .award-plate {
-  left: auto;
-  right: 2.35cqw;
-  translate: none;
-  padding-inline: 3.2cqw;
-  font-size: 3.3cqw;
-}
 
 .lcd:has(#stStory[data-step="suspense"]) #suspense[data-shout] b {
   transform-origin: 50% 75%;

@@ -1,7 +1,6 @@
 import { playSessionGold } from "./session-gold.ts";
 import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
 import { awardTitle, type Heading } from "./award-title.ts";
-import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import { initial } from "./engine/game.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
@@ -11,7 +10,6 @@ import { guideClock, guideTone } from "./guide-timing.ts";
 import { sessionLanding, type Reveal } from "./reveal-timing.ts";
 import { premieres } from "./premiere.ts";
 import { playStoryWin, settleStoryWin } from "./st-story-view.ts";
-import { symbolSource } from "./symbols.ts";
 import { calm } from "./title-card.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
@@ -29,22 +27,13 @@ interface Card {
   /** How the card looks up to the moment 超 breaks in. */
   usual?: Pick<Card, "art" | "tone">;
   heading: Heading;
-  /** Names the bonus where its kind is known already. */
-  plate?: string;
-  seven?: "red" | "double" | "blue";
 }
 
 const sure: Heading = { title: "bonusFixed", lines: ["ボーナス", "確定"] };
-const notice = (
-  plate?: string,
-  tone: Tone = "gold",
-  seven?: Card["seven"],
-): Card => ({
+const notice = (tone: Tone = "gold"): Card => ({
   art: "assets/bonus-celebrate",
   heading: sure,
-  plate,
   tone,
-  seven,
 });
 const challenge: Card = {
   art: "assets/cz-entry",
@@ -101,20 +90,14 @@ function awardCard({ kind, clip, session }: Win): Card {
         },
       };
     case "opening":
-      return notice(bonusCaption(kind));
     case "legend":
     case "judge":
       return notice();
     case "bonus":
-      return notice(bonusCaption(kind), "red", "red");
     case "double":
-      return notice(bonusCaption(kind, clip), "red", "double");
+      return notice("red");
     case "blue":
-      return notice(
-        bonusCaption(kind, clip),
-        clip === "premium" ? "gold" : "blue",
-        "blue",
-      );
+      return notice(clip === "premium" ? "gold" : "blue");
     default:
       throw new Error("Unknown award");
   }
@@ -131,25 +114,6 @@ trim.className = "notice-trim";
 trim.setAttribute("aria-hidden", "true");
 award.append(trim);
 lcd.append(award);
-
-function plateOf({ plate, seven }: Card) {
-  if (!plate) return undefined;
-  const type = document.createElement("b");
-  type.className = "award-plate";
-  type.textContent = plate;
-  if (seven) {
-    const row = document.createElement("i");
-    row.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < (seven === "double" ? 2 : 1); i++) {
-      const icon = new Image();
-      icon.alt = "";
-      icon.src = symbolSource(seven === "blue" ? 3 : 0);
-      row.append(icon);
-    }
-    type.prepend(row);
-  }
-  return type;
-}
 
 // Preload behind the suspense layer, without revealing either the award
 // text or its artwork. A slow or failed image keeps the live stage visible.
@@ -245,9 +209,7 @@ function removeCard() {
   title?.remove();
   title = undefined;
   stars.remove();
-  for (const part of award.querySelectorAll(
-    ":scope > :is(img, .award-plate, .session-gold)",
-  ))
+  for (const part of award.querySelectorAll(":scope > :is(img, .session-gold)"))
     part.remove();
   delete award.dataset.sessionWin;
   delete award.dataset.confirmed;
@@ -358,8 +320,6 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
     trim.before(later);
   }
   showPremiere(s.premiere);
-  const plate = plateOf(card);
-  if (plate) trim.before(plate);
   if (win.session || win.kind === "upper") trim.before(stars);
   if (fresh && win.session && !award.closest("main[data-calm]"))
     playSessionGold(award);
