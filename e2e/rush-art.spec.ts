@@ -131,7 +131,7 @@ test("上位前半の3停止と手動BETで写真を巻き戻さず、後半の�
     /stage-blue[.]jpg/,
   );
   await expect(page.locator(encore)).toHaveAttribute("data-shot", "guitar");
-  await expect(page.locator("#stage")).toHaveText("アンコール");
+  await expect(page.locator("#stage")).toHaveText("アンコールRUSH");
   await expect(page.locator("#encoreStart")).toHaveCount(1);
   await passEntryTitle(page);
 });

@@ -83,7 +83,7 @@ for (const upper of [false, true]) {
       await expect(main).toHaveCount(1);
       await page.keyboard.press("Space");
       await expect(main).toHaveCount(0);
-      await expect(page.locator("#stage")).toHaveText("アンコール");
+      await expect(page.locator("#stage")).toHaveText("アンコールRUSH");
       await expect(stage).toHaveAttribute("data-state", "running");
       const first = upper ? "guitar" : "drum";
       const other = upper ? "drum" : "guitar";

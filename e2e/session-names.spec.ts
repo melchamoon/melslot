@@ -110,7 +110,7 @@ test("RUSH回数を保ち、上位RUSHの楽器名に赤い超を付け、ATと�
     for (const [phase, track, name] of [
       ["main", "drum", "ドラムRUSH"],
       ["main", "guitar", "ギターRUSH"],
-      ["st", "guitar", "アンコール"],
+      ["st", "guitar", "アンコールRUSH"],
     ] as const) {
       await page.evaluate(
         (state) =>

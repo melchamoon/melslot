@@ -214,7 +214,7 @@ for (const upper of [false, true]) {
       await forceNext(page, "strong");
       await lever(page);
       const stage = page.locator("#stage");
-      await expect(stage).toHaveText("アンコール");
+      await expect(stage).toHaveText("アンコールRUSH");
       await tally(page).toEqual(["strike", "strike", "strike", "encore"]);
       await page.click("#menu");
       await page.click("#ok");
@@ -263,7 +263,7 @@ test("アンコール初回を消音したら停止も無音。解除後は次�
   await beforeEncore(page, false);
   await page.click("#sound");
   await lever(page);
-  await expect(page.locator("#stage")).toHaveText("アンコール");
+  await expect(page.locator("#stage")).toHaveText("アンコールRUSH");
   // The reels wait for the encore title.
   await expect(page.locator(".spinning")).toHaveCount(3);
   await stop(page, "1");

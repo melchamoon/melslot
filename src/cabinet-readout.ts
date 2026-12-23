@@ -28,7 +28,7 @@ export function cabinetReadout(
     finale: "ENDING",
     rush:
       view.phase === "st"
-        ? "アンコール"
+        ? "アンコールRUSH"
         : (view.upper ? "超" : "") +
           (view.track === "drum" ? "ドラムRUSH" : "ギターRUSH"),
     bonus:
