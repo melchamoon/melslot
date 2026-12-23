@@ -45,10 +45,12 @@ main:is([data-mode="bonus"], [data-mode="finale"]) :is(#stage, #count) {
   --glint: #2fdfff;
   color: #fffaf2;
   font: italic 1000 1em/1.18 var(--font-sign);
+  font-kerning: none;
   -webkit-text-stroke: 0.24cqw #f4ad53;
   paint-order: stroke fill;
 }
-/* Reserve four digits in the display font while letting longer values fit. */
+/* Reserve four digits in the display font while letting longer values fit.
+   Some pairs of digits are kerned, which would move the label. */
 .medal-digits {
   display: inline-grid;
   grid-template-areas: "digits";
@@ -67,6 +69,7 @@ main:is([data-mode="bonus"], [data-mode="finale"]) :is(#stage, #count) {
 }
 .medal-digits::after {
   font: italic 1000 1em/1.18 var(--font-sign);
+  font-kerning: none;
 }
 #stage.session-high {
   background: linear-gradient(100deg, #ab0556, #741610d4);
