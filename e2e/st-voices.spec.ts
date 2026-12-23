@@ -110,7 +110,7 @@ for (const [phase, trigger] of [
         await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
         for (const key of "123") await page.keyboard.press(key);
       }
-      await lever(page, "bell");
+      await lever(page, "common");
       await expect(line).toBeEmpty();
       for (const key of "123") await page.keyboard.press(key);
       await lever(page, trigger);

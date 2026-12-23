@@ -194,7 +194,7 @@ await test("貸し出しとBETで未消費の予約を維持。回転再開で�
   const u = restore(t);
   let calls = 0;
   assert(
-    start(u, "bell", () => {
+    start(u, "common", () => {
       calls++;
       return 0.4;
     }),
@@ -203,7 +203,7 @@ await test("貸し出しとBETで未消費の予約を維持。回転再開で�
   comparison.verdict = null;
   let required = 0;
   assert(
-    start(comparison, "bell", () => {
+    start(comparison, "common", () => {
       required++;
       return 0.4;
     }),

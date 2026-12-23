@@ -53,7 +53,7 @@ export function beforeStop(s: GameState, spin: Spin) {
   if (spin.forced) r.forced++;
   if (spin.nav) {
     r.nav++;
-    if (spin.nav.some((n, i) => n !== spin.stopped[i])) r.mistakes++;
+    if (s.lastRole !== spin.role) r.mistakes++;
   }
   const ordinary = s.mode === "normal" || s.mode === "cz";
   if (ordinary) {

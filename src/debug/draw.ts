@@ -1,4 +1,4 @@
-import { isRole } from "../engine/rules.ts";
+import { isRole, lotteryRole } from "../engine/rules.ts";
 import { placeRush, placeTrack } from "../engine/entry.ts";
 import { maxStageGames } from "../engine/boost.ts";
 import type { Climb } from "../engine/climb.ts";
@@ -37,7 +37,7 @@ function steer(s: GameState, turn: SkyTurn | null, luck: SkyLuck, rng: Random) {
   if (steerSky(s.amount, turn, s.spin.role, luck, rng)) markForced(s);
 }
 function steerFlight(s: GameState, climb: Climb, luck: ClimbLuck, rng: Random) {
-  if (s.spin && steerClimb(climb, s.left, s.spin.role, luck, rng))
+  if (s.spin && steerClimb(climb, s.left, lotteryRole(s.spin), luck, rng))
     markForced(s);
 }
 function setNote({ spin }: GameState, note: PayNote) {
@@ -74,7 +74,8 @@ export function startDebug(
       s.amount ||
       (s.mode === "finale" && (s.left || s.finaleDrive))) &&
     prefs.force !== "common" &&
-    prefs.force !== "orderBell" &&
+    prefs.force !== "redBell" &&
+    prefs.force !== "blueBell" &&
     !isRole(prefs.force);
   const force = waiting ? "" : prefs.force;
   const decided = s.judge?.step === "seven";

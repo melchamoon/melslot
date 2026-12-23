@@ -50,7 +50,7 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.finales, 1);
   assert(!readyForFinale(s));
   const games = s.games;
-  assert(start(s, "orderBell", () => 0.52));
+  assert(start(s, "redBell", () => 0.52));
   const order = s.spin!.nav!;
   assert.equal(order.length, 3);
   assert.equal(s.spin!.rush, null);
@@ -104,10 +104,10 @@ await test("押し順を外してもフィナーレとその後の抽選を維�
   for (let i = 0; i < 200; i++) run(s, "bell");
   start(s, "bell", () => 0.003);
   assert(s.spin!.afterFinale);
-  for (const i of [1, 0, 2]) stop(s, i);
-  assert.equal(liveNet(s), 2391);
+  for (const i of [0, 1, 2]) stop(s, i);
+  assert.equal(liveNet(s), 2392);
   assert.equal(s.live!.anchor, 2406);
-  assert.equal(s.pay, 0);
+  assert.equal(s.pay, 1);
   assert.equal(s.mode, "finale");
   assert(s.finaleDrive);
   assert.equal(s.lastClip, "finale");

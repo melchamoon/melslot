@@ -26,7 +26,7 @@ function restore(s: GameState) {
 }
 function finish(s: GameState) {
   assert(s.spin);
-  for (const n of [2, 0, 1]) assert(stop(s, n));
+  for (const n of [0, 2, 1]) assert(stop(s, n));
 }
 function spin(s: GameState, flag: Flag, r = 0.99) {
   assert(start(s, flag, () => r));
@@ -395,13 +395,13 @@ await test("押し順ベルは白のまま抽選せず、共通ベルだけを�
   }
   // A natural draw decides the common bell before the lamp.
   for (const [share, mark] of [
-    [0.17, 1],
-    [0.18, 0],
+    [0.014, 1],
+    [0.015, 0],
   ] as const) {
     const s = initial();
     spin(s, "fail8");
-    // The role, the direct award, the common bell and then the lamp.
-    const rolls = [0.2, 0.99, share];
+    // The role, the common bell, the direct award and then the lamp.
+    const rolls = [0.2, share];
     assert(start(s, "", () => rolls.shift() ?? 0.99));
     assert.equal(s.spin?.role, "bell");
     assert.equal(!!s.spin?.common, mark === 1);

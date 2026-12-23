@@ -62,6 +62,13 @@ export type Verdict =
       continued?: boolean;
       stamp?: true;
     };
+export type Seven = "red" | "blue";
+/** How to complete a bell with a stop order: the reels in turn, and the seven
+    to aim at with the first of them. */
+export interface BellAnswer {
+  order: number[];
+  seven: Seven;
+}
 export type Bonus = JudgeKind;
 export type BonusNotice = Extract<Verdict, { won: true }> & {
   kind: "judge" | "opening" | Bonus | "legend";
@@ -164,7 +171,11 @@ export interface Spin {
   event: Outcome;
   centers: number[];
   stopped: number[];
+  /** Every bell but a common one has an answer. Only a bonus tells it. */
+  answer?: BellAnswer;
   nav: number[] | null;
+  /** The game after a wrong first stop. It draws no prize and moves nothing. */
+  idle?: true;
   track: Instrument;
   rush: RushDraw | null;
   points: Points | null;
@@ -321,6 +332,9 @@ export interface GameState {
   stamps: number | null;
   cue: Cue | null;
   bet: boolean;
+  /** Idle games still to come, one for each game whose first stop was not the
+      left without navigation. Optional, so older saves stay valid. */
+  penalty?: number;
   meters: Meters;
 }
 export interface Snapshot {

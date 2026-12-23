@@ -4,7 +4,6 @@ import { pendingSession } from "./engine/session-signal.ts";
 import { fillsCard } from "./engine/stamp.ts";
 import { livePointLimit } from "./engine/live-points.ts";
 import type { Effect } from "./audio.ts";
-import { hidesOrder } from "./stop-order.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
 // Settling the third stop erases these facts: whether the order was on screen,
@@ -13,7 +12,7 @@ import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 export function outgoingCues(s: GameState) {
   const { spin } = s;
   return {
-    order: !!spin?.nav && !hidesOrder(s),
+    order: !!spin?.nav,
     filled: fillsCard(s),
     rolls: s.mode === "bonus" && !!spin?.points && s.points < livePointLimit,
   };
@@ -32,7 +31,7 @@ function winCue(
   const addition = driveGainCue(s, spin);
   // In an ST a middle cherry fills the gauge even when the reels miss it.
   if (spin.role === "middleCherry") {
-    if (before?.mode === "rush") return "gaugeMax";
+    if (before?.mode === "rush" && !spin.idle) return "gaugeMax";
     if (addition || rolls) return "";
   }
   if (filled) return "stampCard";

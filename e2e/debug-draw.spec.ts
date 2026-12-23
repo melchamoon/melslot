@@ -33,7 +33,7 @@ test("条件を開くだけでは予約せず、解除・復元・1Gだけの中
 }) => {
   await forceNext(page, "bell");
   await openConditions(page, "flag:judge");
-  await expect(page.locator("#debugQueue")).toHaveText("通常ベル");
+  await expect(page.locator("#debugQueue")).toHaveText("押し順ベル");
   await page.click("#drawSheet .sheet-back");
   await expect(page.locator('[data-edit="flag:middleCherry"]')).toHaveCount(0);
   await page.click("#cancelFlag");
@@ -80,11 +80,11 @@ test("条件は予約を消化しても残り、同じ条件や一部を変え�
   await page.click("#queueFlag");
   expect((await read(page)).debug?.details?.boost).toBe("17");
 });
-test("通常時に押し順ベルを1G予約し、再読込後も押し順で払い出す", async ({
+test("通常時に狙う7を選んで押し順ナビを1G予約し、再読込後も押し順で払い出す", async ({
   page,
 }) => {
-  await forceNext(page, "orderBell");
-  await expect(page.locator("#queued")).toContainText("押し順ベル");
+  await forceNext(page, "blueBell");
+  await expect(page.locator("#queued")).toContainText("押し順ナビ・青7");
   await page.reload();
   await page.evaluate(() => {
     Math.random = () => 0.94;
@@ -92,9 +92,9 @@ test("通常時に押し順ベルを1G予約し、再読込後も押し順で払
   await page.click("#lowerPanel");
   await expect(page.locator("main")).toHaveAttribute("data-mode", "normal");
   const order = page.locator("#bonusOrder");
-  await expect(order).toHaveAccessibleName("停止順 右、中、左");
+  await expect(order).toHaveAccessibleName("停止順 右（青7を狙う）、中、左");
   await expect(page.locator("#queued")).toBeEmpty();
-  await page.keyboard.press("3");
+  await aimReel(page, 2);
   await page.reload();
   await expect(order).toHaveAccessibleName("停止順 中、左");
   for (const key of "21") await page.keyboard.press(key);

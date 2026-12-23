@@ -1,3 +1,4 @@
+import { followOrder } from "./aim-reel.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { period, stopCount } from "../src/engine/reels.ts";
@@ -93,7 +94,6 @@ test("ベルは入賞ラインを反転、リプレイは一度減光、スイ�
 }) => {
   await page.goto("/");
   for (const [flag, pay, symbol, line] of [
-    ["bell", 15, 1, [0, 0, 0]],
     ["common", 15, 1, [0, 1, 2]],
     ["replay", 0, 6, [1, 1, 1]],
     ["melon", 5, 4, [0, 1, 2]],
@@ -259,7 +259,7 @@ test("取りこぼしとナビ違反は0枚。逆回転後のボーナス確定�
   }
   await start(page, "judge");
   expect((await finish(page)).cells).toEqual([]);
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.click("#lowerPanel");
   await page.clock.runFor(2000);
   await expect(page.locator(".frame.flash .hit-lit")).toHaveCount(3);
@@ -291,8 +291,22 @@ test("取りこぼしとナビ違反は0枚。逆回転後のボーナス確定�
     "1",
   );
   for (const key of "123") await page.keyboard.press(key);
-  await expect(page.locator("#pay")).toHaveText("0");
+  await page.clock.runFor(700);
+  await expect(page.locator("#pay")).toHaveText("1");
   await expect(page.locator(".hit-lit, [data-flashing]")).toHaveCount(0);
+
+  // Aimed and in the shown order, the bells line up in the middle.
+  await start(page, "bell");
+  await followOrder(page);
+  await expect(page.locator(".hit-lit")).toHaveCount(3);
+  await page.clock.runFor(700);
+  await expect(page.locator("#pay")).toHaveText("15");
+  for (const reel of [0, 1, 2]) {
+    const cells = page.locator("#reels .reel").nth(reel).locator(".cell");
+    await expect(cells.nth(1)).toHaveClass(/hit-lit/);
+    await expect(cells.nth(1)).toHaveAttribute("data-symbol", "1");
+  }
+  await expect(page.locator(".hit-lit")).toHaveCount(3);
 });
 
 function expectSignal(

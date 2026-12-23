@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { forceNext } from "./debug.ts";
@@ -18,12 +19,17 @@ test("通常時は成立役を問わず第3停止まで判定を出さない", a
     Math.random = () => 0.99;
   });
   await page.goto("/");
-  for (const role of ["miss", "replay", "bell"]) {
-    await forceNext(page, role);
+  for (const [flag, role] of [
+    ["miss", "miss"],
+    ["replay", "replay"],
+    ["common", "bell"],
+    ["bell", "miss"],
+  ]) {
+    await forceNext(page, flag);
     await page.click("#lowerPanel");
     await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
     await noJudgement(page);
-    for (const key of "231") {
+    for (const key of "123") {
       await page.keyboard.press(key);
       await noJudgement(page);
     }
@@ -60,7 +66,7 @@ for (const [flag, stage] of [
         for (const i of [0, 1, 2]) stop(state, i);
       }
 
-      start(state, "bell", () => 0.7);
+      start(state, flag === "bonus" ? "bell" : "common", () => 0.7);
       expect(state.spin).toMatchObject({ role: "bell", stopped: [] });
       if (flag === "bonus") expect(state.spin!.nav).toHaveLength(3);
       else expect(state.spin!.nav).toBeNull();
@@ -113,7 +119,7 @@ for (const [flag, stage] of [
         await expect(page.locator("#songSteps")).toBeVisible();
       await noJudgement(page);
       for (const [i, reel] of order.entries()) {
-        await page.keyboard.press(String(reel + 1));
+        await aimReel(page, reel);
         await expect(page.locator(".stops button:enabled")).toHaveCount(2 - i);
         await noJudgement(page);
       }

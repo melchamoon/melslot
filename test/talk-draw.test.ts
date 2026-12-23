@@ -302,7 +302,7 @@ await test("主オチと別オチの重みは会話の重みから独立し、�
 await test("前兆・成否告知・押し順・ベル・リプレイの上に日常の会話を出さない", (t) => {
   t.after(fixTalkDraw(0).restore);
   for (const [patch, role] of [
-    [{}, "bell"],
+    [{}, "common"],
     [{}, "replay"],
     [{ boost: 9, boostView: "second" }, "miss"],
     [{ stamps: 3 }, "replay"],

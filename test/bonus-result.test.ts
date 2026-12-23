@@ -44,7 +44,7 @@ await test("本当にボーナスへ入る当選だけ確定。停止・読込�
     assert(maxBet(s));
     assert.equal(s.bonusNotice, null);
     s = reload(s);
-    assert(start(s, "bell", () => 0.12));
+    assert(start(s, "common", () => 0.12));
     assert.deepEqual(s.bonusNotice, notice);
     assert.equal(s.bonusNotice, s.spin?.verdict);
     const order = s.spin!.nav ?? [2, 1, 0];
@@ -124,14 +124,17 @@ await test("CZ・高確・上位AT直行には確定も終了もなく、スト�
   assert.equal(fail.bonusResult, null);
 });
 
-await test("取りこぼしは0枚、最終ベルは超過分も含めて加算。終了はBETと再読込を越える", () => {
+await test("取りこぼしは1枚、最終ベルは超過分も含めて加算。終了はBETと再読込を越える", () => {
   let s = initial();
   play(s, "at");
+  // The announcement asks for no order and uses up no medals.
   play(s, "bell");
+  assert.equal(s.pay, 1);
+  assert.equal(s.left, 100);
   assert(start(s, "bell", () => 0.3));
   finish(s, true);
-  assert.equal(s.pay, 0);
-  for (let i = 0; i < 4; i++) play(s, "bell");
+  assert.equal(s.pay, 1);
+  for (let i = 0; i < 5; i++) play(s, "bell");
   assert.equal(s.left, 10);
   s = reload(s);
   const before = s.totalOut;
@@ -143,9 +146,9 @@ await test("取りこぼしは0枚、最終ベルは超過分も含めて加算�
   assert.equal(s.bonusResult, null);
   assert.equal(s.totalOut, before);
   assert(stop(s, nav[2]));
-  const summary = { kind: "opening", clip: "live", games: 7, paid: 90 };
+  const summary = { kind: "opening", clip: "live", games: 8, paid: 92 };
   assert.deepEqual(s.bonusResult, summary);
-  assert.equal(s.totalOut, 90);
+  assert.equal(s.totalOut, 92);
   assert.equal(s.mode, "rush");
   assert.equal(s.bonusProgress, null);
   assert(maxBet(s));
@@ -205,38 +208,38 @@ await test("全ボーナスで押し順ベルだけが残り枚数を減らし�
   }
 });
 
-await test("確定直後の1G終了は結果を優先。所持不足時は貸し出し後も確定画を維持する", () => {
-  for (const end of [false, true]) {
+await test("確定画のゲームは残り1枚でもボーナスを終えない。所持不足時は貸し出し後も確定画を維持する", () => {
+  for (const role of ["miss", "bell", "common"] as const) {
     const s = initial();
     s.coins = 6;
     play(s, "at");
-    if (end) s.left = 1;
-    assert(start(s, end ? "bell" : "miss", () => 0.94));
+    s.left = 1;
+    assert(start(s, role, () => 0.94));
     assert.equal(s.bonusNotice?.kind, "opening");
-    for (const i of [2, 0, 1]) assert(stop(s, i, 0));
-    assert.equal(s.pay, end ? 15 : 0);
-    assert.equal(s.coins, end ? 15 : 0);
+    assert.equal(s.spin?.nav, null);
+    for (const i of [0, 1, 2]) assert(stop(s, i, 0));
+    const pay = { miss: 0, bell: 1, common: 15 }[role];
+    assert.equal(s.pay, pay);
+    assert.equal(s.coins, pay);
+    assert.equal(s.left, 1);
     const t = reload(s);
-    if (!end) {
+    if (pay < 3) {
       assert(!start(t, "cz"));
       assert(!maxBet(t));
       borrow(t);
-      assert.equal(t.coins, 500);
+      assert.equal(t.coins, pay + 500);
       assert.equal(t.loan, 500);
     }
-    assert.deepEqual(
-      t.bonusNotice,
-      end ? null : { won: true, kind: "opening", clip: "live" },
-    );
-    assert.deepEqual(
-      t.bonusResult,
-      end ? { kind: "opening", clip: "live", games: 1, paid: 15 } : null,
-    );
-    assert(start(t, "miss", () => 0.97));
+    assert.deepEqual(t.bonusNotice, {
+      won: true,
+      kind: "opening",
+      clip: "live",
+    });
     assert.equal(t.bonusResult, null);
+    assert(start(t, "miss", () => 0.97));
     assert.equal(t.bonusNotice, null);
     assert.equal(t.totalIn, 9);
-    assert.equal(t.totalOut, end ? 15 : 0);
+    assert.equal(t.totalOut, pay);
     assert.equal(t.at, 1);
   }
 });
@@ -312,7 +315,7 @@ await test("直接指定のCZはボーナスに割り込む前までを終了枚
   assert(start(s, "bell", () => 0.9));
   const t = reload(s);
   finish(t);
-  assert.equal(t.totalOut, 30);
+  assert.equal(t.totalOut, 16);
   assert.deepEqual(t.bonusResult, {
     kind: "bonus",
     clip: "bonus",

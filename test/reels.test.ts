@@ -36,7 +36,6 @@ function checkMiss(s: GameState) {
     assert(new Set(ids).size > 1);
   }
   assert.notDeepEqual(s.centers, [6, 6, 7]);
-  assert.notDeepEqual(s.centers, [1, 4, 5]);
 }
 
 await test("全停止順、各20コマの独立した停止入力でハズレが入賞形にならない", () => {
@@ -69,6 +68,8 @@ await test("各役の停止形と払出が停止順によらず一致する", ()
     ["melon", [14, 14, 2], 5],
   ] as const) {
     for (const order of orders) {
+      // The BARs of a middle cherry join in only after the left reel.
+      if (flag === "middleCherry" && order[0] !== "0") continue;
       const s = initial();
       start(s, flag, () => 0.9);
       for (const digit of order) stop(s, Number(digit));
@@ -100,8 +101,11 @@ await test("右の下側の赤7はスイカの代用。全20コマ・全停止�
   }
 });
 
-await test("ナビ順に違反したリールは横3本と斜め2本で入賞を外す", () => {
-  for (let i = 0; i < 6; i++) {
+await test("押し順ベルは、ナビの順に狙う7から止めたときだけ中段に揃って15枚。外すと必ず1枚", () => {
+  const answers = orders
+    .slice(2)
+    .flatMap((order) => [[order, "red"] as const, [order, "blue"] as const]);
+  for (const [i, [answer, seven]] of answers.entries()) {
     for (const sequence of orders)
       for (let pos = 0; pos < stopCount; pos++) {
         const s: GameState = {
@@ -110,19 +114,27 @@ await test("ナビ順に違反したリールは横3本と斜め2本で入賞を
           bonusType: "opening",
           left: 100,
         };
-        start(s, "bell", () => (i + 0.5) / 6);
-        assert.equal(s.spin!.nav!.join(""), orders[i]);
+        start(s, "bell", () => (i + 0.5) / 8);
+        assert.equal(s.spin!.nav!.join(""), answer);
+        assert.equal(s.spin!.answer?.seven, seven);
+        const first = Number(sequence[0]);
+        const from = wrap(s.positions[first] - (pos + 1));
         for (const index of sequence)
           stop(s, Number(index), ((pos + 0.5) * period) / stopCount);
-        const win = sequence === orders[i];
-        assert.equal(s.pay, win ? 15 : 0);
+        const win =
+          sequence === answer &&
+          (wrap(from - (first === 1 ? 3 : 5)) < 10 ? "red" : "blue") === seven;
+        assert.equal(s.pay, win ? 15 : 1);
         assert.equal(
-          at(s, [-1, -1, -1]).every((v) => v === 1),
+          at(s, [0, 0, 0]).every((v) => v === 1),
           win,
         );
         assert.equal(s.meters[1].mistakes, Number(!win));
         assert.equal(s.lastRole, win ? "bell" : "miss");
-        if (!win) checkMiss(s);
+        assert.equal(
+          s.message,
+          win ? "" : sequence === answer ? "目押しミス" : "押し順ミス",
+        );
       }
   }
 });

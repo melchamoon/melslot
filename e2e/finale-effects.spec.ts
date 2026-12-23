@@ -1,3 +1,4 @@
+import { followOrder } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { forceNext, openDebug, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -32,7 +33,7 @@ test("フィナーレ中も通常ボーナスと同じくナビ・入賞の効�
   const order = page.locator("#bonusOrder");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   for (let round = 1; round <= 2; round++) {
-    await forceNext(page, "orderBell");
+    await forceNext(page, "redBell");
     await page.click("#lowerPanel");
     await expect(film).toBeVisible({ timeout: 6000 });
     await expect(order).toBeVisible();
@@ -40,8 +41,7 @@ test("フィナーレ中も通常ボーナスと同じくナビ・入賞の効�
     const live = await game(page);
     expect(live.mode).toBe("finale");
     await lasting(page, "navLever", round);
-    for (const i of live.spin.nav)
-      await page.locator(".stops button").nth(i).click();
+    await followOrder(page);
     await expect(page.locator("#reels [data-flashing]")).toHaveCount(3);
     await lasting(page, "orderBell", round);
   }

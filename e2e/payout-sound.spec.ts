@@ -55,7 +55,7 @@ test("実入賞の第3停止だけで役別の音が鳴り、途中・払出後�
     ["cherry", "cherry", 2],
     ["melon", "melon", 5],
     ["common", "bell", 15],
-    ["bell", "bell", 15],
+    ["bell", "miss", 1],
     ["chance", "chance", 1],
     ["middleCherry", "middleCherry", 15],
   ] as const) {
@@ -125,11 +125,12 @@ test("押し順ミスは無音。15枚のナビ成功と順不問の共通ベル
   await pull(page, "bell");
   expect((await game(page)).spin?.nav).toEqual([2, 1, 0]);
   await press(page);
-  expect(await game(page)).toMatchObject({ pay: 0, lastRole: "miss" });
+  expect(await game(page)).toMatchObject({ pay: 1, lastRole: "miss" });
   await expectChimes(page);
   await pull(page, "bell");
   expect((await game(page)).spin?.nav).toEqual([2, 1, 0]);
-  await press(page, "32");
+  await aimReel(page, 2);
+  await press(page, "2");
   await expectChimes(page);
   await press(page, "1");
   expect(await game(page)).toMatchObject({ pay: 15, lastRole: "bell" });
@@ -153,9 +154,9 @@ test("青・緑・赤は新しいマスが灯る第3停止だけ。白、前半�
     ["excellent", "practiceRed", "red"],
   ]) {
     await pull(page, flag);
-    await press(page, "31");
+    await press(page, "12");
     await expectChimes(page, ...sounds);
-    await press(page, "2");
+    await press(page, "3");
     await expect(
       page.locator("#practiceRail > span").nth(sounds.length),
     ).toHaveAttribute("data-color", color);
@@ -177,7 +178,7 @@ test("青・緑・赤は新しいマスが灯る第3停止だけ。白、前半�
   await expect(previous.first()).toHaveAttribute("data-color", "blue");
   await expect(previous.last()).toHaveAttribute("data-color", "white");
   await pull(page, "fullCombo");
-  await press(page, "21");
+  await press(page, "12");
   await reload(page);
   await press(page, "3");
   await expect(page.locator("#practiceRail > span").first()).toHaveAttribute(

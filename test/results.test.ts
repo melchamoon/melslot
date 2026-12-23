@@ -15,7 +15,7 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
   let s = initial();
   s.coins = 3;
   spin(s, "at");
-  for (let i = 0; i < 7; i++) spin(s, "bell");
+  for (let i = 0; i < 8; i++) spin(s, "bell");
   spin(s, "replay");
   s = readTransfer(writeTransfer(snapshot(s))).s;
   assert(s.live);
@@ -23,19 +23,19 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
   for (let i = 0; i < 19; i++) spin(s, "miss");
   assert.equal(s.loan, 500);
   assert.deepEqual(latest(s), {
-    end: 28,
-    games: 27,
-    paid: 105,
-    net: 27,
+    end: 29,
+    games: 28,
+    paid: 106,
+    net: 25,
     chain: 0,
     upper: false,
     best: true,
   });
-  assert.equal(s.coins, 527);
+  assert.equal(s.coins, 525);
   assert(maxBet(s));
   s = readTransfer(writeTransfer(snapshot(s))).s;
   assert(s.bet);
-  assert.equal(latest(s)?.paid, 105);
+  assert.equal(latest(s)?.paid, 106);
   spin(s, "miss");
   assert.equal(latest(s), null);
 });

@@ -13,7 +13,7 @@ const legacy = /(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/iu;
 
 // Row-major symbol ids. A dash is a visible but unlit window.
 const lines = {
-  bell: "111------",
+  bell: "---111---",
   common: "1---1---1",
   replay: "---666---",
   melon: "4---4---4",

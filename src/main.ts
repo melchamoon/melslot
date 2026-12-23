@@ -428,7 +428,7 @@ function play() {
           : undefined,
   );
   strikeLever();
-  if (previousPart && s.run && !s.spin?.sessionOrigin) {
+  if (previousPart && s.run && !s.spin?.sessionOrigin && !s.spin?.idle) {
     if (previousPart.clear) playSample("partClear");
     else playSample("sessionRewind");
   }
@@ -469,6 +469,7 @@ function play() {
   // following lever, or on the first ST lever after the prologue or finale.
   const upperEntry =
     s.upper &&
+    !s.spin?.idle &&
     s.mode === "rush" &&
     s.phase === "main" &&
     (priorUpperAward ||
@@ -510,7 +511,7 @@ function resume() {
 }
 function stopNext() {
   if (!s.spin) return;
-  const i = nextReel(s.spin, s);
+  const i = nextReel(s.spin);
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {

@@ -8,12 +8,13 @@ const marks: readonly Flag[] = ["skillUp", "fullCombo", "excellent"];
 export const staysInPlay = (flag: Flag) =>
   isRole(flag) ||
   flag === "common" ||
-  flag === "orderBell" ||
+  flag === "redBell" ||
+  flag === "blueBell" ||
   marks.includes(flag);
 
 export const categories: Record<string, [string, Flag[]]> = {
   cherry: ["チェリー", ["cherry", "middleCherry"]],
-  bell: ["ベル", ["bell", "orderBell", "common"]],
+  bell: ["ベル", ["bell", "redBell", "blueBell", "common"]],
   session: ["セッション目", ["chance", "strong"]],
   roles: ["その他の役", ["replay", "melon", "miss"]],
   boost: ["高確", ["boost"]],
@@ -29,7 +30,7 @@ export const categories: Record<string, [string, Flag[]]> = {
 };
 const nouns: Partial<Record<Flag, string>> = {
   cherry: "通常チェリー",
-  bell: "通常ベル",
+  bell: "押し順ベル",
   boost: "高確",
   at: "通常ST",
   songDrum: challenges.drum[0],

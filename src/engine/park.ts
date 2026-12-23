@@ -291,7 +291,7 @@ export function validatePark(s: GameState) {
           (p.cue?.prize === "high" && next.cue?.prize !== "high"))))
   )
     throw Error("invalid park draw");
-  if (p?.left && s.spin && !s.spin.event && !next)
+  if (p?.left && s.spin && !s.spin.event && !s.spin.idle && !next)
     throw Error("missing park draw");
 }
 

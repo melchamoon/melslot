@@ -86,7 +86,7 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
   assert(start(s, "cherry", () => 0.98));
   const spin = s.spin!;
   for (const [i, ms] of [243.75, 800, 1400].entries()) assert(stop(s, i, ms));
-  assert.deepEqual(s.positions, [16, 18, 12]);
+  assert.deepEqual(s.positions, [16, 18, 10]);
   assert.equal(s.pay, 2);
   assert.equal(payoutCue(s, spin), "cherry");
   assert.deepEqual(resume(s).positions, s.positions);
@@ -104,7 +104,7 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
   }
 });
 
-await test("中段チェリーは全停止順・途中復元で左中段停止時に15枚。BARを取りこぼしても入賞", () => {
+await test("中段チェリーは全停止順・途中復元で15枚。チェリーを外すと右上がりのリプレイで入賞", () => {
   for (const order of ["012", "021", "102", "120", "201", "210"]) {
     for (const missed of [-1, 0, 1, 2]) {
       let s = initial();
@@ -119,18 +119,19 @@ await test("中段チェリーは全停止順・途中復元で左中段停止�
         s = resume(s);
         if (s.spin) assert.equal(s.pay, 0);
       }
-      if (missed === -1) {
+      // The BARs join in only after the left reel.
+      if (missed === -1 && order[0] === "0")
         assert.deepEqual(s.positions, targets);
-        assert.deepEqual(
-          s.positions.map((_, i) => winningRows(s.lastRole, s.common, i)),
-          [[0], [], []],
-        );
-      }
-      const pay = missed === 0 ? 0 : 15;
-      assert.equal(s.lastRole, pay ? "middleCherry" : "miss");
-      assert.equal(s.pay, pay);
-      assert.equal(s.totalOut, pay);
-      assert.equal(s.coins, 497 + pay);
+      assert.deepEqual(
+        s.positions.map((_, i) =>
+          winningRows(s.lastRole, s.common, i, s.positions),
+        ),
+        missed === 0 ? [[1], [0], [-1]] : [[0], [], []],
+      );
+      assert.equal(s.lastRole, "middleCherry");
+      assert.equal(s.pay, 15);
+      assert.equal(s.totalOut, 15);
+      assert.equal(s.coins, 512);
       assert.equal(s.games, 1);
       assert.equal(s.at, 1);
       assert.equal(s.bonusType, "opening");

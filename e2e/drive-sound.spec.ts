@@ -302,7 +302,7 @@ for (const clip of ["legend", "finale"] as const) {
       await lever(page);
       await expect(page.locator("#bonusResult")).toBeVisible();
       if (clip === "finale") {
-        await forceNext(page, "orderBell");
+        await forceNext(page, "redBell");
         await lever(page);
         await expect(page.locator(".lcd > video")).toBeVisible();
         await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);

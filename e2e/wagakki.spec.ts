@@ -33,12 +33,12 @@ for (const [kind, prefix, title, first] of [
         "src",
         new RegExp(prefix + "-intro.webp$"),
       );
-      await page.keyboard.press("2");
+      await page.keyboard.press("1");
       await expect(shot).toHaveAttribute("data-cut", "beat");
       await page.click("#menu");
       await page.click("#ok");
       await expect(shot).toHaveAttribute("data-cut", "beat");
-      await page.keyboard.press("1");
+      await page.keyboard.press("2");
       await expect(shot).toHaveAttribute("data-cut", "strike");
       await page.keyboard.press("3");
       await expect(screen.locator(".performance .focus-lines")).toBeVisible();

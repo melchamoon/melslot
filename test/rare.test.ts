@@ -60,7 +60,7 @@ await test("中段チェリーは1/16384で成立し、左中段に停止。初�
 await test("中段チェリーの特典はAT中にダブル以上と上位CZ成功、上位CZ中にDUAL DRIVE", () => {
   const s = initial();
   play(s, "at");
-  for (let i = 0; i < 7; i++) play(s, "bell");
+  for (let i = 0; i < 8; i++) play(s, "bell");
   play(s, "middleCherry");
   assert.equal(s.lastRole, "middleCherry");
   assert.equal(s.hold?.guaranteed, true);

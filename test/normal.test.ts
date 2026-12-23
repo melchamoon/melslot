@@ -67,7 +67,7 @@ await test("短縮天井は設定とAT終了条件から選択し、最終GのCZ
   }
   const s = initial();
   spin(s, "at");
-  for (let n = 0; n < 7; n++) spin(s, "bell");
+  for (let n = 0; n < 8; n++) spin(s, "bell");
   for (let n = 0; n < 20; n++) spin(s, "miss");
   assert.equal(s.ceiling, 600);
   s.since = 598;
@@ -123,7 +123,7 @@ await test("上位後は101Gの公園から練習・セッションまで引き�
     assert.equal(s.mode, win ? "bonus" : "normal");
   }
 });
-await test("6通りの押し順・全20コマで共通ベルを右下がりに引き込み、ハズレで再現しない", () => {
+await test("6通りの押し順・全20コマで共通ベルを右下がりに引き込み、ハズレと押し順ベルで再現しない", () => {
   const slope = (s: GameState) =>
     s.positions.every((p, i) => strips[i][wrap(p + i - 1)] === 1);
   for (const order of ["012", "021", "102", "120", "201", "210"]) {
@@ -134,7 +134,10 @@ await test("6通りの押し順・全20コマで共通ベルを右下がりに�
         for (const i of order) stop(s, Number(i), (n * 750) / 20);
         assert.equal(slope(s), role === "common");
         assert.equal(s.common, role === "common");
-        assert.equal(s.pay, role === "miss" ? 0 : 15);
+        assert.equal(
+          slope(s) || role !== "bell" ? s.pay : 0,
+          slope(s) ? 15 : 0,
+        );
       }
     }
   }

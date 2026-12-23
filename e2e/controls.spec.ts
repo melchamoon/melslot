@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
@@ -96,12 +97,11 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
   await expect(notes).toContainText(
     "4ゲーム目に打ち上げて枚数が決まります。合計は300枚以上です",
   );
+  await expect(notes).toContainText("すべて合うと15枚、外れると1枚です");
   await expect(notes).toContainText(
-    "目押しや押し順を外すと、そのゲームの払い出しは0枚",
+    "ボーナス以外では左リールから止めてください",
   );
-  await expect(notes).toContainText(
-    "セッションや上乗せの抽選結果は変わりません",
-  );
+  await expect(notes).toContainText("セッションや上乗せの抽選は変わりません");
   await expect(notes).toContainText("7の枚数はボーナスの払い出し目標");
   await expect(
     page.locator(".payout").filter({ hasText: "リプレイ" }),
@@ -131,7 +131,8 @@ test("オートをATで解除し、下パネルの停止も15枚ナビに従う"
   await button.click();
   const order = (await read(page)).spin.nav;
   for (let i = 0; i < 3; i++) {
-    await button.click();
+    if (i) await button.click();
+    else await aimReel(page, order[0], "#lowerPanel");
     if (i < 2)
       expect((await read(page)).spin.stopped).toEqual(order.slice(0, i + 1));
   }

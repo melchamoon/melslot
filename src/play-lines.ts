@@ -55,6 +55,7 @@ export function rareNavigation(s: GameState): boolean {
   if (
     !spin ||
     spin.nav ||
+    spin.idle ||
     (!rareRole(spin.role) && spin.role !== "middleCherry")
   )
     return false;
@@ -108,7 +109,13 @@ function talkStrong(s: GameState) {
 // The words on screen when the last reel stops stay until the next lever.
 export function closingReply(s: GameState): GameState["reply"] {
   const spin = s.spin;
-  if (spin?.stopped.length !== 2 || playingResult(s) || s.judge || s.amount)
+  if (
+    spin?.stopped.length !== 2 ||
+    spin.idle ||
+    playingResult(s) ||
+    s.judge ||
+    s.amount
+  )
     return undefined;
   const game = s.games + 1;
   // The song has its own caption between two games.

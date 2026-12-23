@@ -190,10 +190,10 @@ const lights = async (page: Page) =>
   (await page.evaluate(jewels)).map(({ light }) => light);
 const dark = [false, false, false];
 
-test("通常時のベル・リプレイは精算時にルーバーだけを光らせ、リール下のランプは消したまま", async ({
+test("通常時の共通ベル・リプレイは精算時にルーバーだけを光らせ、リール下のランプは消したまま", async ({
   page,
 }) => {
-  for (const flag of ["bell", "replay"] as const) {
+  for (const flag of ["common", "replay"] as const) {
     const s = initial();
     expect(start(s, flag, () => 0.92)).toBe(true);
     await restore(page, s);
@@ -208,7 +208,7 @@ test("通常時のベル・リプレイは精算時にルーバーだけを光�
     expect(paid.slit).toEqual(paid.otherSlit);
     expect(paid.left.name).toBe("none");
     expect(paid.slit.hue).toContain(
-      flag === "bell" ? "255, 207, 50" : "63, 223, 255",
+      flag === "common" ? "255, 207, 50" : "63, 223, 255",
     );
     for (const { light, role } of await page.evaluate(jewels)) {
       expect(light.lit).toBe(false);
@@ -282,7 +282,7 @@ test("ボーナスの押し順は次に止めるリールの下だけを金色�
   enterBonus(s, "double");
   play(s, "common");
   s.left = 15;
-  expect(start(s, "bell", () => 0.58)).toBe(true);
+  expect(start(s, "bell", () => 0.4)).toBe(true);
   expect(s.spin?.nav).toEqual([1, 2, 0]);
   await restore(page, s);
   const wave = await page.evaluate(lamps);
@@ -302,7 +302,7 @@ test("ボーナスの押し順は次に止めるリールの下だけを金色�
       color: "rgb(255, 187, 38)",
       name: "none",
     });
-    await page.keyboard.press(String(reel + 1));
+    await aimReel(page, reel);
   }
   await expect(page.locator("#pay")).toHaveText("15");
   for (const { role } of await page.evaluate(jewels))

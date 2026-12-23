@@ -1,3 +1,4 @@
+import { followOrder } from "./aim-reel.ts";
 import { acceptAward, previewFilm } from "./award-controls.ts";
 import { forceNext, pressScene } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
@@ -92,7 +93,7 @@ test("DUAL DRIVEで途中復旧し、合計の画面から専用ボーナスへ"
   await page.evaluate(() => {
     Math.random = () => 0.92;
   });
-  await forceNext(page, "orderBell");
+  await forceNext(page, "redBell");
   await page.click("#lowerPanel");
   const order = page.locator("#bonusOrder");
   await stopNext(page, 1);
@@ -112,7 +113,7 @@ test("DUAL DRIVEで途中復旧し、合計の画面から専用ボーナスへ"
   expect((await savedGame(page)).legend).toEqual(halfway.legend);
   await stopNext(page, 2);
   await stopNext(page, 3);
-  await expect(page.locator("#pay")).toHaveText("0");
+  await expect(page.locator("#pay")).toHaveText("1");
   // Avoid reopening the debug drawer. This roll never climbs, never draws a
   // role and never comes back.
   await page.evaluate(() => {
@@ -150,7 +151,7 @@ test("DUAL DRIVEで途中復旧し、合計の画面から専用ボーナスへ"
   await expect(page.locator("#count")).toBeVisible();
   await expect(page.locator("#count")).toHaveText(`LAST ${saved.left}`);
   await expect(order).toBeVisible();
-  await stopAll(page);
+  await followOrder(page);
   expect((await savedGame(page)).left).toBe(saved.left - 15);
   expect(errors).toEqual([]);
 });

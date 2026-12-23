@@ -32,14 +32,14 @@ const rates = {
     0.443525,
   ],
   // Settings 1 to 6 are raised to meet the payout targets in docs/balance.md.
-  cz: [0, 0.3968, 0.4, 0.405, 0.4094, 0.4174, 0.3787, 0.35712],
+  cz: [0, 0.4034, 0.4064, 0.4105, 0.4094, 0.4106, 0.3706, 0.35712],
   high: [0, 0.56433, 0.5704, 0.57554, 0.58464, 0.59033, 0.54063, 0.51546],
 };
 
+/** Takes the role as the draws see it. Only a common bell arrives as a bell. */
 export function drawSection(
   s: GameState,
   role: Role,
-  common: boolean,
   rng: Random,
   preset?: CZPreset,
 ): Outcome {
@@ -76,7 +76,7 @@ export function drawSection(
   }
   const chance =
     rates[festival ? "extra" : s.high ? "high" : "cz"][s.setting] +
-    (common || role === "replay" ? 0.12 : 0);
+    (role === "bell" || role === "replay" ? 0.12 : 0);
   run.clear =
     run.locked || rare || ((s.left > 0 || role !== "miss") && rng() < chance);
   if (part !== last) return "";
@@ -90,6 +90,7 @@ export function restoreRun(s: GameState, saved: GameState) {
     if (
       (s.mode === "extra" || s.mode === "cz") &&
       s.spin &&
+      !s.spin.idle &&
       !sessionEntry(s.spin.verdict)
     ) {
       const clear = !!s.spin.signal;

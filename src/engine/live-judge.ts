@@ -109,10 +109,7 @@ export function validJudge(s: GameState) {
       spin.rush ||
       spin.points ||
       spin.cue ||
-      !!spin.nav !==
-        (spin.role === "bell" &&
-          !spin.common &&
-          (s.amount?.kind === "blue" || (spin.forced && !!spin.nav))))
+      (spin.nav && !spin.forced))
   )
     return false;
   if (j?.drive === true) {

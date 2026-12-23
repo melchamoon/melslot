@@ -18,7 +18,7 @@ await test("配当表の小役8例は実際の第3停止後と全9マス・払�
     const s = initial();
     assert(start(s, entry.key, () => 0.98));
     const aims = entry.positions;
-    for (const i of [2, 1, 0]) {
+    for (const i of s.spin!.answer?.order ?? [0, 1, 2]) {
       const steps = wrap(s.positions[i] - aims[i]);
       assert(stop(s, i, (steps * period) / stopCount));
     }

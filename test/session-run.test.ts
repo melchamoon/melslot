@@ -11,11 +11,11 @@ function session(left = 8, high = false): GameState {
 }
 function turn(s: GameState, role: Flag, r = 0.99) {
   assert(start(s, role, () => r));
-  for (const i of [1, 2, 0]) assert(stop(s, i));
+  for (const i of [0, 1, 2]) assert(stop(s, i));
 }
 await test("ハズレでも突破、共通ベルとリプレイは12ポイント優遇。次のレバーで進行", () => {
   for (const high of [true, false]) {
-    const rate = high ? 0.56433 : 0.3968;
+    const rate = high ? 0.56433 : 0.4034;
     for (const role of ["miss", "bell", "common", "replay"] as const) {
       const s = session(8, high);
       const limit =
@@ -31,10 +31,14 @@ await test("ハズレでも突破、共通ベルとリプレイは12ポイント
   }
 });
 await test("残り0Gは入賞で延長。レア役の保証を復元し、ハズレでも完走する", () => {
-  for (const role of ["cherry", "melon", "chance"] as const) {
+  for (const [role, last] of [
+    ["cherry", "miss"],
+    ["melon", "bell"],
+    ["chance", "miss"],
+  ] as const) {
     let s = session(1);
     turn(s, "miss");
-    for (const pay of ["bell", "common", "replay"] as const) {
+    for (const pay of ["common", "replay"] as const) {
       turn(s, pay);
       assert.equal(s.mode, "cz");
       assert.equal(s.left, 0);
@@ -42,7 +46,8 @@ await test("残り0Gは入賞で延長。レア役の保証を復元し、ハズ
     const other = restoreGameState(structuredClone(s));
     turn(other, role, 0.25);
     assert(other.run?.clear && !other.run.locked);
-    turn(other, "miss");
+    // A bell with a stop order saves the session no more than a miss does.
+    turn(other, last);
     assert.equal(other.mode, "normal");
     turn(s, role, 0.24999);
     for (let part = 1; part <= 3; part++) {

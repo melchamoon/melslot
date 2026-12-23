@@ -108,7 +108,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   await verifyLoop(page, 1638814);
   await mix(page, 0.68);
   const wagakki = await played(page);
-  await turn(page, "bell");
+  await turn(page, "common");
   await turn(page, "replay");
   expect(await played(page)).toEqual(wagakki);
   const tails = await page.evaluate(() => window.tails);
@@ -240,7 +240,7 @@ test("DUAL DRIVEの確定中は先読みだけ。合計の画面まで専用曲�
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 165 + "ms");
   const heard = await played(page);
   await expect(page.locator(flightView)).toBeVisible();
-  for (let i = 0; i < 9; i++) await turn(page, "bell");
+  for (let i = 0; i < 9; i++) await turn(page, "common");
   await turn(page, "miss");
   await flightTotal(page);
   expect(await played(page)).toEqual(heard);

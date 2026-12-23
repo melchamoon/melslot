@@ -1,4 +1,4 @@
-import type { GameState, JudgeKind, Role, Spin } from "./types.ts";
+import type { GameState, JudgeKind, Role, Seven, Spin } from "./types.ts";
 import { alignsReels } from "./verdict.ts";
 import { enteringStory } from "./hold-story.ts";
 
@@ -42,9 +42,12 @@ export function winningRows(
   if (!role || role === "miss") return [];
   if (crossed(role)) return i === 1 ? [0] : [-1, 1];
   if (role === "melon" || (role === "bell" && common)) return [down[i]];
-  if (role === "bell") return [-1];
   if (role === "cherry") return i === 0 ? [1] : [];
-  if (role === "middleCherry") return i === 0 ? [0] : [];
+  if (role === "middleCherry") {
+    // Without the cherry in the left window the same role lines up replays.
+    if (positions && symbolAt(0, positions[0]) !== 2) return [up[i]];
+    return i === 0 ? [0] : [];
+  }
   if (role === "strong") {
     const line = positions ? strongLine(positions) : top;
     return line ? [line[i]] : [];
@@ -68,26 +71,21 @@ export function leftVictory(s: GameState, spin: Spin) {
       (role === "melon" ? 4 : 2)
   );
 }
-function wrongOrder(spin: Spin, i: number) {
-  const { nav, stopped } = spin;
-  return (
-    !!nav && (nav[stopped.length] !== i || stopped.some((n, k) => nav[k] !== n))
-  );
-}
 const windows = strips.map((row, i) =>
   row.map((_, p) => {
     const view = rows.map((r) => symbolAt(i, p, r));
     return {
       view,
       seven: view.includes(0) || view.includes(3),
-      left: view.includes(2) || view.includes(4),
+      cherry: view.includes(2),
+      melon: view.includes(4),
     };
   }),
 );
 
 // A clean miss and an ambiguous board are different. An ambiguous board
 // cannot be used even for a missed aim or an incorrect stop order.
-type Payline = Role | "common";
+type Payline = Role | "common" | "slant" | "spill";
 function strongLine(positions: number[]) {
   return lines.find(
     (line) =>
@@ -97,6 +95,12 @@ function strongLine(positions: number[]) {
       ),
   );
 }
+// A bell with a stop order pays 15 medals on the middle line only. Any other
+// way to stop it shows one of these figures and pays one medal: three bells on
+// the top, bottom or rising line, or two bells beside a replay in the middle.
+// The last ones serve a player who aimed well and then stopped the wrong reel.
+const spilled = ([a, b, c]: number[]) =>
+  b === 1 && ((a === 6 && c === 1) || (a === 1 && c === 6));
 function visibleLine(positions: number[]): Payline | null {
   const left = windows[0][positions[0]].view;
   const center = windows[1][positions[1]].view;
@@ -121,9 +125,10 @@ function visibleLine(positions: number[]): Payline | null {
       continue;
     if (melon || (a === b && b === c)) {
       if (found !== "miss") return null;
-      if (a === 1 && line === top) found = "bell";
-      else if (a === 1 && line === down) found = "common";
+      if (a === 1)
+        found = line === middle ? "bell" : line === down ? "common" : "spill";
       else if (a === 6 && line === middle) found = "replay";
+      else if (a === 6 && line === up) found = "slant";
       else if (melon) found = "melon";
       else return null;
     } else if (a === 6 && b === 6 && c === 7) {
@@ -135,14 +140,54 @@ function visibleLine(positions: number[]): Payline | null {
         if (found !== "miss" && found !== "cherry") return null;
         found = "strong";
       }
-    } else if (line === middle && a === 1 && b === 4 && c === 5) return null;
+    } else if (line === middle && spilled([a, b, c])) {
+      if (found !== "miss") return null;
+      found = "spill";
+    }
   }
   return found;
 }
 
-function drawnLine(spin: Spin): Payline {
-  if (spin.role === "premium") return "miss";
-  return spin.role === "bell" && spin.common ? "common" : spin.role;
+// Pressing the first reel within half a turn of a seven counts as aiming at
+// it. The bells that slide in from either half never overlap, so the stopped
+// reel still tells which seven was aimed at.
+const redHalf = [0, 3, 5];
+export const aimedSeven = (reel: number, from: number): Seven =>
+  wrap(from - redHalf[reel]) < stopCount / 2 ? "red" : "blue";
+
+// The line the reels are heading for. A bell with a stop order also keeps the
+// reels to go, and its seven until the first stop.
+interface Plan {
+  line: Payline;
+  order: readonly number[];
+  seven?: Seven;
+}
+function drawnPlan({ role, common, answer }: Spin): Plan {
+  if (role === "premium") return { line: "miss", order: [] };
+  if (role !== "bell") return { line: role, order: [] };
+  if (common) return { line: "common", order: [] };
+  if (!answer) throw Error("bell without a stop order");
+  return { line: "bell", ...answer };
+}
+function follow(plan: Plan, i: number, aimed?: Seven): Plan {
+  if (plan.line !== "bell") return plan;
+  const { order, seven } = plan;
+  return order[0] === i && (!seven || seven === aimed)
+    ? { line: "bell", order: order.slice(1) }
+    : { line: "spill", order: [] };
+}
+function planAfter(spin: Spin, positions: number[]) {
+  return spin.stopped.reduce(
+    (plan, i) =>
+      follow(
+        plan,
+        i,
+        symbolAt(i, positions[i]) === 1
+          ? aimedSeven(i, positions[i])
+          : undefined,
+      ),
+    drawnPlan(spin),
+  );
 }
 
 const maxSlide = 4;
@@ -153,20 +198,28 @@ const fullTravel = Array.from({ length: stopCount }, (_phase, from) =>
   Array.from({ length: stopCount }, (_, slide) => wrap(from - slide)),
 );
 
-function aimsAt(role: Payline, i: number, p: number) {
-  if (role === "melon") return melonAt(i, p);
-  if (role === "cherry" && i === 0) return symbolAt(i, p) === 5;
-  if (role === "middleCherry")
-    return symbolAt(i, p, down[i]) === 5 && (i !== 0 || symbolAt(i, p) === 2);
+function aimsAt(line: Payline, i: number, p: number, board: number[]) {
+  if (line === "melon") return melonAt(i, p);
+  if (line === "cherry") return i === 0 && symbolAt(i, p) === 5;
+  if (line === "middleCherry")
+    // The BARs join in only once the cherry is there. Before that the other
+    // reels keep the rising replays open.
+    return i === 0
+      ? symbolAt(i, p) === 2
+      : board[0] >= 0 &&
+          symbolAt(0, board[0]) === 2 &&
+          symbolAt(i, p, down[i]) === 5;
   return false;
 }
 
-function timedLine(role: Payline, board: number[]): Payline {
-  if (role === "cherry" || role === "middleCherry")
-    return aimsAt(role, 0, board[0]) ? role : "miss";
-  if (role === "melon")
-    return board.every((p, i) => aimsAt(role, i, p)) ? role : "miss";
-  return role;
+function timedLine(line: Payline, board: number[]): Payline {
+  if (line === "cherry")
+    return aimsAt(line, 0, board[0], board) ? line : "miss";
+  if (line === "middleCherry")
+    return aimsAt(line, 0, board[0], board) ? line : "slant";
+  if (line === "melon")
+    return board.every((p, i) => aimsAt(line, i, p, board)) ? line : "miss";
+  return line;
 }
 
 // A partial board is safe only if every possible next press can reach
@@ -176,31 +229,36 @@ const timedBoards = new Map<string, Map<number, boolean>>();
 const boardKey = (board: number[]) =>
   board.reduce((key, p) => key * (stopCount + 1) + p + 1, 0);
 
-function safeBoard(role: Payline, nav: number[], board: number[]): boolean {
-  const context = role + ":" + nav.join("");
+function safeBoard(plan: Plan, board: number[]): boolean {
+  const context = plan.line + ":" + plan.order.join("") + (plan.seven ?? "");
   let cache = timedBoards.get(context);
   if (!cache) timedBoards.set(context, (cache = new Map()));
   const key = boardKey(board);
   const known = cache.get(key);
   if (known !== undefined) return known;
   let safe = true;
-  if (!board.includes(-1)) safe = visibleLine(board) === timedLine(role, board);
+  if (!board.includes(-1))
+    safe = visibleLine(board) === timedLine(plan.line, board);
   else {
     for (let i = 0; i < strips.length && safe; i++) {
       if (board[i] !== -1) continue;
-      const followsNav = !nav.length || nav[0] === i;
-      const nextRole = followsNav ? role : "miss";
-      const nextNav = followsNav ? nav.slice(1) : [];
-      const legal = strips[i].map((_, p) => {
-        board[i] = p;
-        return safeBoard(nextRole, nextNav, board);
-      });
-      board[i] = -1;
-      safe = reachable.every((positions) => {
-        const aim = positions.some((p) => aimsAt(nextRole, i, p));
-        return positions.some(
-          (p) => legal[p] && (!aim || aimsAt(nextRole, i, p)),
-        );
+      const stops = (aimed: Seven) => {
+        const next = follow(plan, i, aimed);
+        const legal = strips[i].map((_, p) => {
+          board[i] = p;
+          return safeBoard(next, board);
+        });
+        board[i] = -1;
+        const aims = strips[i].map((_, p) => aimsAt(next.line, i, p, board));
+        return { legal, aims };
+      };
+      const red = stops("red");
+      // The seven only matters to the first stop of a bell.
+      const blue = plan.seven ? stops("blue") : red;
+      safe = reachable.every((positions, from) => {
+        const { legal, aims } = aimedSeven(i, from) === "red" ? red : blue;
+        const aim = positions.some((p) => aims[p]);
+        return positions.some((p) => legal[p] && (!aim || aims[p]));
       });
     }
   }
@@ -224,41 +282,68 @@ function automaticOrigin(s: GameState, spin: Spin, i: number) {
   return targets[role]?.[i] ?? s.positions[i];
 }
 
+// A figure that names its role at a glance. It only picks among legal stops.
+const melonFigure = (i: number, p: number) =>
+  symbolAt(i, p, down[i]) === 4 && symbolAt(i, p, 1) === 6;
+const cherryShown = (board: number[]) =>
+  board[0] >= 0 && symbolAt(0, board[0], 1) === 2;
+function figure(line: Payline, i: number, p: number, board: number[]) {
+  // A bell in the middle of the right reel tells a cherry from a strong
+  // session line, which never stops one there.
+  if (line === "cherry")
+    return i === 2 && cherryShown(board) && symbolAt(i, p) === 1;
+  // Two melons on the falling line that the right reel does not complete.
+  if (line === "strong" && i < 2)
+    return (
+      board[1 - i] >= 0 && melonFigure(1 - i, board[1 - i]) && melonFigure(i, p)
+    );
+  return false;
+}
+// A replay above the middle reel would close the top line with that bell.
+const blocksBell = (line: Payline, i: number, p: number) =>
+  line === "cherry" && i === 1 && symbolAt(i, p, -1) === 6;
+// Fruit in the left window belongs to its own role. A cherry or a melon that
+// got away shows nothing there that a miss would not.
+function strayFruit(line: Payline, p: number) {
+  const { cherry, melon } = windows[0][p];
+  return line !== "melon" && (cherry || (melon && line !== "strong"));
+}
+
 function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
+  const plan = planAfter(spin, s.positions);
   const from =
     elapsed === undefined
       ? automaticOrigin(s, spin, i)
       : wrap(s.positions[i] - nextAlignedStep(reelSteps(elapsed)));
-  const role = wrongOrder(spin, i) ? "miss" : drawnLine(spin);
-  const nav =
-    role === "miss" ? [] : (spin.nav?.slice(spin.stopped.length + 1) ?? []);
+  const next = follow(
+    plan,
+    i,
+    elapsed === undefined ? plan.seven : aimedSeven(i, from),
+  );
+  const { line } = next;
   const board = s.positions.map((p, n) => (spin.stopped.includes(n) ? p : -1));
-  const positions =
-    elapsed === undefined ? fullTravel[wrap(from)] : reachable[from];
-  const aim = positions.some((p) => aimsAt(role, i, p));
   const hasSeven = board.some((p, n) => p >= 0 && windows[n][p].seven);
-  const safe = (p: number) => {
-    board[i] = p;
-    return safeBoard(role, nav, board);
-  };
-  let legal: number | undefined;
-  for (const p of positions) {
-    if ((aim && !aimsAt(role, i, p)) || !safe(p)) continue;
-    legal ??= p;
-    if (hasSeven && windows[i][p].seven) continue;
-    if (
-      i === 0 &&
-      windows[i][p].left &&
-      role !== "melon" &&
-      role !== "cherry" &&
-      role !== "middleCherry"
-    )
-      continue;
-    return p;
-  }
-  if (legal !== undefined) return legal;
-
-  throw Error("no legal reel stop");
+  let positions = elapsed === undefined ? fullTravel[from] : reachable[from];
+  // Perfect play turns on to the bells around its own seven.
+  if (line === "bell" && plan.seven)
+    positions = positions.filter((p) => aimedSeven(i, p) === plan.seven);
+  const aims = positions.filter((p) => aimsAt(line, i, p, board));
+  const safe = (p: number) =>
+    safeBoard(
+      next,
+      board.map((q, n) => (n === i ? p : q)),
+    );
+  const legal = (aims.length ? aims : positions).filter(safe);
+  const clean = (p: number) =>
+    !(hasSeven && windows[i][p].seven) &&
+    !(cherryShown(board) && blocksBell(line, i, p)) &&
+    !(i === 0 && !aims.length && strayFruit(line, p));
+  const stop =
+    legal.find((p) => figure(line, i, p, board)) ??
+    legal.find(clean) ??
+    legal[0];
+  if (stop === undefined) throw Error("no legal reel stop");
+  return stop;
 }
 function seat(s: GameState, i: number, p: number) {
   s.positions[i] = p;
@@ -273,11 +358,26 @@ export function land(s: GameState, i: number, elapsed?: number) {
 // The DUAL DRIVE role uses the next lever’s award art. It does not change
 // the player’s stopped symbols or grant a second line payout.
 export function completeReels(s: GameState, spin: Spin): Role {
-  const { role, nav } = spin;
-  if (nav && spin.stopped.some((n, i) => n !== nav[i])) return "miss";
-  if (role === "premium" || visibleLine(s.positions) !== drawnLine(spin))
-    return "miss";
-  return role;
+  const { role } = spin;
+  const line = visibleLine(s.positions);
+  if (role === "middleCherry" && line === "slant") return role;
+  return role !== "premium" && line === drawnPlan(spin).line ? role : "miss";
+}
+
+/** A bell saved before its order asked for a seven has no answer. It gets one,
+    and the reels stop again without drawing or paying. */
+export function upgradeBell(s: GameState) {
+  const { spin } = s;
+  if (!spin || spin.role !== "bell" || spin.common || spin.answer) return;
+  const order = spin.nav?.[0] ? spin.nav : [1, 0, 2];
+  spin.answer = { order, seven: "red" };
+  if (spin.nav) spin.nav = order;
+  const { stopped } = spin;
+  spin.stopped = [];
+  for (const i of stopped) {
+    land(s, i);
+    spin.stopped.push(i);
+  }
 }
 
 export function revealDistance(from: number, to: number) {
@@ -336,16 +436,10 @@ export function validReels(s: GameState, positions: unknown) {
   const { spin, lastRole } = s;
   if (spin) {
     const board = positions.map((p, i) => (spin.stopped.includes(i) ? p : -1));
-    const wrong = spin.nav?.some(
-      (n, i) => i < spin.stopped.length && n !== spin.stopped[i],
-    );
-    return safeBoard(
-      wrong ? "miss" : drawnLine(spin),
-      wrong ? [] : (spin.nav?.slice(spin.stopped.length) ?? []),
-      board,
-    );
+    return safeBoard(planAfter(spin, positions), board);
   }
+  const line = visibleLine(positions);
   return (
-    lastRole !== "middleCherry" || visibleLine(positions) === "middleCherry"
+    lastRole !== "middleCherry" || line === "middleCherry" || line === "slant"
   );
 }

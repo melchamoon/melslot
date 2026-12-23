@@ -54,7 +54,7 @@ for (const [flag, kind, title, settings] of cases) {
       await readyTakes(page);
       await forceDetails(page, flag, settings);
       await page.click("#lowerPanel");
-      for (const k of "213") await page.keyboard.press(k);
+      for (const k of "123") await page.keyboard.press(k);
       // The local song and story reservations first enter the challenge.
       if (kind === "song" || kind === "hold") {
         await page.click("#lowerPanel");

@@ -23,7 +23,9 @@ await test("上位CZの1/32は当選したGで抽選。途中・最終G・延長
     for (const roll of [0, 1 / 32 - 1e-7, 1 / 32, 0.99]) {
       const s: GameState = { ...initial(), mode: "extra", left };
       s.run = { part: 3, clear: false, locked: false, drive: false };
-      const rolls = [0.2, 0.99, 0, roll];
+      // The role, the common bell that alone survives at 0 G, the pass and the
+      // upgrade.
+      const rolls = [0.2, left ? 0.99 : 0, 0, roll];
       assert(start(s, "", () => rolls.shift() ?? 0.99));
       assert.equal(s.spin?.event, roll < 1 / 32 ? "legend" : "pass");
       assert(stop(s, 1));
@@ -32,7 +34,7 @@ await test("上位CZの1/32は当選したGで抽選。途中・最終G・延長
       assert.equal(t.mode, roll < 1 / 32 ? "legend" : "rush");
       assert.equal(t.left, roll < 1 / 32 ? climbGames : 50);
       assert.equal(t.games, 1);
-      assert.equal(t.pay, 15);
+      assert.equal(t.pay, left ? 1 : 15);
       assert.equal(t.top, 1);
       assert.equal(t.meters[1].extraAttempts, 1);
       assert.equal(t.meters[1].extraClear, 1);

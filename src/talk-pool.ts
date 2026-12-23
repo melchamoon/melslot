@@ -2,7 +2,7 @@ import { boostPhase } from "./engine/boost.ts";
 import { livePointLimit } from "./engine/live-points.ts";
 import { parkDisplay } from "./engine/park.ts";
 import { inPractice, practiceChange } from "./engine/practice.ts";
-import { rareRole } from "./engine/rules.ts";
+import { lotteryRole, rareRole } from "./engine/rules.ts";
 import type { GameState } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
 import { stageVoice } from "./st-voices.ts";
@@ -32,7 +32,7 @@ export function storyBeat(s: GameState) {
       // Red lines promise the rainbow. A weak role only promises green.
       if (special)
         return s.left === 1 || role === "strong" ? "break" : "session";
-      if ((role === "bell" && !spin.common) || (s.high && role === "replay"))
+      if (spin.common || (s.high && role === "replay"))
         return s.high ? "unison" : "session";
       break;
     case "extra":
@@ -100,7 +100,7 @@ export function talkPool(s: GameState): string | undefined {
   )
     return undefined;
   if (beat) return beatPools[beat];
-  if (spin.role !== "miss" || s.mode !== "normal") return undefined;
+  if (lotteryRole(spin) !== "miss" || s.mode !== "normal") return undefined;
   if (cue)
     return cue.course && cue.left % 2
       ? practicePool(cue.course, cue.left)

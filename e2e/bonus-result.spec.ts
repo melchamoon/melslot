@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { finishDriveJudge, flyDrive } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -22,7 +23,7 @@ async function load(page: Page, state: GameState) {
   await expect(page.locator("#stage")).not.toBeEmpty();
 }
 async function finish(page: Page, order: number[]) {
-  for (const i of order) await page.keyboard.press(String(i + 1));
+  for (const i of order) await aimReel(page, i);
 }
 function fits(lcd: HTMLElement) {
   const box = lcd.getBoundingClientRect();
@@ -48,10 +49,11 @@ test("プロローグ終了はTOTALのみ。手動MAX BETで表示し再読み�
 }, testInfo) => {
   const s = initial();
   settle(s, "at");
-  settle(s, "bell");
+  // The announcement pays its common bell without spending the bonus.
+  settle(s, "common");
   start(s, "bell", () => 0.3);
   for (const n of s.spin!.nav!.slice().reverse()) stop(s, n);
-  for (let i = 0; i < 4; i++) settle(s, "bell");
+  for (let i = 0; i < 5; i++) settle(s, "bell");
   start(s, "bell", () => 0.3);
   const order = s.spin!.nav!;
   await load(page, s);
@@ -74,9 +76,9 @@ test("プロローグ終了はTOTALのみ。手動MAX BETで表示し再読み�
   await page.reload();
   await expect(result.locator("strong")).toHaveAttribute(
     "aria-label",
-    "TOTAL 90枚",
+    "TOTAL 106枚",
   );
-  await expect(result).toHaveText("TOTAL90枚");
+  await expect(result).toHaveText("TOTAL106枚");
   await background(page, "opening");
   await page.locator(".lcd").screenshot({
     path: testInfo.outputPath("opening-end.png"),
@@ -299,11 +301,11 @@ test("ボーナス終了時に貸出を挟み、MAX BET後は再読込しても�
   const result = page.locator("#bonusResult");
   await expect(result).toBeHidden();
   await page.click("#borrow");
-  await expect(page.locator("#coins")).toHaveText("500");
+  await expect(page.locator("#coins")).toHaveText("501");
   await page.click("#lowerPanel");
   await expect(result).toBeVisible();
   await page.reload();
-  await expect(result).toHaveText("TOTAL15枚");
+  await expect(result).toHaveText("TOTAL16枚");
   await page.click("#lowerPanel");
   await expect(result).toBeHidden();
 });

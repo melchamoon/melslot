@@ -20,7 +20,8 @@ import {
   leastMoonGain,
   openClimb,
 } from "../src/engine/climb.ts";
-import { drawRole } from "../src/engine/draw-role.ts";
+import { commonBellShare, drawRole } from "../src/engine/draw-role.ts";
+import { lotteryRole } from "../src/engine/rules.ts";
 import { sum } from "../src/engine/sky.ts";
 import { currentLegend, extraNote, flightOver } from "../src/engine/legend.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -29,7 +30,10 @@ function round(s: GameState, role: Flag | "", r = 0.21) {
   assert(start(s, role, () => r));
   for (const n of s.spin!.nav || [1, 0, 2]) assert(stop(s, n));
 }
-await test("停止ごとに上乗せし、10G後の小役で続き、ハズレで払い出しへ。セーブも復元", () => {
+await test("停止ごとに上乗せし、10G後の小役で続き、ハズレと押し順ベルで払い出しへ。セーブも復元", () => {
+  for (const last of ["miss", "bell"] as const) flight(last);
+});
+function flight(last: Flag) {
   let s = initial();
   round(s, "legend");
   assert.equal(s.lastClip, "legend");
@@ -49,10 +53,10 @@ await test("停止ごとに上乗せし、10G後の小役で続き、ハズレ�
   assert.equal(certain.length, climbGames);
   for (const flag of [
     ...certain,
-    "bell",
+    "common",
     "replay",
     "cherry",
-    "miss",
+    last,
   ] as const) {
     const { total } = s.legend!;
     const left = s.left;
@@ -87,7 +91,7 @@ await test("停止ごとに上乗せし、10G後の小役で続き、ハズレ�
   assert.equal(s.legend, null);
   assert.equal(s.points, 0);
   assert.equal(s.totalOut - s.totalIn + 500, s.coins - s.loan);
-});
+}
 await test("DUAL BONUSの払い出し中にレア役が上乗せする枚数", () => {
   for (const role of ["melon", "cherry"] as const)
     assert.deepEqual(
@@ -97,11 +101,11 @@ await test("DUAL BONUSの払い出し中にレア役が上乗せする枚数", (
   assert.equal(extraNote("strong", 0.4999), 100);
   assert.equal(extraNote("chance", 0), 0);
 });
-await test("飛行中のベルは通常時と同じで、押し順なしで揃う", () => {
+await test("飛行中のベルは通常時と同じで、ナビを出さない。正解の押し順だけ15枚", () => {
   for (const order of [
     [0, 1, 2],
     [2, 1, 0],
-    [1, 0, 2],
+    [2, 0, 1],
   ]) {
     const s = initial();
     round(s, "legend");
@@ -110,8 +114,11 @@ await test("飛行中のベルは通常時と同じで、押し順なしで揃�
     borrow(s);
     assert(start(s, "bell", () => 0.5));
     assert.equal(s.spin!.nav, null);
+    const { penalty } = s;
     for (const reel of order) assert(stop(s, reel));
-    assert.equal(s.pay, 15);
+    assert.equal(s.pay, order.join() === "2,0,1" ? 15 : 1);
+    // Stops add medals here in any order, so none of them is held back.
+    assert.equal(s.penalty, penalty);
   }
 });
 await test("レア役は上昇を1つ蓄え、次から上昇しないはずのゲームで使う", () => {
@@ -211,6 +218,12 @@ await test("レア役は、どの高さのどのゲームでもほかの役よ�
     for (const left of stage > 1 ? [climbGames, 1, 0] : [climbGames])
       assert(mean(stage, left, "melon") > 1.25 * mean(stage, left, "bell"));
 });
+// A bell with a stop order is a miss in every draw.
+function drawnRole(rng: () => number) {
+  const role = drawRole(rng());
+  const common = role === "bell" && rng() < commonBellShare(1);
+  return lotteryRole({ role, common });
+}
 await test("1回の飛行は500枚以上で平均1000枚、月に着くのは4回に1回", () => {
   const rng = dice(1000);
   const flights = 40_000;
@@ -221,7 +234,7 @@ await test("1回の飛行は500枚以上で平均1000枚、月に着くのは4�
     let left = climbGames;
     let total = 0;
     for (let over = false; !over;) {
-      const role = drawRole("legend", rng());
+      const role = drawnRole(rng);
       const turn = (climb.turn = drawClimb(climb, left, role, rng));
       total += sum(turn.gains);
       left = flyOn(climb, left);
@@ -265,8 +278,8 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   flyDrive(s);
   s.left = 15;
   start(s, "bell", () => 0);
-  for (const n of [1, 0, 2]) stop(s, n);
-  assert.equal(s.pay, 0);
+  for (const n of [2, 0, 1]) stop(s, n);
+  assert.equal(s.pay, 1);
   assert.equal(s.left, climbGames);
   assert.equal(s.legends, 2);
   assert.equal(s.hits, 2);
@@ -303,7 +316,7 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     assert.equal(s.judge?.drive, true);
     round(s, "miss");
     assert(start(s, "", () => 0.5));
-    assert.equal(s.spin!.role, "miss");
+    assert.equal(s.spin!.role, "bell");
     assert.equal(s.spin!.value, undefined);
   }
   for (const [upgrade, destination] of [
@@ -333,7 +346,7 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   const { legend, spin } = s;
   const { climb } = legend!;
   const turn = climb!.turn!;
-  const flight = (fields: object) => ({
+  const climbing = (fields: object) => ({
     legend: { ...legend, climb: { ...climb, ...fields } },
   });
   assert.doesNotThrow(() => readTransfer(malformed({ s })));
@@ -342,15 +355,15 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   rejected({ upper: false });
   rejected({ spin: { ...spin, value: 100 } });
   rejected({ spin: { ...spin, repeat: true } });
-  rejected(flight({ turn: null }));
-  rejected(flight({ stage: 0 }));
-  rejected(flight({ stage: 7 }));
-  rejected(flight({ stock: -1 }));
-  rejected(flight({ turn: { ...turn, stock: 2 } }));
-  rejected(flight({ turn: { ...turn, gains: [10, 20] } }));
-  rejected(flight({ turn: { ...turn, gains: [10, 20, 126187] } }));
-  rejected(flight({ turn: { ...turn, ends: true } }));
-  rejected(flight({ turn: { ...turn, returns: true } }));
+  rejected(climbing({ turn: null }));
+  rejected(climbing({ stage: 0 }));
+  rejected(climbing({ stage: 7 }));
+  rejected(climbing({ stock: -1 }));
+  rejected(climbing({ turn: { ...turn, stock: 2 } }));
+  rejected(climbing({ turn: { ...turn, gains: [10, 20] } }));
+  rejected(climbing({ turn: { ...turn, gains: [10, 20, 126187] } }));
+  rejected(climbing({ turn: { ...turn, ends: true } }));
+  rejected(climbing({ turn: { ...turn, returns: true } }));
   for (const n of [0, 1, 2]) stop(s, n);
   flyDrive(s);
   rejected({ left: s.left + 10 });
@@ -449,16 +462,16 @@ await test("残り1Gからの指定も確定画では消化せず、小役が続
   const s = initial();
   round(s, "legend");
   s.left = 1;
-  round(s, "bell", 0);
+  round(s, "common", 0);
   assert.equal(s.mode, "legend");
   assert.equal(s.pay, 15);
   assert.equal(s.left, 1);
   const t = reload(s);
   finishDriveJudge(t);
   assert.equal(t.left, 1);
-  round(t, "bell");
+  round(t, "common");
   assert.equal(t.legend?.gains, 1);
-  for (const role of ["replay", "bell"] as const) {
+  for (const role of ["replay", "common"] as const) {
     assert.equal(t.left, 0);
     assert.equal(t.mode, "legend");
     const total: number = t.legend.total;

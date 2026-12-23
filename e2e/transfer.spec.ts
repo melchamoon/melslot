@@ -7,7 +7,7 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
 }, testInfo) => {
   await page.goto("/");
 
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.click("#lowerPanel");
   await page.keyboard.press("2");
   await page.click("#data");

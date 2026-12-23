@@ -24,7 +24,7 @@ const saved = (page: Page): Promise<GameState> =>
 // The way on belongs to the exchange that is still on screen.
 const invitation = async (page: Page) =>
   parkCall(parkDisplay(await saved(page))!).text;
-async function stop(page: Page, keys = "213") {
+async function stop(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
 
@@ -433,7 +433,7 @@ test("公園のレア小役はびっくりナビを出さず、赤い掛け合�
     await expect(lyric).toHaveAttribute("data-park", "red");
     await expect(lyric).toHaveCSS("color", "rgb(181, 30, 43)");
     const call = await lyric.innerText();
-    await stop(page, "21");
+    await stop(page, "12");
     await expect(lyric).not.toHaveText(call);
     const reply = await lyric.innerText();
     await page.reload();

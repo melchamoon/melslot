@@ -72,17 +72,18 @@ await test("レバーで決めた結果は、停止の途中で復元しても�
   }
 });
 
-await test("SKY BONUSのベルは共通と左中右のみで、別の押し順ベルは抽選しない", () => {
-  for (const [flag, role, nav, order, pay] of [
-    ["common", "bell", null, [2, 0, 1], 15],
-    ["bell", "bell", [0, 1, 2], [0, 1, 2], 15],
-    ["bell", "bell", [0, 1, 2], [2, 0, 1], 0],
-    ["orderBell", "miss", null, [2, 0, 1], 0],
+await test("SKY BONUSの押し順ベルはナビを出さず、正解の順だけ15枚。外すと1枚", () => {
+  for (const [flag, order, pay] of [
+    ["common", [2, 0, 1], 15],
+    ["bell", [2, 1, 0], 15],
+    ["bell", [2, 0, 1], 1],
+    ["bell", [0, 1, 2], 1],
+    ["blueBell", [2, 1, 0], 15],
   ] as const) {
     const s = game();
     assert(start(s, flag, () => 0.98));
-    assert.equal(s.spin?.role, role);
-    assert.deepEqual(s.spin?.nav, nav);
+    assert.equal(s.spin?.role, "bell");
+    assert.equal(s.spin.nav, null);
     assert.equal(!!s.spin?.common, flag === "common");
     for (const reel of order) assert(stop(s, reel));
     assert.equal(s.pay, pay);

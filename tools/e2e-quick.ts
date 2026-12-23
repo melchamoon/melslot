@@ -22,6 +22,11 @@ export const quickCoverage: {
     specs: ["bonus-order", "award-view"].map(specPath),
     localOnly: true,
   },
+  {
+    changed: ["src/left-first.ts", "src/styles/left-first.css"],
+    specs: [specPath("left-first")],
+    localOnly: true,
+  },
 ];
 
 type Change = { status: string; path: string };

@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
@@ -49,7 +50,7 @@ async function prepare(
 }
 
 async function press(page: Page, order: number[]) {
-  for (const i of order) await page.keyboard.press(String(i + 1));
+  for (const i of order) await aimReel(page, i);
 }
 
 function conflicts(lcd: HTMLElement) {
@@ -263,7 +264,7 @@ test("連続加算時は次レバーですぐ切り替え、メニューや再�
   const nav = (await saved(page)).spin!.nav!;
   await press(page, nav.slice().reverse());
   await expect(gain).toHaveText("+5");
-  expect(await saved(page)).toMatchObject({ points: 15, pay: 0 });
+  expect(await saved(page)).toMatchObject({ points: 15, pay: 1 });
   await expect(page.locator("#points b")).toHaveText("10/100");
   await page.clock.runFor(499);
   await expect(page.locator("#points b")).toHaveText("10/100");

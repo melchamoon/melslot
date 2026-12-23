@@ -91,7 +91,7 @@ function report(r: Meter, s: GameState) {
         id,
       ]),
     ) +
-    '<p class="hint">共通ベルはベル全体の内数です。50枚あたりの回転数は' +
+    '<p class="hint">共通ベルはベル全体の内数です。押し順ベルは、1枚だった回も数えます。50枚あたりの回転数は' +
     (cost > 0
       ? ((50 * r.normal) / cost).toFixed(1) + " G"
       : "差枚がマイナスのときに表示します") +

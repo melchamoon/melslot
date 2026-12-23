@@ -137,7 +137,7 @@ test("320pxで見どころの条件を開いても元の予約を残し、調整
   await page.keyboard.press("Escape");
   await expect(page.locator("#drawSheet")).toBeHidden();
   await expect(page.locator("#debugPanel")).toBeVisible();
-  await expect(page.locator("#debugQueue")).toHaveText("通常ベル");
+  await expect(page.locator("#debugQueue")).toHaveText("押し順ベル");
   await openConditions(page, "scene:st-unison");
   await setCondition(page, "move", "3");
   await page.click("#queueFlag");
@@ -363,7 +363,7 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
   expect(await count()).toBe(0);
   await stop(page, "12");
   await expect(nav).toBeHidden();
-  await forceNext(page, "orderBell");
+  await forceNext(page, "redBell");
   await pull(page);
   await expect(nav.locator("> span[data-nav]:visible")).toHaveCount(3);
   await expect(nav).not.toHaveAttribute("data-rare");

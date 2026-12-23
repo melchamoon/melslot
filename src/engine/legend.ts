@@ -5,7 +5,7 @@ import {
   openClimb,
   validClimb,
 } from "./climb.ts";
-import { bonusConsumption } from "./rules.ts";
+import { bonusConsumption, lotteryRole } from "./rules.ts";
 import { baseSkills, rushGames } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import { sum } from "./sky.ts";
@@ -57,7 +57,7 @@ export function startLegend(s: GameState) {
 export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   if (spin.event || !currentLegend(s)) return;
   const climb = s.legend?.climb;
-  if (climb) climb.turn = drawClimb(climb, s.left, spin.role, rng);
+  if (climb) climb.turn = drawClimb(climb, s.left, lotteryRole(spin), rng);
   else {
     spin.value = extraNote(spin.role, rng());
     if (s.left + spin.value <= bonusConsumption(spin))

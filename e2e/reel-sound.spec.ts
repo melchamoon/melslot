@@ -135,7 +135,7 @@ const read = (page: Page) => page.evaluate(() => window.reelCues());
 const lever = (page: Page) => page.keyboard.press("Space");
 const tally = (page: Page) =>
   expect.poll(async () => (await read(page)).played);
-async function stop(page: Page, keys = "213") {
+async function stop(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
 
@@ -381,10 +381,10 @@ for (const [phase, left, upper] of [
       await lever(page);
       await tally(page).toEqual(["encore"]);
       await expect(page.locator(".spinning")).toHaveCount(3);
-      await stop(page, "3");
+      await stop(page, "1");
       await tally(page).toEqual(["encore", "strike"]);
       await page.reload();
-      await stop(page, "21");
+      await stop(page, "23");
       await page.keyboard.press("b");
       await lever(page);
       await expect(page.locator(".spinning")).toHaveCount(3);

@@ -20,7 +20,7 @@ import { snapshot, malformed } from "./support.ts";
 
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 function finish(s: GameState) {
-  for (const reel of [1, 0, 2])
+  for (const reel of [0, 1, 2])
     if (!s.spin?.stopped.includes(reel)) assert(stop(s, reel));
 }
 function spin(s: GameState, flag: Flag | "" = "miss", value = 0.98) {

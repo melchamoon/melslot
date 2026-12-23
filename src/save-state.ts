@@ -56,7 +56,7 @@ import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { restoreRun } from "./engine/session-run.ts";
 import { restoreSession } from "./engine/session-signal.ts";
-import { validReels } from "./engine/reels.ts";
+import { upgradeBell, validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import {
   bonusTypes,
@@ -163,6 +163,21 @@ function validPoints(points: Points) {
 function validStamp(n: unknown) {
   return n == null || small(n, stampCapacity);
 }
+// Only a bell with a stop order has an answer, and the navigation repeats it.
+function validBell({ role, common, answer, nav }: Spin) {
+  if (role !== "bell" || common) return answer === undefined && nav === null;
+  return (
+    record(answer) &&
+    order(answer?.order) &&
+    answer?.order.length === 3 &&
+    answer.order[0] !== 0 &&
+    ["red", "blue"].includes(answer.seven) &&
+    (nav === null ||
+      (Array.isArray(nav) &&
+        nav.length === 3 &&
+        nav.every((n, i) => n === answer.order[i])))
+  );
+}
 function validRoll(roll: Spin) {
   const { points, rush } = roll;
   return (
@@ -179,6 +194,9 @@ function validRoll(roll: Spin) {
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
     (roll.common == null ||
       (typeof roll.common === "boolean" && roll.role === "bell")) &&
+    validBell(roll) &&
+    (roll.idle === undefined ||
+      (roll.idle && !roll.event && !rush && !points && !roll.cue)) &&
     validCue(roll.cue) &&
     validStamp(roll.stamps) &&
     (points === null || validPoints(points)) &&
@@ -305,7 +323,8 @@ function restoreCabinet(s: GameState) {
     throw Error("invalid bet");
   s.vibrate = enabled(s.vibrate);
   if (s.spin) {
-    const { role, stopped, nav } = s.spin;
+    const { role, stopped } = s.spin;
+    if (order(stopped)) upgradeBell(s);
     if (
       !validRoll(s.spin) ||
       !validLegendRoll(s) ||
@@ -313,8 +332,7 @@ function restoreCabinet(s: GameState) {
       !Object.hasOwn(roles, role) ||
       !centers(s.spin.centers) ||
       !order(stopped) ||
-      stopped.length >= 3 ||
-      (nav !== null && (!order(nav) || nav.length !== 3))
+      stopped.length >= 3
     )
       throw Error("invalid spin");
   }
@@ -354,6 +372,8 @@ function restoreCabinet(s: GameState) {
 function restorePendingPlay(s: GameState, saved: GameState) {
   if (!isInstrument(s.track)) s.track = "drum";
   if (saved.liveEnded === true) s.liveEnded = true;
+  if (Number.isSafeInteger(saved.penalty) && saved.penalty! > 0)
+    s.penalty = saved.penalty;
   validatePark(s);
   restoreBoost(s);
   restoreTalk(s, saved);

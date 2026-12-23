@@ -14,15 +14,16 @@
   justify-items: center;
 }
 :is(#bonusOrder, #orderTrails) > span {
-  --ivory: #effdff;
-  --paper: #ceebff;
-  --tint: #8bd8fb;
-  --shaft: #63bce9;
-  --trim: #537da3;
-  --shadow: #08152b;
-  --recess: #06152d;
-  --hot: #27aee8;
-  --ink: #064079;
+  /* Silver while it waits. Blue would look like the colour of a seven. */
+  --ivory: #fff;
+  --paper: #f1f4f8;
+  --tint: #cfd7e1;
+  --shaft: #a6b3c3;
+  --trim: #6c7a8c;
+  --shadow: #151a23;
+  --recess: #1b222d;
+  --hot: #8c9bae;
+  --ink: #3c4756;
   position: relative;
   grid-row: 1;
   place-self: center;
@@ -44,10 +45,13 @@
   position: absolute;
   clip-path: inset(50%);
 }
-:is(#bonusOrder, #orderTrails) svg {
+:is(#bonusOrder, #orderTrails) :is(div, svg) {
   width: 100%;
   height: 100%;
   display: block;
+}
+:is(#bonusOrder, #orderTrails) > span:not([data-seven]) :is(img, em) {
+  display: none;
 }
 #bonusOrder span:not([data-nav="1"]) .one,
 #bonusOrder span:not([data-nav="2"]) .two,
@@ -75,7 +79,8 @@
     drop-shadow(0 0 0.65cqw var(--hot));
 }
 #bonusOrder > .next,
-#orderTrails > .lit {
+#orderTrails > .lit,
+:is(#bonusOrder, #orderTrails) em {
   --ivory: #fff8c9;
   --paper: #fff;
   --tint: #ffe583;
@@ -85,16 +90,122 @@
   --recess: #6a0c03;
   --hot: #ff8806;
   --ink: #dd1804;
+}
+:is(#bonusOrder > .next, #orderTrails > .lit):not([data-seven]) {
   width: 99%;
   filter: drop-shadow(0 0.29cqw 0.16cqw #471207);
 }
-main:not([data-calm]) #bonusOrder > .next,
-main:not([data-calm]) #orderTrails > .lit {
+main:not([data-calm])
+  :is(#bonusOrder > .next, #orderTrails > .lit):not([data-seven]) {
   filter: drop-shadow(0 0.32cqw 0.16cqw #501305)
     drop-shadow(0 0 0.68cqw #ff9707ce);
 }
+/* The first plate is the seven to aim at, larger than its reel symbol. The
+   dial's wings take its colour behind it, over a soft light. Nothing that
+   moves has a filter. */
+:is(#bonusOrder, #orderTrails) > [data-seven] {
+  width: 99%;
+  height: 100%;
+  aspect-ratio: auto;
+  filter: none;
+}
+:is(#bonusOrder, #orderTrails) > [data-seven="red"] {
+  --ivory: #fff3ef;
+  --paper: #fff;
+  --tint: #ffa89b;
+  --shaft: #ff5546;
+  --trim: #b8221f;
+  --shadow: #3a0508;
+  --recess: #5a060a;
+  --hot: #ff3a30;
+  --ink: #ae0712;
+  --aura: #ff4d3fd9;
+}
+:is(#bonusOrder, #orderTrails) > [data-seven="blue"] {
+  --ivory: #eefbff;
+  --paper: #fff;
+  --tint: #86d6ff;
+  --shaft: #2a9fff;
+  --trim: #1658ba;
+  --shadow: #04123a;
+  --recess: #05174a;
+  --hot: #1c9dff;
+  --ink: #0a3cae;
+  --aura: #2f9dffd9;
+}
+:is(#bonusOrder, #orderTrails) > [data-seven] > div::before {
+  content: "";
+  position: absolute;
+  inset: auto auto -4.2cqw 50%;
+  width: 31cqw;
+  height: 19cqw;
+  margin-left: -15.5cqw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aura), transparent);
+}
+:is(#bonusOrder, #orderTrails) > [data-seven] > div > svg {
+  position: absolute;
+  inset: -0.6cqw -3.6cqw;
+  width: calc(100% + 7.2cqw);
+  height: calc(100% + 1.2cqw);
+  filter: drop-shadow(0 0 0.8cqw var(--shaft));
+}
+/* Only the wings show behind the symbol. */
+:is(#bonusOrder, #orderTrails)
+  > [data-seven]
+  > div
+  > svg
+  :is(ellipse, .number, .lead),
+:is(#bonusOrder, #orderTrails) > [data-seven] > div > svg > path,
+:is(#bonusOrder, #orderTrails)
+  > [data-seven]
+  > div
+  > svg
+  path:is(.one, .two, .three),
+:is(#bonusOrder, #orderTrails) > [data-seven] em :is(.rim use, .lead) {
+  display: none;
+}
+:is(#bonusOrder, #orderTrails) > [data-seven] img {
+  position: absolute;
+  bottom: -1.1cqw;
+  left: 50%;
+  width: 21.8cqw;
+  aspect-ratio: 16 / 9;
+  margin-left: -10.9cqw;
+}
+:is(#bonusOrder, #orderTrails) > [data-seven] em {
+  position: absolute;
+  right: -3cqw;
+  bottom: -2cqw;
+  width: 9.8cqw;
+  aspect-ratio: 1.26;
+  filter: drop-shadow(0 0.3cqw 0.2cqw #0009);
+}
 main:not([data-calm]) #bonusOrder[data-motion="enter"] .rim {
   animation: order-entrance 150ms ease-out;
+}
+main:not([data-calm]) #bonusOrder > [data-seven] img {
+  animation: aim-beat 0.75s ease-in-out 0.9s infinite;
+}
+main:not([data-calm]) #bonusOrder[data-motion="enter"] > [data-seven] img {
+  animation:
+    aim-pop 0.2s cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    aim-beat 0.75s ease-in-out 0.9s infinite;
+}
+@keyframes aim-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes aim-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.05);
+  }
 }
 main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next .flare {
   transform-origin: 52px 25px;
@@ -168,8 +279,12 @@ main[data-calm] #orderTrails {
 #orderTrails > span {
   animation: ring-release 230ms linear both;
 }
-#orderTrails svg {
+#orderTrails :is(svg, img) {
   animation: rim-fold 176ms cubic-bezier(0.17, 0.62, 0.37, 1) both;
+}
+/* The symbol and its light leave with the plate. */
+#orderTrails [data-seven] > div::before {
+  animation: release-digit 176ms ease-out both;
 }
 #orderTrails :is(.one, .two, .three) {
   animation: release-digit 96ms ease-out both;

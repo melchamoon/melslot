@@ -1,3 +1,4 @@
+import { followOrder } from "./aim-reel.ts";
 import { observeTakes, playLog } from "./takes.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
@@ -242,7 +243,7 @@ async function onlyEffects(page: Page, previous: string[]) {
 test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUDGEを経て7を決めるレバーまで休止", async ({
   page,
 }) => {
-  await draw(page);
+  await draw(page, "common");
   const started = await jingle(page, "jackpot");
   const order = await bellOrder(page);
   await page.keyboard.press(String(order[0] + 1));
@@ -333,8 +334,7 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
 }) => {
   await ending(page);
   await readyChimes(page);
-  for (const index of await bellOrder(page))
-    await page.keyboard.press(String(index + 1));
+  await followOrder(page);
   await expect(page.locator("#pay")).toHaveText("15");
   await expectChimes(page, "orderBell");
   expect((await read(page)).starts).not.toContain("result");

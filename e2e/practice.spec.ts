@@ -32,7 +32,7 @@ async function checkpoint(page: Page, target: number) {
   await expectMarks(page, target === 8 ? 8 : 16);
 }
 async function finish(page: Page) {
-  for (const key of "312") await page.keyboard.press(key);
+  for (const key of "123") await page.keyboard.press(key);
 }
 async function play(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
@@ -90,7 +90,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   // A natural miss lights white. A strong role always lights red.
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
-  await page.keyboard.press("3");
+  await page.keyboard.press("1");
   await page.reload({ waitUntil: "domcontentloaded" });
   for (const [i, color] of ["blue", "green", "red", ""].entries()) {
     await expect(rail.locator("span").nth(i)).toHaveAttribute(
@@ -102,8 +102,8 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expect(rail.locator("span").nth(3)).toHaveClass(/playing/);
   await expect(rail.locator(".playing")).toHaveAccessibleName(/4番.*練習中/);
   await expect(page.locator("#count")).toHaveText("4 / 8 G");
-  await page.keyboard.press("1");
   await page.keyboard.press("2");
+  await page.keyboard.press("3");
   for (let i = 0; i < 3; i++) await play(page, "strong");
   await expect(page.locator("#count")).toHaveText("7 / 8 G");
   await expect(previous).toBeHidden();
@@ -143,13 +143,13 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expect(page.locator("#count")).toHaveText("9 / 16 G");
   await expectMarks(page, 16);
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
-  await page.keyboard.press("2");
+  await page.keyboard.press("1");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(rail.locator("span").first()).toHaveClass(/playing/);
   await expect(rail.locator(".playing")).toHaveAccessibleName(/9番.*練習中/);
   await expect(page.locator("#count")).toHaveText("9 / 16 G");
   await secondHalf(page);
-  await page.keyboard.press("1");
+  await page.keyboard.press("2");
   await page.keyboard.press("3");
   await expect(rail.locator("span").first()).toHaveAttribute(
     "data-color",
@@ -232,11 +232,11 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await expectMarks(page, target === 8 ? 8 : 16);
     await page.click("#lowerPanel");
     await checkpoint(page, target);
-    await page.keyboard.press("3");
+    await page.keyboard.press("1");
     await page.reload({ waitUntil: "domcontentloaded" });
     await checkpoint(page, target);
-    await page.keyboard.press("1");
     await page.keyboard.press("2");
+    await page.keyboard.press("3");
     await checkpoint(page, target);
     await page.reload({ waitUntil: "domcontentloaded" });
     await checkpoint(page, target);

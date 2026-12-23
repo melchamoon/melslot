@@ -1,6 +1,7 @@
-import { hidesOrder, remainingReels } from "./stop-order.ts";
-import type { GameState, Spin } from "./engine/types.ts";
+import { remainingReels } from "./stop-order.ts";
+import type { GameState, Seven, Spin } from "./engine/types.ts";
 import { $ } from "./dom.ts";
+import { asset } from "./files.ts";
 import { playSample } from "./audio.ts";
 import { rareNavigation } from "./play-lines.ts";
 import dial from "./bonus-order.svg?raw";
@@ -11,10 +12,29 @@ import "./styles/bonus-order.css";
 const order = $("bonusOrder");
 const panel = $("panel");
 const digits = order.querySelectorAll("span");
+const drawDial = (id: string) =>
+  dial
+    .trim()
+    .replaceAll("dial-", "order-" + id + "-")
+    .replace(/>\s+</g, "><");
 digits.forEach((node, i) => {
-  const svg = dial.trim().replaceAll("dial-", "order-" + i + "-");
-  node.innerHTML = "<b></b>" + svg.replace(/>\s+</g, "><");
+  // The first stop asks for a seven. Its symbol covers the plate, and the
+  // number moves to a small medal made of the same dial.
+  node.innerHTML =
+    "<b></b><div>" +
+    drawDial(String(i)) +
+    '<img alt="" /><em>' +
+    drawDial(i + "-medal") +
+    "</em></div>";
 });
+// tools/aim-symbols.ts makes these from the reel symbols.
+function loadSeven(seven: Seven) {
+  const image = new Image();
+  image.src = asset("assets/aim-" + seven + ".webp");
+  void image.decode().catch(() => {});
+  return image.src;
+}
+const sevens = { red: loadSeven("red"), blue: loadSeven("blue") };
 
 // The navigation group can be hidden on stop three while the last rim fades.
 const trails = document.createElement("div");
@@ -43,10 +63,11 @@ function clearStopLights() {
 }
 
 function releasePlate(digit: HTMLElement, index: number) {
-  const face = digit.querySelector("svg");
+  const face = digit.querySelector("div");
   if (digit.hidden || !face || !digit.dataset.nav) return;
   const flash = document.createElement("span");
   flash.dataset.value = digit.dataset.nav;
+  if (digit.dataset.seven) flash.dataset.seven = digit.dataset.seven;
   flash.classList.toggle("lit", digit.classList.contains("next"));
   flash.style.gridColumn = String(index + 1);
   flash.append(face);
@@ -106,11 +127,12 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const hideOrder = hidesOrder(s);
-  const nav = hideOrder ? null : spin?.nav;
+  const nav = spin?.nav;
   const surprise = !!spin && rareNavigation(s);
   const remaining = nav && spin ? remainingReels(spin, nav) : [];
   const next = remaining[0];
+  // After a wrong first stop there is nothing left to aim at.
+  const seven = nav && !spin.stopped.length ? spin.answer?.seven : undefined;
   // All inputs go through stop(). Its third press is still on the old
   // spin, while a save restored mid-spin always has a new object.
   const previous = paintedSpin;
@@ -118,7 +140,7 @@ export function paintStops(
   const fresh = !!s.spin && s.spin !== previous;
   const landed = fresh ? undefined : previous?.stopped.at(-1);
   const still = fresh || document.hidden || panel.open;
-  paintStopLights(s, blocked || hideOrder, previous?.nav ? previous : null);
+  paintStopLights(s, blocked, previous?.nav ? previous : null);
   order.hidden = next === undefined && !surprise;
   order.toggleAttribute("data-rare", surprise);
   const animate =
@@ -144,7 +166,16 @@ export function paintStops(
   } else if (remaining.length) {
     order.setAttribute(
       "aria-label",
-      "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
+      "停止順 " +
+        remaining
+          .map(
+            (i) =>
+              ["左", "中", "右"][i] +
+              (seven && i === next
+                ? "（" + (seven === "red" ? "赤7" : "青7") + "を狙う）"
+                : ""),
+          )
+          .join("、"),
     );
   } else order.removeAttribute("aria-label");
 
@@ -170,6 +201,11 @@ export function paintStops(
     const value = surprise && !button.disabled ? "!" : number;
     digit.hidden = order.hidden || !value;
     digit.classList.toggle("next", !digit.hidden && next === i);
+    if (seven && next === i) {
+      digit.dataset.seven = seven;
+      const image = digit.querySelector("img");
+      if (image && image.src !== sevens[seven]) image.src = sevens[seven];
+    } else delete digit.dataset.seven;
     if (digit.hidden) delete digit.dataset.nav;
     else digit.dataset.nav = value;
     const text = digit.hidden ? "" : value;

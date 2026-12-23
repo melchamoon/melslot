@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import { initial } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
@@ -124,9 +125,10 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
   const order = (await read()).spin?.nav;
   if (!order) throw Error("ナビが表示されません");
   expect(order).not.toEqual([0, 1, 2]);
-  for (const i of order) {
+  for (const [n, i] of order.entries()) {
     await expect(page.locator(".stops button").nth(i)).toHaveClass(/next/);
-    await tap();
+    if (n) await tap();
+    else await aimReel(page, i, "#lowerPanel");
   }
   await expect(page.locator("#pay")).toHaveText("15");
   expect((await read()).games).toBe(s.games + 1);
@@ -222,7 +224,7 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
   await page.goto("/");
   await createSave(page);
   await expect(page.locator("#pay")).toHaveText("0");
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.tap("#lowerPanel");
   for (const i of [1, 2, 0]) await page.locator(".stops button").nth(i).tap();
   await expect(page.locator("#coins")).toHaveText("512");

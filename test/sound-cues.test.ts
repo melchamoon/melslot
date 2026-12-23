@@ -52,7 +52,9 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
             : role === "middleCherry"
               ? 15
               : 0
-          : 0,
+          : role === "middleCherry"
+            ? 15
+            : 0,
       );
       assert(s.hold?.right && s.hold.guaranteed);
       const total = s.hold.total!;

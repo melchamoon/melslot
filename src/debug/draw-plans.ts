@@ -194,7 +194,8 @@ function session(kind: CZPreset["kind"], f: Form) {
           "当該Gの役",
           [
             ["miss", "ハズレ"],
-            ["bell", "ベル"],
+            ["bell", "押し順ベル"],
+            ["common", "共通ベル"],
             ["replay", "リプレイ"],
             ["cherry", "通常チェリー"],
             ["melon", "スイカ"],

@@ -1,3 +1,4 @@
+import { followOrder } from "./aim-reel.ts";
 import { finishReveal } from "./award-controls.ts";
 import { sevenLanding, sevenHold } from "../src/reveal-timing.ts";
 import type { Page } from "@playwright/test";
@@ -161,7 +162,7 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
   expect(started.games).toBe(won.games);
   expect(started.totalIn - won.totalIn).toBe(won.replay ? 0 : 3);
   expect(started.spin?.nav).toHaveLength(3);
-  for (const i of started.spin!.nav!) await page.keyboard.press(String(i + 1));
+  await followOrder(page);
   expect(await read(page)).toMatchObject({
     left: 185,
     games: won.games + 1,
@@ -233,6 +234,6 @@ test("同じベルでも汎用の確定札とLIVE JUDGEはナビなし。赤7の
   await expect(page.locator("#judgeView")).toBeHidden();
   await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
-  await stop(page, "321");
+  await followOrder(page);
   expect((await read(page)).pay).toBe(15);
 });

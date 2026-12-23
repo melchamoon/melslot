@@ -26,7 +26,13 @@ import {
 } from "./results.ts";
 import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
-import { bonusConsumption, finaleGames, roles } from "./rules.ts";
+import {
+  bonusConsumption,
+  finaleGames,
+  lotteryRole,
+  roles,
+  spilledBell,
+} from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
 import { beginReels, leftVictory, leftVictoryRole } from "./reels.ts";
 import { showVerdict } from "./verdict.ts";
@@ -230,21 +236,32 @@ export function leaveFinale(s: GameState) {
 export function prepareDriveJudge(s: GameState, setting: GameState["setting"]) {
   s.judge = { step: "win", floor: "double", setting, drive: true };
 }
+function payout(s: GameState, { role, answer }: Spin) {
+  if (s.lastRole === role) return roles[role][1];
+  return answer ? spilledBell : 0;
+}
+// The words after a navigated bell that did not pay in full.
+function spillCaption({ nav, stopped }: Spin) {
+  if (!nav) return "";
+  return stopped.some((n, i) => n !== nav[i]) ? "押し順ミス" : "目押しミス";
+}
 export function paySpin(s: GameState, spin: Spin) {
   const { role } = spin;
-  s.boostView = spin.boostView ?? boostPhase(s);
-  settleTalk(s, spin);
-  const nav = spin.nav;
-  const mistake = nav && spin.stopped.some((n, i) => n !== nav[i]);
-  const nominal = roles[role][1];
-  s.pay = s.lastRole === role ? nominal : 0;
+  if (!spin.idle) {
+    s.boostView = spin.boostView ?? boostPhase(s);
+    settleTalk(s, spin);
+  }
+  // What the machine itself would have let the player win.
+  const nominal = spin.answer && !spin.nav ? spilledBell : roles[role][1];
+  s.pay = payout(s, spin);
   s.coins += s.pay;
   s.totalOut += s.pay;
   s.replay = role === "replay";
-  s.message = mistake && !s.amount && !s.amountResult ? "押し順ミス" : "";
+  s.message = s.lastRole === role ? "" : spillCaption(spin);
   s.common = !!spin.common;
-  if (s.mode === "normal" || s.mode === "cz") s.since++;
-  else {
+  if (s.mode === "normal" || s.mode === "cz") {
+    if (!spin.idle) s.since++;
+  } else {
     s.earned += s.pay;
     if (s.live && nominal > s.pay)
       s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
@@ -268,6 +285,7 @@ function advanceBonus(s: GameState, spin: Spin) {
 }
 
 export function advanceGame(s: GameState, spin: Spin) {
+  if (spin.idle) return;
   // The success announcement settles its payout before the new ST starts.
   if (spin.verdict?.kind === "upper") return;
   const { event, role, track } = spin;
@@ -452,7 +470,7 @@ export function advanceGame(s: GameState, spin: Spin) {
           s.left--;
           return;
         }
-        if (s.run.locked || s.lastRole !== "miss") return;
+        if (s.run.locked || lotteryRole(spin) !== "miss") return;
       } else if (--s.left > 0) return;
       if (s.mode === "extra") return finishAT(s);
       if (s.since >= 101) s.returning = false;

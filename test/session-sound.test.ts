@@ -47,8 +47,9 @@ await test("チェリー・スイカは入賞時だけ専用音。中段チェ�
   }
   assert.equal(play(initial(), "middleCherry"), "middleCherry");
   assert.equal(play(initial(), "miss"), "");
-  for (const flag of ["bell", "replay"] as const)
-    assert.equal(play(initial(), flag), flag);
+  assert.equal(play(initial(), "replay"), "replay");
+  // One medal makes no sound of a win.
+  assert.equal(play(initial(), "bell"), "");
   assert.equal(play(initial(), "common"), "bell");
 });
 
@@ -77,7 +78,7 @@ await test("確定画でもボーナス中でも実際のセッション目の�
 
 await test("確定画面でもベル・リプレイ・弱セッション目・通常チェリー・スイカは入賞時の音を使う", () => {
   for (const [role, sound] of [
-    ["bell", "bell"],
+    ["common", "bell"],
     ["replay", "replay"],
     ["chance", "session"],
     ["cherry", "cherry"],
@@ -90,37 +91,35 @@ await test("確定画面でもベル・リプレイ・弱セッション目・�
   }
 });
 
-await test("6通りの押し順は正解時のみベル音。共通ベルと違い、誤順なら払出もない", () => {
-  const orders = new Set<string>();
-  for (let n = 0; n < 6; n++) {
+await test("8通りの押し順ベルは正解時のみベル音。誤順なら払出は1枚", () => {
+  const answers = new Set<string>();
+  for (let n = 0; n < 8; n++) {
     for (const wrong of [false, true]) {
       const s = enterBonus(initial(), "bonus");
-      assert(start(s, "bell", () => (n + 0.5) / 6));
+      assert(start(s, "bell", () => (n + 0.5) / 8));
       const spin = s.spin!;
       assert(spin.nav);
       const [a, b, c] = spin.nav;
-      orders.add(spin.nav.join(""));
+      answers.add(spin.nav.join("") + spin.answer?.seven);
       for (const i of wrong ? [b, a, c] : [a, b, c]) assert(stop(s, i));
       assert.equal(payoutCue(s, spin), wrong ? "" : "bell");
-      assert.equal(s.pay, wrong ? 0 : 15);
+      assert.equal(s.pay, wrong ? 1 : 15);
       assert.equal(stop(s, c), false);
     }
   }
-  assert.equal(orders.size, 6);
+  assert.equal(answers.size, 8);
 });
 
 await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴らす", () => {
-  for (const role of ["bell", "common"] as const) {
-    const s = initial();
-    play(s, "judge");
-    assert.equal(play(s, role), "bell");
-    assert.equal(s.bonusNotice?.kind, "judge");
-    assert.equal(play(s, role), "bell");
-    assert.equal(s.judge?.step, "ready");
-    assert(decideJudge(s, () => 0));
-    assert.equal(play(s, role), "bell");
-    assert.equal(s.amount?.kind, "blue");
-  }
+  const s = initial();
+  play(s, "judge");
+  assert.equal(play(s, "common"), "bell");
+  assert.equal(s.bonusNotice?.kind, "judge");
+  assert.equal(play(s, "common"), "bell");
+  assert.equal(s.judge?.step, "ready");
+  assert(decideJudge(s, () => 0));
+  assert.equal(play(s, "common"), "bell");
+  assert.equal(s.amount?.kind, "blue");
 });
 
 await test("ボーナスの残り1枚でも実入賞に応じて第3停止で鳴る", () => {
@@ -149,7 +148,7 @@ await test("ボーナスの残り1枚でも実入賞に応じて第3停止で鳴
   const [first, second, third] = spin.nav;
   for (const i of [second, first, third]) assert(stop(s, i));
   assert(s.bonusResult);
-  assert.equal(s.pay, 0);
+  assert.equal(s.pay, 1);
   assert.equal(payoutCue(s, spin), "");
 });
 
@@ -180,7 +179,7 @@ await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同�
     practice("chance", "practiceRed", "session");
     practice("common", "skillUp", "bell");
     practice("melon", "practiceRed", "melon");
-    practice("bell", "", "bell");
+    practice("bell", "");
   }
   assert.equal(s.cue?.left, 3);
   practice("miss", "");

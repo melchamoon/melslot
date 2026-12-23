@@ -64,7 +64,7 @@ await test("直撃・確定中と手動BETではサイレンなし。飛行中�
   assert.equal(s.spin?.role, "middleCherry");
   land(s);
   assert.equal(s.verdict?.kind, "legend");
-  assert.equal(lever(s, "bell"), "jackpot");
+  assert.equal(lever(s, "common"), "jackpot");
   assert.equal(land(s), "bell");
   assert.equal(s.legend?.total, 0);
   s = restore(s);

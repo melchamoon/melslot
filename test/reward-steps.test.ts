@@ -47,7 +47,7 @@ await test("払出各桁は小計を経ずに元の実額を構成し、4桁以�
 await test("実際に増えた分を表示し、新たに届いたギフトだけが光る", () => {
   const s = bonus("bonus", 95);
   const first = play(s, "bell", 0.5, true);
-  assert.equal(s.pay, 0);
+  assert.equal(s.pay, 1);
   assert.equal(s.points, 100);
   assert.equal(first?.value, 5);
   assert.equal(first.pulse, "small");

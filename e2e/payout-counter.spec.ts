@@ -123,7 +123,7 @@ test("途中の次レバーと手動BETは待たせず、古いカウントが�
   }
 });
 
-test("0枚・リプレイ・押し順ミスでは増やさず、残り1枚での貸出は500枚を即反映する", async ({
+test("0枚・リプレイでは増やさず、押し順ミスは1枚だけ増やす。残り1枚での貸出は500枚を即反映する", async ({
   page,
 }) => {
   for (const role of ["miss", "replay", "bell"] as const) {
@@ -138,15 +138,16 @@ test("0枚・リプレイ・押し順ミスでは増やさず、残り1枚での
     });
     if (role === "bell")
       expect((await saved(page)).spin?.nav).not.toEqual([0, 1, 2]);
+    const pay = role === "bell" ? 1 : 0;
     await finish(page);
     await amounts(page, 497, 0);
-    await expect(page.locator(".payout-rail")).toHaveCount(0);
+    await expect(page.locator(".payout-rail")).toHaveCount(pay);
     await page.clock.runFor(500);
-    await amounts(page, 497, 0);
+    await amounts(page, 497 + pay, pay);
     expect(await saved(page)).toMatchObject({
-      pay: 0,
-      coins: 497,
-      totalOut: 0,
+      pay,
+      coins: 497 + pay,
+      totalOut: pay,
       replay: role === "replay",
     });
   }

@@ -16,7 +16,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await toggleAuto(page);
   const film = page.locator(".lcd>video");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
-  await forceNext(page, "orderBell");
+  await forceNext(page, "redBell");
   await page.click("#lowerPanel");
   await expect(film).toBeVisible({ timeout: 6000 });
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
@@ -62,7 +62,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await expect(page.locator("#bonusOrder")).toBeHidden();
   await expect(dialogue).toHaveCSS("bottom", subtitleBottom);
   const before = await film.evaluate((v: HTMLVideoElement) => v.currentTime);
-  await forceNext(page, "orderBell");
+  await forceNext(page, "redBell");
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("LAST 8G");
   expect(
@@ -129,7 +129,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
       "あの曲！！",
     ]),
   );
-  await forceNext(page, "orderBell");
+  await forceNext(page, "redBell");
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("LAST 7G");
   await expect(film).toBeVisible();
@@ -151,7 +151,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await page.keyboard.press("Escape");
   await expect(film).toBeHidden();
   for (let left = 6; left >= 0; left--) {
-    await forceNext(page, "orderBell");
+    await forceNext(page, "redBell");
     await page.click("#lowerPanel");
     await expect(page.locator("#count")).toHaveText("LAST " + left + "G");
     const current = await game();

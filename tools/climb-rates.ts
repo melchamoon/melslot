@@ -10,7 +10,8 @@ import {
   flyOn,
   openClimb,
 } from "../src/engine/climb.ts";
-import { drawRole } from "../src/engine/draw-role.ts";
+import { commonBellShare, drawRole } from "../src/engine/draw-role.ts";
+import { lotteryRole } from "../src/engine/rules.ts";
 import { sum } from "../src/engine/sky.ts";
 import type { Setting } from "../src/engine/types.ts";
 
@@ -48,7 +49,10 @@ for (let i = 0; i < flights; i++) {
     total = 0,
     back = false;
   for (let over = false; !over;) {
-    const role = drawRole("normal", random(), setting);
+    const role = lotteryRole({
+      role: drawRole(random(), setting),
+      common: random() < commonBellShare(setting),
+    });
     const { stage } = climb;
     const turn = drawClimb(climb, left, role, random);
     const { gains, heat, rise, ends, returns } = turn;

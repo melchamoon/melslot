@@ -2,7 +2,8 @@ import { addSaveInitScript } from "./save-script.ts";
 import { finishDriveJudge, flyDrive } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind, Seven } from "../src/engine/types.ts";
+import { aimReel } from "./aim-reel.ts";
 import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -74,7 +75,14 @@ async function checkBlankStops(page: Page) {
     expect(text).not.toMatch(/[0-9０-９①②③]|attr\(data-nav/);
 }
 
-async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
+// Until the first stop, the first plate is the seven to aim at.
+async function checkOrder(
+  page: Page,
+  order: number[],
+  aim: Seven | number[] = [],
+) {
+  const stopped = typeof aim === "string" ? [] : aim;
+  const seven = typeof aim === "string" ? aim : null;
   const remaining = order.filter((i) => !stopped.includes(i));
   const next = remaining[0];
   const expected = [0, 1, 2].map((i) => ({
@@ -84,7 +92,16 @@ async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
   }));
   await checkBlankStops(page);
   await expect(page.locator("#bonusOrder")).toHaveAccessibleName(
-    "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
+    "停止順 " +
+      remaining
+        .map(
+          (i) =>
+            ["左", "中", "右"][i] +
+            (seven && i === next
+              ? `（${seven === "red" ? "赤7" : "青7"}を狙う）`
+              : ""),
+        )
+        .join("、"),
   );
   const digits = page.locator(".lcd #bonusOrder > span");
   await expect(digits).toHaveText(expected.map(({ nav }) => nav ?? ""));
@@ -99,24 +116,29 @@ async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
           const face = g.querySelector("use:last-child")!;
           const link = face.getAttribute("href")!;
           const path = document.getElementById(link.slice(1));
-          if (
-            !path ||
-            !n.contains(path) ||
-            face.getBoundingClientRect().height < 15
-          )
-            return "unreadable";
+          // On the seven the number moves to a small medal.
+          const least = g.closest("em") ? 8 : 15;
+          const { height } = face.getBoundingClientRect();
+          if (!path || !n.contains(path) || height < least)
+            return "unreadable at " + height + "px";
           return link.slice(-1);
         });
+      const image = n.querySelector("img");
       return {
         glyphs,
-        marker: !!n.querySelector(".lead")?.getBoundingClientRect().height,
+        marker: [...n.querySelectorAll(".lead")].some(visible),
+        seven:
+          image && visible(image) && image.naturalWidth
+            ? /aim-(red|blue)/.exec(image.src)?.[1]
+            : null,
       };
     }),
   );
   expect(art).toEqual(
-    expected.map(({ nav, next: marker }) => ({
+    expected.map(({ nav, next: first }) => ({
       glyphs: nav ? [nav] : [],
-      marker,
+      marker: first && !seven,
+      seven: first ? seven : null,
     })),
   );
   expect(
@@ -142,18 +164,20 @@ async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
   await expect(page.locator(".lyric")).toBeEmpty();
 }
 
-// Six distinct stop orders, with the expected physical order independent
+// The eight answers of a bell, with the expected physical order independent
 // of the CSS, saved navigation and whatever the stop buttons show.
 const variants = [
-  ["at", "123", 320, 568],
-  ["bonus", "132", 390, 844],
-  ["double", "213", 430, 932],
-  ["bonus", "231", 1440, 940],
-  ["blue", "312", 320, 640],
-  ["double", "321", 390, 844],
+  ["at", "213", "red", 320, 568],
+  ["bonus", "213", "blue", 390, 844],
+  ["double", "231", "red", 430, 932],
+  ["bonus", "231", "blue", 1440, 940],
+  ["blue", "312", "red", 320, 640],
+  ["double", "312", "blue", 390, 844],
+  ["at", "321", "red", 1440, 940],
+  ["bonus", "321", "blue", 320, 568],
 ] as const;
-for (const [index, [flag, keys, width, height]] of variants.entries()) {
-  test(`${flag}・${width}pxで押し順${keys}を各リールの真上に表示し、停止済みだけ消す`, async ({
+for (const [index, [flag, keys, seven, width, height]] of variants.entries()) {
+  test(`${flag}・${width}pxで押し順${keys}と狙う7（${seven}）を各リールの真上に表示し、停止済みだけ消す`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -161,15 +185,15 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     enter(s, flag);
     if (flag === "at" || index % 2) play(s, "common");
     const order = keys.split("").map((key) => Number(key) - 1);
-    expect(start(s, "bell", () => (index + 0.5) / 6)).toBe(true);
+    expect(start(s, "bell", () => (index + 0.5) / 8)).toBe(true);
     expect(s.spin?.nav).toEqual(order);
     await resume(page, s);
     const notice = page.locator("#awardArt[data-confirmed]");
     if (s.bonusNotice) await expect(notice).toBeVisible();
     else await expect(notice).toBeHidden();
     await expect(page.locator("#skills")).toBeVisible();
-    await checkOrder(page, order);
-    await expect(page.locator("#bonusOrder > .next svg")).toHaveCSS(
+    await checkOrder(page, order, seven);
+    await expect(page.locator("#bonusOrder > .next > div > svg")).toHaveCSS(
       "animation-name",
       "none",
     );
@@ -180,7 +204,7 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
       .toEqual([]);
     const stopped: number[] = [];
     for (const reel of order) {
-      await page.locator(".stops button").nth(reel).click();
+      await aimReel(page, reel, `.stops button:nth-of-type(${reel + 1})`);
       stopped.push(reel);
       if (stopped.length < 3) await checkOrder(page, order, stopped);
     }
@@ -196,7 +220,7 @@ test("押し間違いと再読込でも残った数字を振り直さず、次�
   const s = initial();
   play(s, "at");
   play(s, "common");
-  start(s, "bell", () => 0.58);
+  start(s, "bell", () => 0.4);
   const order = [1, 2, 0];
   expect(s.spin?.nav).toEqual(order);
   await resume(page, s);
@@ -210,10 +234,10 @@ test("押し間違いと再読込でも残った数字を振り直さず、次�
   await checkOrder(page, order, [2, 1]);
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusOrder")).toBeHidden();
-  await expect(page.locator("#pay")).toHaveText("0");
+  await expect(page.locator("#pay")).toHaveText("1");
 });
 
-test("ボーナス中の押し順ベルはナビを出し、右下がりベルでは出さない", async ({
+test("ボーナス中の押し順ベルはナビを出し、共通ベルでは出さない", async ({
   page,
 }) => {
   const s = initial();
@@ -269,8 +293,8 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
     Math.random = () => 0.92;
   });
   play(s, "legend");
-  start(s, "orderBell", () => 0.92);
-  expect(s.spin?.nav).toEqual([2, 1, 0]);
+  start(s, "redBell", () => 0.92);
+  expect(s.spin?.nav).toBeNull();
   await resume(page, s);
   const notice = page.locator("#awardArt[data-confirmed][data-kind=legend]");
   const order = page.locator("#bonusOrder");
@@ -285,7 +309,7 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(order).toBeHidden();
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
   for (let i = 0; i < 2; i++) await page.click("#lowerPanel");
-  await expect(page.locator("#pay")).toHaveText("0");
+  await expect(page.locator("#pay")).toHaveText("1");
   await expect(notice).toBeVisible();
   await expect(order).toBeHidden();
 
@@ -299,14 +323,15 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(page.locator("#driveEntry")).toBeVisible();
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
 
-  await forceNext(page, "bell");
+  // Even a navigated bell keeps its order to itself during the flight.
+  await forceNext(page, "redBell");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  const hiddenOrder = await page.evaluate(
-    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.nav,
+  const { nav, answer } = await page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin,
   );
-  // The flight draws the bells of the daily play, which have no order to show.
-  expect(hiddenOrder).toBeNull();
+  expect(nav).toBeNull();
+  expect(answer).toEqual({ order: [2, 1, 0], seven: "red" });
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(order).toBeHidden();
   await expect(order).not.toHaveAttribute("aria-label");
@@ -321,8 +346,8 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#orderTrails")).toBeEmpty();
-  // These bells pay in any order, as they do in the daily play.
-  await expect(page.locator("#pay")).toHaveText("15");
+  // Stopped from the left, it pays a single medal as in the daily play.
+  await expect(page.locator("#pay")).toHaveText("1");
   // Nine more games are certain. The miss after them ends the flight.
   for (let i = 0; i < 10; i++) {
     await forceNext(page, i < 9 ? "common" : "miss");
@@ -353,8 +378,9 @@ for (const [phase, expected] of [
       finishDriveJudge(s);
     }
     if (phase === "DUAL BONUS") flyDrive(s, 0.92);
-    expect(start(s, "orderBell", () => 0.92)).toBe(true);
-    expect(s.spin?.nav).toEqual([2, 1, 0]);
+    expect(start(s, "redBell", () => 0.92)).toBe(true);
+    expect(s.spin?.answer?.order).toEqual([2, 1, 0]);
+    expect(s.spin?.nav).toEqual(phase === "DUAL BONUS" ? [2, 1, 0] : null);
 
     const now = Date.now();
     await page.clock.install({ time: now });
@@ -377,7 +403,7 @@ for (const [phase, expected] of [
     const pay = await page.evaluate(
       () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.pay,
     );
-    expect(pay).toBe(phase === "DUAL BONUS" ? 15 : 0);
+    expect(pay).toBe(phase === "DUAL BONUS" ? 15 : 1);
   });
 }
 
@@ -467,12 +493,13 @@ test("押し順の光は次の一枚に渡る", async ({ page }) => {
     "animation-name",
     "none",
   );
-  await expect(next.locator("svg")).toHaveCSS("animation-name", "none");
-  await checkOrder(page, order);
+  const dial = next.locator("> div > svg");
+  await expect(dial).toHaveCSS("animation-name", "none");
+  await checkOrder(page, order, "blue");
   await page.keyboard.press("3");
   await checkOrder(page, order, [2]);
-  await expect(next.locator("svg")).toHaveCSS("animation-name", "order-light");
-  await expect(next.locator(".flare")).toHaveCSS(
+  await expect(dial).toHaveCSS("animation-name", "order-light");
+  await expect(dial.locator(".flare")).toHaveCSS(
     "animation-name",
     "light-cross",
   );
@@ -484,10 +511,10 @@ test("押し順の光は次の一枚に渡る", async ({ page }) => {
     Math.random = () => 0.58;
     panel.click();
     const nav = document.getElementById("bonusOrder")!;
-    const beforeStop = [...nav.querySelectorAll(".rim")].map(
+    const beforeStop = [...nav.querySelectorAll("div > svg > .rim")].map(
       (rim) => getComputedStyle(rim).animationName,
     );
-    const readable = [...nav.querySelectorAll(".number,.lead")].filter(
+    const readable = [...nav.querySelectorAll(".number")].filter(
       (mark) => mark.getBoundingClientRect().height > 0,
     );
     const opacity = readable.map((mark) => getComputedStyle(mark).opacity);
@@ -496,18 +523,18 @@ test("押し順の光は次の一枚に渡る", async ({ page }) => {
   });
   expect(entrance).toEqual([
     Array(3).fill("order-entrance"),
-    Array(4).fill("1"),
+    Array(3).fill("1"),
     "2",
   ]);
-  await expect(next.locator(".rim")).toHaveCSS("animation-name", "none");
+  await expect(dial.locator(".rim")).toHaveCSS("animation-name", "none");
 });
 
 function litBonus() {
   const s = initial();
   enterBonus(s, "bonus");
   play(s, "common");
-  expect(start(s, "bell", () => 0.24)).toBe(true);
-  expect(s.spin?.nav).toEqual([0, 2, 1]);
+  expect(start(s, "bell", () => 0.4)).toBe(true);
+  expect(s.spin?.nav).toEqual([1, 2, 0]);
   return s;
 }
 
@@ -518,7 +545,7 @@ test("各停止で押したリムだけが光り、次の番号はそのフレ�
   await resume(page, litBonus());
   const trails = page.locator("#orderTrails");
   await expect(trails).toHaveAttribute("aria-hidden", "true");
-  for (const [step, index] of [0, 2, 1].entries()) {
+  for (const [step, index] of [1, 2, 0].entries()) {
     const view = await page
       .locator(".stops button")
       .nth(index)
@@ -526,7 +553,7 @@ test("各停止で押したリムだけが光り、次の番号はそのフレ�
         const board = document.querySelector<HTMLElement>("#bonusOrder")!;
         const digit = board.querySelectorAll("span")[i];
         const before = digit.getBoundingClientRect();
-        const face = digit.querySelector("svg")!;
+        const face = digit.querySelector("div")!;
         if (!(stopper instanceof HTMLButtonElement))
           throw Error("Missing stop");
         stopper.click();
@@ -591,7 +618,7 @@ test("各停止で押したリムだけが光り、次の番号はそのフレ�
       animation: "ring-release",
     });
     await expect(trails).toBeEmpty();
-    await expect(page.locator("#bonusOrder > span > svg")).toHaveCount(3);
+    await expect(page.locator("#bonusOrder > span > div")).toHaveCount(3);
   }
 });
 
@@ -602,7 +629,7 @@ test("押し間違いの余韻を再読込に持ち越さず、連打後の次�
   const echo = page.locator("#orderTrails > span");
   const tint = await page
     .locator(".stops button")
-    .nth(1)
+    .nth(0)
     .evaluate((button) => {
       if (!(button instanceof HTMLButtonElement)) throw Error("Missing stop");
       button.click();
@@ -615,7 +642,7 @@ test("押し間違いの余韻を再読込に持ち越さず、連打後の次�
     });
   expect(tint).toEqual(["3", false, "1"]);
   await page.reload();
-  await checkOrder(page, [0, 2, 1], [1]);
+  await checkOrder(page, [1, 2, 0], [0]);
   await expect(echo).toHaveCount(0);
   const active = await page.evaluate(() => {
     const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
@@ -627,21 +654,21 @@ test("押し間違いの余韻を再読込に持ち越さず、連打後の次�
     return [count, document.querySelectorAll("#orderTrails > span").length];
   });
   expect(active).toEqual([2, 0]);
-  await checkOrder(page, [1, 2, 0]);
+  await checkOrder(page, [2, 0, 1], "red");
 });
 
 test("終了リザルトへの切替では退場アイコンを残さない", async ({ page }) => {
   const s = litBonus();
   s.left = 15;
   await resume(page, s);
-  await page.keyboard.press("1");
-  await checkOrder(page, [0, 2, 1], [0]);
+  await page.keyboard.press("2");
+  await checkOrder(page, [1, 2, 0], [1]);
   const count = await page.evaluate(() => {
     const buttons =
       document.querySelectorAll<HTMLButtonElement>(".stops button");
     buttons[2].click();
     const before = document.querySelectorAll("#orderTrails > span").length;
-    buttons[1].click();
+    buttons[0].click();
     return {
       before,
       after: document.querySelectorAll("#orderTrails > span").length,

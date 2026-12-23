@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { momentCues } from "../src/sample-bank.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { aimReel } from "./aim-reel.ts";
+import { aimReel, followOrder } from "./aim-reel.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { seedSave } from "./save.ts";
@@ -99,10 +99,7 @@ test("BONUS STARTの看板に専用音を合わせ、押し順ベルと区別す
   await expect(page.locator("#bonusStart")).toBeVisible();
   const hits = await heard(page);
   expect(hits.map(({ key }) => key)).toEqual(["bonusStart"]);
-  const order: number[] = await page.evaluate(
-    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.nav,
-  );
-  await press(page, order.map((reel) => reel + 1).join(""));
+  await followOrder(page);
   expect(await names(page)).toEqual(["bonusStart", "orderBell"]);
   await restored(page);
 });

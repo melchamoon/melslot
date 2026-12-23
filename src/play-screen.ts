@@ -5,6 +5,7 @@ import { showAward } from "./award-view.ts";
 import { showBonusResult } from "./bonus-result.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { showFailure } from "./failure.ts";
+import { showLeftFirst } from "./left-first.ts";
 import { finalGifts } from "./gift-view.ts";
 import { showFinaleStill, showing } from "./movie.ts";
 import { showMedals } from "./payout-counter.ts";
@@ -15,7 +16,7 @@ import { stageFilm } from "./stage-film.ts";
 import { showSuspense } from "./suspense.ts";
 
 export function renderPlayScreen(
-  s: GameState,
+  game: GameState,
   {
     auto,
     reveal,
@@ -34,6 +35,9 @@ export function renderPlayScreen(
     liveVerdict?: Verdict;
   },
 ) {
+  showLeftFirst(game);
+  // An idle game moves nothing, so the picture waits as the last game left it.
+  const s = game.spin?.idle ? { ...game, spin: null } : game;
   const gifts = finalGifts(s);
   const view = displayedScene(
     gifts ? { ...s, scene: { ...gifts.scene, readout: undefined } } : s,

@@ -103,15 +103,25 @@ test("未遊技の出目と現行セーブからの復帰で右下がりにセ�
   await draw(page, "strong");
 });
 
-// All three reels are aimed at the old ambiguous [16, 11, 3] detent.
-// The visible cells are 667 / 594 / 256. A strong line takes precedence
-// over the lower cherry, even if the middle and right are already at rest.
-for (const [role, title, grid, lights, pay, sound] of [
-  ["cherry", "通常チェリー", "665597254", "------2--", 2, "cherry"],
-  ["strong", "強セッション目", "667594256", "667------", 1, "strongSession"],
-  ["chance", "弱セッション目", "145667594", "---667---", 1, "session"],
+// The left reel is aimed at the BAR above the cherry. From the left, a cherry
+// adds the bell in the middle of the right reel, and a strong line two melons.
+// From the right, the strong line takes precedence over the lower cherry.
+const strong = [
+  { grid: "411145667", lights: "------667" },
+  { grid: "667594256", lights: "667------" },
+];
+const cherry = ["646561295", "617544266"].map((grid) => ({
+  grid,
+  lights: "------2--",
+}));
+const chance = { grid: "145667594", lights: "---667---" };
+for (const [role, title, boards, pay, sound] of [
+  ["cherry", "通常チェリー", cherry, 2, "cherry"],
+  ["strong", "強セッション目", strong, 1, "strongSession"],
+  ["chance", "弱セッション目", [chance, chance], 1, "session"],
 ] as const) {
   for (const resume of [false, true]) {
+    const { grid, lights } = boards[Number(resume)];
     const how = resume ? "逆押し・第2停止で再読込" : "順押し";
     test(
       title + "の出目・点灯・配当・音が単独で一致する（" + how + "）",
@@ -137,15 +147,18 @@ for (const [role, title, grid, lights, pay, sound] of [
         expect(await brake(page, order[2], times[2])).toBe(pay === 2 ? 1 : 3);
         const read = await page.evaluate(windows);
         expect(read).toMatchObject({
-          grid: role === "cherry" && resume ? "617544266" : grid,
+          grid,
           lights,
           paidAs: [role, role, role],
         });
-        if (role === "cherry") expect(read.names[6]).toBe("チェリー");
-        else {
-          if (role === "strong") expect(read.names[6]).toBe("チェリー");
+        if (role === "cherry") {
+          expect(read.names[6]).toBe("チェリー");
+          expect(read.names[5]).toBe(resume ? "スイカ" : "ベル");
+        } else {
+          if (role === "strong" && resume)
+            expect(read.names[6]).toBe("チェリー");
           else expect(read.names).not.toContain("チェリー");
-          const first = role === "strong" ? 0 : 3;
+          const first = lights.search(/\d/);
           expect(read.names.slice(first, first + 3)).toEqual([
             "リプレイ",
             "リプレイ",

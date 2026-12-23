@@ -8,13 +8,7 @@ import type {
   Hint,
   Route,
 } from "./types.ts";
-import { settings, settingZeroNormalScale } from "./settings.ts";
-import {
-  commonBellShare,
-  normalBellRate,
-  roleRates,
-  triggerRates,
-} from "./draw-role.ts";
+import { settingZeroNormalScale } from "./settings.ts";
 
 export const practiceCheckpointGame = 750;
 export const practiceFlags = {
@@ -160,64 +154,10 @@ function roleHint(
 const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
 const hintWinRatesSix = [0, 0.125, 0.311, 0.528] as const;
 
-type HintWinRates = typeof hintWinRates | typeof hintWinRatesSix;
-// Average win rate of one practice game when this many bells light blue.
-function lampAverage(
-  [, blue, green, red]: HintWinRates,
-  bells: number,
-  rates: ReturnType<typeof roleRates> = triggerRates,
-) {
-  const weak = rates.cherry + rates.melon + rates.chance;
-  return (
-    bells * blue +
-    rates.replay *
-      (replayBlueLimit * blue +
-        (replayGreenLimit - replayBlueLimit) * green +
-        (1 - replayGreenLimit) * red) +
-    weak * (rareGreenLimit * green + (1 - rareGreenLimit) * red) +
-    rates.strong * red
-  );
-}
-function practiceWinScale(hints: HintWinRates) {
-  const expected = lampAverage(hints, normalBellRate);
-  // Middle cherry takes its own award path. Match the original weighted
-  // probability of no practice win across the three routes.
-  const mean = expected / (1 - triggerRates.middleCherry);
-  const originalMiss =
-    shortRouteRate * (1 - mean) ** 7 + (1 - shortRouteRate) * (1 - mean) ** 14;
-  let low = 0;
-  let high = mean;
-  for (let i = 0; i < 40; i++) {
-    const win = (low + high) / 2;
-    const miss = 1 - win;
-    // With no win, the routes play 11, 19, or 22 draws through the last song.
-    const zoneMiss =
-      shortRouteRate * miss ** 11 +
-      (skipRouteLimit - shortRouteRate) * miss ** 19 +
-      (1 - skipRouteLimit) * miss ** 22;
-    if (zoneMiss > originalMiss) low = win;
-    else high = win;
-  }
-  return (low + high) / (2 * mean);
-}
-
-const winScale = practiceWinScale(hintWinRates);
-const winScaleSix = practiceWinScale(hintWinRatesSix);
-// Bells with a stop order no longer win. Raise every colour by the same
-// factor so that one game, and so the whole practice, wins as often as when
-// all bells were drawn.
-const commonBellBalance = settings.map((setting) => {
-  const hints = setting >= 6 ? hintWinRatesSix : hintWinRates;
-  const rates = roleRates(setting);
-  const bells = normalBellRate * (setting === 7 ? 2 : 1);
-  return (
-    lampAverage(hints, bells, rates) /
-    lampAverage(hints, bells * commonBellShare(setting), rates)
-  );
-});
-// Compensate for the changed HOLD lengths at the CZ entry lottery. Keep
-// the mark colours, routes and all ST presentation weights independent.
-const entryBalance = [1, 0.986, 0.995, 0.99, 1.01, 1.033, 1.008, 1] as const;
+// Fits the wins of a whole practice to each setting. Setting 0 never draws.
+const winScale = [
+  0, 0.837403, 0.845046, 0.8408, 0.855156, 0.872976, 0.780632, 0.799961,
+] as const;
 
 function drawPracticePrize(
   mark: Hint,
@@ -227,9 +167,7 @@ function drawPracticePrize(
 ): Cue["prize"] {
   if (!mark || setting === 0) return "";
   const rates = setting >= 6 ? hintWinRatesSix : hintWinRates;
-  const scale = setting >= 6 ? winScaleSix : winScale * 1.09;
-  const balance = entryBalance[setting] * commonBellBalance[setting];
-  if (rng() >= rates[mark] * scale * balance) return "";
+  if (rng() >= rates[mark] * winScale[setting]) return "";
   return rng() < high ? "high" : "cz";
 }
 

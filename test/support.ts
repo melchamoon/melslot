@@ -48,7 +48,7 @@ export function finishDriveJudge(s: GameState) {
 /** Plays the ten games of DUAL DRIVE and the miss that ends the flight. */
 export function flyDrive(s: GameState, roll = 0.98) {
   assert(s.legend?.climb);
-  while (s.left) play(s, "bell", roll);
+  while (s.left) play(s, "common", roll);
   play(s, "miss", roll);
   assert.equal(s.mode, "bonus");
   assert.equal(s.left, s.legend.total);

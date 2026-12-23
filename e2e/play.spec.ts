@@ -1,3 +1,5 @@
+import { aimReel } from "./aim-reel.ts";
+import { savedGame } from "./save.ts";
 import { acceptAward } from "./award-controls.ts";
 import { trackNames } from "../src/tracks.ts";
 import { forceNext } from "./debug.ts";
@@ -12,7 +14,7 @@ test("回転中にリロードしても続きから遊べる", async ({ page }, 
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/start.png",
   });
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.click("#lowerPanel");
   await page.getByLabel("中リール停止").click();
   await page.reload();
@@ -74,7 +76,7 @@ test("音量とミュートを復元し5曲すべてデコードできる", asyn
   }, trackNames);
   expect(durations.every((d) => d >= 19.99)).toBe(true);
 });
-test("プロローグの確定画はナビなしで払い出し、次のゲームの押し順は再読込でも復元する", async ({
+test("プロローグの確定画はナビを出さず枚数も減らさない。次のゲームの押し順は再読込でも復元する", async ({
   page,
 }, testInfo) => {
   const epoch = Date.UTC(2026, 0, 1);
@@ -97,10 +99,10 @@ test("プロローグの確定画はナビなしで払い出し、次のゲー�
   await expect(page.locator('#awardArt[data-kind="opening"]')).toBeVisible();
   await expect(order).toBeHidden();
   await expect(buttons).toHaveCount(0);
-  for (const key of "21") await page.keyboard.press(key);
+  await page.keyboard.press("2");
+  await page.keyboard.press("1");
   await page.clock.runFor(500);
-  await expect(page.locator("#pay")).toHaveText("15");
-  await expect(page.locator("#count")).toContainText("85");
+  await expect(page.locator("#count")).toContainText("100");
 
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
@@ -109,13 +111,14 @@ test("プロローグの確定画はナビなしで払い出し、次のゲー�
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/nav.png",
   });
-  await page.click('button[data-nav="1"]');
+  const [first] = (await savedGame(page)).spin!.nav!;
+  await aimReel(page, first);
   await page.reload();
   await page.click('button[data-nav="2"]');
   await page.click('button[data-nav="3"]');
   await page.clock.runFor(500);
   await expect(page.locator("#pay")).toHaveText("15");
-  await expect(page.locator("#count")).toContainText("70");
+  await expect(page.locator("#count")).toContainText("85");
 });
 test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }) => {
   await page.goto("/");
@@ -142,9 +145,9 @@ test("別タブでも同じ抽選結果と残高を共有", async ({ page, conte
   await page.goto("/");
   const second = await context.newPage();
   await second.goto("/");
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.reload();
-  await expect(page.locator("#queued")).toContainText("ベル");
+  await expect(page.locator("#queued")).toContainText("共通ベル");
   await page.click("#lowerPanel");
   await expect(second.locator("#coins")).toHaveText("497");
   for (const key of ["1", "2", "3"]) await second.keyboard.press(key);

@@ -1,0 +1,30 @@
+/* Under the two readouts, clear of the words at the bottom. */
+#leftFirst:not([hidden]) {
+  position: absolute;
+  z-index: 7;
+  top: 7.4cqw;
+  left: 50%;
+  display: grid;
+  padding: 0.4cqw 2.4cqw 0.6cqw;
+  text-align: center;
+  white-space: nowrap;
+  color: #fff;
+  font: 900 3.3cqw/4.2cqw var(--font-caption);
+  background: #a5111d;
+  border-radius: 0.9cqw;
+  box-shadow: 0 0.4cqw 0.9cqw #0107149c;
+  translate: -50%;
+  pointer-events: none;
+}
+#leftFirst b {
+  font-size: 2.6cqw;
+  line-height: 3.3cqw;
+}
+main:not([data-calm]) #leftFirst:not([hidden]) {
+  animation: left-first 160ms ease-out;
+}
+@keyframes left-first {
+  from {
+    opacity: 0;
+  }
+}

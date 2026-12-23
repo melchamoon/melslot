@@ -32,7 +32,7 @@ const sessionStops = ["czStop1", "czStop2", "czStop3"] as const;
 export function stopCue(s: GameState, charging: boolean) {
   const n = s.spin?.stopped.length ?? 0;
   if (s.judge?.step === "live") return judgeStops[n];
-  if (s.run) return sessionStops[n];
+  if (s.run && !s.spin?.idle) return sessionStops[n];
   return charging && n === 2 ? "judgeStop2" : "reelStop";
 }
 

@@ -39,7 +39,7 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
     track: "duo",
     previous: [1, 0, 0, 0, 2, 0, 0, 0],
   });
-  for (const i of [2, 1, 0]) expect(stop(s, i)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(start(s, "miss", () => 0.98)).toBe(true);
   await save(page, s);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -47,7 +47,7 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
   const lines = page.locator(".focus-lines");
   for (let game = 0; game < 3; game++) {
     if (game) await page.keyboard.press("Space");
-    for (const key of "213") {
+    for (const key of "123") {
       await expect(page.locator("#suspense")).toBeHidden();
       expect(await zoom(page, "#backdrop")).toBe(1);
       await page.keyboard.press(key);

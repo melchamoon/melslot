@@ -47,7 +47,7 @@ function zone(
   const a = openSky();
   for (;;) {
     assert(a.games < 200, "the zone never ends");
-    const game = play(a, role ?? drawRole("normal", rng(), 6), rng);
+    const game = play(a, role ?? drawRole(rng(), 6), rng);
     watch(game);
     if (game.done) return a;
   }

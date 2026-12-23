@@ -166,7 +166,7 @@ export function beginDaily(s: GameState, rng?: Random) {
   }
   if (
     s.daily.returnPending ||
-    (s.daily.pending && dailyGame(s) && !nearScheduledGame(s))
+    (s.daily.pending && dailyGame(s) && !s.spin?.idle && !nearScheduledGame(s))
   )
     s.daily = newDaily(s.daily.place, rng);
 }
@@ -176,6 +176,7 @@ export function outingLever(s: GameState) {
   const { spin, daily } = s;
   return (
     !!spin &&
+    !spin.idle &&
     !spin.stopped.length &&
     !daily.pending &&
     daily.remaining > outingFinish &&
@@ -201,7 +202,7 @@ export function completeDaily(s: GameState) {
     waitForDailyReturn(s);
     return;
   }
-  if (!dailyGame(s) || s.daily.pending) return;
+  if (!dailyGame(s) || s.daily.pending || s.spin?.idle) return;
   const remaining = s.daily.remaining - 1;
   s.daily = { ...s.daily, remaining, pending: remaining === 0 };
   const { outing } = s.daily;

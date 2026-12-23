@@ -1,6 +1,5 @@
 import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { activeCeiling, ceilings } from "./ceiling.ts";
-import { commonBellShare } from "./draw-role.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
 import {
@@ -69,9 +68,6 @@ export function nextCeiling(setting: Setting, r: number) {
   if ((r -= b) < 0) return ceilings[1];
   if ((r -= c) < 0) return ceilings[2];
   return r < 0.074 ? ceilings[3] : ceilings[4];
-}
-export function commonBell(s: GameState, rng: Random) {
-  return rng() < commonBellShare(s.setting);
 }
 export function direct(s: GameState, rng: Random) {
   return (

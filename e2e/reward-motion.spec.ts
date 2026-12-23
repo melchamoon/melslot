@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -32,8 +33,7 @@ async function restore(page: Page, state: GameState) {
 
 async function stopAll(page: Page, s: GameState) {
   await expect(page.locator(".reel.spinning")).toHaveCount(3);
-  for (const reel of s.spin!.nav ?? [0, 1, 2])
-    await page.keyboard.press(String(reel + 1));
+  for (const reel of s.spin!.nav ?? [0, 1, 2]) await aimReel(page, reel);
 }
 
 function finalSpin() {

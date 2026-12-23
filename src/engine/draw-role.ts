@@ -1,5 +1,5 @@
 import { standardSetting } from "./settings.ts";
-import type { Mode, Role, Setting } from "./types.ts";
+import type { Role, Setting } from "./types.ts";
 
 // Common to the reels, the ST conversion calculation and the simulator.
 // Preserve the exact subtraction order, including at interval boundaries.
@@ -11,9 +11,11 @@ export const triggerRates = {
   chance: 1 / 50.3,
   replay: 1 / 7.3,
 } as const;
-export const normalBellRate = 0.061;
-// One common bell per this many games, by setting. The other bells need a
-// stop order. Setting 7 doubles all bells and keeps the same share.
+// Every state shares this rate. Outside a bonus the player is not told how to
+// stop a bell, so most of them pay a single medal.
+export const bellRate = 0.726;
+// One common bell per this many games, by setting. It pays in full however the
+// reels are stopped. The other bells need a stop order.
 const commonBellGames = {
   1: 95.8,
   2: 95.8,
@@ -23,7 +25,8 @@ const commonBellGames = {
   6: 79.1,
 } as const;
 export function commonBellShare(setting: Setting) {
-  return 1 / (commonBellGames[standardSetting(setting)] * normalBellRate);
+  const games = commonBellGames[standardSetting(setting)];
+  return (setting === 7 ? 2 : 1) / (games * bellRate);
 }
 
 const settingSevenRates = {
@@ -37,7 +40,7 @@ const settingSevenRates = {
 export function roleRates(setting: Setting) {
   return setting === 7 ? settingSevenRates : triggerRates;
 }
-export function drawRole(mode: Mode, r: number, setting: Setting = 1): Role {
+export function drawRole(r: number, setting: Setting = 1): Role {
   const rates = roleRates(setting);
   if ((r -= rates.middleCherry) < 0) return "middleCherry";
   if ((r -= rates.strong) < 0) return "strong";
@@ -45,12 +48,5 @@ export function drawRole(mode: Mode, r: number, setting: Setting = 1): Role {
   if ((r -= rates.melon) < 0) return "melon";
   if ((r -= rates.chance) < 0) return "chance";
   if ((r -= rates.replay) < 0) return "replay";
-  if (
-    r <
-    (mode === "bonus" || mode === "finale"
-      ? 0.726
-      : normalBellRate * (setting === 7 ? 2 : 1))
-  )
-    return "bell";
-  return "miss";
+  return r < bellRate ? "bell" : "miss";
 }

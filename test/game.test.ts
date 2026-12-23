@@ -14,7 +14,7 @@ function round(s: GameState, flag: Flag | "") {
 }
 await test("3枚掛けとリプレイ、貸出は不足時のみ", () => {
   const s = initial();
-  round(s, "bell");
+  round(s, "common");
   assert.equal(s.coins, 512);
   s.coins = 3;
   round(s, "replay");
@@ -33,7 +33,7 @@ await test("CZ、AT、ボーナスと復帰", () => {
   assert.equal(s.left, 8);
   round(s, "at");
   assert.equal(s.left, 100);
-  for (let i = 0; i < 7; i++) round(s, "bell");
+  for (let i = 0; i < 8; i++) round(s, "bell");
   assert.equal(s.left, 20);
   enterBonus(s, "bonus");
   assert.equal(s.left, 100);
@@ -84,7 +84,7 @@ await test("ナビミスは今回の払出のみ失い、ATの進行には影響
   stop(s, b);
   stop(s, a);
   stop(s, c);
-  assert.equal(s.pay, 0);
+  assert.equal(s.pay, 1);
   assert.equal(s.left, 85);
 });
 await test("1000ptから上位CZを経て上位AT、虹の再セット", () => {

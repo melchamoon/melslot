@@ -47,7 +47,7 @@ for (const setting of [1, 6] as const) {
             const rare = rareRole(s.spin.role);
             if (p.tone !== "special") assert.equal(p.tone === "red", rare);
             assert(!rareNavigation(s));
-            for (const reel of [1, 2, 0]) assert(stop(s, reel));
+            for (const reel of [0, 1, 2]) assert(stop(s, reel));
           } while (s.park?.left);
           const hit = Number(!!s.cue);
           for (const sampleGroup of [visit, all]) {

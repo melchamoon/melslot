@@ -13,7 +13,7 @@ import { freeze, playTitles, readyTitles } from "./title-stage.ts";
 
 const lever = (page: Page) => page.keyboard.press("Space");
 async function stop(page: Page) {
-  for (const key of "231") await page.keyboard.press(key);
+  for (const key of "123") await page.keyboard.press(key);
 }
 async function turn(page: Page) {
   await lever(page);

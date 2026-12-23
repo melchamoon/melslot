@@ -148,7 +148,7 @@ await test("画面に積み上がる枚数は、保存した枚数と一致す�
     const a = openSky();
     for (let done = false; !done;) {
       const first = !a.games;
-      done = play(stage, a, drawRole("normal", rng(), 6), rng, first);
+      done = play(stage, a, drawRole(rng(), 6), rng, first);
       assert.equal(hud.goal, a.value, `${seed} ${a.games}`);
       if (!done && !a.turn?.returns) continue;
       closing.begin(a.value);
@@ -168,7 +168,7 @@ await test("DUAL DRIVEの合計は停止した分だけ積み上がり、終了�
     let total = 0;
     for (let done = false; !done;) {
       const first = !climb.turn;
-      const role = drawRole("legend", rng(), 1);
+      const role = drawRole(rng(), 1);
       const before = left;
       const turn = (climb.turn = drawClimb(climb, left, role, rng));
       const view = (stops: number): ClimbView => ({

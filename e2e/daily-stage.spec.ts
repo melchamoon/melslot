@@ -130,7 +130,7 @@ test("旧セーブの日常を初期化して保存し、途中のリールと�
 }) => {
   const state = initial();
   state.since = 22;
-  start(state, "bell", () => 0.98);
+  start(state, "common", () => 0.98);
   stop(state, 0);
   Reflect.deleteProperty(state, "daily");
   await page.goto("/");

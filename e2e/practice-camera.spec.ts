@@ -30,7 +30,7 @@ async function roll(page: Page, game: number, hint: Hint, earlierRed = false) {
       route: "skip",
     }),
   ).toBe(true);
-  for (const i of [2, 0, 1]) expect(stop(s, i)).toBe(true);
+  for (const i of [0, 2, 1]) expect(stop(s, i)).toBe(true);
   expect(start(s, "miss", () => 0.98)).toBe(true);
   await page.evaluate(
     (saved) =>
@@ -44,7 +44,7 @@ async function roll(page: Page, game: number, hint: Hint, earlierRed = false) {
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
 async function throughSecond(page: Page) {
-  for (const key of "31") {
+  for (const key of "13") {
     await page.keyboard.press(key);
     await expect(page.locator(take)).toHaveCount(0);
     await expect(page.locator("#practiceResult")).toBeHidden();
@@ -533,7 +533,7 @@ test("次の操作で残像を片付ける。設定や復帰では同じチャ�
 }) => {
   for (const next of ["menu", "reload", "lever"] as const) {
     await roll(page, 4, 3);
-    for (const key of "231") await page.keyboard.press(key);
+    for (const key of "123") await page.keyboard.press(key);
     const shot = page.locator(take);
     await expect(shot).toBeVisible();
     if (next === "menu") {

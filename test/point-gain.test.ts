@@ -45,7 +45,7 @@ await test("表示値はボーナス消化中に増えたライブポイント�
     const s = bonus(type);
     const bell = 5;
     assert.equal(turn(s, "bell", 0.5, true), bell);
-    assert.equal(s.pay, 0);
+    assert.equal(s.pay, 1);
     assert.equal(turn(s, "common"), bell);
     assert.equal(s.pay, 15);
     assert.equal(s.points, bell * 2);

@@ -35,7 +35,7 @@ for (let i = 0; i < zones; i++) {
   let back = false;
   for (let done = false; !done;) {
     const encore = a.games > 3;
-    drawTurn(a, drawRole("normal", random(), 6), random);
+    drawTurn(a, drawRole(random(), 6), random);
     const { turn } = a;
     assert(turn);
     const { load, heat, gains, returns } = turn;

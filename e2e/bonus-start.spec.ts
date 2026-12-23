@@ -1,3 +1,5 @@
+import { aimReel } from "./aim-reel.ts";
+import { savedGame } from "./save.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -102,7 +104,8 @@ for (const [flag, title, name, lasts] of variants) {
       ];
     });
     expect(Math.min(...places)).toBeGreaterThanOrEqual(0);
-    await press(page);
+    const [first] = (await savedGame(page)).spin!.nav!;
+    await aimReel(page, first);
     await expect(page.locator(".reel.spinning")).toHaveCount(2);
     await expect(intro).toBeVisible();
     await press(page);

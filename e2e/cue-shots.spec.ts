@@ -8,7 +8,7 @@ import { fixTalks, talkRolls } from "./talks.ts";
 const shot = ".lcd > #cueShot";
 const lyric = ".lcd > .lyric";
 const lever = (page: Page) => page.keyboard.press("Space");
-async function stop(page: Page, keys = "231") {
+async function stop(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
 
@@ -142,13 +142,13 @@ test("差し出した手を次の返事まで同じ絵でつなぐ。次のレ�
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("ナギ、手、冷たくない？");
   await expect(page.locator(shot)).toHaveCount(0);
-  await stop(page, "3");
+  await stop(page, "1");
   const frame = await picture(page, "hands", "show");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(page.locator(lyric)).toHaveText("私の手、貸そうか？");
   await sample(page, info, 470);
   await frame.evaluate((el) => el.setAttribute("data-original", ""));
-  await stop(page, "21");
+  await stop(page, "23");
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("あったかい。ありがと！");
   await picture(page, "hands", "show");
@@ -195,17 +195,17 @@ test("夜の公園は二人の掛け声で寄り、次の一言まで同じ絵�
   });
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);
-  await stop(page, "2");
+  await stop(page, "1");
   await picture(page, "park", "count");
   await expect(page.locator(lyric + " img")).toHaveCount(2);
   await expect(page.locator(".scene-cut")).toHaveCount(0);
   await sample(page, info, 610);
   await restored(page, "park", "count");
-  await stop(page, "3");
+  await stop(page, "2");
   const frame = await picture(page, "park", "reply");
   await expect(frame).not.toHaveAttribute("data-arrive", "");
   await sample(page, info, 460);
-  await stop(page, "1");
+  await stop(page, "3");
   await restored(page, "park", "reply");
   await lever(page);
   await expect(page.locator(shot)).toHaveCount(0);

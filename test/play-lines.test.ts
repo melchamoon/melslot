@@ -130,15 +130,21 @@ await test("通常時の区切りをまたいで返事を待つ間は同じ場�
   assert(start(s, "miss", () => 0.98));
   assert.notEqual(screenPlace(s), "night");
 });
-await test("CZごとに有効な役で掛け合い。共通ベルは静かにする", () => {
+await test("CZごとに有効な役で掛け合い。抽選しない押し順ベルは静かにする", () => {
   const cz = { mode: "cz", left: 5 } as const;
   const extra = { mode: "extra", left: 8 } as const;
   const common = draw(cz, "bell");
   common.spin!.common = true;
-  assert.equal(storyBeat(common), undefined);
+  assert.equal(storyBeat(common), "session");
   for (const role of roles) {
-    assert.equal(!!storyBeat(draw(cz, role)), role !== "replay");
-    assert.equal(!!storyBeat(draw({ ...cz, high: true }, role)), true);
+    assert.equal(
+      !!storyBeat(draw(cz, role)),
+      role !== "replay" && role !== "bell",
+    );
+    assert.equal(
+      !!storyBeat(draw({ ...cz, high: true }, role)),
+      role !== "bell",
+    );
     assert.equal(!!storyBeat(draw(extra, role)), role !== "bell");
   }
 });
@@ -255,7 +261,7 @@ function closingWords(s: GameState) {
 await test("掛け合いは停止に合わせて進み、第3停止の返事を保ち、抽選を変えない", (t) => {
   t.after(fixTalkDraw(0).restore);
   // A bell keeps the reply.
-  const s = draw({ mode: "cz", left: 5 }, "bell");
+  const s = draw({ mode: "cz", left: 5 }, "common");
   assert.equal(s.spin?.signal, undefined);
   const old = structuredClone(s);
   const a = playLine(s);
@@ -292,7 +298,7 @@ await test("通常の会話は全停止・BET・再読込まで。次の静か�
   assert(maxBet(s));
   const saved = restored(s);
   assert.deepEqual(playLine(saved), last);
-  assert(start(saved, "bell", () => 0.98));
+  assert(start(saved, "common", () => 0.98));
   assert.equal(playLine(saved).text, "");
   for (const i of [0, 1]) assert(stop(saved, i));
   assert.equal(third(saved, 2).text, "");
@@ -350,7 +356,7 @@ await test("超セッションの赤い返事は赤のまま。当落・V確定�
     assert(s.reply);
   }
   for (const s of [
-    draw({ mode: "cz", left: 1 }, "bell"),
+    draw({ mode: "cz", left: 1 }, "common"),
     draw({ mode: "cz", left: 5 }, "cherry", 0.2),
     draw({ mode: "rush", phase: "st", left: 7 }, "strong"),
   ]) {

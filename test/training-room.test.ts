@@ -131,8 +131,8 @@ await test("鍵の有無で遊技の乱数の消費と抽選結果を変えな�
       for (const reel of s.spin?.nav ?? [0, 1, 2]) assert(stop(s, reel));
     }
     draw.restore();
-    // The words and their history belong to the display alone.
-    const { boostTalk: _, talks: shown, ...game } = s;
+    // The words, their history and the picture belong to the display alone.
+    const { boostTalk: _, talks: shown, scenery: _picture, ...game } = s;
     assert(shown);
     return { used, game, words };
   });

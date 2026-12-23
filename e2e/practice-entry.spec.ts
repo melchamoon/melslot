@@ -100,9 +100,9 @@ test("通常の会話を聞いていた側が、第3停止で練習に誘う。B
   });
   await expect(page.locator(speech)).toHaveText("順番待ち、ここでしよう。");
   await noInvitation(page);
-  await page.keyboard.press("3");
-  await noInvitation(page);
   await page.keyboard.press("1");
+  await noInvitation(page);
+  await page.keyboard.press("3");
   await expect(page.locator(speech)).toHaveText("見てるのも楽しいよね。");
   await expect(page.locator(speech)).toHaveAttribute("data-actor", "M");
   await noInvitation(page);
@@ -110,7 +110,7 @@ test("通常の会話を聞いていた側が、第3停止で練習に誘う。B
   await page.reload();
   await readyTakes(page);
   await expect(page.locator(speech)).toHaveText("見てるのも楽しいよね。");
-  await page.keyboard.press("1");
+  await page.keyboard.press("3");
   await noInvitation(page);
   expect(await lines(page)).toBe(0);
   await page.keyboard.press("2");
@@ -156,7 +156,7 @@ test("秘密の特訓場の強セッション目は入賞音と誘いを両立�
   await lever(page);
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await noInvitation(page);
-  for (const key of "23") {
+  for (const key of "12") {
     await page.keyboard.press(key);
     await noInvitation(page);
   }
@@ -217,7 +217,7 @@ test("公園の二人の掛け声から一人の練習の誘いへ。第3停止�
   });
   await lever(page);
   await noInvitation(page);
-  for (const key of "31") {
+  for (const key of "13") {
     await page.keyboard.press(key);
     await expect(page.locator(speech + " img")).toHaveCount(2);
     await noInvitation(page);

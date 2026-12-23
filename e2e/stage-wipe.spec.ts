@@ -10,7 +10,7 @@ const cut = ".lcd > .scene-cut";
 const layer = cut + " > .stage-wipe";
 const titles = ".lcd > .title-card";
 const lever = (page: Page) => page.keyboard.press("Space");
-async function stop(page: Page, keys = "231") {
+async function stop(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
 

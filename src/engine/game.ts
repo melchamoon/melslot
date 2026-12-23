@@ -46,7 +46,7 @@ import {
   prepareDriveJudge,
   rewriteStoryFailure,
 } from "./settlement.ts";
-import { drawSpin, prepareSpinDraw } from "./spin-draw.ts";
+import { drawSpin, leftFirst, prepareSpinDraw } from "./spin-draw.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(daily = newDaily()): GameState {
   return {
@@ -192,6 +192,8 @@ export function stop(
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
   land(s, i, elapsed);
+  if (i && !spin.stopped.length && leftFirst(s))
+    s.penalty = (s.penalty ?? 0) + 1;
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
   else climbStop(s, spin);

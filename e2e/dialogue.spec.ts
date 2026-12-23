@@ -13,7 +13,7 @@ test("通常時のベルとリプレイ、セッションの演奏中に吹き�
     await forceNext(page, flag);
     await page.click("#lowerPanel");
   };
-  const session = async (kind: "cz" | "extra", role: "bell" | "replay") => {
+  const session = async (kind: "cz" | "extra", role: "common" | "replay") => {
     await forceDetails(page, kind, {
       game: "2",
       result: "miss",
@@ -24,14 +24,14 @@ test("通常時のベルとリプレイ、セッションの演奏中に吹き�
   const finish = async () => {
     for (const key of "123") await page.keyboard.press(key);
   };
-  for (const role of ["bell", "replay"]) {
+  for (const role of ["common", "replay"]) {
     await spin(role);
     await expect(lyric).toBeEmpty();
     await finish();
     await expect(lyric).toBeEmpty();
   }
   for (const kind of ["cz", "extra"] as const) {
-    for (const role of ["bell", "replay"] as const) {
+    for (const role of ["common", "replay"] as const) {
       await session(kind, role);
       for (const key of "213") {
         await expect(lyric).toBeEmpty();

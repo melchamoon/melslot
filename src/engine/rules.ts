@@ -67,8 +67,9 @@ export const flags = {
   reverse: "次回セッション柄揃い（セッション当選）",
   boost: "高確",
   park: "夜の公園",
-  common: "右下がりベル",
-  orderBell: "押し順ベル",
+  common: "共通ベル",
+  redBell: "押し順ナビ・赤7",
+  blueBell: "押し順ナビ・青7",
   prelude: "楽曲チャレンジ（セッション当選）",
   hold: "必殺ライブチャレンジ",
   judge: "LIVE JUDGE",
@@ -116,7 +117,15 @@ export function isFlag(key: string): key is keyof typeof flags {
   return Object.hasOwn(flags, key);
 }
 
-// A missed stop order still consumes the internally drawn bell.
+// A bell with a stop order pays this much when it is not stopped as asked.
+export const spilledBell = 1;
+// It counts as a miss in every draw. The player cannot know the answer, and
+// the draw must not depend on a lucky guess.
+export function lotteryRole({ role, common }: Pick<Spin, "role" | "common">) {
+  return role === "bell" && !common ? "miss" : role;
+}
+
+// A navigated bell uses up its medals even if the player misses it.
 export function bonusConsumption(spin: Spin) {
-  return spin.role === "bell" && !spin.common ? roles.bell[1] : 0;
+  return spin.nav ? roles.bell[1] : 0;
 }

@@ -89,7 +89,7 @@ async function entry(page: Page, track: Instrument) {
   enterBonus(s, "bonus");
   s.left = 61;
   expect(start(s, "bell", () => 0)).toBe(true);
-  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  for (const i of s.spin!.nav!) expect(stop(s, i)).toBe(true);
   expect(s.left).toBe(46);
   await addSaveInitScript(
     page,

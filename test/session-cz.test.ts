@@ -102,7 +102,7 @@ await test("上位CZの成功から特化ゾーンに昇格しても当該Gの�
   assert.equal(s.spin!.role, "bell");
   assert.equal(s.spin!.event, "legend");
   finish(s);
-  assert.equal(s.pay, 15);
+  assert.equal(s.pay, 1);
   assert.equal(s.mode, "legend");
   assert.equal(s.left, climbGames);
 });
@@ -128,7 +128,7 @@ await test("和楽器は天井と無関係に4パート進み、延長中も保�
     play(s, "miss");
     assert.equal(s.left, 0);
     s.since = 600;
-    for (const pay of ["replay", "bell", "common"] as const) {
+    for (const pay of ["replay", "common"] as const) {
       play(s, pay);
       assert.equal(s.mode, "extra");
       assert.equal(s.left, 0);

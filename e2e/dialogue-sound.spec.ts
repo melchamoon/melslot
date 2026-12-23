@@ -148,7 +148,7 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   await expect(line).toHaveText(words);
   await expect(line.locator("img[alt=ナギ]")).toBeVisible();
   await played(page, 0);
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.click("#lowerPanel");
   await expect(line).toBeEmpty();
   await played(page, 0);

@@ -35,7 +35,7 @@ function song(track: Track, hint?: Hint) {
       previous: [1, 0, 0, 0, 2, 0, 0, 0],
     }),
   ).toBe(true);
-  for (const i of [2, 1, 0]) expect(stop(s, i)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(start(s, "miss", () => 0.98)).toBe(true);
   return s;
 }
@@ -79,7 +79,7 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     await header(page);
     for (let game = 0; game < 3; game++) {
       if (game) await page.keyboard.press("Space");
-      for (const [step, key] of ["", "2", "1", "3"].entries()) {
+      for (const [step, key] of ["", "1", "2", "3"].entries()) {
         if (key) await page.keyboard.press(key);
         await expect(frame).toHaveAttribute(
           "data-beat",
@@ -109,7 +109,7 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     await expect(failure).toHaveText("もう一歩…あのフレーズ、もう一度やろう。");
     await expect(failure.locator("span, strong")).toHaveCount(0);
     await expect(failure).toHaveCSS("background-image", /session-miss[.]jpg/);
-    for (const k of "231") await page.keyboard.press(k);
+    for (const k of "123") await page.keyboard.press(k);
     await expect(failure).toBeVisible();
     await expect(page.locator("#stamp")).toBeEmpty();
     // The colour of the practice under the reels would announce the revival.
@@ -136,10 +136,10 @@ test("応答用の画像が遅れても停止可能。次のカットで前の�
     await load(page, song("drum"));
     const frame = page.locator(".challenge-stage");
     await expect(frame).toHaveAttribute("data-cut", "drum");
-    for (const key of "32") await page.keyboard.press(key);
+    for (const key of "12") await page.keyboard.press(key);
     await expect(frame).toHaveAttribute("data-beat", "2");
     await expect(frame).toHaveAttribute("data-cut", "drum");
-    await page.keyboard.press("1");
+    await page.keyboard.press("3");
     resume();
     await expect(frame.locator("img")).toHaveCount(3);
     await expect(frame).toHaveAttribute("data-beat", "3");

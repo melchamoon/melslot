@@ -11,7 +11,7 @@ const cut = "#encoreStart";
 const bad = ".light-guide, .frame[data-reveal], main.rainbow";
 const lever = (page: Page) => page.keyboard.press("Space");
 
-async function halt(page: Page, keys = "231") {
+async function halt(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
 
@@ -86,9 +86,9 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(card.locator("img")).toHaveAttribute("src", /wa-win\.jpg$/);
   await expect(page.locator(bad)).toHaveCount(0);
-  await halt(page, "3");
+  await halt(page, "1");
   await expect(page.locator(".spinning")).toHaveCount(2);
-  await halt(page, "12");
+  await halt(page, "23");
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(card).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
@@ -168,7 +168,7 @@ for (const upper of [false, true])
       await expect(page.locator(bad)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
-      await halt(page, "2");
+      await halt(page, "1");
       await expect(page.locator(".spinning")).toHaveCount(2);
       await page.click("#menu");
       await page.click("#ok");
@@ -176,7 +176,7 @@ for (const upper of [false, true])
       await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
       await page.reload();
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await halt(page, "13");
+      await halt(page, "23");
       await lever(page);
       await lever(page);
       await expect(page.locator("#count")).toHaveText("残り 9 G");

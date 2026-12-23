@@ -4,7 +4,6 @@ import { alignsReels } from "./engine/verdict.ts";
 import type { reelReveal } from "./reel-reveal.ts";
 import type { LeverAccent } from "./reveal-timing.ts";
 import { storyCue } from "./st-story.ts";
-import { hidesOrder } from "./stop-order.ts";
 import { rareNavigation } from "./play-lines.ts";
 
 export function leverRevealTiming(
@@ -55,7 +54,7 @@ export function leverReveal(
   ) {
     const onset = performance.now();
     if (accent) playAccent(accent, s);
-    if (s.spin?.nav && !hidesOrder(s)) playSample("navLever");
+    if (s.spin?.nav) playSample("navLever");
     else if (!accent && !rareNavigation(s) && !storyCue(s)) lever();
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);

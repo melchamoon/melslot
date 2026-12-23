@@ -24,8 +24,8 @@ async function turn(page: Page, roll = 0.98) {
     Math.random = () => n;
   }, roll);
   await page.keyboard.press("Space");
-  await page.keyboard.press("3");
   await page.keyboard.press("1");
+  await page.keyboard.press("3");
 }
 
 // Read the ink impression in the same task as the last input. A slow CI
@@ -174,7 +174,8 @@ test("楽曲失敗中はカードを伏せ、次レバーの通常画面復帰�
   await page.keyboard.press("1");
   expect(await lastStop(page)).toEqual([]);
   expect(await saved(page)).toMatchObject({
-    lastRole: "bell",
+    lastRole: "miss",
+    pay: 1,
     totalIn: 6,
     stamps: 1,
   });

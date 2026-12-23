@@ -12,6 +12,7 @@ import type { JudgeKind } from "./engine/types.ts";
 type PayRole =
   "bell" | "replay" | "cherry" | "melon" | "chance" | "strong" | "middleCherry";
 
+const names = { ...roles, bell: ["押し順ベル"] } as const;
 function ordinary(
   role: PayRole,
   positions: [number, number, number],
@@ -20,7 +21,7 @@ function ordinary(
 ) {
   return {
     key: common ? "common" : role,
-    name: common ? "共通ベル" : roles[role][0],
+    name: common ? "共通ベル" : names[role][0],
     amount: role === "replay" ? "再遊技" : roles[role][1] + "枚",
     bonus: false,
     role,
@@ -44,8 +45,8 @@ function seven(kind: JudgeKind, name: string, hint: string, upper = false) {
 // Ordinary examples are snapshots of legal stops, expressed in the physical
 // strip's centre indices. The menu never starts a game or draws a role.
 export const payoutExamples = [
-  ordinary("bell", [15, 9, 1], "上段にベルが3つ"),
-  ordinary("bell", [15, 8, 4], "右下がりにベルが3つ", true),
+  ordinary("bell", [9, 13, 0], "中段にベルが3つ。押し順か目押しを外すと1枚"),
+  ordinary("bell", [15, 8, 4], "右下がりにベルが3つ。押し順は自由", true),
   ordinary("replay", [15, 10, 4], "中段に3つ。次は投入なし"),
   ordinary(
     "melon",
@@ -56,7 +57,7 @@ export const payoutExamples = [
   ordinary(
     "middleCherry",
     [17, 12, 0],
-    "左中段チェリーで入賞。右下がりBARも狙える",
+    "左中段にチェリー。外しても右上がりのリプレイで15枚",
   ),
   ordinary("chance", [15, 0, 2], "中段にリプレイ2つとセッション柄"),
   ordinary(

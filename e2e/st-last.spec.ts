@@ -46,7 +46,7 @@ async function load(page: Page, values: Partial<GameState>) {
   });
 }
 async function stopAll(page: Page) {
-  for (const key of "321") await page.keyboard.press(key);
+  for (const key of "123") await page.keyboard.press(key);
 }
 
 async function plate(page: Page) {
@@ -119,10 +119,10 @@ for (const [phase, track] of [
         audience.push(opening.crowd);
         expect(opening.sameMask).toBe(true);
         expect(opening.spots).toHaveLength(2);
-        await page.keyboard.press("2");
+        await page.keyboard.press("1");
         await expect(page.locator(".spinning")).toHaveCount(2);
         const up = await plate(page);
-        await page.keyboard.press("3");
+        await page.keyboard.press("2");
         await expect(page.locator(".spinning")).toHaveCount(1);
         const down = await plate(page);
         expect(down.spots).not.toEqual(opening.spots);
@@ -142,7 +142,7 @@ for (const [phase, track] of [
           await page.locator(".lcd").screenshot({
             path: info.outputPath(phase + "-" + stage + ".png"),
           });
-        await page.keyboard.press("1");
+        await page.keyboard.press("3");
         if (stage !== "last")
           await expect(light).toHaveAttribute("data-beat", "rest");
       }

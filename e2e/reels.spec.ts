@@ -20,7 +20,7 @@ test("第3停止まで回転中の図柄を下に送りながら止め、操作�
   page,
 }) => {
   await page.goto("/");
-  await forceNext(page, "bell");
+  await forceNext(page, "common");
   await page.click("#lowerPanel");
   const positions = await page.locator(".reel").evaluateAll(
     (reels, { cycle, slots }) =>
@@ -420,7 +420,7 @@ test("予告中の再読込は入賞済みの進捗を保つ。次の1Gの予約
   expect(await read(page)).toEqual(spin);
   await forceNext(page, "common");
   await page.reload();
-  await expect(page.locator("#queued")).toContainText("右下がりベル");
+  await expect(page.locator("#queued")).toContainText("共通ベル");
   expect(await read(page)).toEqual(spin);
   for (const key of "123") await page.keyboard.press(key);
   await page.click("#lowerPanel");

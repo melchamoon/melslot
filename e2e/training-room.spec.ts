@@ -14,7 +14,7 @@ const [first, reply, declined] = inviteWords;
 const pull = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
-async function finish(page: Page, keys = "312") {
+async function finish(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
 async function load(page: Page, overrides: Partial<GameState> = {}) {
@@ -374,7 +374,7 @@ test("特訓場からの誘いはスティックを掲げた絵で止まり、�
   await load(page, { since: 37, boost: 9, boostView: "stage" });
   await forceNext(page, "strong");
   await pull(page);
-  await finish(page, "31");
+  await finish(page, "13");
   const shot = page.locator(".lcd > #cueShot");
   await expect(shot).toHaveCount(0);
   await expect(page.locator(caption)).toHaveText("へへ、昨日の夜に考えた！");

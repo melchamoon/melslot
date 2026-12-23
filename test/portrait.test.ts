@@ -130,7 +130,7 @@ await test("通常・特訓場はベルやリプレイで静かにし、特訓�
     const pick = fixTalkDraw((n + 0.5) / talks);
     const games = 120 + n;
     for (const role of [
-      "bell",
+      "common",
       "replay",
       "cherry",
       "melon",
@@ -151,7 +151,7 @@ await test("通常・特訓場はベルやリプレイで静かにし、特訓�
         const b = capture(s);
         assert(stop(s, 0));
         const c = capture(s);
-        if (role === "bell" || role === "replay") {
+        if (role === "common" || role === "replay") {
           assert.equal(a.text + b.text + c.text, "");
         } else if (stage) {
           assert(a.speaker || b.speaker || c.speaker);

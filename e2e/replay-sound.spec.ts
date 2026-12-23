@@ -48,7 +48,7 @@ test("リプレイは第3停止だけで専用音が鳴り、旧合成音・ベ�
   };
   expect(await spin("replay")).toEqual([]);
   await expectChimes(page, "replay");
-  expect(await spin("bell")).toEqual([]);
+  expect(await spin("common")).toEqual([]);
   await expectChimes(page, "replay", "bell");
   await page.click("#sound");
   expect(await spin("replay")).toEqual([]);

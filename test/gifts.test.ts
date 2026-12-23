@@ -335,7 +335,7 @@ await test("ナビミスでも獲得pt、ギフト、払い出し完了までの
   for (const i of [a, b, c]) stop(s, i);
   for (const i of [b, a, c]) stop(t, i);
   assert.equal(s.pay, 15);
-  assert.equal(t.pay, 0);
+  assert.equal(t.pay, 1);
   assert.equal(s.mode, "rush");
   for (const key of [
     "boxes",

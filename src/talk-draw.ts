@@ -135,7 +135,7 @@ const recent = (s: GameState) => s.talks?.recent ?? [];
 // settled which place is on screen. Painting only reads the choice.
 export function chooseTalk(s: GameState, rng: Random = display) {
   const { spin } = s;
-  if (!spin) return;
+  if (!spin || spin.idle) return;
   delete spin.talk;
   delete spin.boostTalk;
   const phase = boostPhase(s);

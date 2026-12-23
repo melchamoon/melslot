@@ -18,6 +18,7 @@ const orders = [
   [2, 1, 0],
 ];
 const pay = {
+  spill: 1,
   bell: 15,
   common: 15,
   replay: 0,
@@ -31,13 +32,28 @@ const pay = {
 type Paid = keyof typeof pay;
 // The hidden premium role is drawn only by DUAL DRIVE, never forced.
 type Draw = Exclude<Role, "premium"> | "common";
-const draws = pay satisfies Record<Draw, number>;
-function isDraw(key: string): key is Draw {
-  return Object.hasOwn(draws, key);
-}
-function isPaid(key: Draw): key is Paid {
-  return Object.hasOwn(pay, key);
-}
+const draws: readonly Draw[] = [
+  "bell",
+  "common",
+  "replay",
+  "cherry",
+  "middleCherry",
+  "chance",
+  "strong",
+  "melon",
+  "miss",
+];
+// The eight answers of a bell. None starts on the left.
+const answers = orders
+  .slice(2)
+  .flatMap((order) =>
+    (["red", "blue"] as const).map((seven) => ({ order, seven })),
+  );
+type Answer = (typeof answers)[number];
+// The half turn that starts at a red seven aims at it, the rest at the blue.
+const redFrom = [0, 3, 5];
+const aimed = (reel: number, from: number) =>
+  (from - redFrom[reel] + size) % size < 10 ? "red" : "blue";
 const paths = [
   [0, 0, 0],
   [1, 1, 1],
@@ -65,8 +81,10 @@ function patterns(centers: number[]) {
       y = middle[b],
       z = right[c];
     if (x === 5 && y === 5 && z === 5 && n === 3 && left[1] === 2) continue;
-    else if (x === 1 && y === 1 && z === 1 && n === 0) seen.push("bell");
-    else if (x === 1 && y === 1 && z === 1 && n === 3) seen.push("common");
+    else if (x === 1 && y === 1 && z === 1)
+      seen.push(n === 1 ? "bell" : n === 3 ? "common" : "spill");
+    else if (n === 1 && y === 1 && Math.min(x, z) === 1 && Math.max(x, z) === 6)
+      seen.push("spill");
     else if (
       x === 4 &&
       y === 4 &&
@@ -75,6 +93,8 @@ function patterns(centers: number[]) {
     )
       seen.push("melon");
     else if (x === 6 && y === 6 && z === 6 && n === 1) seen.push("replay");
+    else if (x === 6 && y === 6 && z === 6 && n === 4)
+      seen.push("middleCherry");
     else if (x === 6 && y === 6 && z === 7 && n === 1) seen.push("chance");
     else if (x === 6 && y === 6 && z === 7) seen.push("strong");
     else if (x === 7 && y === 7 && z === 7 && n === 1) seen.push("session");
@@ -82,8 +102,7 @@ function patterns(centers: number[]) {
     else if (x === 0 && y === 0 && z === 0 && n >= 3) seen.push("diagonal");
     else if (x === 3 && y === 3 && z === 3 && n === 1) seen.push("blue");
     // An extra straight line looks like a win even where it is unpaid.
-    // Include the old centre bell/melon/BAR shape.
-    else if ((x === y && y === z) || (n === 1 && x === 1 && y === 4 && z === 5))
+    else if (x === y && y === z)
       seen.push(`unexpected ${x}${y}${z} on line ${n}`);
   }
   if (seen.includes("strong") && seen.includes("cherry"))
@@ -110,15 +129,20 @@ function reachable(reel: number, origin: number, row: number, target: number) {
 function expected(
   flag: Draw,
   order: number[],
-  nav: number[] | undefined,
+  answer: Answer | undefined,
   from: number[],
 ): Paid {
-  if (nav?.some((reel, k) => order[k] !== reel)) return "miss";
+  if (flag === "bell") {
+    assert(answer);
+    const right =
+      order.join() === answer.order.join() &&
+      aimed(order[0], from[order[0]]) === answer.seven;
+    return right ? "bell" : "spill";
+  }
   if (flag === "cherry" && !reachable(0, from[0], 0, 5)) return "miss";
-  if (flag === "middleCherry" && !reachable(0, from[0], 0, 2)) return "miss";
   if (flag === "melon" && !from.every((p, i) => reachable(i, p, i - 1, 4)))
     return "miss";
-  return isPaid(flag) ? flag : "miss";
+  return flag;
 }
 
 await test("旧出目の重複とスイカこぼし時の見かけの揃いを配列だけで識別できる", () => {
@@ -127,7 +151,7 @@ await test("旧出目の重複とスイカこぼし時の見かけの揃いを�
     [20, 20, 20],
   );
   assert.equal(patterns([16, 11, 3]), "strong");
-  assert.equal(patterns([10, 9, 11]), "bell");
+  assert.equal(patterns([10, 9, 11]), "spill");
   assert.equal(patterns([19, 9, 11]), "strong");
   assert.equal(patterns([14, 14, 7]), "melon");
   assert.equal(patterns([14, 14, 5]), "miss");
@@ -170,20 +194,22 @@ await test("初期表示の5ラインは入賞形も右下がりのリプレイ�
   assert.equal(fresh.replay, false);
 });
 
-await test("全役を6押し順×各20コマで精算し、停止図柄・配当・再遊技を独立に照合", (t) => {
+await test("全役と8通りの押し順ベルを6押し順×各20コマで精算し、停止図柄・配当・再遊技を独立に照合", (t) => {
   const failures = new Map<string, { count: number; example: unknown }>();
   let checked = 0,
     badPayments = 0;
-  function scan(flag: Draw, navIndex?: number) {
-    const nav = navIndex === undefined ? undefined : orders[navIndex];
-    const roll = navIndex === undefined ? 0.9 : (navIndex + 0.5) / 6;
+  function scan(flag: Draw, index?: number) {
+    const answer = index === undefined ? undefined : answers[index];
+    const roll = index === undefined ? 0.9 : (index + 0.5) / answers.length;
     const rng = () => roll;
     let paid = 0,
       missed = 0;
     for (const order of orders)
       for (const from of phases) {
         const s = initial();
-        if (nav) {
+        // Half of the bells show their order. The reels do not know that.
+        const guided = !!answer && from[2] % 2 === 0;
+        if (guided) {
           s.mode = "bonus";
           s.bonusType = "opening";
           s.left = 100;
@@ -194,9 +220,11 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
         if (
           spin.role !== (flag === "common" ? "bell" : flag) ||
           !!spin.common !== (flag === "common") ||
-          (nav ? !spin.nav || nav.some((i, k) => spin.nav![k] !== i) : spin.nav)
+          spin.answer?.order.join() !== answer?.order.join() ||
+          spin.answer?.seven !== answer?.seven ||
+          !!spin.nav !== guided
         ) {
-          assert.fail(`Wrong test setup: ${flag}/${navIndex}`);
+          assert.fail(`Wrong test setup: ${flag}/${index}`);
         }
         // Give each reel a different turn so every combination of phases is
         // reached in order from the game's real starting positions.
@@ -209,8 +237,13 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
             `${flag} reel ${i}: ${from[i]} -> ${s.positions[i]}`,
           );
         }
-        const target = expected(flag, order, nav, from);
-        if (flag === "middleCherry" && target === "middleCherry") {
+        const target = expected(flag, order, answer, from);
+        // The BARs join in once the cherry is there.
+        if (
+          flag === "middleCherry" &&
+          order[0] === 0 &&
+          reachable(0, from[0], 0, 2)
+        ) {
           for (const i of [1, 2])
             if (reachable(i, from[i], i - 1, 5))
               assert.equal(
@@ -220,7 +253,7 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
         }
         const shown = visible[key(s.positions)];
         const coins = pay[target];
-        if (target === "miss") missed++;
+        if (target === "miss" || target === "spill") missed++;
         else paid++;
         const wrongAward =
           s.pay !== coins ||
@@ -230,14 +263,19 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
         if (wrongAward) badPayments++;
         if (
           shown !== target ||
-          s.lastRole !== (target === "common" ? "bell" : target) ||
+          s.lastRole !==
+            (target === "common"
+              ? "bell"
+              : target === "spill"
+                ? "miss"
+                : target) ||
           wrongAward ||
           s.games !== 1
         ) {
           const issue = `${flag} expected ${target}, saw ${shown} / ${s.lastRole} / ${s.pay}`;
           const first = failures.get(issue) ?? {
             count: 0,
-            example: { order, nav, from, positions: s.positions },
+            example: { order, answer, from, positions: s.positions },
           };
           first.count++;
           failures.set(issue, first);
@@ -249,18 +287,18 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
       flag === "middleCherry" ||
       flag === "melon" ||
       flag === "strong" ||
-      nav
+      answer
     )
       t.diagnostic(
-        `${flag}${nav ? " " + nav.join("") : ""} expected ${paid}, blank ${missed}`,
+        `${flag} ${answer ? answer.order.join("") + answer.seven : ""} expected ${paid}, missed ${missed}`,
       );
   }
-  for (const flag of Object.keys(draws)) if (isDraw(flag)) scan(flag);
-  for (const i of orders.keys()) scan("bell", i);
+  for (const flag of draws) if (flag !== "bell") scan(flag);
+  for (const i of answers.keys()) scan("bell", i);
   t.diagnostic(
     `${checked} spins, ${badPayments} incorrect payouts/replays, ${[...failures.values()].reduce((sum, v) => sum + v.count, 0)} mismatches`,
   );
-  assert.equal(checked, 720000);
+  assert.equal(checked, 768000);
   assert.deepEqual(Object.fromEntries(failures), {});
 });
 

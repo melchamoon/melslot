@@ -61,7 +61,7 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
   const prior = s.left;
   while (s.hold) {
     // No type draw on the winning story's last stop, including a rare mark.
-    assert(start(s, "bell", () => assert.fail("premature type draw")));
+    assert(start(s, "common", () => assert.fail("premature type draw")));
     assert.equal(s.spin?.event, "");
     assert(stop(s, 1));
     s = reload(s);
@@ -77,7 +77,7 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
     assert(maxBet(s));
     const inputs = s.totalIn;
     s = reload(s);
-    assert(start(s, "bell", () => assert.fail("no type draw on this lever")));
+    assert(start(s, "common", () => assert.fail("no type draw on this lever")));
     assert.equal(s.judge?.step, expected);
     assert.equal(s.judge?.kind, undefined);
     assert.equal(s.bonusNotice?.kind, expected === "win" ? "judge" : undefined);
@@ -194,7 +194,7 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
     if (kind === "double") assert.equal(s.left, 200);
     let deciding = 0;
     if (kind === "blue") {
-      for (const flag of ["bell", "miss", "common", "bell"] as const)
+      for (const flag of ["common", "miss", "common", "common"] as const)
         play(s, flag, 0.99);
       deciding = 4;
       while (!s.amountResult) {
@@ -214,7 +214,7 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
     assert(start(s, "bell", () => 0));
     assert(stop(s, 2)); // deliberately miss the first guided payout
     finish(s);
-    assert.equal(s.pay, 0);
+    assert.equal(s.pay, 1);
     while (s.mode === "bonus") play(s, "bell");
     const turns = allocated + Math.ceil(payout / 15);
     assert.equal(s.games - games, turns);
@@ -231,7 +231,7 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
     });
     assert.equal(
       s.totalOut - totalOut,
-      (turns - allocated - 1) * 15 + (kind === "blue" ? 45 : 0),
+      (turns - allocated - 1) * 15 + 1 + (kind === "blue" ? 45 : 0),
     );
     const meter = totalMeter(s.meters);
     assert.equal(meter.bonusGames, turns);

@@ -2,35 +2,70 @@ import { drawSection, sessionEntry } from "./session-run.ts";
 import { activeCeiling } from "./ceiling.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
-import { drawRole } from "./draw-role.ts";
+import { commonBellShare, drawRole } from "./draw-role.ts";
 import { pointDraw, prologueSkill } from "./gifts.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
-import { commonBell, direct, nextCeiling, normalDraw } from "./normal.ts";
+import { direct, nextCeiling, normalDraw } from "./normal.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
-import { bonusConsumption, isFlag, isRole, roles } from "./rules.ts";
+import {
+  bonusConsumption,
+  isFlag,
+  isRole,
+  lotteryRole,
+  roles,
+} from "./rules.ts";
 import { sessionWin } from "./session-signal.ts";
 import { takeCZ } from "./session-cz.ts";
 import type {
+  BellAnswer,
   Flag,
   GameState,
   Outcome,
   Random,
   Role,
   RushDraw,
+  Seven,
 } from "./types.ts";
 import { rushDraw } from "./rush.ts";
 
+// Eight answers in all. None of them starts on the left, so the usual play
+// from the left always gets one medal and never needs to aim.
 const orders = [
-  [0, 1, 2],
-  [0, 2, 1],
   [1, 0, 2],
   [1, 2, 0],
   [2, 0, 1],
   [2, 1, 0],
 ];
+const sevens = ["red", "blue"] as const;
+function drawAnswer(rng: Random, seven: Seven | ""): BellAnswer {
+  const n = Math.floor(rng() * orders.length * sevens.length);
+  return {
+    order: [...orders[Math.floor(n / sevens.length)]],
+    seven: seven || sevens[n % sevens.length],
+  };
+}
+// A guess at a bell pays more than play from the left. The game that follows
+// one takes that back by drawing no prize. Short zones that pay by the stop
+// invite any order, so they are left alone.
+export function leftFirst(s: GameState) {
+  return (
+    !s.judge &&
+    !s.amount &&
+    !s.spin?.nav &&
+    ["normal", "cz", "extra", "rush"].includes(s.mode)
+  );
+}
+// An announcement and a running challenge keep their own course. The idle
+// game waits for the first ordinary one after them.
+function takePenalty(s: GameState, verdict: GameState["verdict"]) {
+  if (!s.penalty || verdict || s.hold || s.rematch || !leftFirst(s))
+    return false;
+  if (!--s.penalty) delete s.penalty;
+  return true;
+}
 function cherryAward(s: GameState, rng: Random): Outcome {
   if (s.mode === "normal" || s.mode === "cz")
     return rng() < 0.125 ? "legend" : "at";
@@ -54,15 +89,18 @@ export function prepareSpinDraw(
   const ending = s.mode === "finale";
   const reserved = ending || !!s.judge || !!s.amount;
   const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
-  const orderBell = requested === "orderBell";
-  const draw = orderBell ? "bell" : requested;
+  // These two show the navigation in any zone.
+  const guided: Seven | "" =
+    requested === "redBell" ? "red" : requested === "blueBell" ? "blue" : "";
+  const draw =
+    requested === "redBell" || requested === "blueBell" ? "bell" : requested;
   const allowed = !reserved || draw === "common" || isRole(draw);
   const force: Flag | "" = debugBuild && allowed && isFlag(draw) ? draw : "";
   const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
   return {
     ending,
     czPreset,
-    orderBell,
+    guided,
     force,
     origin,
     parkPreset,
@@ -75,7 +113,7 @@ export function drawSpin(
   {
     ending,
     czPreset,
-    orderBell,
+    guided,
     force,
     origin,
     parkPreset,
@@ -95,14 +133,16 @@ export function drawSpin(
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
   const upperReveal = verdict?.kind === "upper";
-  let role =
-    force && isRole(force)
-      ? force
-      : drawRole(
-          blueTurn || s.judge?.step === "live" ? "normal" : s.mode,
-          rng(),
-          s.setting,
-        );
+  let role: Role =
+    force === "common"
+      ? "bell"
+      : force && isRole(force)
+        ? force
+        : drawRole(rng(), s.setting);
+  const common =
+    role === "bell" &&
+    (force === "common" || (!force && rng() < commonBellShare(s.setting)));
+  const idle = !force && !czPreset && takePenalty(s, verdict);
   let event: Outcome, rush: RushDraw | null | undefined;
   const ceilingOnly =
     s.setting === 0 && (s.mode === "normal" || s.mode === "cz");
@@ -112,29 +152,22 @@ export function drawSpin(
   const section =
     (s.mode === "extra" || s.mode === "cz") &&
     (!force || isRole(force) || force === "common");
-  if (section && force === "common") role = "bell";
-  const sectionCommon =
-    section &&
-    role === "bell" &&
-    (force === "common" || (!force && commonBell(s, rng)));
-  if (section && sessionEntry(verdict)) {
+  if (idle) {
+    event = "";
+  } else if (section && sessionEntry(verdict)) {
     delete s.run;
     event = "";
   } else if (section) {
-    event = drawSection(s, role, sectionCommon, rng, czPreset);
+    event = drawSection(s, lotteryRole({ role, common }), rng, czPreset);
   } else if (ending || deciding || upperReveal) {
-    if (force === "common") role = "bell";
-    else if (blueTurn && force && orderBell) role = "miss";
     event = "";
-  } else if (force === "common" && s.mode === "rush") {
+  } else if (force === "common") {
     // A forced common bell still advances an in-progress ST story.
-    role = "bell";
-    rush = rushDraw(s, role, rng);
+    if (s.mode === "rush") rush = rushDraw(s, role, rng);
     event = "";
   } else if (force && !isRole(force)) {
     switch (force) {
       case "park":
-      case "common":
         event = "";
         break;
       case "reverse":
@@ -144,13 +177,11 @@ export function drawSpin(
         event = isPracticeFlag(force) ? "prelude" : force;
     }
     role =
-      force === "common"
-        ? "bell"
-        : force === "reverse"
-          ? "chance"
-          : force === "park" && parkPreset?.tone === "red"
-            ? "cherry"
-            : "miss";
+      force === "reverse"
+        ? "chance"
+        : force === "park" && parkPreset?.tone === "red"
+          ? "cherry"
+          : "miss";
   } else if (ceilingDrive) {
     event = "legend";
   } else if (role === "middleCherry" && s.mode !== "rush" && !ceilingOnly) {
@@ -171,17 +202,14 @@ export function drawSpin(
     s.mode !== "extra"
   )
     role = "premium";
-  const common =
-    force === "common" ||
-    (blueTurn && !force && role === "bell" && commonBell(s, rng));
-  // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
-  const nav =
-    verdict?.kind !== "opening" &&
-    ((debugBuild && orderBell) || s.mode === "bonus" || ending) &&
-    role === "bell" &&
-    !common
-      ? orders[blueTurn ? 0 : Math.floor(rng() * 6)]
-      : null;
+  const answer =
+    role === "bell" && !common ? drawAnswer(rng, guided) : undefined;
+  // Only the games that pay a bonus tell the answer. The other zones, and the
+  // announcement of the first bonus, leave the bell to the player.
+  const told =
+    s.mode === "bonus"
+      ? !blueTurn && verdict?.kind !== "opening"
+      : ending || (debugBuild && !!guided && s.mode !== "legend");
   const track =
     event === "at" || event === "pass" || event === "top"
       ? rng() < 0.5
@@ -196,7 +224,8 @@ export function drawSpin(
     event,
     centers: resultCenters(role, rng),
     stopped: [],
-    nav,
+    ...(answer && { answer }),
+    nav: (told && answer?.order) || null,
     track,
     rush: rush ?? null,
     points:
@@ -208,8 +237,12 @@ export function drawSpin(
         ? pointDraw(s, role, rng)
         : null,
   };
-  if (common || sectionCommon) s.spin.common = true;
+  if (role === "bell" && common) s.spin.common = true;
   if (verdict) s.spin.verdict = verdict;
+  if (idle) {
+    s.spin.idle = true;
+    return;
+  }
   if (sessionWin(s.mode, event)) {
     s.spin.signal = {
       kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
@@ -229,15 +262,6 @@ export function drawSpin(
     const skill = prologueSkill(s, role, rng);
     if (skill) s.spin.openingSkill = skill;
   }
-  // The practice lamps tell common bells from the rest, so decide it first.
-  if (
-    !section &&
-    !force &&
-    (s.mode === "normal" || s.mode === "cz" || s.mode === "legend") &&
-    role === "bell" &&
-    commonBell(s, rng)
-  )
-    s.spin.common = true;
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
   if (s.mode === "normal" && !event)
     normalDraw(s, s.spin, rng, origin ? parkPreset : undefined, skipParkGate);
