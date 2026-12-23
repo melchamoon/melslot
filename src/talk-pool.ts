@@ -82,6 +82,7 @@ export function talkPool(s: GameState): string | undefined {
   if (
     !spin ||
     spin.nav ||
+    s.pledge ||
     s.judge ||
     s.amount ||
     s.verdict ||

@@ -270,6 +270,7 @@ export function needsSceneReset(s: GameState) {
     s.amountResult ||
     s.cue ||
     s.park ||
+    s.pledge ||
     s.boost ||
     s.boostView ||
     s.stamps !== null ||

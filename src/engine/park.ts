@@ -65,7 +65,7 @@ export function parkDisplay(
 
 export function interruptedPark(s: Pick<GameState, "mode" | "park" | "spin">) {
   const p = s.park;
-  const event = s.spin?.event;
+  const event = s.spin?.pledge ?? s.spin?.event;
   if (!event || ["boost", "stamp", "prelude", "hold"].includes(event))
     return undefined;
   return p?.left && !p.hidden && s.mode === "normal"
@@ -291,7 +291,14 @@ export function validatePark(s: GameState) {
           (p.cue?.prize === "high" && next.cue?.prize !== "high"))))
   )
     throw Error("invalid park draw");
-  if (p?.left && s.spin && !s.spin.event && !s.spin.idle && !next)
+  if (
+    p?.left &&
+    s.spin &&
+    !s.spin.event &&
+    !s.spin.idle &&
+    !s.spin.pledge &&
+    !next
+  )
     throw Error("missing park draw");
 }
 

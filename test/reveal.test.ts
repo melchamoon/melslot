@@ -74,7 +74,7 @@ await test("第3停止を維持し、確定した特典だけを次のレバー�
     ["hold", null],
     ["legend", "legend"],
     ["finale", null],
-    ["middleCherry", "opening"],
+    ["middleCherry", null],
     ["prelude", null],
     ["songGuitar", null],
     ["songDrum", null],
@@ -301,6 +301,10 @@ await test("セッション目の逆回転は全60組で1周以上、最短の�
 await test("DUAL DRIVEは新しい当選時に1回。飛行中の加算・払い出しへの切替・上位復活では予約しない", () => {
   const s = initial();
   play(s, "middleCherry", 0.02);
+  for (let i = 0; i < 3; i++) {
+    assert.equal(s.verdict, null);
+    play(s, "miss");
+  }
   assert.equal(s.verdict?.kind, "legend");
   assert.equal(s.hits, 1);
   play(s, "miss");

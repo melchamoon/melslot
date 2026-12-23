@@ -143,7 +143,9 @@ main:is(
     }
 
     /* The rainbow is one light. All three change colour together. */
-    &:is([data-sky-heat="4"], [data-award="large"]) .diamonds i::before {
+    &:is([data-sky-heat="4"], [data-award="large"], [data-pledge])
+      .diamonds
+      i::before {
       background-color: currentcolor;
       box-shadow: 0 0 1.4cqw;
       filter: none;

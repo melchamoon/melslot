@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { maxStageGames } from "../src/engine/boost.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { pledgeTurn, pledgeWaiting } from "../src/engine/pledge.ts";
+import {
+  period,
+  showsMiddleCherry,
+  stopCount,
+  wrap,
+} from "../src/engine/reels.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { playLine, rareNavigation } from "../src/play-lines.ts";
+import { questionCut } from "../src/question-cut.ts";
+import {
+  beforeSettlement,
+  displayedScene,
+  holdScene,
+} from "../src/scene-view.ts";
+import { nextSceneCut, sceneStage } from "../src/scene-stage.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { malformed, snapshot } from "./support.ts";
+
+const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
+const said = (s: GameState) => {
+  const { speaker, text, art } = playLine(displayedScene(s));
+  return [speaker, text, art];
+};
+
+function lever(s: GameState, flag: Flag | "" = "miss", roll = 0.98) {
+  assert(start(s, flag, () => roll));
+  delete s.scene;
+  delete s.reply;
+}
+// The cabinet keeps the outgoing screen at the third stop.
+function press(s: GameState, reel: number, elapsed?: number) {
+  const before = s.spin?.stopped.length === 2 ? beforeSettlement(s) : undefined;
+  assert(stop(s, reel, elapsed));
+  if (before) holdScene(s, before);
+}
+function game(s: GameState, flag: Flag | "" = "miss", roll = 0.98) {
+  lever(s, flag, roll);
+  for (const reel of s.spin!.nav ?? [0, 1, 2]) press(s, reel);
+}
+
+await test("中段チェリーの次のレバーから3ゲーム続き、最後に当選を渡す。どこで復元しても同じ", () => {
+  for (const [roll, award, kind] of [
+    [0.98, "at", "opening"],
+    [0.02, "legend", "legend"],
+  ] as const) {
+    let s = initial();
+    lever(s, "middleCherry", roll);
+    assert.equal(s.spin?.event, "");
+    assert.equal(s.spin?.pledge, award);
+    for (const reel of [0, 1, 2]) {
+      // The cherry's own game never shows the frame.
+      assert.equal(pledgeTurn(displayedScene(s)), 0);
+      press(s, reel);
+      s = reload(s);
+    }
+    assert(pledgeWaiting(s));
+    assert.equal(pledgeTurn(displayedScene(s)), 0);
+    assert.equal(s.at, 0);
+    for (const turn of [1, 2, 3]) {
+      lever(s);
+      for (const reel of [2, 0, 1]) {
+        assert.equal(pledgeTurn(s), turn);
+        assert.equal(s.verdict, null);
+        press(s, reel);
+        s = reload(s);
+      }
+      assert.equal(pledgeTurn(displayedScene(s)), turn);
+    }
+    assert.equal(s.pledge, undefined);
+    assert.equal(s.at, 1);
+    assert.equal(s.verdict?.kind, kind);
+    assert.deepEqual(questionCut(s.scene), {
+      motif: "vow",
+      line: "最高のライブ、見せてあげる！",
+    });
+  }
+});
+
+await test("セリフと絵はゲームごとに進む。最後の停止では絵だけを残す", () => {
+  const s = initial();
+  lever(s, "middleCherry");
+  assert(rareNavigation(s));
+  for (const line of [
+    ["M", "ナギ、最高の予感がする！", undefined],
+    ["N", "奇遇だね。私も。", undefined],
+    ["M", "よし、ライブしよう！", undefined],
+  ]) {
+    press(s, s.spin!.stopped.length);
+    assert.deepEqual(said(s), line);
+  }
+  for (const line of [
+    ["M", "ドラムは、まかせて！", "vow-drum"],
+    ["N", "ギターは、まかせて。", "vow-guitar"],
+  ]) {
+    lever(s);
+    assert.deepEqual(said(s), line);
+    for (const reel of [0, 1, 2]) {
+      press(s, reel);
+      assert.deepEqual(said(s), line);
+    }
+  }
+  lever(s);
+  assert.deepEqual(said(s), ["M", "二人そろえば？", "vow-duo"]);
+  press(s, 0);
+  assert.deepEqual(said(s), ["M", "二人そろえば？", "vow-duo"]);
+  press(s, 1);
+  assert.deepEqual(said(s), ["N", "負けなし。", "vow-duo"]);
+  press(s, 2);
+  assert.deepEqual(said(s), ["", "", "vow-duo"]);
+});
+
+await test("取りこぼしと逆押しでは、チェリーが見えるまで何も言わない。前兆は残る", () => {
+  const missed = initial();
+  lever(missed, "middleCherry");
+  const quiet = said(missed);
+  const from = wrap(17 + 5);
+  const late = (wrap(missed.positions[0] - from) * period) / stopCount;
+  press(missed, 0, late);
+  assert(!showsMiddleCherry(missed));
+  assert.deepEqual(said(missed), quiet);
+  press(missed, 1);
+  assert.deepEqual(said(missed), quiet);
+  press(missed, 2);
+  assert(!showsMiddleCherry(missed));
+  assert.deepEqual(said(missed), ["M", "よし、ライブしよう！", undefined]);
+  assert.equal(missed.pledge?.left, 3);
+
+  const reversed = initial();
+  lever(reversed, "middleCherry");
+  press(reversed, 2);
+  press(reversed, 1);
+  assert.deepEqual(said(reversed), quiet);
+  press(reversed, 0);
+  assert(showsMiddleCherry(reversed));
+  assert.deepEqual(said(reversed), ["M", "よし、ライブしよう！", undefined]);
+});
+
+await test("前兆中のレア役・天井・規定Gでは当選も会話も変わらない。設定0は前兆に入らない", () => {
+  const s = initial();
+  s.returning = true;
+  game(s, "middleCherry");
+  s.since = 249;
+  s.ceiling = 250;
+  for (const role of ["strong", "middleCherry", "cherry"] as const) {
+    lever(s, role, 0.001);
+    assert(rareNavigation(s));
+    assert(!s.spin?.pledge && !s.spin?.cue && !s.spin?.park && !s.spin?.talk);
+    for (const reel of [0, 1, 2]) press(s, reel);
+    assert(!s.cue && !s.park && !s.boost);
+    assert.equal(s.returning, !!s.pledge);
+  }
+  assert.equal(s.verdict?.kind, "opening");
+  assert.equal(s.at, 1);
+
+  const closed = { ...initial(), setting: 0 as const };
+  game(closed, "middleCherry", 0.02);
+  assert.equal(closed.pledge, undefined);
+  assert.equal(closed.mode, "normal");
+});
+
+await test("変則押しで止まる抽選は前兆の後まで先送りし、前兆の3ゲームでは増やさない", () => {
+  const s = initial();
+  lever(s, "middleCherry");
+  for (const reel of [2, 1, 0]) press(s, reel);
+  assert.equal(s.penalty, 1);
+  while (s.pledge) {
+    lever(s, "");
+    assert.equal(s.spin?.idle, undefined);
+    for (const reel of [2, 1, 0]) press(s, reel);
+  }
+  assert.equal(s.verdict?.kind, "opening");
+  assert.equal(s.penalty, 1);
+});
+
+await test("公園・練習・特訓場からは、次のレバーで場面をつないで抜ける", () => {
+  const park = { ...initial(), liveEnded: true as const };
+  game(park);
+  const practice = initial();
+  game(practice, "practice8");
+  const room = {
+    ...initial(),
+    boost: maxStageGames,
+    boostView: "stage" as const,
+  };
+  for (const s of [initial(), park, practice, room]) {
+    game(s, "middleCherry");
+    assert(!s.park && !s.cue && !s.boost);
+    const held = reload(s);
+    assert(held.scene?.readout);
+    const old = sceneStage(displayedScene(held));
+    lever(held);
+    assert.equal(nextSceneCut(held, old, true, false), "return");
+    assert.equal(held.boostView, "");
+  }
+});
+
+await test("デバッグで別の結果を指定したら前兆を終える。不正な保存値は拒否する", () => {
+  const s = initial();
+  game(s, "middleCherry");
+  const other = reload(s);
+  game(other, "cz");
+  assert.equal(other.pledge, undefined);
+  assert.equal(other.mode, "cz");
+  for (const patch of [
+    { pledge: { left: 4, award: "at" } },
+    { pledge: { left: 2, award: "judge" } },
+    { mode: "rush" },
+    { cue: { track: "duo", left: 3, prize: "" } },
+  ])
+    assert.throws(() => readTransfer(malformed({ s: { ...s, ...patch } })));
+  lever(s);
+  assert.throws(() =>
+    readTransfer(malformed({ s: { ...s, spin: { ...s.spin, event: "at" } } })),
+  );
+});

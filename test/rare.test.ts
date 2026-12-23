@@ -47,14 +47,17 @@ await test("中段チェリーは1/16384で成立し、左中段に停止。初�
   assert.equal(t.centers[0], 2);
   assert(stop(t, 2));
   assert(stop(t, 1));
-  assert.equal(t.mode, "bonus");
-  assert.equal(t.at, 1);
-  assert.equal(t.bonusType, "opening");
+  assert.equal(t.mode, "normal");
+  assert.deepEqual(t.pledge, { left: 3, award: "at" });
   assert.equal(t.pay, 15);
   assert.equal(
     readTransfer(writeTransfer(snapshot(t))).s.meters[1].middleCherry,
     1,
   );
+  for (let i = 0; i < 3; i++) play(t, "miss");
+  assert.equal(t.mode, "bonus");
+  assert.equal(t.at, 1);
+  assert.equal(t.bonusType, "opening");
   assert.equal(play(initial(), "", 1 / 16384).role, "strong");
 });
 await test("中段チェリーの特典はAT中にダブル以上と上位CZ成功、上位CZ中にDUAL DRIVE", () => {
@@ -111,8 +114,10 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
 await test("通常時のロングフリーズ抽選も中段チェリーの停止形を維持", () => {
   const s = initial();
   play(s, "middleCherry", 0.02);
-  assert.equal(s.mode, "legend");
-  assert.equal(s.at, 1);
   assert.equal(s.centers[0], 2);
   assert.equal(s.pay, 15);
+  assert.equal(s.at, 0);
+  for (let i = 0; i < 3; i++) play(s, "miss");
+  assert.equal(s.mode, "legend");
+  assert.equal(s.at, 1);
 });

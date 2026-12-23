@@ -21,7 +21,17 @@ export function shotFor(
 
 // Moments shared by several stages keep their own framing. The pictures of a
 // single conversation are named after it.
-const moments = ["listen", "glance", "hands", "stick", "count", "park"];
+const moments = [
+  "listen",
+  "glance",
+  "hands",
+  "stick",
+  "count",
+  "park",
+  "vow-drum",
+  "vow-guitar",
+  "vow-duo",
+];
 export const isMoment = (art: string) => moments.includes(art);
 export const shotFile = (art: string) =>
   "assets/" + (isMoment(art) ? "cue-" : "talk-") + art + ".jpg";

@@ -309,9 +309,10 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     const s = { ...initial(), mode, left: 1 };
     assert(start(s, "", () => 0));
     assert.equal(s.spin!.role, "middleCherry");
-    assert.equal(s.spin!.event, mode !== "normal" ? "" : "legend");
+    assert.equal(s.spin!.event, "");
+    assert.equal(s.spin!.pledge, mode === "normal" ? "legend" : undefined);
     for (const i of [1, 0, 2]) assert(stop(s, i));
-    if (mode !== "normal") for (let i = 0; i < 3; i++) round(s, "miss");
+    for (let i = 0; i < 3; i++) round(s, "miss");
     assert.equal(s.mode, "legend");
     assert.equal(s.judge?.drive, true);
     round(s, "miss");
@@ -400,6 +401,7 @@ await test("DUAL確定とJUDGEは10Gを消費せず、復元後も告知レバ�
   for (const flag of ["legend", "middleCherry"] as const) {
     let s = initial();
     round(s, flag, 0.01);
+    while (s.pledge) round(s, "miss");
     const prize = s.verdict;
     assert.equal(prize?.kind, "legend");
     assert(start(s, "replay", () => assert.fail("確定Gの先行上乗せ")));

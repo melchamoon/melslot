@@ -152,7 +152,7 @@ await test("次の誘いや直撃に前の鍵を持ち越さない。直撃の�
   delete s.reply;
   assert.equal(spoken(s), key[0]);
   for (const reel of [0, 1, 2]) assert(stop(s, reel));
-  assert.notEqual(s.mode, "normal");
+  assert.equal(s.pledge?.left, 3);
   assert(start(s, "miss", () => 0.98));
   for (const reel of s.spin?.nav ?? [0, 1, 2]) assert(stop(s, reel));
   assert.equal(s.boostTalk, undefined);

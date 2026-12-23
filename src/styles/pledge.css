@@ -1,0 +1,162 @@
+/* The rainbow frame of a promised bonus. It answers the lever at once and
+   fades only when the reels have announced the award. */
+#pledge {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 260ms ease-out,
+    visibility 0s 260ms;
+}
+main[data-pledge] #pledge {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 90ms ease-out;
+}
+
+/* A cherry that missed the reels. The scene behind it stays bright. */
+#pledgeOmen {
+  position: absolute;
+  z-index: 3;
+  top: 39%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 30cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    #fffef8,
+    #ffe9c8d9 46%,
+    #ffb3c480 72%,
+    transparent
+  );
+  &[hidden] {
+    display: none;
+  }
+  > img {
+    width: 62%;
+    filter: drop-shadow(0 0.6cqw 1.2cqw #7a0f2c80);
+  }
+}
+main:not([data-calm]) #pledgeOmen[data-enter] {
+  animation: omen-in 340ms cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes omen-in {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+  58% {
+    opacity: 1;
+    scale: 0.92;
+  }
+}
+
+.pledge-light {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 74% at 17% 104%,
+    #fff6e6b8,
+    #ffc9d66b 46%,
+    transparent
+  );
+  animation: pledge-glow 1700ms ease-out both;
+  &[data-kind="vow"] {
+    background: radial-gradient(
+      ellipse 78% 60% at 50% 104%,
+      #fff6ecc7,
+      #ffd2e670 52%,
+      transparent
+    );
+  }
+  > i {
+    position: absolute;
+    bottom: -4cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      #fffdf4,
+      #ffe7bcb8 34%,
+      transparent
+    );
+    animation: pledge-bead ease-out both;
+  }
+}
+@keyframes pledge-glow {
+  from {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pledge-bead {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  22% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), var(--rise)) scale(0.7);
+  }
+}
+main[data-calm] .pledge-light {
+  display: none;
+}
+main[inert] :is(.pledge-light, .pledge-light > i, #pledgeOmen) {
+  animation-play-state: paused;
+}
+
+/* The vow stands on the picture in bright letters. No dark band and no
+   lines from the edges: nothing here is still in question. */
+#suspense[data-motif="vow"] {
+  --accent: #ff8fc0;
+  bottom: 4.4cqw;
+  font: 850 6.6cqw / 1.2 var(--font-caption);
+  color: #fff;
+  &::before {
+    inset: -9cqw 0 -4.4cqw;
+    background: linear-gradient(transparent, #ffeef66b 36%, #ffe3f1c2);
+    mask-image: none;
+  }
+  &::after {
+    display: none;
+  }
+  & b {
+    letter-spacing: 0.02em;
+    -webkit-text-stroke: 1.7cqw #c3185b;
+    text-shadow: none;
+    filter: drop-shadow(0 0.5cqw 0 #6d0b3a) drop-shadow(0 0 1.8cqw #ffe3f0);
+  }
+}
+main:not([data-calm]) #suspense[data-motif="vow"][data-enter] b {
+  animation: vow-in 300ms cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes vow-in {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.96;
+  }
+}

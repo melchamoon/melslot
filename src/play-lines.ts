@@ -13,6 +13,7 @@ import { parkCall, parkLine } from "./night-park.ts";
 import { invitation, rareInvite } from "./training-room.ts";
 import { rareRole } from "./engine/rules.ts";
 import { inviting, storyBeat, talkPool } from "./talk-pool.ts";
+import { pledgeLine, vowArt } from "./pledge-lines.ts";
 import { practiceBeat, talkArt, talkBeat, validChoice } from "./talks.ts";
 
 export interface Line extends Beat {
@@ -61,6 +62,7 @@ export function rareNavigation(s: GameState): boolean {
     return false;
   const park = parkDisplay(s);
   if (
+    s.pledge ||
     s.judge ||
     s.amount ||
     s.verdict ||
@@ -119,7 +121,7 @@ export function closingReply(s: GameState): GameState["reply"] {
     return undefined;
   const game = s.games + 1;
   // The song has its own caption between two games.
-  if (spin.talk && !talkPool(s)?.startsWith("song."))
+  if (spin.talk && !spin.pledge && !talkPool(s)?.startsWith("song."))
     return { game, ...spin.talk, strong: talkStrong(s) };
   const { text, speaker, strong } = playLine(s);
   if ((speaker !== "M" && speaker !== "N") || !published.has(speaker + text))
@@ -169,6 +171,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
 
 // Pictures the rest of this conversation can show, for fetching ahead.
 export function comingArt(s: GameState) {
+  if (s.spin?.pledge || s.pledge) return vowArt;
   const invite = invitation(s);
   const choice = invite ?? s.spin?.talk;
   const names = choice ? talkArt(choice) : [];
@@ -179,6 +182,8 @@ export function comingArt(s: GameState) {
 }
 
 export function playLine(s: SceneView): Line {
+  const promise = pledgeLine(s);
+  if (promise) return { ...line(), ...promise };
   if (s.mode === "finale" || s.mode === "legend" || s.spin?.nav || songEnded(s))
     return line();
   return s.practiceNext ? practiceCall(s) : currentLine(s);

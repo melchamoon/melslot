@@ -482,11 +482,10 @@ async function middleCherryResult(page: Page) {
     coins: 512,
     totalIn: 3,
     totalOut: 15,
-    at: 1,
   });
 }
 
-test("中段チェリーの第1停止から左下スイカを表示。15枚の入賞とボーナス直行は再読込でも維持", async ({
+test("中段チェリーの第1停止から左下スイカを表示。15枚の入賞と前兆は再読込でも維持", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -511,10 +510,10 @@ test("中段チェリーの第1停止から左下スイカを表示。15枚の�
   const settled = await read(page);
   expect(settled).toMatchObject({
     games: 1,
-    mode: "bonus",
-    bonusType: "opening",
-    left: 100,
-    verdict: { won: true, kind: "opening", clip: "live" },
+    mode: "normal",
+    at: 0,
+    pledge: { left: 3, award: "at" },
+    verdict: null,
   });
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".lcd")).not.toContainText(/チェリー|セッション目/);

@@ -62,6 +62,6 @@ export function winCues(
     list.push(["invitation", cue ? answer : undefined]);
   // The session and ST questions already have a heavy third stop.
   if (before?.mode === "normal" && s.verdict && !pendingSession(s.verdict))
-    list.push(["question"]);
+    list.push([before.pledge ? "victory" : "question"]);
   return list;
 }

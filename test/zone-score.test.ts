@@ -151,9 +151,19 @@ await test("公園での直撃は当落待ちの途中で復元しても曲を�
   const before = beforeSettlement(s);
   for (const i of [0, 1, 2]) assert(stop(s, i));
   holdScene(s, before);
-  assert(!s.park && s.verdict?.won);
+  assert(!s.park && s.pledge);
   const held = readTransfer(writeTransfer(snapshot(s))).s;
   assert.equal(musicPlan(held).mode, "park");
+  while (held.pledge) {
+    assert(start(held, "bell"));
+    delete held.scene;
+    assert.equal(musicPlan(held).mode, "normal");
+    const shown = beforeSettlement(held);
+    for (const i of [0, 1, 2]) assert(stop(held, i));
+    holdScene(held, shown);
+    assert.equal(musicPlan(held).mode, "normal");
+  }
+  assert(held.verdict?.won);
   assert(start(held, "bell"));
   delete held.scene;
   assert.equal(musicPlan(held).mode, "prologueBonus");

@@ -7,6 +7,7 @@ import { pointDraw, prologueSkill } from "./gifts.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { direct, nextCeiling, normalDraw } from "./normal.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
+import { drawPledge, pledgeTurn, type Pledge } from "./pledge.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
@@ -55,21 +56,17 @@ export function leftFirst(s: GameState) {
     !s.judge &&
     !s.amount &&
     !s.spin?.nav &&
+    !pledgeTurn(s) &&
     ["normal", "cz", "extra", "rush"].includes(s.mode)
   );
 }
 // An announcement and a running challenge keep their own course. The idle
 // game waits for the first ordinary one after them.
 function takePenalty(s: GameState, verdict: GameState["verdict"]) {
-  if (!s.penalty || verdict || s.hold || s.rematch || !leftFirst(s))
+  if (!s.penalty || verdict || s.hold || s.rematch || s.pledge || !leftFirst(s))
     return false;
   if (!--s.penalty) delete s.penalty;
   return true;
-}
-function cherryAward(s: GameState, rng: Random): Outcome {
-  if (s.mode === "normal" || s.mode === "cz")
-    return rng() < 0.125 ? "legend" : "at";
-  return "";
 }
 function resultCenters(role: Role, rng: Random) {
   // Preserve the three independent reel draws on a miss. Only the stop
@@ -143,7 +140,9 @@ export function drawSpin(
     role === "bell" &&
     (force === "common" || (!force && rng() < commonBellShare(s.setting)));
   const idle = !force && !czPreset && takePenalty(s, verdict);
-  let event: Outcome, rush: RushDraw | null | undefined;
+  let event: Outcome,
+    rush: RushDraw | null | undefined,
+    pledge: Pledge["award"] | undefined;
   const ceilingOnly =
     s.setting === 0 && (s.mode === "normal" || s.mode === "cz");
   const ceilingDrive =
@@ -152,6 +151,8 @@ export function drawSpin(
   const section =
     (s.mode === "extra" || s.mode === "cz") &&
     (!force || isRole(force) || force === "common");
+  // Only a requested result leaves the promise. A role plays within it.
+  if (force && !isRole(force) && force !== "common") delete s.pledge;
   if (idle) {
     event = "";
   } else if (section && sessionEntry(verdict)) {
@@ -161,6 +162,8 @@ export function drawSpin(
     event = drawSection(s, lotteryRole({ role, common }), rng, czPreset);
   } else if (ending || deciding || upperReveal) {
     event = "";
+  } else if (s.pledge) {
+    event = drawPledge(s, s.pledge);
   } else if (force === "common") {
     // A forced common bell still advances an in-progress ST story.
     if (s.mode === "rush") rush = rushDraw(s, role, rng);
@@ -184,8 +187,9 @@ export function drawSpin(
           : "miss";
   } else if (ceilingDrive) {
     event = "legend";
-  } else if (role === "middleCherry" && s.mode !== "rush" && !ceilingOnly) {
-    event = cherryAward(s, rng);
+  } else if (role === "middleCherry" && s.mode === "normal" && !ceilingOnly) {
+    pledge = rng() < 0.125 ? "legend" : "at";
+    event = "";
   } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
@@ -197,7 +201,7 @@ export function drawSpin(
   if (
     !section &&
     !ceilingDrive &&
-    role !== "middleCherry" &&
+    !s.pledge &&
     event === "legend" &&
     s.mode !== "extra"
   )
@@ -238,6 +242,7 @@ export function drawSpin(
         : null,
   };
   if (role === "bell" && common) s.spin.common = true;
+  if (pledge) s.spin.pledge = pledge;
   if (verdict) s.spin.verdict = verdict;
   if (idle) {
     s.spin.idle = true;
@@ -263,7 +268,7 @@ export function drawSpin(
     if (skill) s.spin.openingSkill = skill;
   }
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
-  if (s.mode === "normal" && !event)
+  if (s.mode === "normal" && !event && !pledge && !s.pledge)
     normalDraw(s, s.spin, rng, origin ? parkPreset : undefined, skipParkGate);
   rollLegend(s, s.spin, rng);
   const consumption = bonusConsumption(s.spin);

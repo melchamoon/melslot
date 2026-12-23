@@ -123,6 +123,7 @@ function dailyScene(s: GameState) {
   return (
     s.mode === "normal" &&
     !s.cue &&
+    !s.pledge &&
     !s.spin?.verdict &&
     !parkDisplay(s) &&
     boostPhase(s) !== "stage"

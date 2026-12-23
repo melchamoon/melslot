@@ -38,7 +38,9 @@ for (const setting of [1, 6] as const) {
             const p = parkDisplay(s);
             // A direct AT or middle cherry replaces the park destination.
             if (!s.spin?.park) {
-              assert(["at", "legend"].includes(s.spin!.event));
+              assert(
+                s.spin!.pledge ?? ["at", "legend"].includes(s.spin!.event),
+              );
               continue entry;
             }
             assert(p);

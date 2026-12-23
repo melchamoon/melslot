@@ -14,6 +14,7 @@ import type {
   Verdict,
 } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
+import { settlePledge } from "./pledge.ts";
 import { finalSong, inPractice } from "./practice.ts";
 import { boostPhase, settleBoost } from "./boost.ts";
 import { settleTalk } from "../training-room.ts";
@@ -288,6 +289,7 @@ export function advanceGame(s: GameState, spin: Spin) {
   if (spin.idle) return;
   // The success announcement settles its payout before the new ST starts.
   if (spin.verdict?.kind === "upper") return;
+  if (settlePledge(s, spin)) return;
   const { event, role, track } = spin;
   const songCleared = finalSong(s);
   if (s.mode === "finale") {

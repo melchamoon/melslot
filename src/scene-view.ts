@@ -2,6 +2,7 @@ import { maxStageGames } from "./engine/boost.ts";
 import { flightOver } from "./engine/legend.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
+import { pledgeWaiting } from "./engine/pledge.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
 import {
   beforeReadout,
@@ -28,6 +29,7 @@ export function beforeSettlement(s: GameState): SceneHold {
     readout: beforeReadout(s),
     ...(cue ? { cue } : {}),
     ...(parkTurn ? { parkTurn } : {}),
+    ...(s.pledge && s.spin?.event ? { pledge: true } : {}),
     ...(s.hold?.story ? { story: s.hold.story } : {}),
     ...(announcedVictory(s.hold) ? { guaranteed: true } : {}),
     ...(s.legend ? { legend: s.legend } : {}),
@@ -56,6 +58,12 @@ export function holdScene(s: GameState, before: SceneHold) {
   if (verdict) {
     const kind = questionKind(s, before);
     if (kind) before.hotQuestion ??= questionColor(kind, verdict.won);
+    s.scene = before;
+    return;
+  }
+  // The cherry has settled. Its stage stays, readouts and all, until the
+  // lever that starts the promise.
+  if (pledgeWaiting(s)) {
     s.scene = before;
     return;
   }
@@ -133,7 +141,8 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     !old ||
     !s.games ||
     s.spin ||
-    (s.verdict && (!old.readout || !validReadout(old.readout, s))) ||
+    ((s.verdict || pledgeWaiting(s)) &&
+      (!old.readout || !validReadout(old.readout, s))) ||
     !modes.includes(old.mode) ||
     !phases.includes(old.phase) ||
     !bonusTypes.includes(old.bonusType) ||
@@ -156,7 +165,7 @@ export function restoreScene(s: GameState, old?: SceneHold) {
   }
   if (
     old.parkTurn !== undefined &&
-    (!s.verdict?.won ||
+    (!(s.verdict?.won || pledgeWaiting(s)) ||
       old.mode !== "normal" ||
       old.cue ||
       !Number.isSafeInteger(old.parkTurn) ||
@@ -164,6 +173,14 @@ export function restoreScene(s: GameState, old?: SceneHold) {
       old.parkTurn > maxStageGames)
   )
     delete old.parkTurn;
+  if (
+    old.pledge !== true ||
+    old.mode !== "normal" ||
+    old.cue ||
+    !s.verdict?.won ||
+    (s.verdict.kind !== "opening" && s.verdict.kind !== "legend")
+  )
+    delete old.pledge;
   // A display hint may repeat a public ST story, never invent one.
   if (
     old.mode !== "rush" ||

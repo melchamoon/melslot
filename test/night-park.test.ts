@@ -75,7 +75,8 @@ await test("1・101・251・401・601Gで入園。旧規定Gは通常、特訓�
     const s = initial();
     spin(s, flag);
     assert.equal(s.park, null);
-    assert.notEqual(s.mode, "normal");
+    if (flag === "middleCherry") assert.equal(s.pledge?.left, 3);
+    else assert.notEqual(s.mode, "normal");
   }
   const s = initial();
   s.since = 249;
@@ -254,7 +255,7 @@ await test("レア役とスタンプは予定を短縮せず昇格。最終ゲ�
   assert.equal(stamped.park?.cue?.prize, "");
   assert.equal(stamped.cue, null);
   spin(stamped, "middleCherry");
-  assert.equal(stamped.mode, "bonus");
+  assert.equal(stamped.pledge?.left, 3);
   assert.equal(stamped.park, null);
 });
 
@@ -332,7 +333,7 @@ await test("直撃の煽り中は公園の背景だけを残す。通常時の�
   finish(s);
   holdScene(s, before);
   assert.equal(s.park, null);
-  assert.equal(s.mode, "bonus");
+  assert.equal(s.pledge?.left, 3);
   assert.deepEqual(parkDisplay(displayedScene(reload(s))), p);
   assert(start(s, "bell"));
   assert.equal(parkDisplay(s), null);

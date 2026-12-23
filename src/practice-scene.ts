@@ -15,6 +15,7 @@ import {
   practiceCheckpoint,
   songEnded,
 } from "./engine/practice.ts";
+import { pledgeWaiting } from "./engine/pledge.ts";
 import type { Cue, GameState, Hint } from "./engine/types.ts";
 
 const phrases = {
@@ -128,7 +129,8 @@ function review(c: Cue) {
   return undefined;
 }
 function notice(s: GameState, c: Cue) {
-  if (s.resultNotice || !$("suspense").hidden) return undefined;
+  if (s.resultNotice || pledgeWaiting(s) || !$("suspense").hidden)
+    return undefined;
   // The next lever announces a new stamp card after the common failure.
   if (songEnded(s)) return ["failed", "もう一歩…", ""];
   return inPractice(c) && (!s.spin || practiceChange(s))

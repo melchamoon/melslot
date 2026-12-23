@@ -20,6 +20,7 @@ import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
 import { practiceDisplay } from "./engine/practice.ts";
+import { showPledge } from "./pledge-view.ts";
 import { displayPractice } from "./practice-scene.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
@@ -171,11 +172,14 @@ export function setScene(
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("trainingRoom").hidden =
     location !== "training-room" || aligning || judging;
+  showPledge(settled, auto);
   showExchange(
     s,
-    aligning ||
-      !!settled.run ||
-      (judging && s.mode !== "cz" && s.mode !== "extra"),
+    // The last picture of the promise carries its vow and the reversal.
+    !settled.scene?.pledge &&
+      (aligning ||
+        !!settled.run ||
+        (judging && s.mode !== "cz" && s.mode !== "extra")),
     settled,
     recap,
   );

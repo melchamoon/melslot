@@ -25,6 +25,7 @@ import type {
 import { restorePremiere } from "./premiere.ts";
 import { restoreScenery } from "./scenery.ts";
 import { validatePark } from "./engine/park.ts";
+import { restorePledge } from "./engine/pledge.ts";
 import {
   restoreBoost,
   maxStageGames,
@@ -375,6 +376,7 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   if (Number.isSafeInteger(saved.penalty) && saved.penalty! > 0)
     s.penalty = saved.penalty;
   validatePark(s);
+  restorePledge(s, saved);
   restoreBoost(s);
   restoreTalk(s, saved);
   validateStory(s);

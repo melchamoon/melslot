@@ -99,7 +99,8 @@ export function cabinetReadout(
     count.textContent =
       view.mode === "normal"
         ? cue
-          ? practiceCount(cue, !!view.spin, view)
+          ? // A held scene keeps the cue from before its finished game.
+            practiceCount(cue, !!(view.spin || s.scene), view)
           : (s.scene?.readout
               ? view.since + 1
               : s.since + Number(!!view.spin)) + " G"

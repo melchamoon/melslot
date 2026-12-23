@@ -26,7 +26,7 @@ type Contest = Extract<Verdict, { won: false }>["kind"];
 // Capture the last actual challenge before settlement changes the zone.
 // A plain miss, the start of HOLD and interrupted challenges never qualify.
 export function finalContest(s: GameState, spin: Spin): Contest | null {
-  if (spin.event || spin.idle) return null;
+  if (spin.event || spin.idle || spin.pledge) return null;
   if (finalSong(s)) return "song";
   if (s.mode === "cz" && s.left === (s.run ? 0 : 1))
     return s.high ? "high" : "cz";

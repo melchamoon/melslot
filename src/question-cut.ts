@@ -1,9 +1,12 @@
 import { inPractice } from "./engine/practice.ts";
 import type { SceneHold } from "./engine/types.ts";
+import { vow } from "./pledge-lines.ts";
 import { stories } from "./st-story.ts";
 
 // The outgoing scene determines which question to ask.
 export function questionCut(old: SceneHold | undefined) {
+  // A promised bonus has nothing to ask.
+  if (old?.pledge) return { motif: "vow", line: vow };
   if (old?.cue && !inPractice(old.cue))
     return { motif: "song", line: "最後の一音は…!?" };
   if (old?.story)

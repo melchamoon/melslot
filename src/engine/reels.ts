@@ -71,6 +71,12 @@ export function leftVictory(s: GameState, spin: Spin) {
       (role === "melon" ? 4 : 2)
   );
 }
+// Only from the stopped left reel, never from the role that was drawn.
+export function showsMiddleCherry(s: Pick<GameState, "spin" | "positions">) {
+  return (
+    (!s.spin || s.spin.stopped.includes(0)) && symbolAt(0, s.positions[0]) === 2
+  );
+}
 const windows = strips.map((row, i) =>
   row.map((_, p) => {
     const view = rows.map((r) => symbolAt(i, p, r));
