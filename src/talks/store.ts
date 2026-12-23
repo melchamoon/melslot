@@ -1,3 +1,5 @@
+export const call = "これ食べたら、練習しよう！";
+
 export const daily = `
 which-ice #ice | M アイス、どっちにしよ？ | = | N 私はいつもの。
 dark-out | N 外、すっかり暗いね。 | = | M お店だけ明るい！
@@ -46,26 +48,49 @@ alone #ice | M:shy 一人だと、アイス選べないんだ。 | = | N:sly 二
 
 export const rare = `
 sign-flicker | M:surprise 看板、ちかちかした！ || N:sly 何か言いたいのかな。 || N 虫が止まってただけだね。
+! N:sly 練習の時間、って合図かな。 || M:laugh 「練習しろー」だって！
 extra | N ひとつ、多く入ってる。 || M:joy おまけだ！　いい予感！ || N 返してきた。お礼言われたよ。
+! M:joy 返しに行って、練習ね！ || N:sly いい練習になる予感、かな。
 cap | M:surprise ふたの裏に矢印！ || N どっち向き？ | = | M:sly あっち！ || M:laugh 回したら向き変わっちゃった！
+! N:sly 指してるのは、練習かな。 || N:laugh あっちは、練習のほうだね。
 parked | N 見慣れない車が止まったね。 || M:sly 楽器、積んでるかも！ || N お届け物の車だった。
+! M:joy 私たちは、練習へ発車！ || N:focus 私たちも、負けずに練習だね。
 two-cups ~near | N:shy 飲み物、二人分買ってきた。 | = | M:surprise 持ち歩くやつだ！ || N:sly 少し歩こうと思って。 || N:shy ……座って飲もうか。
+! N:shy 練習に持っていこう。 || M:joy 練習まで、歩こ！
 gloves ~near | M:sly 手、あっためとこ！ || N:focus 大事だね、指は。 || M:laugh 肉まんで、あっためただけ！
+! N:sly 練習の準備、だね。 || M:joy 温かいうちに、練習しよ！
 melting-fast ~hot #ice | M:focus 早く食べちゃお！ | = | N:surprise どうしたの、急に。 || M:sly 食べたら、行くよ！ || M:panic 頭、きーん……！
+! M:joy 食べたら、練習したいの！ || N:focus 練習だね。すぐ食べる。
 note-wall | N 掲示板に二人組の絵がある。 || M:joy 私たちみたい！ || N 迷子の猫、二匹だったね。
+! M:joy 私たちも二人組！　練習だ！ || N:shy じゃあ、二人で練習だね。
 cloud-gone | M:joy 雲、どいてくれた！ || N 月明かりで歩けるね。 || N:sad また隠れちゃった。
+! N:joy 練習に行く道、明るいね。 || M:joy 練習まで、お月見だ！
 map-stand ~near | N 地図の前で、よく止まるね。 | = | M:sly 作戦を立ててるの！ || N:sly その作戦、乗るよ。 || M:laugh 現在地がわからなかった！
+! N:sly その作戦、練習でしょ。 || M:joy 作戦名は、今から練習！
 bag-tie ~near | M:focus 袋、きゅっと結んだ！ || N もう移動するの？ | = | M:sly ひみつ！ || M:shy お菓子、こぼれないようにね。
+! N もう練習に行くんだね。 || N:laugh 顔に「練習」って書いてある。
 song-in-shop #hum | N 中で流れてる曲、速いね。 || M:joy 足が前に出ちゃう！ || N 自動扉、開いちゃったね。
+! M:joy 練習のテンポだ！　行こ！ || N:laugh 練習のほうに出てるね。
 last-sip ~hot | N:focus 飲み終わった？ | = | M:focus あとひとくち。 || N:joy じゃあ、行こっか。 || N:sly おかわり、いる？
+! N:focus 飲んだら、練習しよう。 || M:joy うん、練習に！
 three-coins | M:surprise 十円玉が縦に立った！ || N 今日は何でもできそうだね。 || M:sad くしゃみで倒れちゃった。
+! N:joy 記念に、練習していこうか。 || M:joy 苦手な曲、練習しよ！
 look-same ~near #signal | N …… | M:sly ……あっち？ || N:sly ……あっち。 || N:laugh ごみ箱のことだよ。
+! N:sly うん。練習のほう。 || M:joy 練習だね。行こ！
 cat-visit | M 猫が一回、振り返った！ || N ついてこいって顔だね。 || N 塀の上は、行けないな。
+! N:laugh 練習、聴いていくかな。行こう。 || M:joy 練習までついてこ！
 hood ~hot | N:focus …… | M:surprise ナギがフードかぶった！ || N:sly 見つからないようにね。 || N:shy 寒かっただけ。
+! N:focus 練習に、集中したくて。 || M:sly ひみつの練習だ！
 crossing | N 信号、ずっと青だね。 || M:joy 今のうちだ！ || M:laugh 着く前に赤になった！
+! M:joy 練習まで、まっすぐ行こ！ || N:focus うん。渡ったら、練習だね。
 hot-can | M:joy あったかい缶、当てるね！ || N:shy ……目が覚めた。どこ行く？ || N:shy ……眠くなってきた。
+! N:shy 指、動くよ。練習しよう。 || M:joy 練習！　目が覚めるやつ！
 light-line ~near | M:focus 明かり、道の奥まで続いてる。 || N:sly 端まで行ってみようか。 || N 三本目で、引き返したね。
+! N:focus あの先で、練習しようか。 || M:joy 端まで行ったら、練習ね！
 lid ~hot | M:focus ナギ。明日の分も食べて。 | = | N:surprise 力、いるの？ || M:joy すっごくいる！ || M:shy 全部、私が食べちゃった。
+! M:joy いるよ！　練習だもん！ || N:joy じゃあ、練習で出そう。
 door-open | N 誰もいないのに、扉が開いた。 || M:sly お先にどうぞ、だって！ || N:laugh める、足が出てたよ。
+! M:joy 練習にどうぞ、だって！ || N:sly じゃあ、練習に行こうか。
 gaze ~hot #signal | M:focus@invite-eyes …… | = | N:focus …… | N:sly ……食べ終わった？ || M:focus うん。いつでも！ || N:shy ……デザート、忘れてた。
+! M:focus ……練習、いく？ || N:focus よし、今から練習。
 `;

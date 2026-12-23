@@ -6,10 +6,14 @@ import { shotFile } from "../src/cue-shot.ts";
 import { dailyLocations } from "../src/daily-stage.ts";
 import { expressionFor } from "../src/expression.ts";
 import type { Beat, Talk } from "../src/talk-script.ts";
-import { talkPools, talks } from "../src/talks.ts";
+import { practiceBeat, talkPools, talks } from "../src/talks.ts";
 
-const spoken = ({ turns, endings }: Talk): Beat[] => [
-  ...new Set([...turns.flat(), ...endings.map(({ beat }) => beat)]),
+const spoken = ({ turns, endings, practice }: Talk): Beat[] => [
+  ...new Set([
+    ...turns.flat(),
+    ...endings.map(({ beat }) => beat),
+    ...practice,
+  ]),
 ];
 const voices = (talk: Talk) =>
   spoken(talk).flatMap((beat) => [beat, ...(beat.aside ? [beat.aside] : [])]);
@@ -78,6 +82,47 @@ await test("重み・枝・段階は抽選と停止操作で扱える値だけ",
     if (pool.startsWith("invite."))
       for (const tone of ["calm", "near", "hot"])
         assert(list.filter((talk) => talk.tone === tone).length >= 3, pool);
+});
+
+await test("練習へ進む時の第3停止は、第2停止を聞いた側が返す。よく続く会話には専用のひと言がある", () => {
+  const shared = new Set<string>();
+  for (const [pool, list] of talkPools) {
+    const invite = pool === "key" || pool.startsWith("invite");
+    const room = pool.startsWith("studio");
+    const own = invite ? 2 : pool === "studio.rare" ? 1 : 0;
+    for (const { id, turns, endings, practice } of list) {
+      assert.equal(practice.length, own, id);
+      for (const [turn, beats] of turns.entries()) {
+        const [, , second, third] = beats;
+        const call = practiceBeat(id, turn)!;
+        const { speaker } = second.aside ?? second;
+        assert.equal(call.speaker, speaker === "M" ? "N" : "M", id);
+        assert.match(call.text, room ? /せーの|合わせ/ : /練習/, id);
+        assert.notEqual(call.text, third.text, id);
+        // The words show no picture that this game would not have shown. The
+        // training room always ends on the raised sticks.
+        if (room) assert.equal(call.art, "count", id);
+        else assert([second.art, third.art].includes(call.art), id);
+        if (turn >= own) shared.add(call.text);
+        else
+          assert.deepEqual(call, {
+            ...practice[turn],
+            ...(room ? { art: "count" } : {}),
+          });
+      }
+      for (const ending of endings)
+        assert.doesNotMatch(ending.id, /^(miss|practice2?)$/, id);
+    }
+  }
+  // One for each place, one for the training room and one for any other talk.
+  assert.equal(shared.size, Object.keys(dailyLocations).length + 2);
+  const scripted = new Set(
+    [...talks.values()].flatMap(voices).map(({ text }) => pure(text)),
+  );
+  for (const text of shared) {
+    assert(text.length <= 17, text);
+    assert(!scripted.has(pure(text)), text);
+  }
 });
 
 await test("台詞は吹き出しに収まる長さで、遊技の用語や使わない設定を語らない", () => {
@@ -171,9 +216,15 @@ function characters(path: string) {
 }
 
 await test("会話のすべての文字が、液晶と通常表示の同梱書体に入っている", () => {
-  const text = new Set(
-    [...talks.values()].flatMap(voices).flatMap((v) => Array.from(v.text)),
-  );
+  const lines = [...talks.values()].flatMap((talk) => [
+    ...voices(talk),
+    ...talk.turns.map((_, turn) => practiceBeat(talk.id, turn)!),
+  ]);
+  const text = new Set(lines.flatMap((line) => Array.from(line.text)));
+  // The other scripts are short enough to check with their whole source.
+  for (const name of ["night-park", "st-voices", "play-lines"])
+    for (const c of readFileSync("src/" + name + ".ts", "utf8"))
+      if (c.trim()) text.add(c);
   for (const font of ["rocknroll", "noto-sans-jp"]) {
     const known = characters("public/fonts/" + font + ".woff2");
     const missing = [...text].filter((c) => !known.has(c.codePointAt(0)!));

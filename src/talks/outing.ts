@@ -1,3 +1,5 @@
+export const call = "遊んだあとは、練習しよう！";
+
 export const daily = `
 waited | M ナギ、お待たせ！ | = | N 私も今来たところ。
 outfit | N その服、似合ってるね。 | = | M えへへ、ありがと！
@@ -46,26 +48,49 @@ hairpin | M:sly このピン、ナギのと似てる！ | = | N:shy ……緑に
 
 export const rare = `
 flyer ~near | M:surprise 風でチラシが飛んできた！ | = | N 小さいライブの案内だ。 || M:joy この日、行ってみたい！ || N:sad 昨日までだったね。
+! M:joy いいな！　練習したい！ || N:sly 私は、今すぐ練習したいな。
 clock-tower | N 広場の時計が鳴ったね。 || M:sly 約束の時間……？ || N:laugh 約束、してないよ。
+! M:joy よし、練習の時間！ || N:sly 練習の約束、だよね。
 rack-end | M 端っこに、変な看板！ || N 「この先」だけだね。 | = | M:joy 行くしかない！ || N この先、駐車場だった。
+! N:shy 気になるけど、練習しない？ || N:joy じゃあ、この先で練習しよう。
 cancel ~hot | N:focus このあとの予定、消した。 | = | M:surprise 分刻みのを！？ || N:sly もっと行きたい所、できたから。 || N:shy ……お昼寝、入れようかな。
+! N:focus 全部、練習にしよう。 || M:joy それ、練習でしょ！
 ticket-found | M:surprise ポケットに半券が二枚！ || N 前に行ったところだね。 || N:joy いい思い出、出てきたね。
+! N:focus 次は出る側で。練習しよう。 || M:focus 今度は立ちたい！　練習！
 music-far ~near #hum | N:focus 今の低い音、聞こえた？ | = | M:focus おなかに来た！ || M:joy 音のするほうへ！ || N 工事だったね。お疲れさまです。
+! N:joy 練習したくなる音だね。 || N:sly 私たちは、練習のほうへ。
 balloon-go | M 風船があっちに飛んでく！ || N:sly 追いかける？ || N 空の迷子に、手を振ったよ。
+! N:laugh 練習のほうに飛んでくね。 || M:joy 追いかけて、そのまま練習！
 new-bag ~near | N:doubt その袋、スティックの形だね。 || M:sly 開けるのは着いてから！ || M:shy 長いパンでした。
+! M:smug 練習で開けるの！ || N:sly 練習で使うんでしょ。
 detour-street | N この道、一本入ると静かだね。 || M:joy 秘密の道、発見！ || N 表通りに戻ってきたね。
+! M:joy ここから、練習に抜けよ！ || N:sly 練習への近道に、しようか。
 umbrella-point | M 傘が倒れた！　あっち向き！ || N 行き先、傘任せにする？ || N:laugh 自分の家の方角だった。
+! N:laugh 練習に行け、って傘だね。 || M:joy 傘も練習って言ってる！
 hands-free ~hot | M:focus 荷物、預けてきた！ | = | N:surprise 両手、空けたの？ || M:joy ナギも預けて！ || M:laugh お昼、両手で食べたくて！
+! M:joy うん！　練習するため！ || N:laugh ギターは練習で使うよ。
 glint | N:surprise 上の窓で何か光った。 || M:sly 見られてる……！ || N 窓ふきの人だった。
+! M:joy 練習の合図だ、きっと！ || N:sly 見られる前に、練習だね。
 walk-fast ~near | N 今日、歩くの速いね。 | = | M:sly 気づいちゃった？ || N:focus 合わせるよ。どこまで？ || M:shy お手洗い、探してた！
+! N:sly 練習、したいんでしょ。 || M:joy 練習するとこまで！
 street-sax #count | M:surprise あの人、こっちに会釈した！ || N:sly 次はそっち、って顔だね。 || N:joy 一曲聴いて、拍手したね。
+! N:joy いい音だった。練習しよう。 || M:focus 受けて立つ！　練習だ！
 lost-glove | N 片方だけの手袋だ。 || M:focus もう片方、探しに行こ！ || N 掲示板に留めておいたよ。
+! M:joy 届けて、練習しよ！ || N 見つけたら、練習だね。
 shoelace-tie ~near | M:focus 靴ひも、二重に結んだ！ || N 走る気だね。 | = | N:focus 私も結ぶ。 || M:laugh ほどけなくなった！
+! N:focus 準備よし。練習に行こう。 || M:joy 結んだら、練習まで！
 photo-back #photo | N この写真、後ろに何か写ってる。 || M:surprise 拡大して！　……扉？ || N お店の倉庫だったね。
+! M:joy 練習中の私たちも撮ろ！ || N:sly 練習の扉、かもね。
 silent-nod ~hot #signal | M …… | N …… | = | M:focus ……今日、だよね。 || N:joy うん。今日だね。 || M:laugh 特売の日だよね！
+! M:focus ……今日は、練習だよね。 || M:joy うん！　練習の日！
 star-tile #step | M:joy 星のタイル、三つ目！ || N 端までたどってみよう。 || M 星、噴水で終わってた！
+! N:sly 四つ目は、練習のあとでね。 || M:joy ゴールは練習だよ！
 rain-check | N 晴れてきたね。 || M:joy 傘をしまって、出発！ || N もう一回、降ってきたね。
+! M:joy やった、練習日和だ！ || N:joy 練習まで、晴れてるといいね。
 note-hand ~near | M:sly 手、出して。 | N ……？ | = | N:surprise 矢印、描いた？ || M:joy その指のほうに行くよ！ || N:shy 指、曲げたら迷ったね。
+! M:laugh 「練習」って書いちゃった！ || N:sly 練習を指してるね。
 last-stop ~near | N もう一か所だけ、いい？ | = | M:joy いくらでも！ || N:shy ……遅くなっても、平気？ || N 文房具、買い足したかったの。
+! N:shy よかった。練習したいの。 || M:joy 平気！　練習しよ！
 platform ~hot | N:focus 駅の音、鳴ってる。 | = | M:sly 乗ろうよ。行き先、見ないで！ || N:sly ……いいよ。はぐれないでね。 || M:laugh 次の駅で、降りちゃった！
+! N:sly 練習に行くほうならね。 || M:joy うん！　練習まで一緒！
 `;

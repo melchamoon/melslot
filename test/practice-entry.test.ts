@@ -12,12 +12,13 @@ import {
 } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { screenPlace } from "../src/story.ts";
-import { snapshot } from "./support.ts";
+import { practiceBeat, talks } from "../src/talks.ts";
+import { fixTalkDraw, snapshot } from "./support.ts";
 
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const project = (s: GameState) => playLine(displayedScene(s));
-const invite = "よし、練習いこう！";
-const room = "せーの、合わせてみよ！";
+const invite = { speaker: "M", text: "よし、練習いこう！" };
+const training = { speaker: "M", text: "せーの、合わせてみよ！", art: "count" };
 
 function lever(s: GameState, role: Flag, roll = 0.98) {
   assert(start(s, role, () => roll));
@@ -32,18 +33,32 @@ function finish(s: GameState) {
   keepReply(s, reply);
 }
 
-await test("練習への誘いは規定G・特訓場・返事待ち・スタンプ完成の第3停止だけ。精算や次のレバーを変えない", () => {
-  for (const [setup, role, r, words, pay, cue] of [
-    [{ since: 749 }, "miss", 0.6, invite, 0, ""],
-    [{ since: 827 }, "bell", 0.98, invite, 15, "bell"],
-    [{ boost: 14, boostView: "stage" }, "cherry", 0.2, room, 2, "cherry"],
-    [{ boost: 14, boostView: "stage" }, "strong", 0.98, room, 1, "session"],
-    [{ boost: 14, boostView: "first" }, "strong", 0.5, invite, 1, "session"],
-    [{}, "strong", 0.98, invite, 1, "session"],
-    [{ stamps: 11 }, "replay", 0.98, invite, 0, "replay"],
+await test("練習への誘いは規定G・特訓場・返事待ち・スタンプ完成の第3停止だけ。直前の会話に答え、精算や次のレバーを変えない", (t) => {
+  // The first talks of a script never mention practice by themselves.
+  t.after(fixTalkDraw(0).restore);
+  const room = { boost: 14, boostView: "stage" } as const;
+  const asked = { boostTalk: "daily.key.palm", boostView: "first" } as const;
+  for (const [setup, role, r, pool, turn, pay, cue] of [
+    [{ since: 749 }, "miss", 0.6, "daily.night", 0, 0, ""],
+    [{ since: 827 }, "bell", 0.98, "", 0, 15, "bell"],
+    [room, "cherry", 0.2, "studio.rare", 0, 2, "cherry"],
+    [room, "strong", 0.98, "studio.rare", 0, 1, "session"],
+    [{ ...room, since: 827 }, "bell", 0.98, "", 0, 15, "bell"],
+    [{}, "strong", 0.98, "key", 0, 1, "session"],
+    [{ ...asked, boost: 14 }, "strong", 0.5, "key", 1, 1, "session"],
+    [
+      { ...asked, boostView: "second", since: 749 },
+      "miss",
+      0.6,
+      "key",
+      2,
+      0,
+      "",
+    ],
+    [{ stamps: 11 }, "replay", 0.98, "", 0, 0, "replay"],
   ] as const) {
     const s = {
-      ...initial(),
+      ...initial({ place: "night", remaining: 40, pending: false }),
       since: 22,
       games: 22,
       ceiling: 850 as const,
@@ -52,6 +67,8 @@ await test("練習への誘いは規定G・特訓場・返事待ち・スタン�
     lever(s, role, r);
     const location = screenPlace(s);
     const spin = s.spin!;
+    const id = spin.talk?.id ?? spin.boostTalk ?? s.boostTalk ?? "";
+    assert.equal(talks.get(id)?.pool ?? "", pool);
     for (const key of [2, 0]) {
       assert.doesNotMatch(project(s).text, /練習/);
       assert(stop(s, key));
@@ -63,11 +80,11 @@ await test("練習への誘いは規定G・特訓場・返事待ち・スタン�
     finish(pending);
     finish(s);
     const expected = {
-      text: words,
-      speaker: reply.speaker === "M" ? "N" : "M",
+      ...(practiceBeat(id, turn) ??
+        (location === "training-room" ? training : invite)),
       strong: true,
-      ...(words === room ? { art: "count" } : {}),
     };
+    assert.notEqual(expected.speaker, reply.speaker);
     const settled = structuredClone(s);
     assert.deepEqual(project(s), expected);
     assert.deepEqual(project(pending), expected);
@@ -117,7 +134,7 @@ await test("練習へ進まない時・楽曲直行では誘わず、成否や�
       const view = displayedScene(s);
       const invited = entry && turns === 0;
       assert.equal(!!view.practiceNext, invited);
-      assert.equal(project(s).text === invite, invited);
+      assert.equal(project(s).text === invite.text, invited);
       assert.deepEqual(project(reload(s)), project(s));
       turns++;
       assert(turns <= 23);

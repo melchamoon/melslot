@@ -4,7 +4,7 @@ import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
-import { inviteWords } from "./talks.ts";
+import { fixTalks, inviteWords, talkRolls } from "./talks.ts";
 
 const caption = ".lcd > .lyric";
 const room = 'main[data-location="training-room"]';
@@ -364,14 +364,16 @@ test("特訓場は狭い画面でも題名を顔の上に出してから左上�
 test("特訓場からの誘いはスティックを掲げた絵で止まり、復元で開き直さず次のレバーで練習へ", async ({
   page,
 }, info) => {
+  await fixTalks(page, talkRolls("studio.rare.fill"));
   await load(page, { since: 37, boost: 9, boostView: "stage" });
   await forceNext(page, "strong");
   await pull(page);
   await finish(page, "31");
   const shot = page.locator(".lcd > #cueShot");
   await expect(shot).toHaveCount(0);
+  await expect(page.locator(caption)).toHaveText("へへ、昨日の夜に考えた！");
   await finish(page, "2");
-  await expect(page.locator(caption)).toHaveText("せーの、合わせてみよ！");
+  await expect(page.locator(caption)).toHaveText("それ、合わせてみよう！");
   await expect(shot).toHaveAttribute("data-kind", "count");
   await expect(shot).toHaveAttribute("data-arrive", "");
   await expect(page.locator("#stage")).toHaveText(title);

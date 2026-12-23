@@ -7,6 +7,8 @@ import { type Expression, isExpression } from "./expression.ts";
 // to clear the screen. Omitted blocks at the end are kept. "||" starts the
 // next game of an invitation, and "/" adds a short reaction by the partner.
 // A line starting with ">" replaces the third stop: "> name *weight | block".
+// A line starting with "!" is the third stop that leads to practice, one block
+// for each game it can follow: "! block" or "! first game || second game".
 const speakers = ["M", "N", "MN"] as const;
 export type Speaker = (typeof speakers)[number];
 interface Voice {
@@ -35,6 +37,7 @@ export interface Talk {
   tone: Tone;
   turns: Beat[][];
   endings: Ending[];
+  practice: Beat[];
 }
 
 const blocks = 4;
@@ -85,6 +88,12 @@ function tone(tags: readonly string[]): Tone {
 export function readTalks(pool: string, prefix: string, script: string) {
   const talks: Talk[] = [];
   for (const row of script.trim().split("\n")) {
+    if (row.startsWith("! ")) {
+      const { turns, practice } = talks[talks.length - 1];
+      for (const [game, block] of row.slice(2).split(" || ").entries())
+        practice.push(beat(block, turns[game][blocks - 2]));
+      continue;
+    }
     const cut = row.indexOf(" | ");
     const [name, ...tags] = row.slice(0, cut).split(" ");
     const source = row.slice(cut + 3);
@@ -109,6 +118,7 @@ export function readTalks(pool: string, prefix: string, script: string) {
       tone: tone(tags),
       turns: source.split(" || ").map(turn),
       endings: [],
+      practice: [],
     });
   }
   return talks;

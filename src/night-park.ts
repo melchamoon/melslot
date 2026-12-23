@@ -1,4 +1,5 @@
 import type { parkDisplay } from "./engine/park.ts";
+import type { Beat } from "./talk-script.ts";
 
 type Park = NonNullable<ReturnType<typeof parkDisplay>>;
 
@@ -42,6 +43,30 @@ const replies = [
   ["ナギも同じ曲？", "うん。あのサビ、もう一度！"],
   ["", "えっ、もう録ってるの？"],
 ] as const;
+// The visit ends in practice. The one who listened to a single line answers
+// it, and the one who opened a red exchange answers its reply.
+const calls = {
+  normal: [
+    ["N", "joy", "そのリズムで、練習しよう！"],
+    ["M", "joy", "その弦で、今から練習しよ！"],
+    ["N", "talk", "ひと休みしたら、練習ね。"],
+    ["M", "joy", "その一曲、練習していこ！"],
+    ["N", "laugh", "膝よりドラム。練習しよう！"],
+    ["M", "sly", "弾きたいんだ！　練習しよ！"],
+    ["N", "joy", "じゃあ今から練習しよう！"],
+    ["M", "joy", "なら、練習でそろえよ！"],
+  ],
+  red: [
+    ["M", "joy", "もちろん！　練習で弾いて！"],
+    ["N", "joy", "うん、今から練習しよう！"],
+    ["M", "joy", "いいね、今すぐ練習しよ！"],
+    ["N", "smug", "いいよ。練習で勝負しよう！"],
+    ["M", "joy", "すごい！　このまま練習しよ！"],
+    ["N", "joy", "うん、聴こえた。練習しよう！"],
+    ["M", "joy", "決まり！　練習に行こ！"],
+    ["N", "laugh", "うん。続きは練習で録ろう！"],
+  ],
+} as const;
 const countIn = [
   "タン、タタン！",
   "息を合わせて…",
@@ -52,6 +77,14 @@ const countIn = [
   "いち、に、さん…！",
   "もう一度、最初から！",
 ] as const;
+
+export function parkCall({ quiet, tone, line }: Park): Beat {
+  const [speaker, mood, text] =
+    quiet || tone === "special"
+      ? (["M", "joy", "今から練習しよう！"] as const)
+      : calls[tone][line];
+  return { speaker, mood, text };
+}
 
 export function parkLine({ tone, line }: Park, stops: number) {
   const lines = words[tone];

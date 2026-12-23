@@ -1,3 +1,5 @@
+export const call = "ここで休んだら、練習しよう！";
+
 export const daily = `
 hum-wind #wind | M 風で鼻歌、聞こえない？ | = | N ちゃんと聞こえてるよ。
 wide-sky | N 空、広いね。 | = | M 深呼吸したくなる！
@@ -47,26 +49,49 @@ someday | N:focus 小さい所でいいから、立ちたいね。 | M:focus う
 
 export const rare = `
 message | M:surprise 瓶が流れてきた！ || N 中、何か入ってる？ || N:sigh 空き瓶だった。捨ててくるね。
+! N:sly 中身は、練習の誘いかな。 || M:laugh 「練習しよう」って手紙！
 far-sound ~near | N:focus 橋の下で、誰か弾いてる。 | = | M:surprise ほんとだ！ || M:joy こっちも負けてられない！ || N 帰る準備、してたみたい。
+! N:focus 弾きたくなった。練習しよう。 || N:focus うん。練習で返そう。
 bird-line | M 鳥が一列に並んだ！ || N 矢印みたいだね。 | = | M:sly 行けってことだ！ || N ばらばらになっちゃった。
+! N:laugh 練習に行く列、かな。 || N:joy じゃあ、練習に行かないと。
 wind-turn #wind | N 風向き、変わったね。 || M:joy 追い風だ！　行こ！ || N:laugh 髪がすごいことに。
+! M:joy 練習の風が吹いてる！ || N:joy 練習まで、押してもらおう。
 stand-up ~hot | N:focus ……よし。 | = | M:surprise@river-stand ナギが先に立った！ || N:sly 置いてくよ、める。 || N:shy 伸びをしただけ。
+! N:joy ほら、手。練習に行こう。 || M:panic 待って、練習なら行く！
 far-light | M 川の向こう、何か光った！ || N:focus もう一回、光ったね。 || N 釣りの人の道具だったよ。
+! N:sly 練習の合図、見えたね。 || M:joy 急げってことだ！　練習！
 sit-close | N 影、もう届かなくなったね。 || M:joy 次の場所に移ろ！ || M 日なたを追いかけて座った！
+! M:joy じゃあ、練習しに行こ！ || N:sly 次は、練習の場所だね。
 stone-warm | M この石、まだあったかい！ || N さっきまで誰かいたのかな。 || M:laugh 私が座ってた石だ！
+! N:joy 手をあっためて、練習しよう。 || M:joy 先に練習に行ったのかも！
 drum-water ~near #tap | M:focus 水の音、六つで一回りだ。 | = | N ……ほんとだ。 || M:joy 重ねたくなってきた！ || N 聴いてるうちに、日が傾いた。
+! M:joy 練習で合わせたい！ || N:joy 練習で、重ねてみよう。
 rope | N 結び目のある草だ。 || M:sly 目印だよ、これ！ || N:laugh 犬の散歩のあとかな。
+! M:joy 練習までの目印だ！ || N:sly じゃあ、練習はあっちだね。
 race ~hot #count | M:focus 橋まで走ろ。本気で。 | = | N:sly 本気で？ || M:joy 着いたら、もっと先まで！ || M:panic 三歩で息が切れた……
+! M:joy 本気！　そのまま練習まで！ || N:laugh 練習まで走る気だね。
 rainbow | N 虹の端っこ、あの辺だね。 || M:joy 見に行けそう！ || N 歩くと、逃げていくね。
+! M:surprise 練習する所の上だ！ || N:joy 見ながら、練習に行こう。
 call-name ~near | N:shy める。 | M なに？ | = | N:shy ……ううん。 || M:sly 言って。どこか行きたいんでしょ！ || N:shy 呼んでみただけ。
+! N:shy ……練習、したいな。 || N:shy ……うん。練習したい。
 bike-bell | N 自転車が、ちりんって。 || M:joy 出発の合図だ！ || N:laugh どいて、の合図だったね。
+! M:joy 練習、いくよーって！ || N:joy 練習に向けて、出発。
 fog | M:surprise 向こう岸がぼんやりしてる！ || N 何か始まりそうだね。 || N 晴れたら、いつもの岸だった。
+! N:laugh 練習して、目を覚まそうか。 || M:joy 始まるのは、練習だよ！
 fold ~near | N 敷物、もうたたむの？ | = | M:sly 次の予定があるので！ || N:surprise 聞いてないよ。どこ？ || M:joy 反対側の土手でした！
+! N:sly 予定、練習でしょ。 || M:laugh 練習！　今決めた！
 quiet-look ~near #signal | M …… | N …… | = | N:sly 今、指でリズム取ってたね。 || M:shy ばれた！　もう行こ！ || M:joy 川に合わせてただけ！
+! M:shy ……ねえ、練習したくなった。 || N:laugh うん。練習で叩いて。
 feather | M:joy 羽根、もらった！ || N 飛べそう？ | = | M:smug 今日なら飛べる！ || N 帽子に飾って、おしまい。
+! N:joy 練習のお守りにしよう。 || N:laugh じゃあ、練習まで飛んでって。
 clouds-part | N 雲の切れ目から光が来た。 || M:joy 舞台みたい！ || N 主役は、カモだったね。
+! M:joy 今だ！　練習しよ！ || N:focus 立つ前に、練習だね。
 last-throw ~near | M:focus 五回跳ねたら、行く！ || N:surprise ……五回。跳ねた。 || M:sad 二回だった！
+! N:sly 跳ねなくても、練習はするよ。 || M:joy 約束どおり、練習だ！
 bag-up ~hot | N:sly めるの荷物、もう持ったよ。 | = | M:surprise 準備がいい！ || N:joy 待ちきれなくて。 || N:shy ……おやつ、出そうと思って。
+! N:shy 早く練習したいから。 || M:joy 私も！　練習しよ！
 song-river #hum | M:joy 川の歌、作った！ || N:sly 続きは、歩きながら？ || N 二番で終わったね。いい曲。
+! N:joy 練習して、完成させよう。 || M:joy ううん、練習しながら！
 grass-knock ~near | M:surprise 草が、二回だけ鳴った！ | = | N:focus 風、止んでるのにね。 || N:sly 帰り道、今日は別にする？ || N:laugh 犯人、カエルだったね。
+! M:joy じゃあ練習の合図だ！ || M:joy うん、練習のほうへ！
 `;

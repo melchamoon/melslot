@@ -9,11 +9,11 @@ import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { stageVoices } from "./st-voices.ts";
 import { screenPlace } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
-import { parkLine } from "./night-park.ts";
+import { parkCall, parkLine } from "./night-park.ts";
 import { invitation, rareInvite } from "./training-room.ts";
 import { rareRole } from "./engine/rules.ts";
 import { inviting, storyBeat, talkPool } from "./talk-pool.ts";
-import { talkArt, talkBeat, validChoice } from "./talks.ts";
+import { practiceBeat, talkArt, talkBeat, validChoice } from "./talks.ts";
 
 export interface Line extends Beat {
   strong: boolean;
@@ -174,25 +174,27 @@ export function comingArt(s: GameState) {
 export function playLine(s: SceneView): Line {
   if (s.mode === "finale" || s.mode === "legend" || s.spin?.nav || songEnded(s))
     return line();
-  if (!s.practiceNext) return currentLine(s);
-  // This takes the place of a conversation's last line, so answer the player
-  // seen at the second stop, including the park's two-stop exchange.
-  const spoken = currentLine(s, 2);
-  // A plain speech bubble makes no promise about the coming challenge.
-  const place = screenPlace(s);
-  const words =
-    place === "night-park"
-      ? "今から練習しよう！"
-      : place === "training-room"
-        ? "せーの、合わせてみよ！"
-        : "よし、練習いこう！";
+  return s.practiceNext ? practiceCall(s) : currentLine(s);
+}
+
+// This takes the place of a conversation's last line, so it goes on from the
+// words at the second stop. After a silent game it is only a call. A plain
+// speech bubble makes no promise about the coming challenge.
+function practiceCall(s: SceneView): Line {
+  const training = screenPlace(s) === "training-room";
+  const park = parkDisplay(s);
+  const held = s.reply?.game === s.games && "id" in s.reply ? s.reply.id : "";
   return {
-    ...line(words, spoken.speaker === "M" ? "N" : "M", true),
-    ...(place === "training-room" ? { art: "count" } : {}),
+    ...line(training ? "せーの、合わせてみよ！" : "よし、練習いこう！", "M"),
+    ...(training ? { art: "count" } : {}),
+    ...(park
+      ? parkCall(park)
+      : (invitation(s)?.practice ?? practiceBeat(held))),
+    strong: true,
   };
 }
 
-function currentLine(s: GameState, settled = 3): Line {
+function currentLine(s: GameState): Line {
   const spin = s.spin;
   const park = parkDisplay(s);
   if (park)
@@ -200,7 +202,7 @@ function currentLine(s: GameState, settled = 3): Line {
   if (inviting(s))
     return {
       ...line(),
-      ...invitation(s, settled)?.beat,
+      ...invitation(s)?.beat,
       strong: spin ? rareInvite(spin) : !!s.boostRare,
     };
   if (s.hold?.story && (spin || s.hold.left !== s.hold.total)) return line();
@@ -216,7 +218,7 @@ function currentLine(s: GameState, settled = 3): Line {
     const held = s.reply;
     if (held?.game !== s.games) return line();
     const { strong } = held;
-    if ("id" in held) return { ...line(), ...talkBeat(held, settled), strong };
+    if ("id" in held) return { ...line(), ...talkBeat(held, 3), strong };
     return line(held.text, held.speaker, strong);
   }
   if (spin.talk)

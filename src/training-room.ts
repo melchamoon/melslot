@@ -1,7 +1,7 @@
 import { boostPhase } from "./engine/boost.ts";
 import type { GameState, Spin } from "./engine/types.ts";
 import { rareRole } from "./engine/rules.ts";
-import { talkBeat, talks } from "./talks.ts";
+import { practiceBeat, talkBeat, talks } from "./talks.ts";
 
 // The share of the eligible levers for all the key talks together, never for
 // each of them. See docs/after-school.md.
@@ -42,7 +42,7 @@ export function restoreTalk(s: GameState, saved: GameState) {
   if (s.boostTalk && saved.boostRare === true) s.boostRare = true;
 }
 
-export function invitation(s: GameState, settled = 3) {
+export function invitation(s: GameState) {
   const phase = boostPhase(s);
   if (!phase || phase === "stage") return undefined;
   // A direct award has no turn of its own in this conversation. Keep the
@@ -55,7 +55,8 @@ export function invitation(s: GameState, settled = 3) {
   return id
     ? {
         id,
-        beat: talkBeat({ id }, spin?.stopped.length ?? settled, turns[phase]),
+        beat: talkBeat({ id }, spin?.stopped.length ?? 3, turns[phase]),
+        practice: practiceBeat(id, turns[phase]),
       }
     : undefined;
 }

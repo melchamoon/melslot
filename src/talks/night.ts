@@ -1,3 +1,5 @@
+export const call = "帰る前に、練習していこう！";
+
 export const daily = `
 where-to | M 今日どこ寄ってく？ | = | N 少し歩いてから決めよっか。
 closing | N もう下校の時間だね。
@@ -46,26 +48,49 @@ first-word | N 最初に話した日、覚えてる？ | M:joy 「消しゴム�
 
 export const rare = `
 shadow | M:surprise 廊下の影、動いた？ | = | N ……カーテンだよ。 || M:sly 確かめに行く？ | = | N ちょっとだけね。 || N:laugh やっぱりカーテンだった。
+! M:joy なら安心！　練習いこ！ || M:joy ついでに、練習もしよ！
 chime | N チャイム、今鳴った？ || M:joy 始まりの合図かも！ || M:laugh 私のおなかだった！
+! M:joy 練習開始の合図だよ！ || N:joy じゃあ、練習始めよっか。
 letter ~near | M:surprise 机に手紙が入ってる！ | = | N 誰から？ || M:joy 「あとで来て」だって！ | = | N:shy ……私の字だ。 || N:shy また今度、渡し直すね。
+! M:joy 名前はないけど、練習しよって！ || M:sly 練習のお誘いだね！
 two-steps ~near #stairs | N:sly 二段とばしで行く？ || M:joy 負けないよ！ || M:laugh 結局、一段ずつだったね。
+! M:joy 練習まで、競走だよ！ || N:sly 着いたら、そのまま練習ね。
 whistle | M 口笛、どこから？ || N 上の階、かな。 | = | M:joy 見に行こ！ || N 風の音だったね。
+! N:joy 外かな。私たちも、練習しよう。 || N:joy うん。見たら、私たちも練習ね。
 chair | N:surprise 椅子がひとつ、外を向いてる。 || M:sly 誰かの特等席だ！ || M:joy 座ってみたら、眺めよかった！
+! M:joy 私の足は、練習に向いてる！ || N じゃあ、私たちは練習だね。
 signal ~near #signal | M:sly ナギ、合図、覚えてる？ | = | N:focus 肩を二回。 || M:focus とん、とん。 | = | N:sly 了解。 || N:laugh 肩もみで終わったね。
+! M:joy 正解！　練習しに行こ！ || M:joy それじゃ、練習開始！
 prints | M:surprise 床に足あと、続いてる！ || N 小さいね。たどる？ || M:shy 私の上履きの跡だった！
+! N:sly 私たちも続こう。練習に。 || M:joy たどりながら、練習いこ！
 light ~near | N:surprise 向こうの窓、明かりついた。 || M:joy 誰かいるのかな！ | = | N:focus 静かに行こう。 || N 夕日が映ってただけか。
+! M:surprise 誰か練習してる？　私たちも！ || M:joy うん。練習まで、忍び足！
 late ~near | M 今日、遅くなっても平気？ | = | N 少しなら。 || M:joy じゃあ少しだけ遠回り！ || M:laugh 校庭一周しただけだった！
+! M:joy やった！　練習できるね！ || N:sly 遠回りより、練習しない？
 scrap | N 楽譜の切れ端、落ちてる。 || M:joy 続き、探そ！ || N 一小節だけ、もらって帰ろ。
+! M:joy この続き、練習しよ！ || N:joy 続きは、練習で作ろうか。
 locker | M 掃除道具入れ、開いてる。 || N 閉めに行こうか。 | = | M:sly ついでに冒険！ || M:smug ちゃんと閉めて、よし！
+! N 閉めたら、練習しようか。 || N:laugh 冒険より、練習でしょ。
 draft #wind | N:surprise 今の風、奥から来たね。 || M:joy 奥ってどこまで？ || N 窓を閉めて、おしまい。
+! M:joy 追い風だ！　練習いこ！ || N:sly 練習できる所まで、かな。
 tug ~near | N:shy ねえ、ちょっと袖貸して。 || M:surprise どこ連れてくの？ | = | N:sly 着いてからのお楽しみ。 || N:laugh 水飲み場でした。
+! M:joy もしかして、練習のお誘い？ || M:sly ギター持ってる。練習でしょ！
 run ~hot | M:focus@night-run 走れる？ | = | N:focus いつでも。 || M:joy じゃあ、せーの！ || M:laugh 先生に見つかって歩いた！
+! M:joy よし、練習まで走ろ！ || N:joy 練習まで、止まらないよ。
 tap ~near #tap | M:sly 机、とん、とん。 | = | N:focus ……とん。 || M:joy 今の返事、待ってた！ || M:joy もう一回だけ鳴らして帰ろ。
+! M:joy ぴったり！　練習しよ！ || N:sly 続きは、練習で叩いてね。
 pin | M:surprise ナギ、ヘアピン光った！ || N 夕日が当たったんだね。 | = | M:joy 呼ばれてるかも！ || N:laugh 呼んだのは、おやつかな。
+! N:sly 練習の合図、だったりして。 || N:laugh 夕日に？　じゃあ、練習だね。
 hallway | N 廊下、貸し切りだね。 || M:sly 真ん中歩こ！ || M:joy 端から端まで、歩いちゃった！
+! M:joy 今なら、練習し放題だね！ || N そのまま、練習に行こうか。
 wish ~hot | N:shy める。今日、行きたい所がある。 | = | M:surprise ナギから！？ || M:joy どこでもついてく！ || N:shy ……やっぱり、明日にする。
+! N:shy うん。練習、つきあって。 || N:shy じゃあ、練習についてきて。
 ready ~hot | M:focus 心の準備、できた？ | = | N:focus 朝からできてる。 || M:joy さすが相棒！ || M:shy 準備だけで満足しちゃった。
+! M:joy 私も！　練習いこ！ || N:smug 練習でも、頼りにしてね。
 same-tune ~near #hum | M:surprise 鼻歌、二人とも同じだった！ || N:sly 続き、歌いながら行く？ || N 歌い終わったら昇降口だったね。
+! N:joy 合うね。このまま練習しよう。 || M:joy うん！　練習まで歌お！
 button | M 落とし物のボタン、拾った。 || N 届けに行こうか。 || N:joy 無事、持ち主に戻ったね。
+! N 届けたら、練習しようか。 || M:joy うん！　そのあと練習ね！
 gaze ~hot #signal | M:focus@invite-eyes …… | N:focus …… | = | M:focus ……ね。 || N:sly うん。……行こ。 || M:shy かばん、教室に忘れてた！
+! M:focus ……練習、だよね？ || M:joy うん！　練習しに行こ！
 `;

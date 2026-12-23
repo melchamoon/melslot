@@ -1,3 +1,5 @@
+export const call = "ねえ、そろそろ合わせよう！";
+
 export const daily = `
 snare | M スネア、ちょっと高いかな。 | = | N 座って叩いてみて。
 steps #stairs | N 旧校舎の階段、また鳴ったね。 | = | M 三段目だけ、いい音！
@@ -45,19 +47,35 @@ first-time | M:shy 最初、全然合わなかったよね。 | = | N うん。�
 
 export const rare = `
 fill | N あれ、今のフィル… | = | M へへ、昨日の夜に考えた！
+! N:joy それ、合わせてみよう！
 face | M ナギ、今の顔いい！ | = | N え、弾いてただけだよ。
+! M:joy その顔のまま、合わせよ！
 amp-up | N アンプ、少し上げるね。 | = | M じゃあ、こっちも強く！
+! N:joy 全開で、合わせよう！
 roll | M 見て、片手でロール！ | M あっ、飛んでった！ | N はい。ナイスキャッチ。
+! M:joy 今度は両手で、せーの！
 pick #pick | N ピックが一枚、消えた。 | = | M あ、靴の裏！
+! N:laugh あった。さあ、合わせよう！
 rushing | M また走っちゃった… | M 一拍、ちょうだい。 | N うん。私の音、聴いて。
+! M:focus 今度こそ、合わせるよ！
 new-string | N この弦、張り替えたよ。 | = | M いい音。私も鳴らそう！
+! N:joy じゃあ一緒に、せーの！
 hair | M あ、髪が引っかかった！ | = | N じっとして。私が直す。
+! M:joy 取れた！　さあ、合わせよ！
 same-mistake | N:surprise 今、二人とも間違えたね。 | = | M:joy 同じ所で！　むしろすごい！
+! N:laugh 頭から、合わせてみよう！
 one-breath | M:focus 今の入り、ぴったりだった。 | N:shy …… | = | N:joy もう一回、確かめよう。
+! M:joy もう一回、せーの！
 floor-shake | N:surprise 床、震えた？ | = | M:smug 右足、育ってきた！
+! N:joy その右足に、合わせるよ！
 hum-part #hum | N:focus そこ、口で歌ってみて。 | M:joy どん、たたっ！ | = | N:joy それに合わせる。
+! N:joy それに合わせる。せーの！
 new-ending | M:sly 終わり方、変えてみない？ | = | N:sly ちょうど同じこと考えてた。
+! M:joy じゃあ試そ！　せーの！
 hot-hands | N:surprise 手、湯気出てない？ | = | M:joy まだまだ叩ける！
+! N:joy 冷めないうちに、合わせよう！
 listen-back | M:focus 今の音、耳に残ってる。 | = | N:shy ……私も。忘れないうちに。
+! M:joy うん、もう一度合わせよ！
 stage-look #signal | N:focus 今、見なくても合ったね。 | = | M:joy 背中に目がついた！
+! N:laugh もう一回、合わせてみよう！
 `;

@@ -1,3 +1,5 @@
+export const call = "楽器を見たら、練習したくなる！";
+
 export const daily = `
 light-stick | M このスティック、軽い！ | = | N 振った感じはどう？
 picks #pick | N ピック、色がいっぱい。 | = | M 同じ形でも違うんだね。
@@ -44,26 +46,49 @@ cymbal-nagi #cymbal *0.3 | N:focus ……一回だけ。 | M:surprise ナギが�
 
 export const rare = `
 glow | N 奥の棚、ひとつだけ光ってる。 || M:joy 見に行こ！ || N 照明の角度だったね。
+! M:joy 私もひらめいた！　練習だ！ || N 見たら、練習に行こうね。
 pick-drop ~near #pick | M:surprise 今、ピック落ちたよ。 | = | N 私のじゃないな。 || M:sly ナギを呼んでるんだ！ || N お店のだった。戻しておこう。
+! M:sly じゃあ、練習のお告げだ！ || N:sly 練習に、かな。行こうか。
 hum-amp #hum | N アンプ、小さく鳴ってるね。 || M:focus 何か言いたそう！ || N 電源、入りっぱなしだった。
+! M:joy 練習したいって言ってる！ || N:shy 「練習したい」って。私も。
 roll ~near #sticks | M:surprise スティックが勝手に転がった！ || N:sly 出口のほうだね。 | = | M:joy ついてこ！ || N:laugh 床、傾いてるみたい。
+! N:laugh 先に練習へ行っちゃうね。 || N:laugh 練習まで、転がっていくかな。
 poster-old | N 古いチラシ、はがれかけてる。 || M:surprise 裏にも何か描いてある！ || N 値引きの計算だったね。
+! M:joy 私たちのも貼りたい！　練習！ || N:sly 「練習あるのみ」だったり。
 tuning-ear ~near | N:focus 今の音、もう一回。 | = | M:focus こう？ || N:joy それ。続き、聴きたい。 || N 隣の人の試奏だったね。
+! N:joy それ。練習で聴かせて。 || M:joy じゃあ、続きは練習で！
 case-open | M ケースがひとつ開いてる。 || N:focus 中身、どこだろう。 || M:joy 今まさに弾かれてた！
+! N:sly 私のも、練習で開けようか。 || M:joy きっと練習中！　私たちも！
 hands-itch ~hot | M:focus 手がうずうずする。 | = | N:sly 奇遇だね。私の手も。 || M:joy じゃあ、もう行くしかない！ || M:laugh 手すりを叩いて落ち着いた！
+! M:joy それはもう、練習だね！ || N:joy うん。練習するしかない。
 buy-set ~near | N 替えの弦、二組買うね。 || M:sly 今日使う気でしょ！ || N:shy 予備だよ。予備。
+! M:joy たくさん練習する気だ！ || N:shy ばれた。練習で張り替える。
 tap-back ~near #tap | M:focus たたん、たん。 || N:surprise 奥から返ってきた。 | = | M:joy 誰かいる！ || N 店員さん、ノリがいいね。
+! N:joy いいね。練習で続けよう。 || N:focus 私たちは、練習で返そう。
 bag-stick ~hot #sticks | N:doubt スティック、もう出してるね。 | = | M:focus いつでもいける。 || N:sly 頼もしい。行こうか。 || N:laugh かばんから出てただけだね。
+! N:sly じゃあ、今から練習ね。 || M:joy うん！　練習で叩くよ！
 strap-on ~hot | N:focus 肩、あったまってきた。 | = | M:surprise ナギがその顔！ || M:joy 何か起きるやつだ！ || N:shy 肩こりだったかも。
+! N:smug 練習、いけるよ。 || N:laugh 起きるのは、練習だよ。
 catalog | M 本に折り目がついてる！ || N ここから先を読めってこと？ || N:laugh ページ、くっついてただけ。
+! N:joy 折り目のところ、練習しよう。 || M:joy ここから先は、練習だよ！
 wind-chime | N 飾りが急に鳴ったね。 || M:joy 誰か通ったのかも！ || N 扉、開けっぱなしだった。
+! M:joy 「練習がんばれ」だって！ || N 私たちも通って、練習へ。
 number | M:sly 番号札、七番だって！ || N 何の順番だろうね。 || N 修理の受け取りだったよ。
+! N:sly 練習の順番、来たみたい。 || M:joy 練習の番！　私たちの！
 count-in ~near #count | M:focus ワン、ツー…… | = | N:surprise ここで？ || M:sly 続きは外で！ || M:shy 店内ではお静かに、だった。
+! M:joy スリー、フォーは練習で！ || N:sly 続きは、練習でやろうか。
 shine | N このねじ、一本だけ新しい。 || M:sly 大事な所なんだね！ || N 直しながら使ってるんだね。
+! M:joy 私たちも、新しい曲の練習だ！ || N:sly 練習も大事。ほら、行こう。
 echo-room #echo | M:joy ここ、声がきれいに響く！ || N:sly もっと響く所、探す？ || M:laugh せきしたら注目された！
+! N:joy 練習でも、響かせようか。 || M:joy 練習する部屋がいちばん！
 owner ~near | N 店長さん、今うなずいたね。 | = | M:surprise 何の合図！？ || N:focus 行っておいで、かな。 || N:laugh うとうとしてるみたい。
+! N:sly 練習しておいで、かな。 || M:joy いってきます！　練習に！
 box | M 古い箱に「試すな」って！ || N:doubt 試したくなるね。 || N 割れ物だったよ。危ない。
+! N:sly 試すなら、練習のほうだね。 || M:joy 練習で思いっきり試そ！
 reflect | N 白いギターに夕日が映ってる。 || M:joy 今日の合図だ！ || N 沈むまで、見ちゃったね。
+! M:joy ナギのも鳴らそ！　練習！ || N:focus うん。練習に行こう。
 swap-look | M …… | N …… | = | M:sly ……今、見てたでしょ。 || M:joy 同じ棚だったね！ || N:joy 二人とも、磨き布だった。
+! M:sly ……練習したくなった？ || N:shy 練習したいのも、同じだね。
 strum | N:focus 弦が一本、勝手に鳴った。 | = | M:surprise 触ってないのに！ || M:joy 早く弾いてって言ってる！ || N 私の鼻歌につられただけだね。
+! N:sly 練習したいんだ、きっと。 || N:joy うん。練習で弾こう。
 `;

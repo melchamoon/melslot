@@ -1,17 +1,21 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
+import { parkDisplay } from "../src/engine/park.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { parkCall } from "../src/night-park.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const location = 'main[data-location="night-park"]';
 const title = "夜の公園";
 const speech = ".lcd > .lyric[data-park]";
-const invitation = "今から練習しよう！";
 const cut = '.scene-cut[data-cut="night-park"]';
 const lever = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
+// The way on belongs to the exchange that is still on screen.
+const invitation = async (page: Page) =>
+  parkCall(parkDisplay(await saved(page))!).text;
 async function stop(page: Page, keys = "213") {
   for (const key of keys) await page.keyboard.press(key);
 }
@@ -39,7 +43,7 @@ async function park(
   await expect(page.locator("#count")).toHaveText(game + " G");
   if (voice === "invite") {
     const words = page.locator(".lcd > .lyric");
-    await expect(words).toHaveText(invitation);
+    await expect(words).toHaveText(await invitation(page));
     await expect(words.locator("img")).toBeVisible();
     await expect(words).toHaveCSS("color", "rgb(181, 30, 43)");
     await expect(page.locator(speech)).toHaveCount(0);
@@ -263,9 +267,9 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
     const previous = await lyric.getAttribute("data-actor");
     const voice = destination === "normal" ? "talk" : "invite";
     const last = page.locator(".lcd > .lyric");
-    const words = voice === "invite" ? invitation : text;
     const actor = voice === "talk" ? previous! : previous === "M" ? "N" : "M";
     await stop(page, "2");
+    const words = voice === "invite" ? await invitation(page) : text;
     await park(page, 116, voice);
     await expect(last).toHaveText(words);
     await expect(last).toHaveAttribute("data-actor", actor);

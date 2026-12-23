@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { talks } from "../src/talks.ts";
+import { parkCall } from "../src/night-park.ts";
+import { practiceBeat, talks } from "../src/talks.ts";
 import { choose, openDebug, openTalk } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { fixTalks, talkRolls } from "./talks.ts";
@@ -247,10 +248,15 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行�
     for (const box of boxes)
       for (const slide of box.getAnimations({ subtree: true })) slide.finish();
   });
-  const beats = [...talks.values()].flatMap(({ turns, endings }) => [
+  const beats = [...talks.values()].flatMap(({ id, turns, endings }) => [
     ...turns.flat(),
     ...endings.map(({ beat }) => beat),
+    // The third stop can lead to practice instead.
+    ...turns.map((_, turn) => practiceBeat(id, turn)!),
   ]);
+  for (const tone of ["normal", "red"] as const)
+    for (let n = 0; n < 8; n++)
+      beats.push(parkCall({ quiet: false, tone, line: n, turn: 1 }));
   const lines = [...new Set(beats.map(({ text }) => text))];
   const pictured = beats.flatMap(({ art, text }) =>
     art && text ? [[art, text] as const] : [],

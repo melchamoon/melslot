@@ -27,7 +27,10 @@ const places = {
   store,
   river,
   outing,
-} as const satisfies Record<DailyPlace, { daily: string; rare: string }>;
+} as const satisfies Record<
+  DailyPlace,
+  Record<"daily" | "rare" | "call", string>
+>;
 
 // The identifiers are written to saves. Keep an identifier when its words
 // are corrected, and never reuse one for a different conversation.
@@ -87,10 +90,36 @@ export function talkBeat(
   return last ? last.beat : talk.turns[turn]?.[stops];
 }
 
+// Ordinary talks seldom lead to practice. Each place has one call that either
+// of the two can make after any subject there.
+const calls: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(places).flatMap(([place, { call }]) =>
+    ["daily.", "invite."].map((kind) => [kind + place, call] as const),
+  ),
+  ["studio", studio.call],
+]);
+
+// The third stop of a game that has just led to practice. The one who heard
+// the second stop answers it, in the words of the talk itself if it has some.
+// In the training room this is always the count-in over the raised sticks.
+export function practiceBeat(id: string, turn = 0): Beat | undefined {
+  const talk = talks.get(id);
+  if (!talk) return undefined;
+  const second = talk.turns[turn][2];
+  const { speaker } = second.aside ?? second;
+  const beat: Beat = talk.practice[turn] ?? {
+    ...(second.art ? { art: second.art } : {}),
+    speaker: speaker === "M" ? "N" : "M",
+    mood: "joy",
+    text: calls.get(talk.pool) ?? "ねえ、練習したくなってきた！",
+  };
+  return talk.pool.startsWith("studio") ? { ...beat, art: "count" } : beat;
+}
+
 // Every picture a chosen conversation can still show. Nothing else is fetched.
 export function talkArt({ id, ending }: TalkChoice) {
   const talk = talks.get(id);
-  const beats = talk?.turns.flat() ?? [];
+  const beats = talk ? [...talk.turns.flat(), ...talk.practice] : [];
   const last = talk?.endings.find((e) => e.id === ending);
   if (last) beats.push(last.beat);
   return [...new Set(beats.flatMap(({ art }) => art ?? []))];

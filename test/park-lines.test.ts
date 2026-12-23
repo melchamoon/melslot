@@ -25,9 +25,11 @@ function finish(s: GameState) {
 
 await test("夜の公園は第2停止まで行き先を明かさず、練習に進む時だけ第3停止で誘う。BET・再読込でも維持", () => {
   const phrases = new Set<string>();
+  const calls = new Set<string>();
   for (const tone of ["normal", "red", "special"] as const) {
     for (let n = 0; n < 8; n++) {
       const lines = [];
+      const closings = [];
       for (const destination of ["normal", "practice", "cz", "high"] as const) {
         const s = initial();
         assert(
@@ -69,15 +71,18 @@ await test("夜の公園は第2停止まで行き先を明かさず、練習に�
         const before = beforeSettlement(s);
         assert(stop(s, 1));
         holdScene(s, before);
-        const closing =
-          destination === "normal"
-            ? reply
-            : {
-                text: "今から練習しよう！",
-                speaker: reply.speaker === "M" ? "N" : "M",
-                strong: true,
-              };
-        assert.deepEqual(playLine(displayedScene(s)), closing);
+        const closing = playLine(displayedScene(s));
+        if (destination === "normal") assert.deepEqual(closing, reply);
+        else {
+          // The one who listened answers, without telling the destination.
+          calls.add(closing.text);
+          closings.push(closing);
+          assert.match(closing.text, /練習/);
+          assert(closing.text.length <= 17, closing.text);
+          assert.equal(closing.speaker, reply.speaker === "M" ? "N" : "M");
+          assert.equal(closing.strong, true);
+          assert.equal(closing.park, undefined);
+        }
         assert(maxBet(s));
         const restored = reload(s);
         assert.equal(screenPlace(displayedScene(restored)), "night-park");
@@ -86,9 +91,12 @@ await test("夜の公園は第2停止まで行き先を明かさず、練習に�
         assert.notEqual(screenPlace(restored), "night-park");
       }
       for (const line of lines) assert.deepEqual(line, lines[0]);
+      for (const line of closings) assert.deepEqual(line, closings[0]);
     }
   }
   assert.equal(phrases.size, 18);
+  // Every exchange has its own way on. The big shout keeps a common one.
+  assert.equal(calls.size, 17);
 });
 
 await test("通常会話は初回と終盤の間に休みを入れる。無言のゲームは通常の掛け合いに戻さない", () => {

@@ -9,8 +9,8 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { fixTalks, talkRolls } from "./talks.ts";
 
 const speech = ".lcd > .lyric";
-const invite = "よし、練習いこう！";
-const training = "せーの、合わせてみよ！";
+const invite = "これ取れたら、練習しよう！";
+const training = "それ、合わせてみよう！";
 const park = "今から練習しよう！";
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
@@ -82,7 +82,7 @@ async function firstPractice(page: Page) {
   await expect(page.locator(speech)).toBeEmpty();
 }
 
-test("通常の返事を第3停止で練習の誘いに替える。BET・メニュー・復元では再発音せず次レバーで開始", async ({
+test("通常の会話を聞いていた側が、第3停止で練習に誘う。BET・メニュー・復元では再発音せず次レバーで開始", async ({
   page,
 }) => {
   await fixTalks(page, talkRolls("arcade.waiting"));
@@ -149,6 +149,7 @@ test("通常の返事を第3停止で練習の誘いに替える。BET・メニ�
 test("秘密の特訓場の強セッション目は入賞音と誘いを両立し、同じタスクで次レバーを叩いても即練習へ", async ({
   page,
 }) => {
+  await fixTalks(page, talkRolls("studio.rare.fill"));
   await open(page, { games: 42, since: 42, boost: 22, boostView: "stage" });
   await forceNext(page, "strong");
   await lever(page);
