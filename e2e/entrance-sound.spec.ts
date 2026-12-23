@@ -99,6 +99,7 @@ async function challenge(page: Page, track: keyof typeof songTracks) {
 
 for (const [track, cue] of [
   ["drum", "drumEntry"],
+  ["guitar", "guitarEntry"],
   ["duo", "duoEntry"],
 ] as const)
   test(`楽曲チャレンジ（${track}）は開始音の決めの一打に曲の1拍目を合わせる`, async ({
@@ -136,7 +137,7 @@ test("効果音の音量が0なら、課題曲は開始音を待たずに始ま�
   expect((await read(page)).cues).toEqual([]);
 });
 
-test("特訓場は2拍のドラムの次の拍から専用曲が始まる", async ({ page }) => {
+test("特訓場は2拍のタムの次の拍から専用曲が始まる", async ({ page }) => {
   await open(page);
   await forceDetails(page, "boost", { boostPhase: "first", boost: "2" });
   await turn(page);

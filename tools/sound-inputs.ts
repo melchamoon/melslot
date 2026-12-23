@@ -25,7 +25,7 @@ export const loopInputs: Record<Part, string> = {
 export const sampleInputs: Record<Cue, [string, number, number?]> = {
   freeze: ["reel-lock.wav", 31],
   reveal: ["reel-reverse.wav", 27],
-  power: ["training-entry.mp3", 43],
+  power: ["training-fill.mp3", 50],
   dialogue: ["dialogue.mp3", 12],
   result: ["bonus-result.mp3", 21],
   session: ["session-accent.mp3", 24],
@@ -122,6 +122,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   victory: ["victory.mp3", 50],
   bonusStart: ["bonus-start.mp3", 50],
   drumEntry: ["song-entry-drum.mp3", 50],
+  guitarEntry: ["song-entry-guitar.mp3", 50],
   duoEntry: ["song-entry-duo.mp3", 50],
   chargeGreen: ["charge-green.mp3", 50],
   chargeRed: ["charge-red.mp3", 50],

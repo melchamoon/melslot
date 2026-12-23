@@ -292,7 +292,7 @@ async function previewFilm(page: Page, name: string) {
   const expected: string[] = [];
   if (session) expected.push("reveal", "rise");
   if (name === "live") expected.push("stEntry");
-  if (name === "drum" || name === "duo") expected.push(`${name}Entry`);
+  if (challenge) expected.push(name + "Entry");
   expect(
     effects.map((t) => t.key),
     name,

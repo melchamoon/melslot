@@ -54,7 +54,7 @@ const checksums = {
   excellent: "36873a7e96fec169204043bc4e11d4f425fa40d3b1381117974aae261058e255",
   freeze: "51965bf163520d8c0ff1a9ff39113338491305ea8351a1868b6a71d2e727eabc",
   reveal: "71981adcb934a01d57fc6c5d28342747997ba38a922cea0753135f6a3c828939",
-  power: "2f6ed97234d09e181942410d1eae6c36f934fa4df58e8f5650ea7335da52acb0",
+  power: "10a01ad2e1b9aec2380e69aef3f42770bc4738be21ecd373913bdba4023d7649",
   session: "2c3b50169701f8d96b9400240be19e3b95afe478cfb520a920c86bb3f2c20b93",
   result: "51dd397f0514301ec73842d4ce7b7b3278c803849fe02936455b632ef874aa22",
   dialogue: "1feb4b700b90bf1fd34259ee55d6d403d8ebddff4a6ee467442e18106ce9c805",
@@ -157,6 +157,8 @@ const checksums = {
   bonusStart:
     "ba95020ac4f06da45e0780123d716299cf6afeacca898234b8997dee4ec220e3",
   drumEntry: "f9327aab7466a2d81e292b9e0db0e602e338e78f63949826bab365935bd5fd02",
+  guitarEntry:
+    "94f5aa0d8eae293a50914dcc5754be8cad55eb6dc2acfcb5fd54bff0564e8d0f",
   duoEntry: "e2c3c0f4ebebae58aa38135fff5fa6781db9ccb342213718a01f51f339a1865d",
   chargeGreen:
     "82c527d7d20b0ac787346e776af4fff09a1a8ec7501c729d1ba5e43507da503f",
@@ -222,9 +224,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ93音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ94音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 93);
+  assert.equal(bank.size, 94);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -264,7 +266,6 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
   const before: Partial<Record<Cue, number>> = {
     freeze: 21,
     reveal: 18,
-    power: 29,
     dialogue: 12,
     result: 21,
     session: 16,
@@ -294,6 +295,7 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
   for (const key of [
     ...momentCues,
     ...rewardCues.filter((id) => id !== "excellent"),
+    "power",
     "normalCut",
     "giftMiss",
     "navLever",

@@ -149,6 +149,8 @@ export const cueScenes: Record<CabinetCue, string> = {
   bonusStart: "「BONUS START」の看板が出るレバー。0.25秒あとに鳴る。",
   drumEntry:
     "ドラムの楽曲チャレンジが始まるレバー。決めの一打に課題曲の1拍目が重なる。映像の試写にも使う。",
+  guitarEntry:
+    "ギターの楽曲チャレンジが始まるレバー。5音目に課題曲の1拍目が重なる。映像の試写にも使う。",
   duoEntry:
     "合奏の楽曲チャレンジが始まるレバー。決めの一打に課題曲の1拍目が重なる。映像の試写にも使う。",
   chargeGreen: "STのチャージ2G目、枠が緑になるレバー。",

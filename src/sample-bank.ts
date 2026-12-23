@@ -41,6 +41,7 @@ export const momentCues = [
   "victory",
   "bonusStart",
   "drumEntry",
+  "guitarEntry",
   "duoEntry",
   "chargeGreen",
   "chargeRed",

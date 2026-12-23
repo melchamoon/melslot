@@ -54,9 +54,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 長いイントロや終止の余韻を除き、拍を合わせて切り出します。ループの継ぎ目は短いクロスフェードで調整し、編集中の原本と中間ファイルは配布しません。
 
-## 効果音 103 点
+## 効果音 104 点
 
-`assets/source/se/` のうち 93 点を `assets/cabinet.sfx` の 93 音に収めます。
+`assets/source/se/` のうち 94 点を `assets/cabinet.sfx` の 94 音に収めます。
 旧確定音と未採用の 10 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -98,15 +98,12 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転                    |
 | `reel-lock.wav`           | `freeze01_1.wav`         | リールロック                       |
 | `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始                       |
-| `training-entry.mp3`      | `training-gemini.mp3`    | 特訓場への突入                     |
 | `dialogue.mp3`            | `get.mp3`                | セリフの表示                       |
 | `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了                       |
 | `session-accent.mp3`      | `power_up2.mp3`          | 弱セッション目の入賞               |
 | `failure.mp3`             | `しょげる.mp3`           | 失敗画面                           |
 | `practice-red.mp3`        | `hanatsu (1).mp3`        | STAR MINE の打ち上げと赤・虹の予告 |
 | `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）                   |
-
-`training-entry.mp3` は `training-gemini.mp3` の冒頭からスネアとハイハットの一打を切り出し、2拍（約0.83秒）に並べたステレオMP3です。専用曲はこの2拍が終わる拍から始まります。
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
@@ -194,11 +191,12 @@ FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギタ
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 38 点
+### 自作の効果音 40 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
-楽曲チャレンジの開始音 `song-entry-drum.mp3` と `song-entry-duo.mp3` だけは、Gemini で生成した演奏から連打と決めの一打を切り出しました。
-課題曲は、この決めの一打（鳴り始めから0.553秒と0.565秒）に1拍目を合わせて始まります。
+楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
+課題曲の1拍目は、ドラムと二人では決めの一打（鳴り始めから0.553秒と0.565秒）に、ギターでは5音目（0.345秒）に合わせます。
+`training-fill.mp3` は2拍（約0.83秒）のタムのフィルです。特訓場の専用曲は、この2拍が終わる拍から始まります。
 ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は一律で50にします。パックにはVBR（V0）のMP3を収めます。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
 
@@ -239,6 +237,8 @@ FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギタ
 | `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の看板                      |
 | `finale-award.mp3`        | `award_a.wav`      | グランドフィナーレの締め                   |
 | `song-entry-drum.mp3`     | `songl_drum_c.wav` | ドラムの楽曲チャレンジの開始               |
+| `song-entry-guitar.mp3`   | `solo_b.wav`       | ギターの楽曲チャレンジの開始               |
 | `song-entry-duo.mp3`      | `songl_duo_c.wav`  | 二人の楽曲チャレンジの開始                 |
+| `training-fill.mp3`       | `train_c.wav`      | 特訓場への突入                             |
 | `charge-green.mp3`        | `chargec1.wav`     | ST チャージの枠が緑になるレバー            |
 | `charge-red.mp3`          | `chargec3.wav`     | ST チャージの枠が赤になるレバー            |

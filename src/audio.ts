@@ -362,22 +362,21 @@ function selectMix(mode: Music, playing: boolean) {
 const entrances = {
   training: "power",
   songDrum: "drumEntry",
+  songGuitar: "guitarEntry",
   songDuo: "duoEntry",
 } as const satisfies Record<keyof typeof pickups, Cue>;
 let entrance: { mode: Music; downbeat: number } | undefined;
 function enter<T>(
-  mode: "training" | Song,
+  mode: keyof typeof entrances,
   start: (key: Cue, output: GainNode) => T,
 ) {
   entrance = undefined;
-  if (mode === "songGuitar") chime("guitar");
-  else if (effectsOn()) {
-    entrance = { mode, downbeat: ctx.currentTime + pickups[mode] };
-    return start(entrances[mode], fx);
-  }
-  return undefined;
+  if (!effectsOn()) return undefined;
+  entrance = { mode, downbeat: ctx.currentTime + pickups[mode] };
+  return start(entrances[mode], fx);
 }
-export const playEntrance = (mode: "training" | Song) => enter(mode, playCue);
+export const playEntrance = (mode: keyof typeof entrances) =>
+  enter(mode, playCue);
 export const previewEntrance = (mode: Song) =>
   enter(mode, playPreview) ?? (() => undefined);
 // Where the song stands on its own clock. Negative ahead of the downbeat.
