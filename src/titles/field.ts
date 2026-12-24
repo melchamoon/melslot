@@ -168,3 +168,13 @@ export function distanceField(
     }
   return { near, size: [columns, rows], far };
 }
+
+/** The same from the pixels of a canvas, which cover a glyph by their alpha. */
+export function glyphField(
+  pixels: Uint8ClampedArray,
+  ink: Parameters<typeof distanceField>[1],
+) {
+  const coverage = new Uint8Array(cell * cell);
+  for (let i = 0; i < coverage.length; i++) coverage[i] = pixels[i * 4 + 3];
+  return distanceField(coverage, ink);
+}

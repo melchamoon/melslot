@@ -1,4 +1,4 @@
-import { cell, distanceField, em, type Field } from "./field.ts";
+import { cell, em, glyphField, type Field } from "./field.ts";
 import FieldWorker from "./field-worker.ts?worker&inline";
 import { fullTurn } from "./math.ts";
 import type { Face, Scene } from "./stage.ts";
@@ -35,6 +35,8 @@ function sheet(size: number, font: string) {
   return pen;
 }
 
+// Alpha is the high byte of a pixel. This one is half covered.
+const half = 0x80000000;
 // WebKit reports the full width of ！ as its bounds. Measure the painted pixels
 // instead, so the type is set the same in every browser.
 function bounds(font: string, character: string) {
@@ -43,15 +45,21 @@ function bounds(font: string, character: string) {
   if (!ctx) return undefined;
   const [x, y] = [em / 2, em * 1.4];
   ctx.fillText(character, x, y);
-  const { data } = ctx.getImageData(0, 0, size, size);
+  const pixels = new Uint32Array(
+    ctx.getImageData(0, 0, size, size).data.buffer,
+  );
   let [left, right, top, bottom] = [size, 0, size, 0];
-  for (let i = 0; i < size * size; i++) {
-    if (data[i * 4 + 3] < 128) continue;
-    const [column, row] = [i % size, Math.floor(i / size)];
-    left = Math.min(left, column);
-    right = Math.max(right, column + 1);
+  for (let row = 0; row < size; row++) {
+    const start = row * size;
+    let first = 0;
+    while (first < size && pixels[start + first] < half) first++;
+    if (first === size) continue;
+    let end = size;
+    while (pixels[start + end - 1] < half) end--;
+    left = Math.min(left, first);
+    right = Math.max(right, end);
     top = Math.min(top, row);
-    bottom = Math.max(bottom, row + 1);
+    bottom = row + 1;
   }
   if (left >= right) return undefined;
   return {
@@ -62,14 +70,8 @@ function bounds(font: string, character: string) {
   };
 }
 
-function coverageOf(ctx: CanvasRenderingContext2D) {
-  const { data } = ctx.getImageData(0, 0, cell, cell);
-  const coverage = new Uint8Array(cell * cell);
-  coverage.forEach((_, i) => {
-    coverage[i] = data[i * 4 + 3];
-  });
-  return coverage;
-}
+const pixelsOf = (ctx: CanvasRenderingContext2D) =>
+  ctx.getImageData(0, 0, cell, cell).data;
 // The ink goes to the middle of its cell.
 function write(font: string, character: string) {
   const box = bounds(font, character);
@@ -81,7 +83,7 @@ function write(font: string, character: string) {
     height: box.height / em,
     middle: -box.y / em,
   };
-  return { coverage: coverageOf(ctx), ink };
+  return { pixels: pixelsOf(ctx), ink };
 }
 // A shape turns about the middle of its circle, one em across.
 function draw(character: string) {
@@ -99,7 +101,7 @@ function draw(character: string) {
   else ctx.arc(0, 0, em / 2, 0, fullTurn);
   ctx.fill();
   const ink: Ink = { width: 1, height: 1, middle: capHeight / 2 };
-  return { coverage: coverageOf(ctx), ink };
+  return { pixels: pixelsOf(ctx), ink };
 }
 
 // Restrictive script policies can refuse the worker. The field then blocks a
@@ -111,12 +113,12 @@ function fieldMaker() {
   } catch {
     worker = undefined;
   }
-  const make = (...glyph: Parameters<typeof distanceField>) =>
+  const make = (...glyph: Parameters<typeof glyphField>) =>
     new Promise<Field>((resolve) => {
       const here = () => {
         worker?.terminate();
         worker = undefined;
-        resolve(distanceField(...glyph));
+        resolve(glyphField(...glyph));
       };
       if (!worker) {
         setTimeout(here);
@@ -163,7 +165,7 @@ export function glyphMaker() {
     const glyph =
       face === "shape" ? draw(character) : write(fonts[face], character);
     if (!glyph) return undefined;
-    const field = await make(glyph.coverage, glyph.ink);
+    const field = await make(glyph.pixels, glyph.ink);
     return { ...glyph.ink, ...field };
   }
   return { shape, close };
