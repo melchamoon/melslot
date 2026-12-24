@@ -52,13 +52,75 @@ const sparks = [
 ];
 const paper: readonly Vec3[] = [...sparks, "#ffffff"].map(rgb);
 
+type Moving = readonly [line: readonly Letter[], motion: Motion];
+const breath = (t: number) => 1 + 0.012 * Math.sin(t * 5) * span(t, 1.4, 1.8);
+/** Rainbow letters. After a second they begin to shine, and never stop. */
+function gleam(stage: Stage, t: number, lead: Moving, heavy: Moving) {
+  const sweep = glancing(t, 1.3, 1.8, {
+    path: [-9, 9],
+    width: 0.9,
+    strength: 0.8,
+  });
+  for (const [[line, motion], turn, alpha] of [
+    [lead, 0, 0.55],
+    [heavy, 0.3, 0.6],
+  ] as const)
+    solid(stage, line, rainbow, {
+      motion,
+      hue: t * 0.16 + turn,
+      sweep,
+      shadow: { color: "#3a1050", alpha },
+    });
+}
+function twinkles(stage: Stage, t: number) {
+  for (let i = 0; i < 26; i++) {
+    const chance = (k: number) => scatter(32, i, k);
+    const shine = Math.sin(t * (2.6 + 2 * chance(1)) + i * 2.1);
+    stage.sprite({
+      kind: "star",
+      x: -7.6 + 15.2 * chance(2),
+      y: -4 + 3.2 * chance(3),
+      z: 0.8,
+      size: 0.24 + 0.36 * chance(4),
+      color: hue(chance(5), 0.25),
+      alpha: Math.max(0, shine) * span(t, 1, 1.4),
+      roll: 0.12,
+    });
+  }
+}
+function falling(stage: Stage, t: number) {
+  for (let i = 0; i < 34; i++) {
+    const chance = (k: number) => scatter(8, i, k);
+    const since = t - 1.2 - 1.5 * chance(2);
+    if (since < 0) continue;
+    const rounds = since / (2.2 + 1.6 * chance(1));
+    const fallen = rounds % 1;
+    const start = scatter(8, i + Math.floor(rounds) * 31, 3);
+    const flip = Math.sin(t * (6 + 5 * chance(4)) + i);
+    stage.sprite({
+      kind: "paper",
+      x: -8.6 + 17.2 * start + Math.sin(fallen * 8 + i) * 0.4,
+      y: 4.9 - 9.8 * fallen,
+      z: 0.9,
+      size: 0.16 + 0.1 * chance(5),
+      color: paper[i % paper.length],
+      alpha: 0.95,
+      roll: t * 3 * (chance(6) - 0.5) + i,
+      wide: 0.9,
+      high: 0.18 + 0.5 * Math.abs(flip),
+      shade: 0.72 + 0.28 * Math.abs(flip),
+      detail: 9,
+    });
+  }
+}
+
 type Words = {
   /** Slides in letter by letter before the blows. */
   lead: readonly Letter[];
   /** Each blow drives in one part. */
   driven: readonly [readonly Letter[], readonly Letter[]];
 };
-/** A sure win in rainbow metal. Two blows drive in its weight, and it rings on. */
+/** A rare win. Two blows drive in its weight, and it rings on. */
 const fixed = (words: string, set: (stage: Stage) => Words): Scene => ({
   letters: { dela: words },
   seconds: Infinity,
@@ -105,27 +167,11 @@ const fixed = (words: string, set: (stage: Stage) => Words): Scene => ({
           {
             x: -0.1 * strike(t, second, 8) * kicked,
             y: 0.16 * strike(t, second + 0.02, 9) * kicked,
-            scale: 1 + 0.012 * Math.sin(t * 5) * span(t, 1.4, 1.8),
+            scale: breath(t),
           },
         );
       };
-      const sweep = glancing(t, 1.3, 1.8, {
-        path: [-9, 9],
-        width: 0.9,
-        strength: 0.8,
-      });
-      solid(stage, lead, rainbow, {
-        motion: beside,
-        hue: t * 0.16,
-        sweep,
-        shadow: { color: "#3a1050", alpha: 0.55 },
-      });
-      solid(stage, heavy, rainbow, {
-        motion: hammered,
-        hue: t * 0.16 + 0.3,
-        sweep,
-        shadow: { color: "#3a1050", alpha: 0.6 },
-      });
+      gleam(stage, t, [lead, beside], [heavy, hammered]);
     }
 
     // Cracks of colored light run out from the blow.
@@ -197,77 +243,50 @@ const fixed = (words: string, set: (stage: Stage) => Words): Scene => ({
       stage.flash("#ffffff", t < second ? 0 : 0.2 * (1 - span(t, 0.86, 0.96)));
     }
 
-    function twinkles(t: number) {
-      for (let i = 0; i < 26; i++) {
-        const chance = (k: number) => scatter(32, i, k);
-        const shine = Math.sin(t * (2.6 + 2 * chance(1)) + i * 2.1);
-        stage.sprite({
-          kind: "star",
-          x: -7.6 + 15.2 * chance(2),
-          y: -4 + 3.2 * chance(3),
-          z: 0.8,
-          size: 0.24 + 0.36 * chance(4),
-          color: hue(chance(5), 0.25),
-          alpha: Math.max(0, shine) * span(t, 1, 1.4),
-          roll: 0.12,
-        });
-      }
-    }
-    function falling(t: number) {
-      for (let i = 0; i < 34; i++) {
-        const chance = (k: number) => scatter(8, i, k);
-        const since = t - 1.2 - 1.5 * chance(2);
-        if (since < 0) continue;
-        const rounds = since / (2.2 + 1.6 * chance(1));
-        const fallen = rounds % 1;
-        const start = scatter(8, i + Math.floor(rounds) * 31, 3);
-        const flip = Math.sin(t * (6 + 5 * chance(4)) + i);
-        stage.sprite({
-          kind: "paper",
-          x: -8.6 + 17.2 * start + Math.sin(fallen * 8 + i) * 0.4,
-          y: 4.9 - 9.8 * fallen,
-          z: 0.9,
-          size: 0.16 + 0.1 * chance(5),
-          color: paper[i % paper.length],
-          alpha: 0.95,
-          roll: t * 3 * (chance(6) - 0.5) + i,
-          wide: 0.9,
-          high: 0.18 + 0.5 * Math.abs(flip),
-          shade: 0.72 + 0.28 * Math.abs(flip),
-          detail: 9,
-        });
-      }
-    }
-
     return (t) => {
       cracks(t);
       letters(t);
       impacts(t);
-      twinkles(t);
-      falling(t);
+      twinkles(stage, t);
+      falling(stage, t);
     };
   },
 });
 
-export const bonusFixed = fixed("ボーナス確定", (stage) => {
-  const [sure, sealed] = stage.line("確定", {
-    width: 6.4,
-    largest: 3.05,
-    x: 4.05,
-    y: -2.5,
-    gap: -0.02,
-  });
-  return {
-    lead: stage.line("ボーナス", {
+/** Every letter is in place from the first frame, already shining. */
+export const bonusFixed: Scene = {
+  letters: { dela: "ボーナス確定" },
+  seconds: Infinity,
+  pose: 3,
+  shakes: [],
+  compose(stage) {
+    const lead = stage.line("ボーナス", {
       width: 8.1,
       largest: 2.1,
       x: -3.55,
       y: -2.75,
       gap: -0.01,
-    }),
-    driven: [[sure], [sealed]],
-  };
-});
+    });
+    const heavy = stage.line("確定", {
+      width: 6.4,
+      largest: 3.05,
+      x: 4.05,
+      y: -2.5,
+      gap: -0.02,
+    });
+    return (since) => {
+      const t = since + 1;
+      gleam(
+        stage,
+        t,
+        [lead, () => ({})],
+        [heavy, () => ({ scale: breath(t) })],
+      );
+      twinkles(stage, t);
+      falling(stage, t);
+    };
+  },
+};
 export const rushFixed = fixed("上位ライブRUSH確定", (stage) => {
   const [sure, sealed] = stage.line("確定", {
     width: 4.6,

@@ -2,7 +2,8 @@
 #awardArt > .title-card {
   z-index: 3;
 }
-#awardArt:not([data-restored]) > .title-card[data-still] {
+#awardArt:not([data-restored])
+  > .title-card:is([data-still], [data-title="bonusFixed"]) {
   animation: award-part-in 200ms;
 }
 /* The letters below the title come up one after another. */

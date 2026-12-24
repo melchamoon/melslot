@@ -55,16 +55,9 @@ for (const [flag, title, blows] of [
   ["cz", "session", landings],
   ["high", "superSession", [...landings, ["jackpotHit", 1333]]],
   ["extra", "wagakki", [["wagakkiTitle", 387]]],
-  [
-    "judge",
-    "bonusFixed",
-    [
-      ["jackpotHit", 600],
-      ["jackpotHit", 840],
-    ],
-  ],
+  ["judge", "bonusFixed", []],
 ] as const)
-  test(`${flag}の題字は一度だけ動いて打撃に音が重なり、復元では完成形から音を出さない`, async ({
+  test(`${flag}の題字は打撃の瞬間にだけ音を重ね、復元では完成形から音を出さない`, async ({
     page,
   }) => {
     await open(page);

@@ -166,6 +166,19 @@ for (const name of ["live", "encore", "upper"] as const) {
   });
 }
 
+await test("「ボーナス確定」は最初のコマから全文字が定位置にそろい、揺れない", () => {
+  const { bonusFixed } = titles;
+  const still: Pose = { scale: 1, alpha: 1 };
+  const { letters } = rehearse(bonusFixed)(0);
+  assert.equal(
+    letters.map(({ letter }) => letter.character).join(""),
+    "ボーナス確定",
+  );
+  for (const { pose } of letters)
+    assert.deepEqual({ scale: 1, ...pose }, still);
+  assert.deepEqual(bonusFixed.shakes, []);
+});
+
 await test("超が割り込むまで、超セッションは通常のセッションと同じ絵と揺れになる", () => {
   const [usual, rare] = [titles.session, titles.superSession];
   const [first, second] = [rehearse(usual), rehearse(rare)];

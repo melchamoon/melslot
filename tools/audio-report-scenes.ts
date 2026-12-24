@@ -240,7 +240,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
       "SKY BONUS",
       "DUAL DRIVE・DUAL BONUS",
     ],
-    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEの月への到着と、DUAL BONUSの300枚以上の上乗せ。「ボーナス確定」などの題字を打ち込む2回、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
+    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEの月への到着と、DUAL BONUSの300枚以上の上乗せ。上位ライブRUSHとDUAL DRIVEの確定画面の題字の2打、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
   ],
   driveBlackout: [
     ["開始・場面転換", "成功・確定"],

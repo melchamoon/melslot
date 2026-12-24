@@ -19,7 +19,7 @@ const landings: readonly Blow[] = [
   [310, "skyTomMid"],
   [645, "skyTomLow"],
 ];
-// All of the sure wins share it, so the sound never tells which one it is.
+// The two rare wins share it, so the sound never tells which one it is.
 const hammer: readonly Blow[] = [
   [600, "jackpotHit"],
   [840, "jackpotHit"],
@@ -29,7 +29,6 @@ const blows: Partial<Record<TitleName, readonly Blow[]>> = {
   superSession: [...landings, [superMoment * 1000, "jackpotHit"]],
   // The drum strikes again after 583 ms, in the same recording.
   wagakki: [[387, "wagakkiTitle"]],
-  bonusFixed: hammer,
   rushFixed: hammer,
   driveFixed: hammer,
 };
