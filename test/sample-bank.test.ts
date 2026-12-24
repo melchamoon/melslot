@@ -104,7 +104,6 @@ const checksums = {
     "5e9347a7a5866d4c14cac520b24ca27a8a995eeb83a7b4248ce71d154a9fa04b",
   overlayResultRainbowB:
     "955b82a31ff2dc6f2c94dba278eaf5257ed3476556cc72c8096463c75e0bb920",
-  skyTomLow: "46ce2b2dd9f0417292147b22ab724ce0f2e398a56c9b05f4b80e3ab19776ac66",
   skyTomMid: "703a04c011b22302ba1409faa410188aa749ddb7cd4df92c3ce55ee0bf3bbe1c",
   skyKick: "9c5140c21cf2b1bdd7b0a858d20b188db3bb780c506a21626ec5e9e11c43e9ae",
   skyCrash: "86f860e36a1b2cb447b7b72b39a1fa91ce745bc4bad6993cd30a01538ab81d24",
@@ -163,6 +162,10 @@ const checksums = {
   bet: "4066facedcbb7c5d54b00d02ed0a6695db3d89a65a36c5313f39745fe4a19adf",
   finaleAward:
     "75602afe0e49d2f161f585d521362cfb9b958762e04c184f3f99d80565f3b54b",
+  sessionTitle:
+    "ead0a4ce1dd9ca1b28f1933ef12d8a1fae67943689b57cec8ca226d75926d216",
+  superSessionTitle:
+    "9d2ebffcc1b4224318f63afe3394ee0ce32a7a8154fd50b800dc0dc0dacacc52",
   confirmation:
     "6ead773dff4fdaf4257919decd1bebc5b84193aaf6d342355cc1188d2b11674b",
   wagakkiTitle:
@@ -264,9 +267,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ120音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ121音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 120);
+  assert.equal(bank.size, 121);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -341,8 +344,10 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
     "navLever",
     "bet",
     "finaleAward",
+    "sessionTitle",
   ] as const)
     assert.equal(bank.get(key)!.level, 0.5, key);
+  assert.equal(bank.get("superSessionTitle")!.level, 0.62);
 });
 
 await test("7揃いの実PCMは停止音と専用大当り音が重なっても出力圧縮の開始レベルに達しない", () => {
@@ -512,6 +517,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "replay-win.mp3",
     "practice-start.mp3",
     "practice-red.mp3",
+    "sky-tom-low.flac",
   ]);
   for (const [index, [, name, original]] of rows.entries()) {
     const group = index < musicCount ? "bgm" : "se";
@@ -576,6 +582,8 @@ await test("入賞・練習・自作の音はモノラルの弱い立ち上が�
       ...zoneCues,
       "bet",
       "finaleAward",
+      "sessionTitle",
+      "superSessionTitle",
     ] as const)
       assert.equal(attackOffset(key, audio), first / sampleRate - 0.001);
     assert.equal(

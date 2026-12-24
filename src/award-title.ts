@@ -15,15 +15,16 @@ export type Heading = {
 };
 
 type Blow = readonly [ms: number, cue: Effect];
-const landing: Blow = [310, "skyTomLow"];
+// Its kicks run up to the landing of the title, a third of a second in.
+const opening: Blow = [0, "sessionTitle"];
 // The two rare wins share it, so the sound never tells which one it is.
 const hammer: readonly Blow[] = [
   [600, "jackpotHit"],
   [840, "jackpotHit"],
 ];
 const blows: Partial<Record<TitleName, readonly Blow[]>> = {
-  session: [landing],
-  superSession: [landing, [superMoment * 1000, "jackpotHit"]],
+  session: [opening],
+  superSession: [opening, [superMoment * 1000, "superSessionTitle"]],
   // The drum strikes again after 583 ms, in the same recording.
   wagakki: [[387, "wagakkiTitle"]],
   rushFixed: hammer,
@@ -80,6 +81,7 @@ export function awardTitle(
       card.append(usual);
     }
     turning = setTimeout(() => {
+      stopSample("sessionTitle", 0.05);
       crown?.removeAttribute("aria-hidden");
       turn();
     }, moment);

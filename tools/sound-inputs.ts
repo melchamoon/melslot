@@ -45,7 +45,6 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   // -18.2 LUFS before gain. Plays alone on the revival lever.
   revivalTitle: ["revival-title.mp3", 100],
   // STAR MINE. Cut from a drum and guitar take made for the stage.
-  skyTomLow: ["sky-tom-low.flac", 85],
   skyTomMid: ["sky-tom-mid.flac", 85],
   skyKick: ["sky-kick.flac", 70],
   skyCrash: ["sky-crash.flac", 48],
@@ -155,4 +154,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   payPress: ["pay-press.mp3", 50],
   bet: ["bet.mp3", 50],
   finaleAward: ["finale-award.mp3", 50],
+  sessionTitle: ["session-title.mp3", 50],
+  // Its peaks would clip at the usual 50.
+  superSessionTitle: ["super-session-title.mp3", 62],
 };

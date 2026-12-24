@@ -427,7 +427,7 @@ function play() {
         ? "sky"
         : s.mode === "bonus" && s.bonusType === "legend"
           ? "payout"
-          : undefined,
+          : "lever",
   );
   strikeLever();
   if (previousPart && s.run && !s.spin?.sessionOrigin && !s.spin?.idle) {

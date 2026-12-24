@@ -2,17 +2,22 @@ import { momentCues, rewardCues, stageCues } from "./sample-bank.ts";
 import { stopSample, stopGainSound } from "./audio.ts";
 
 export function stopCabinetSamples(
-  reason?: "stop" | "drive" | "sky" | "payout",
+  reason?: "lever" | "stop" | "drive" | "sky" | "payout",
 ) {
+  // The titles of a session ring on through its first game, but never into
+  // a menu, a film or a hidden page.
+  if (!reason) {
+    stopSample("sessionTitle");
+    stopSample("superSessionTitle");
+  }
+  const plain = !reason || reason === "lever";
   // The introduction can span several fast spins, but never a menu,
   // the payout lever, or a transfer into a different game.
-  if (!reason || reason === "sky" || reason === "payout")
-    stopSample("sirenHigh");
-  if (!reason) {
+  if (plain || reason === "sky" || reason === "payout") stopSample("sirenHigh");
+  if (plain) {
     stopGainSound();
-    // The blows of a title. The stages in the sky strike these through their
-    // own mixer.
-    stopSample("skyTomLow");
+    // The blow of a title. The stages in the sky strike it through their own
+    // mixer.
     stopSample("skyBoom");
   }
   stopSample("reveal");

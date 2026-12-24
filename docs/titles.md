@@ -8,22 +8,22 @@
 嬉しい場面や、めったに出ない場面の見出しほど強くします。順番は「練習＜CZ＜ボーナス＜特化区間」です。
 夜の公園と秘密の特訓場は期待度が高い場所ではないので、CZ より抑え、画面の揺れと閃光を使いません。
 
-| 見出し                                                                        | 動き                                                                             | 合わせる音                                   | 音の時刻を決めている場所                                           |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------ |
-| [夜の公園](/src/titles/scenes/park.ts)                                        | 夜霧が薄れた所から文字が見える                                                   | なし（移動の音と同時に出る）                 | -                                                                  |
-| [秘密の特訓場](/src/styles/memo-title.css)                                    | 三つ折りのメモが開く                                                             | なし（突入の音と同時に出る）                 | -                                                                  |
-| [練習開始！](/src/titles/scenes/practice.ts)                                  | 2本のスティックがぶつかった所から文字が飛び出す                                  | 練習のBGMの2拍目                             | [practice-title.ts](/src/practice-title.ts)、シーンの `tick`       |
-| [もう一回！](/src/titles/scenes/retry.ts)                                     | 失敗画面の「もう一歩…」が1文字ずつ変わり、練習の目盛りの上へ跳ねる               | `practiceRetry`、練習のBGM                   | [retry-title.ts](/src/retry-title.ts)、[tracks.ts](/src/tracks.ts) |
-| [楽曲チャレンジの曲名](/src/titles/scenes/songs.ts)                           | 開始音の打音で1文字ずつ着地し、開始音が終わる拍で跳ね、次の拍に★が付く           | 曲ごとの開始音、課題曲                       | [tracks.ts](/src/tracks.ts)、シーンの `notes`                      |
-| [セッションチャレンジ、超セッションチャレンジ](/src/titles/scenes/session.ts) | 2段が左右から来て同時に着地する。超では「超」が乱入する                          | BGMの拍に重ねた太鼓1打。超ではさらに大当り音 | [award-title.ts](/src/award-title.ts)、シーンの `beat`             |
-| [和楽器セッション](/src/titles/scenes/wagakki.ts)                             | 漆の文字に金箔が舞いつく                                                         | BGMの拍に重ねた和太鼓2打と三味線             | [award-title.ts](/src/award-title.ts)、シーンの `beat`             |
-| [ボーナス確定](/src/titles/scenes/fixed.ts)                                   | 虹色の金属の全文字が最初からそろい、光り続ける                                   | なし                                         | -                                                                  |
-| [上位ライブRUSH確定、確定画面のDUAL DRIVE](/src/titles/scenes/fixed.ts)       | 虹色の金属を2回打ち込む                                                          | 大当り音2回                                  | [award-title.ts](/src/award-title.ts)                              |
-| [BONUS START](/src/titles/scenes/bonus-start.ts)                              | 赤熱した2語が、始まる曲の1拍目で激突する                                         | `bonusStart`                                 | シーンの最初の揺れ                                                 |
-| [ライブRUSH！](/src/titles/scenes/live.ts)                                    | 「ライブ」を1文字ずつ打ち込み、赤熱した「RUSH！」が落ちて金色に冷める            | 突入音                                       | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
-| [アンコールRUSH！](/src/titles/scenes/encore.ts)                              | スポットライトが青い幕の前の「アンコール」を照らし、幕が開いて「RUSH！」が現れる | 突入音                                       | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
-| [超ライブRUSH！](/src/titles/scenes/upper.ts)                                 | 金の「ライブRUSH！」が中央に集まり、「超」が落ちて虹色の文字が続けて着地する     | 突入音                                       | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
-| [DUAL DRIVE](/src/titles/scenes/dual-drive.ts)                                | 全文字に雷が落ちて2語が激突し、黄金の雷でもう一度光って飛び去る                  | サイレン、打撃3つ                            | [drive-entry.ts](/src/drive-entry.ts)                              |
+| 見出し                                                                        | 動き                                                                             | 合わせる音                                                      | 音の時刻を決めている場所                                           |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [夜の公園](/src/titles/scenes/park.ts)                                        | 夜霧が薄れた所から文字が見える                                                   | なし（移動の音と同時に出る）                                    | -                                                                  |
+| [秘密の特訓場](/src/styles/memo-title.css)                                    | 三つ折りのメモが開く                                                             | なし（突入の音と同時に出る）                                    | -                                                                  |
+| [練習開始！](/src/titles/scenes/practice.ts)                                  | 2本のスティックがぶつかった所から文字が飛び出す                                  | 練習のBGMの2拍目                                                | [practice-title.ts](/src/practice-title.ts)、シーンの `tick`       |
+| [もう一回！](/src/titles/scenes/retry.ts)                                     | 失敗画面の「もう一歩…」が1文字ずつ変わり、練習の目盛りの上へ跳ねる               | `practiceRetry`、練習のBGM                                      | [retry-title.ts](/src/retry-title.ts)、[tracks.ts](/src/tracks.ts) |
+| [楽曲チャレンジの曲名](/src/titles/scenes/songs.ts)                           | 開始音の打音で1文字ずつ着地し、開始音が終わる拍で跳ね、次の拍に★が付く           | 曲ごとの開始音、課題曲                                          | [tracks.ts](/src/tracks.ts)、シーンの `notes`                      |
+| [セッションチャレンジ、超セッションチャレンジ](/src/titles/scenes/session.ts) | 2段が左右から来て同時に着地する。超では「超」が乱入する                          | `sessionTitle`。超では乱入の瞬間に `superSessionTitle` へ替わる | [award-title.ts](/src/award-title.ts)、シーンの `beat`             |
+| [和楽器セッション](/src/titles/scenes/wagakki.ts)                             | 漆の文字に金箔が舞いつく                                                         | BGMの拍に重ねた和太鼓2打と三味線                                | [award-title.ts](/src/award-title.ts)、シーンの `beat`             |
+| [ボーナス確定](/src/titles/scenes/fixed.ts)                                   | 虹色の金属の全文字が最初からそろい、光り続ける                                   | なし                                                            | -                                                                  |
+| [上位ライブRUSH確定、確定画面のDUAL DRIVE](/src/titles/scenes/fixed.ts)       | 虹色の金属を2回打ち込む                                                          | 大当り音2回                                                     | [award-title.ts](/src/award-title.ts)                              |
+| [BONUS START](/src/titles/scenes/bonus-start.ts)                              | 赤熱した2語が、始まる曲の1拍目で激突する                                         | `bonusStart`                                                    | シーンの最初の揺れ                                                 |
+| [ライブRUSH！](/src/titles/scenes/live.ts)                                    | 「ライブ」を1文字ずつ打ち込み、赤熱した「RUSH！」が落ちて金色に冷める            | 突入音                                                          | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
+| [アンコールRUSH！](/src/titles/scenes/encore.ts)                              | スポットライトが青い幕の前の「アンコール」を照らし、幕が開いて「RUSH！」が現れる | 突入音                                                          | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
+| [超ライブRUSH！](/src/titles/scenes/upper.ts)                                 | 金の「ライブRUSH！」が中央に集まり、「超」が落ちて虹色の文字が続けて着地する     | 突入音                                                          | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
+| [DUAL DRIVE](/src/titles/scenes/dual-drive.ts)                                | 全文字に雷が落ちて2語が激突し、黄金の雷でもう一度光って飛び去る                  | サイレン、打撃3つ                                               | [drive-entry.ts](/src/drive-entry.ts)                              |
 
 音を差し替えたら、右端の場所とシーンの着地の時刻を一緒に直します。
 
@@ -35,6 +35,8 @@
 - ボーナス確定は1文字ずつ出さず、効果音も付けません。
 - 上位ライブRUSH確定と確定画面のDUAL DRIVEは、同じ音を同じ時刻に鳴らします。音を分けると、文字を読む前にどちらが当たったかが分かってしまいます。
 - 超セッションチャレンジは、「超」が乱入するまで絵・枠の色・文字・下の予告・音を通常のセッションチャレンジとそろえます。先に違いが見えると、乱入する前に超だと分かってしまいます。
+- セッションチャレンジの開始音は題字と同時に鳴り始め、0.33秒後の大きな打点が着地に重なります。「超」が乱入すると開始音を消し、専用の音に替えます。専用の音は0.12秒後の打点が「超」の着地に重なります。
+  どちらの音も、2秒あまり続く余韻を次のレバーや停止では切らず、メニューを開いたときに消します。
 - 「もう一回！」につながる失敗画面では、[練習が続くことを知らせません](/docs/practice.md)。
 - 押し順ナビが出るゲームの「BONUS START」は1行にして、ナビの上に出します。2行の「START」はナビに重なります。
 - GPU で描けない環境と準備が終わる前は、同じ言葉を [CSS の文字](/src/styles/title-card.css)で同じ長さだけ出し、着地に重ねる打音は鳴らしません。描いた文字と位置や大きさがずれないように、両方を直します。

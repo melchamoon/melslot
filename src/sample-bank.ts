@@ -122,7 +122,6 @@ export const packedCues = [
   "revivalTitle",
   "sessionRewind",
   // STAR MINE strikes these on the beat of its own song.
-  "skyTomLow",
   "skyTomMid",
   "skyKick",
   "skyCrash",
@@ -136,9 +135,12 @@ export const packedCues = [
   "skyCrackle",
   "skyChime",
   ...momentCues,
-  // The button click and the film accent outlast the next lever.
+  // The button click, the film accent and the titles of a session outlast
+  // the next lever.
   "bet",
   "finaleAward",
+  "sessionTitle",
+  "superSessionTitle",
   // The total of SKY BONUS and DUAL DRIVE.
   "confirmation",
   ...zoneCues,
@@ -313,6 +315,8 @@ export function attackOffset(
     ...zoneCues,
     "bet",
     "finaleAward",
+    "sessionTitle",
+    "superSessionTitle",
   ];
   const threshold =
     key === "session" ? 0.05 : soft.some((id) => key === id) ? 0.005 : 0;

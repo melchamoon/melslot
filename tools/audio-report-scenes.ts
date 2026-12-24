@@ -233,14 +233,8 @@ export const cueScenes: Record<CabinetCue, Use> = {
   ],
   jackpotHit: [
     ["成功・確定", "上乗せ・獲得", "開始・場面転換"],
-    [
-      "セッション",
-      "ボーナス",
-      "LIVE JUDGE・7揃い",
-      "SKY BONUS",
-      "DUAL DRIVE・DUAL BONUS",
-    ],
-    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEの月への到着と、DUAL BONUSの300枚以上の上乗せ。上位ライブRUSHとDUAL DRIVEの確定画面の題字の2打、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
+    ["ボーナス", "LIVE JUDGE・7揃い", "SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEの月への到着と、DUAL BONUSの300枚以上の上乗せ。上位ライブRUSHとDUAL DRIVEの確定画面の題字の2打、「DUAL DRIVE」の2語が激突する瞬間。",
   ],
   driveBlackout: [
     ["開始・場面転換", "成功・確定"],
@@ -256,11 +250,6 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["予告・カットイン", "上乗せ・獲得"],
     ["ST", "SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
     "STの復活技の技名表示。STAR MINEで200枚の玉と250枚以上の締めの大玉が出たとき。DUAL DRIVEで月に着いた瞬間と、DUAL BONUSの300枚以上の上乗せ。",
-  ],
-  skyTomLow: [
-    ["開始・場面転換"],
-    ["セッション"],
-    "「セッションチャレンジ」の題字が着地する瞬間。",
   ],
   skyTomMid: [
     ["操作・停止", "開始・場面転換"],
@@ -583,6 +572,16 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "SKY BONUSとDUAL DRIVEで、上乗せの合計が液晶の中央に決まった瞬間。",
   ],
   bet: [["操作・停止"], ["共通"], "MAX BET。リザルトを開くBETでは鳴らない。"],
+  sessionTitle: [
+    ["開始・場面転換"],
+    ["セッション"],
+    "「セッションチャレンジ」の題字が現れる瞬間。鳴り始めから0.33秒後の打点で題字が着地する。超セッションでは「超」が乱入する瞬間に消える。",
+  ],
+  superSessionTitle: [
+    ["開始・場面転換"],
+    ["セッション"],
+    "セッションチャレンジの題字に「超」が乱入する瞬間。鳴り始めから0.12秒後の打点で「超」が着地する。",
+  ],
   finaleAward: [
     ["上乗せ・獲得"],
     ["グランドフィナーレ"],

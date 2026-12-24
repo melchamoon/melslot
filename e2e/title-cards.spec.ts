@@ -38,6 +38,8 @@ async function heard(page: Page, since: number) {
     .filter(({ at }) => at >= since)
     .map(({ key, at }) => [key, Math.round(at - since)]);
 }
+const takeOf = async (page: Page, cue: string) =>
+  (await playLog(page)).find(({ key }) => key === cue);
 /** Up to the card of the next award, whose title has just begun. */
 async function award(page: Page, flag: string) {
   await forceNext(page, flag);
@@ -47,10 +49,11 @@ async function award(page: Page, flag: string) {
   return page.locator("#awardArt > .title-card");
 }
 
-const landing = ["skyTomLow", 310];
+// The clock of the test takes one millisecond over a timer of zero.
+const opening = ["sessionTitle", 1];
 for (const [flag, title, blows] of [
-  ["cz", "session", [landing]],
-  ["high", "superSession", [landing, ["jackpotHit", 1333]]],
+  ["cz", "session", [opening]],
+  ["high", "superSession", [opening, ["superSessionTitle", 1333]]],
   ["extra", "wagakki", [["wagakkiTitle", 387]]],
   ["judge", "bonusFixed", []],
 ] as const)
@@ -102,11 +105,39 @@ test("超セッションは乱入の瞬間まで通常のセッションと同�
   const crown = card.locator("b").first();
   await expect(crown).toHaveText("超");
   await expect(crown).toHaveAttribute("aria-hidden", "true");
+  const rings = await takeOf(page, "sessionTitle");
+  expect(rings).toBeDefined();
+  expect(rings?.stop).toBeUndefined();
   await page.clock.runFor(1);
+  expect((await takeOf(page, "sessionTitle"))?.fade).toBeCloseTo(0.05, 2);
   await expect(crown).not.toHaveAttribute("aria-hidden");
   await expect(art).toHaveAttribute("data-tone", "rose");
   await expect.poll(seen).toEqual(["./assets/high-entry.jpg"]);
 });
+
+for (const [flag, key] of [
+  ["cz", "sessionTitle"],
+  ["high", "superSessionTitle"],
+] as const)
+  test(`${flag}の題字の音は次のゲームの停止まで余韻を残し、メニューを開くと消える`, async ({
+    page,
+  }) => {
+    await open(page);
+    const card = await award(page, flag);
+    await page.clock.runFor(1500);
+    // The reels of the award itself, then the first game of the session.
+    await stop(page);
+    await turn(page);
+    await page.clock.runFor(200);
+    await expect(card).toHaveCount(0);
+    const rings = await takeOf(page, key);
+    expect(rings).toBeDefined();
+    expect(rings?.stop).toBeUndefined();
+    await page.click("#menu");
+    await expect
+      .poll(async () => (await takeOf(page, key))?.stop)
+      .toBeDefined();
+  });
 
 test("動きを減らす設定では超の題字と絵を最初から止めて見せ、打撃の音も出さない", async ({
   page,
