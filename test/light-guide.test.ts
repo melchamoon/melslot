@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { silhouette } from "../src/light-guide-lines.ts";
 import {
+  type Etcher,
   finishGuide,
   mountEngraving,
   layer,
@@ -25,13 +26,17 @@ function stubWorker() {
     });
     worker.onmessage?.(new MessageEvent("message", { data }));
   }
-  return { worker, deliver, sent, status };
+  const etcher: Etcher = {
+    hire: () => worker,
+    discard: () => worker.terminate(),
+  };
+  return { etcher, deliver, sent, status };
 }
 
 await test("導光板は発光色と白芯の要否だけを送り、共通の白芯があれば色面だけを受け取る", () => {
   for (const tone of ["silver", "cyan", "rainbow"] as const) {
     for (const white of [true, false]) {
-      const { worker, deliver, sent, status } = stubWorker();
+      const { etcher, deliver, sent, status } = stubWorker();
       let copies = 0;
       const stop = finishGuide(
         tone,
@@ -41,14 +46,15 @@ await test("導光板は発光色と白芯の要否だけを送り、共通の�
           assert(prism);
           assert.equal(!!lines, white);
         },
-        () => worker,
+        etcher,
       );
       assert.deepEqual(sent, [{ tone, white }]);
       assert.equal(copies, 0);
       deliver(white ? 2 : 1);
       assert.equal(copies, 1);
+      // The next plate goes to the same worker.
       stop?.();
-      assert.deepEqual(status, { terminated: 1 });
+      assert.deepEqual(status, { terminated: 0 });
     }
   }
 });
@@ -61,22 +67,22 @@ await test("途中で消灯した導光板の遅延応答が次の発光を上�
     "silver",
     true,
     () => visible.push("silver"),
-    () => first.worker,
+    first.etcher,
   );
   cancel?.();
   const done = finishGuide(
     "rainbow",
     true,
     () => visible.push("rainbow"),
-    () => second.worker,
+    second.etcher,
   );
   second.deliver(2);
   first.deliver(2);
   cancel?.();
   done?.();
   assert.deepEqual(visible, ["rainbow"]);
-  for (const status of [first.status, second.status])
-    assert.deepEqual(status, { terminated: 1 });
+  assert.deepEqual(first.status, { terminated: 1 });
+  assert.deepEqual(second.status, { terminated: 0 });
 });
 
 await test("ワーカーを作れない環境でも初回レバーでは点刻処理を始めず、消灯時に次フレームを止める", (t) => {
@@ -107,24 +113,27 @@ await test("ワーカーを作れない環境でも初回レバーでは点刻�
       else Reflect.deleteProperty(globalThis, key);
     });
   }
-  const broken = () => {
-    throw new Error("worker disabled");
+  const broken: Etcher = {
+    hire() {
+      throw new Error("worker disabled");
+    },
+    discard() {},
   };
-  for (const create of [undefined, broken]) {
+  for (const etcher of [undefined, broken]) {
     const cancel = finishGuide(
       "cyan",
       true,
       () => assert.fail("late paint"),
-      create,
+      etcher,
     );
     cancel?.();
   }
-  const { worker, deliver } = stubWorker();
+  const { etcher, deliver } = stubWorker();
   const stop = finishGuide(
     "silver",
     false,
     () => assert.fail("late paint"),
-    () => worker,
+    etcher,
   );
   deliver(0);
   stop?.();
@@ -136,7 +145,7 @@ await test("ワーカーを作れない環境でも初回レバーでは点刻�
       "rainbow",
       true,
       () => assert.fail("transparent engraving"),
-      () => blank.worker,
+      blank.etcher,
     );
     blank.deliver(2, missing);
     assert.equal(blank.status.terminated, 1);

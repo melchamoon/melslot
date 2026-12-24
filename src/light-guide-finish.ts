@@ -99,19 +99,24 @@ function inFrames(
   return () => cancelAnimationFrame(frame);
 }
 
+/** The worker between two plates. Ending it after each one stalls the page. */
+export type Etcher = { hire: () => Worker; discard: () => void };
+
 export function finishGuide(
   tone: GuideTone,
   white: boolean,
   paint: Paint,
-  create?: () => Worker,
+  etcher?: Etcher,
   foil = false,
 ) {
-  if (!create) return inFrames(tone, white, paint, foil);
+  if (!etcher) return inFrames(tone, white, paint, foil);
+  const { hire, discard } = etcher;
   let worker: Worker | undefined;
   let cancelFrame: (() => void) | undefined;
 
+  // A worker that has not answered yet would hand its plates to the next one.
   function stop() {
-    worker?.terminate();
+    if (worker) discard();
     worker = undefined;
     cancelFrame?.();
   }
@@ -125,11 +130,11 @@ export function finishGuide(
     if (foil && !hasStroke(shine)) return fallback();
     const [prism, lines] = data;
     if (!hasStroke(prism) || (white && !hasStroke(lines))) return fallback();
-    stop();
+    worker = undefined;
     paint(prism, lines, shine);
   }
   try {
-    worker = create();
+    worker = hire();
     worker.onmessage = receive;
     worker.onmessageerror = () => {
       if (worker) fallback();

@@ -4,10 +4,11 @@ import {
   layer,
   finishGuide,
   mountEngraving,
+  type Etcher,
   type FinishedLayer,
 } from "./light-guide-finish.ts";
 import type { GuideTone } from "./guide-timing.ts";
-import Etcher from "./light-guide-worker.ts?worker&inline";
+import EtchingWorker from "./light-guide-worker.ts?worker&inline";
 
 // Every layer below is independent of the outcome. Draw them before the
 // first lever, so the lever only copies pixels and tints the colored plate.
@@ -29,6 +30,15 @@ function rays(session: boolean) {
   if (ctx) drawBurst(ctx, session);
   return { canvas, session };
 }
+
+let hired: Worker | undefined;
+const etcher: Etcher = {
+  hire: () => (hired ??= new EtchingWorker()),
+  discard() {
+    hired?.terminate();
+    hired = undefined;
+  },
+};
 
 let mask: HTMLCanvasElement | undefined;
 let spare: HTMLCanvasElement | undefined;
@@ -114,7 +124,7 @@ export function drawLightGuide(plate: HTMLDivElement, tone: GuideTone) {
       sheet.ready = true;
     },
     typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined"
-      ? () => new Etcher()
+      ? etcher
       : undefined,
     !!foil,
   );
