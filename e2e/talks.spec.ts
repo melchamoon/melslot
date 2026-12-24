@@ -224,6 +224,9 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   await expect(page.locator("#count")).toHaveText("40 G");
   await openTalk(page, words);
   await choose(page, "talkEnding", "all");
+  // The playback ends by itself. Hold the clock on its last line, so that it is
+  // still there to stop.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.click("#playTalk");
   for (const text of [
     "ナギ、ちょっとあっち見て！",
@@ -237,6 +240,7 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   expect(await saved(page)).toEqual(before);
   await openDebug(page);
   await page.click("#endPreview");
+  await page.clock.resume();
   await openTalk(page, words);
   await choose(page, "talkEnding", "all");
   await page.click("#reserveTalk");

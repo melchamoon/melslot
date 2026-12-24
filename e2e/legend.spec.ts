@@ -1,5 +1,5 @@
 import { followOrder } from "./aim-reel.ts";
-import { acceptAward, previewFilm } from "./award-controls.ts";
+import { acceptAward, previewFilm, spinAfterReveal } from "./award-controls.ts";
 import { forceNext, pressScene } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
@@ -18,7 +18,7 @@ async function stopNext(page: Page, step: number) {
   await expect(page.locator(".spinning")).toHaveCount(3 - step);
 }
 async function stopAll(page: Page) {
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await spinAfterReveal(page);
   for (const step of [1, 2, 3]) await stopNext(page, step);
 }
 const spin = async (page: Page, role: string) => {
