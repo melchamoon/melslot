@@ -4,6 +4,7 @@ import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
 import { $, element, type DataDialog } from "./dom.ts";
 import { asset } from "./files.ts";
+import { unpacked } from "./inflate.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
@@ -684,13 +685,20 @@ document.addEventListener("visibilitychange", () => {
     update();
   }
 });
-// Load even the faces used only by later scenes before showing the cabinet.
-const housing = new Image();
-housing.src = asset("assets/housing.webp");
-await Promise.allSettled([
-  housing.decode(),
-  ...[...document.fonts].map((face) => face.load()),
-]);
+// Load even the faces used only by later scenes before showing the cabinet, and
+// the effects, or the first press would be silent. Chrome looks up the line that
+// asks for a decode. Outside of a function, it would parse the whole program and
+// its megabytes of effects once more for that.
+async function loadCabinet() {
+  const housing = new Image();
+  housing.src = asset("assets/housing.webp");
+  await Promise.allSettled([
+    unpacked(),
+    housing.decode(),
+    ...[...document.fonts].map((face) => face.load()),
+  ]);
+}
+await loadCabinet();
 update();
 if (sound) prepareAudio();
 $("cabinet").inert = false;

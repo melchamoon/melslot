@@ -440,6 +440,15 @@ await test("購入した PCM 音源は制作情報を含めず、ステレオPCM
   }
 });
 
+await test("プログラムに埋め込んだ base64 からも、ファイルと同じ音を読み取る", async () => {
+  const embedded = await readBank(
+    packed.toString("base64"),
+    (data) => Promise.resolve(Buffer.from(data)),
+    roundTrip,
+  );
+  assert.deepEqual(embedded, bank);
+});
+
 await test("一部の音源を再生できなくても他の効果音は使える", async () => {
   const supported = await readBank(
     bytes,
