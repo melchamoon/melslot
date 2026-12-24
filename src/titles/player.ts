@@ -1,10 +1,10 @@
 import { element } from "../dom.ts";
+import { createLadder, pace } from "../pace.ts";
 import { drawing, visible } from "../picture-quality.ts";
 import { drawsInSoftware } from "./gl.ts";
 import { glyphMaker, glyphsOf, loadFonts, type GlyphName } from "./glyphs.ts";
 import { clamp } from "./math.ts";
 import { shaking } from "./motion.ts";
-import { pace } from "./pace.ts";
 import { createRenderer, type Renderer } from "./renderer.ts";
 import type { Scene } from "./stage.ts";
 import { titleNames, titles, type TitleName } from "./titles.ts";
@@ -16,6 +16,8 @@ const widest = 1600;
 const rehearsal = 1 / 8;
 type Draw = (t: number, calm: boolean) => void;
 const ready = new Map<TitleName, Draw>();
+/** The next title starts from the resolution that worked. */
+const ladder = createLadder();
 let clock: ReturnType<typeof pace> | undefined;
 // A context can be lost and restored while its titles are still being built.
 let build = 0;
@@ -57,11 +59,13 @@ async function drawAll(
   own: number,
 ) {
   const density = () => canvas.width / (across || canvas.width);
-  const timing = (clock = pace(
-    gl,
-    () => drawing.quality,
-    () => visible / density(),
-  ));
+  // A picture waits for the one before it, which keeps a title in step with its
+  // fanfare on a slow graphics chip.
+  const timing = (clock = pace(gl, {
+    ladder,
+    scales: [1, 0.8, 0.64, 0.5],
+    sharp: () => visible / density(),
+  }));
   const { shape, close } = glyphMaker();
   const made = new Set<GlyphName>();
   const next = () =>
@@ -222,11 +226,11 @@ export function playTitle(
       t = moment(now);
       const over = t === scene.seconds;
       if (!over) request = requestAnimationFrame(step);
-      if (!over && clock?.busy(now)) return;
+      if (!over && clock?.busy()) return;
       own.paint();
-      clock?.sent(now);
+      clock?.sent();
     };
-    clock?.begin();
+    ladder.begin();
     request = requestAnimationFrame(step);
   }
   return { canvas, stop: own.stop };

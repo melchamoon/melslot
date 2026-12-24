@@ -103,14 +103,13 @@ function frame(now: number) {
   if (!show) return;
   const { glass, notes } = show;
   const { world } = glass;
-  glass.pace(now);
   sync(world, now);
   notes.step();
-  world.begin();
+  glass.begin();
   notes.drawLight();
   world.grains.draw(world.painter);
   notes.drawNumber();
-  world.end();
+  glass.end();
   if (notes.idle) delete layer.dataset.on;
   else request = requestAnimationFrame(frame);
 }

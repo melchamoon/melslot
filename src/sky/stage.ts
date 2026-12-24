@@ -267,9 +267,9 @@ function leave(known: boolean) {
 
 function frame(now: number) {
   request = requestAnimationFrame(frame);
-  if (!show?.parts || !show.ready || panel.open) return;
-  show.glass?.pace(now);
-  const { world, hud, scene, closing } = show.parts;
+  if (!show?.glass || !show.parts || !show.ready || panel.open) return;
+  const { glass, parts } = show;
+  const { world, hud, scene, closing } = parts;
   const dt = sync(world, now);
   const view = seen?.act?.view;
   if (view?.over && !world.busy && !closing.open) closing.begin(view.total);
@@ -277,7 +277,7 @@ function frame(now: number) {
   closing.step(dt);
   // The title of DUAL DRIVE needs the whole glass until it flies off.
   hud.step(dt, !!document.getElementById("driveEntry"));
-  world.begin();
+  glass.begin();
   if (!closing.covering) scene.draw();
   closing.draw();
   world.grains.draw(world.painter);
@@ -285,7 +285,7 @@ function frame(now: number) {
   hud.drawPops();
   hud.drawTotal();
   closing.drawCall();
-  world.end();
+  glass.end();
   report();
 }
 

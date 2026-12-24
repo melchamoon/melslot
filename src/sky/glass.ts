@@ -1,5 +1,6 @@
 // One canvas of the glass with its world. The stages in the sky fill the glass
 // with it, and DUAL BONUS lays it over the film.
+import { createLadder, pace } from "../pace.ts";
 import { drawing, visible } from "../picture-quality.ts";
 import type { Words } from "./faces.ts";
 import { pressed } from "./press.ts";
@@ -9,18 +10,17 @@ import { createWorld, type World } from "./world.ts";
 
 // A drawn frame reaches the eye about this much later, in ms.
 const lag = 30;
-/** The picture shrinks to this share in three steps. */
-const smallest = 0.75 ** 3;
+/** Shares of the width, from the best picture to the lightest. */
+const scales = [1, 0.75, 0.75 ** 2, 0.75 ** 3] as const;
+/** The next stage starts from the size that worked. */
+const ladder = createLadder();
 /** The browser may take the picture away. Do not insist forever. */
 let losses = 0;
-/** Sharp on a phone, and never more pixels than the pictures have. */
-function widthIn(room: HTMLElement, quality: number) {
-  const across = room.clientWidth;
-  const wide = (density: number) => Math.min(1280, across * density || 780);
-  const density = Math.min(2.5, devicePixelRatio);
-  const least = drawing.quality === "high" ? Math.min(visible, density) : 0;
-  return wide(Math.max(density * quality, least));
-}
+/** Sharp on a phone. */
+const density = () => Math.min(2.5, devicePixelRatio);
+/** Never more pixels than the pictures have. */
+const widthIn = (room: HTMLElement, scale: number) =>
+  Math.min(1280, room.clientWidth * density() * scale || 780);
 /** Canvases between two stages, by whether the page behind stays in sight. */
 const resting = new Map<boolean, HTMLCanvasElement>();
 function takeCanvas(clear: boolean) {
@@ -41,7 +41,7 @@ export async function prepareGlass(room: HTMLElement) {
     await new Promise((resolve) => setTimeout(resolve));
     if (resting.has(clear)) continue;
     const canvas = takeCanvas(clear);
-    const width = widthIn(room, drawing.quality === "light" ? smallest : 1);
+    const width = widthIn(room, drawing.quality === "light" ? scales[3] : 1);
     sizeCanvas(canvas, width);
     const painter = createPainter(canvas, clear);
     if (!painter) return;
@@ -78,20 +78,20 @@ export function openGlass(
   );
   if (!world) return undefined;
   layer.prepend(canvas);
-  let paced = 1;
-  const wanted = () =>
-    ({ auto: paced, high: paced, light: smallest })[drawing.quality];
-  let quality = wanted();
+  const gl = canvas.getContext("webgl2");
+  const timing =
+    gl && pace(gl, { ladder, scales, sharp: () => visible / density() });
+  ladder.begin();
+  const wanted = () => timing?.scale ?? 1;
+  let scale = wanted();
   // The layer fills its parent, and has no size while it is still hidden.
   const room = layer.parentElement ?? layer;
   const resize = () => {
-    quality = wanted();
-    world.painter.resize(widthIn(room, quality));
+    scale = wanted();
+    world.painter.resize(widthIn(room, scale));
   };
   const size = new ResizeObserver(resize);
   size.observe(room);
-  let clock = 0;
-  let slow = 0;
   const open = new AbortController();
   const onLost = () => {
     losses++;
@@ -102,16 +102,13 @@ export function openGlass(
     canvas,
     world,
     /** A slow device gets a smaller picture instead of a slow one. */
-    pace(now: number) {
-      const gap = now - clock;
-      clock = now;
-      slow = Math.max(0, slow + (gap > 26 && gap < 200 ? 1 : -0.5));
-      const least = { auto: smallest, high: 0.75, light: 1 }[drawing.quality];
-      if (slow > 24 && paced > least) {
-        slow = 0;
-        paced *= 0.75;
-      }
-      if (quality !== wanted()) resize();
+    begin() {
+      if (scale !== wanted()) resize();
+      world.begin();
+    },
+    end() {
+      world.end();
+      timing?.sent();
     },
     close() {
       open.abort();
