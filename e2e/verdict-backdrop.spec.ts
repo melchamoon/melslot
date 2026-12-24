@@ -71,10 +71,17 @@ async function crop(picture: Locator) {
   return picture.evaluate((el) => {
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
     const box = el.getBoundingClientRect();
-    return [box.x - lcd.x, box.y - lcd.y, box.width / lcd.width].map((n) =>
-      Number(n.toFixed(2)),
-    );
+    return [box.x - lcd.x, box.y - lcd.y, box.width];
   });
+}
+// The pan stops anywhere, and the copied transform has six digits. Rounding
+// both crops would split equal ones whenever they straddle a rounding step.
+function expectSameCrop(actual: number[], framed: number[]) {
+  for (const [i, px] of framed.entries())
+    expect(
+      Math.abs(actual[i] - px),
+      JSON.stringify({ actual, framed }),
+    ).toBeLessThan(0.05);
 }
 
 async function postpone(page: Page, name: string) {
@@ -148,7 +155,7 @@ for (const game of ["8", "16"] as const) {
       const failure = page.locator("#failure");
       await expect(failure).toContainText("もう一歩…");
       const outgoing = failure.locator(".failure-outgoing");
-      expect(await crop(outgoing)).toEqual(framed);
+      expectSameCrop(await crop(outgoing), framed);
       await expect(outgoing).toHaveCSS("background-image", /backstage[.]jpg/);
       await expect(outgoing).toHaveCSS("opacity", "1");
       await page
