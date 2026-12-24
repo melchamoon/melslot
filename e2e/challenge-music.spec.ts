@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { songTracks, tracks } from "../src/tracks.ts";
+import { loopSeconds, openingOf, songTracks } from "../src/tracks.ts";
 import { forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { listenForAudio } from "./observe.ts";
@@ -40,11 +40,13 @@ test(`課題曲を頭出しし、3G中は再始動せずCZ曲に移る`, async (
       "data-track",
       track,
     );
-    const length = 3840 / tracks[id][1];
+    const length = loopSeconds(id);
     await expect
       .poll(async () => Math.abs((await current())[0] - length))
       .toBeLessThan(0.08);
-    expect((await current())[1]).toBe(0);
+    const { from, downbeat } = openingOf(id);
+    expect((await current())[1]).toBeGreaterThanOrEqual(from);
+    expect((await current())[1]).toBeLessThanOrEqual(downbeat);
     const count = await page.evaluate(() => window.filmEvents.length);
     for (const key of "123") await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-music", id);

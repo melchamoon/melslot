@@ -25,7 +25,7 @@ const violet: Colors = ["#0c0220", "#260a52", "#4a1a92", "#8a4ae0", "#e0c4ff"];
 type Song = {
   track: Track;
   name: string;
-  /** How many even strokes of the entrance lead up to the first beat. */
+  /** How many even strokes of the entrance lead up to the song's beat. */
   strokes: number;
   /** The stroke that lands each letter. */
   notes: readonly number[];
@@ -41,7 +41,7 @@ type Song = {
 };
 /**
  * The letters bounce in on the strokes that lead up to the song. All of them
- * jump on its first beat, and the stars follow on the second.
+ * jump on the beat it comes in on, and the stars follow a beat later.
  */
 const song = (look: Song): Scene => ({
   letters: { rocknroll: look.name, shape: "★" },
@@ -204,8 +204,8 @@ export const stardust = song({
 export const ultramarine = song({
   track: "songGuitar",
   name: "群青リフレイン",
-  strokes: 4,
-  notes: [0.5, 1, 1.5, 2, 2.5, 3, 3.5],
+  strokes: 8,
+  notes: [0, 2, 3, 4, 5, 6, 7],
   level: 2,
   metal: sticker(gold, lapis, { gradient: 0.8, highlight: 1.3 }),
   dark: ink,
@@ -215,8 +215,8 @@ export const ultramarine = song({
 export const comet = song({
   track: "songDuo",
   name: "彗星ユニゾン",
-  strokes: 6,
-  notes: [0.5, 1, 2, 3, 4, 5],
+  strokes: 8,
+  notes: [2, 3, 4, 5, 6, 7],
   level: 3,
   metal: sticker(pink, violet),
   dark: violet,

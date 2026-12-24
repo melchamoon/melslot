@@ -10,7 +10,13 @@ import {
 } from "./bonus-track.ts";
 import { gameZone } from "./engine/zone.ts";
 import { displayedScene } from "./scene-view.ts";
-import { songTracks, type Track, tracks } from "./tracks.ts";
+import {
+  loopSeconds,
+  openingOf,
+  songTracks,
+  type Track,
+  tracks,
+} from "./tracks.ts";
 import {
   isPart,
   type Part,
@@ -21,10 +27,16 @@ import {
 } from "./zone-score.ts";
 import { asset } from "./files.ts";
 
-const loops = new Map<Track, Promise<AudioBuffer>>();
+const loops = new Map<
+  Track,
+  { job: Promise<AudioBuffer>; buffer?: AudioBuffer }
+>();
+/** A recording that can start at once, if it has been decoded. */
+export const decodedLoop = (mode: Music) =>
+  isBonusMusic(mode) || isPart(mode) ? undefined : loops.get(mode)?.buffer;
 export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
   const cached = loops.get(mode);
-  if (cached) return cached;
+  if (cached) return cached.job;
   const job = fetch(asset("audio/" + mode + ".mp3"))
     .then((r) => {
       if (!r.ok) throw Error("track");
@@ -33,7 +45,7 @@ export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
     .then((data) => ctx.decodeAudioData(data))
     .then((buffer) => {
       if (mode === "finale") return buffer;
-      const duration = 3840 / tracks[mode][1];
+      const duration = loopSeconds(mode);
       // Some decoders retain a small amount of MP3 padding.
       if (Math.abs(buffer.duration - duration) > 0.08)
         throw Error("loop duration");
@@ -46,15 +58,21 @@ export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
       for (let i = 0; i < numberOfChannels; i++) {
         if (loop !== buffer)
           loop.copyToChannel(buffer.getChannelData(i).subarray(0, frames), i);
-        softenSeam(loop.getChannelData(i), sampleRate);
+        softenSeam(
+          loop.getChannelData(i),
+          sampleRate,
+          Math.round(openingOf(mode).again * sampleRate),
+        );
       }
       return loop;
     })
+    .then((buffer) => (entry.buffer = buffer))
     .catch((error) => {
-      if (loops.get(mode) === job) loops.delete(mode);
+      if (loops.get(mode) === entry) loops.delete(mode);
       throw error;
     });
-  loops.set(mode, job);
+  const entry: { job: typeof job; buffer?: AudioBuffer } = { job };
+  loops.set(mode, entry);
   return job;
 }
 

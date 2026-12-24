@@ -24,7 +24,8 @@ type Request<Output> = {
   intro?: Cue;
   began?: Began;
 };
-// Hears where on the audio clock a cue began, for music booked against it.
+// Hears where on the audio clock a recording began, for music booked against
+// it. A silent head that is skipped still counts.
 type Began = (at: number) => void;
 type Start<Buffer, Output> = (
   bus: Output,
@@ -235,7 +236,7 @@ const trigger: Start<AudioBuffer, GainNode> = (
   if (offset) source.start(when, offset);
   else if (when) source.start(when);
   else source.start();
-  began?.(when);
+  began?.(when - offset);
   if (rewindEnd) source.stop(rewindEnd);
   return (duration) => {
     if (duration === 0) {

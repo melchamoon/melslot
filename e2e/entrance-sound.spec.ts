@@ -1,7 +1,13 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { withStory } from "../src/engine/hold-story.ts";
-import { pickups, songTracks, tracks } from "../src/tracks.ts";
+import {
+  loopSeconds,
+  openingOf,
+  pickups,
+  songTracks,
+  type Track,
+} from "../src/tracks.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { parts } from "../src/zone-score.ts";
 import {
@@ -18,7 +24,13 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 interface Downbeats {
   decoded: number[];
   cues: { key: string; at: number }[];
-  loops: { seconds: number; at: number; wait: number; offset: number }[];
+  loops: {
+    seconds: number;
+    again: number;
+    at: number;
+    wait: number;
+    offset: number;
+  }[];
 }
 declare global {
   interface Window {
@@ -43,12 +55,19 @@ function observeDownbeats(onStart: OnBufferStart) {
   });
   onStart((source, [when = 0, offset = 0]) => {
     const now = source.context.currentTime;
-    const at = Math.max(now, when);
+    // The clock may pass the booked time before this call reads it.
+    const at = when || now;
     const key = window.takes.name(source.buffer);
     if (source.loop)
-      log.loops.push({ seconds: source.loopEnd, at, wait: at - now, offset });
-    // The clock may pass the booked time before this call reads it.
-    else if (key) log.cues.push({ key, at: when || now });
+      log.loops.push({
+        seconds: source.loopEnd,
+        again: source.loopStart,
+        at,
+        wait: Math.max(0, at - now),
+        offset,
+      });
+    // A silent head that is skipped still counts.
+    else if (key) log.cues.push({ key, at: at - offset });
   });
 }
 const read = (page: Page) => page.evaluate(() => window.downbeats);
@@ -68,21 +87,20 @@ async function turn(page: Page) {
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
 }
-const span = (track: keyof typeof tracks) => 3840 / tracks[track][1];
 // A loop still decoding on the lever would start late on purpose.
-async function decoded(page: Page, track: keyof typeof tracks) {
+async function decoded(page: Page, track: Track) {
   await expect
     .poll(async () =>
       (await read(page)).decoded.some(
-        (seconds) => Math.abs(seconds - span(track)) < 0.08,
+        (seconds) => Math.abs(seconds - loopSeconds(track)) < 0.08,
       ),
     )
     .toBe(true);
 }
-async function loop(page: Page, track: keyof typeof tracks) {
+async function loop(page: Page, track: Track) {
   const find = async () =>
     (await read(page)).loops.find(
-      ({ seconds }) => Math.abs(seconds - span(track)) < 0.01,
+      ({ seconds }) => Math.abs(seconds - loopSeconds(track)) < 0.01,
     );
   await expect.poll(find).toBeDefined();
   return (await find())!;
@@ -104,7 +122,7 @@ for (const [track, cue] of [
   ["guitar", "guitarEntry"],
   ["duo", "duoEntry"],
 ] as const)
-  test(`楽曲チャレンジ（${track}）は開始音の決めの一打に曲の1拍目を合わせる`, async ({
+  test(`楽曲チャレンジ（${track}）は開始音のフィルが終わる拍に曲の拍を合わせる`, async ({
     page,
   }) => {
     await open(page);
@@ -112,8 +130,13 @@ for (const [track, cue] of [
     const { cues } = await read(page);
     const entrance = cues.filter(({ key }) => key === cue);
     expect(entrance).toHaveLength(1);
-    expect(song.offset).toBe(0);
-    expect(song.at - entrance[0].at).toBeCloseTo(pickups[songTracks[track]], 2);
+    const { from, downbeat, again } = openingOf(songTracks[track]);
+    // The guitar's recording already runs under the fill, so it may join late.
+    expect(song.offset).toBeGreaterThanOrEqual(from);
+    expect(song.offset).toBeLessThan(from + 0.02);
+    expect(song.again).toBe(again);
+    const landing = song.at - song.offset + downbeat;
+    expect(landing - entrance[0].at).toBeCloseTo(pickups[songTracks[track]], 3);
     // A quick first stop keeps the ring. The next lever ends it.
     await page.keyboard.press("1");
     const take = async () =>
@@ -135,7 +158,8 @@ test("効果音の音量が0なら、課題曲は開始音を待たずに始ま�
   await page.fill("#fx", "0");
   await page.click("#ok");
   const song = await challenge(page, "drum");
-  expect(song).toMatchObject({ wait: 0, offset: 0 });
+  const { from } = openingOf("songDrum");
+  expect(song).toMatchObject({ wait: 0, offset: from });
   expect((await read(page)).cues).toEqual([]);
 });
 
@@ -186,12 +210,12 @@ test("楽曲の失敗画面は、練習が続くかどうかを曲でも筐体�
   const cabinets = [];
   for (const [route, next] of [
     ["retry", practice],
-    ["short", span("normal")],
+    ["short", loopSeconds("normal")],
   ] as const) {
     const details = { songGame: "3", game: "8", route, prize: "" };
     await forceDetails(page, "fail8", details);
     for (let game = 0; game < 2; game++) await turn(page);
-    await plays(span("songDrum"));
+    await plays(loopSeconds("songDrum"));
     const { length } = await loops();
     // Not even a paid line behind the failure may light them.
     await forceNext(page, "common");

@@ -14,18 +14,41 @@ export const tracks = {
   songDuo: [challenges.duo[0], 186],
   finale: ["After the Fireworks", 150],
 } as const;
-// Seconds from the lever to the first bar. An entrance leads into its song:
-// two beats of toms for the training room, a rise up to the title for another
-// try at the practice, a roll or a short solo up to its last stroke for a
-// challenge.
+// Seconds from the lever to the beat an entrance leads into: two beats of toms
+// for the training room, a rise up to the title for another try at the
+// practice, and a roll or two beats from the snare down the toms for a
+// challenge. The song itself strikes that beat.
 export const pickups = {
   training: 120 / tracks.training[1],
   rehearsal: 0.34,
-  songDrum: 0.553,
-  songGuitar: 60 / tracks.songGuitar[1],
-  songDuo: 0.565,
+  songDrum: 80 / tracks.songDrum[1],
+  songGuitar: 0.699,
+  songDuo: 120 / tracks.songDuo[1],
 } as const;
 export type Track = keyof typeof tracks;
+type Opening = {
+  /** Where the first pass is taken up. */
+  from: number;
+  /** The beat its entrance leads into. */
+  downbeat: number;
+  /** Where the part that repeats begins. */
+  again: number;
+};
+const plain: Opening = { from: 0, downbeat: 0, again: 0 };
+// How a recording opens, in seconds from its beginning.
+const openings: Partial<Record<Track, Opening>> = {
+  // It begins on the last beat of a bar, which only the later passes play.
+  songDrum: { from: 0.4026, downbeat: 0.4176, again: 0 },
+  // Two beats of drums run up to the guitar. They are heard once, under the
+  // fill of the entrance.
+  songGuitar: { from: 0, downbeat: pickups.songGuitar, again: 0.52 },
+  songDuo: { from: 0, downbeat: 0.034, again: 0 },
+};
+export const openingOf = (track: string): Opening =>
+  isTrack(track) ? (openings[track] ?? plain) : plain;
+/** The length of a loose recording of 64 beats, with what leads up to it. */
+export const loopSeconds = (track: Track) =>
+  openingOf(track).again + 3840 / tracks[track][1];
 function isTrack(value: string): value is Track {
   return Object.hasOwn(tracks, value);
 }

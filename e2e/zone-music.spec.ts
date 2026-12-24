@@ -4,7 +4,7 @@ import { spinAfterReveal } from "./award-controls.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 import { flightView } from "./sky-stage.ts";
-import { tracks } from "../src/tracks.ts";
+import { loopSeconds, openingOf, type Track } from "../src/tracks.ts";
 
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
@@ -12,12 +12,14 @@ async function turn(page: Page, flag?: string) {
   await spinAfterReveal(page);
   for (const key of "123") await page.keyboard.press(key);
 }
-async function verifyLooseLoop(page: Page, seconds: number) {
+async function verifyLooseLoop(page: Page, track: Track) {
+  const seconds = loopSeconds(track);
   await expect
     .poll(async () => (await played(page)).at(-1)?.seconds)
     .toBeCloseTo(seconds, 4);
   const loop = (await played(page)).at(-1)!;
-  expect(loop).toMatchObject({ offset: 0, gap: 0, stereo: true });
+  const offset = openingOf(track).from;
+  expect(loop).toMatchObject({ offset, gap: 0, stereo: true });
   expect(
     Math.abs(loop.frames - Math.round(loop.rate * seconds)),
   ).toBeLessThanOrEqual(1);
@@ -56,14 +58,14 @@ test("誘いの間は町の曲のまま。特訓場で専用曲に替わり、�
 }) => {
   await forceDetails(page, "boost", { boostPhase: "first", boost: "2" });
   await turn(page);
-  await verifyLooseLoop(page, 32);
+  await verifyLooseLoop(page, "normal");
   await mix(page, 0.4);
   const normal = await played(page);
   await turn(page, "miss");
   expect(await played(page)).toEqual(normal);
   await turn(page, "miss");
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
-  await verifyLooseLoop(page, 3840 / tracks.training[1]);
+  await verifyLooseLoop(page, "training");
   await mix(page, 0.63);
   const training = await played(page);
   await turn(page, "miss");
@@ -77,13 +79,13 @@ test("誘いの間は町の曲のまま。特訓場で専用曲に替わり、�
   expect(await played(page)).toEqual(training);
   await turn(page, "miss");
   await expect(page.locator("#stage")).not.toHaveText("秘密の特訓場");
-  await verifyLooseLoop(page, 32);
+  await verifyLooseLoop(page, "normal");
 });
 
 test("見送りでは町の曲を最後まで替えない", async ({ page }) => {
   await forceDetails(page, "boost", { boostPhase: "miss" });
   await turn(page);
-  await verifyLooseLoop(page, 32);
+  await verifyLooseLoop(page, "normal");
   const normal = await played(page);
   for (let i = 0; i < 3; i++) await turn(page, "miss");
   expect(await played(page)).toEqual(normal);
@@ -208,7 +210,7 @@ test("課題曲の取得に失敗しても練習曲を止め、通信復帰後�
   unavailable = false;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page);
-  await verifyLooseLoop(page, 3840 / 156);
+  await verifyLooseLoop(page, "songDrum");
 });
 
 test("DUAL DRIVEの確定中は先読みだけ。合計の画面まで専用曲、払い出しのレバーで従来曲", async ({

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { songTracks, tracks } from "../src/tracks.ts";
+import { loopSeconds, songTracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
 import { forceDetails, openDebug, pressScene, toggleAuto } from "./debug.ts";
@@ -185,9 +185,9 @@ test.beforeEach(async ({ page }) => {
 
 const scores = [
   ["finale", 155.2],
-  ["drum", 3840 / tracks.songDrum[1]],
-  ["guitar", 3840 / tracks.songGuitar[1]],
-  ["duo", 3840 / tracks.songDuo[1]],
+  ["drum", loopSeconds("songDrum")],
+  ["guitar", loopSeconds("songGuitar")],
+  ["duo", loopSeconds("songDuo")],
   ["stage-drum", bonusTracks.originalBonus.duration],
   ["stage-guitar", bonusTracks.originalBonus.duration],
   ["stage-duo", bonusTracks.originalBonus.duration],
@@ -216,7 +216,7 @@ for (const [clip, length] of scores) {
       const stop = page.locator("#endPreview");
       await expect(stop).toBeEnabled();
       await stop.click();
-      await song(page, 3840 / tracks.normal[1], 27);
+      await song(page, loopSeconds("normal"), 27);
       const challenge = ["drum", "guitar", "duo"].includes(clip);
       expect(await keys(page)).toEqual(challenge ? [clip + "Entry"] : []);
     },
@@ -332,7 +332,7 @@ test("セッションは実曲＋予告、導光板に同期して一度だけ�
     expect(effect.ended || stopped[i].stop !== undefined, effect.key).toBe(
       true,
     );
-  await song(page, 3840 / tracks.normal[1], 24);
+  await song(page, loopSeconds("normal"), 24);
 });
 
 test("ライブ開幕は実機の開演音。再生し直し・タブ離脱・中断で前の音を止める", async ({
@@ -370,7 +370,7 @@ test("ライブ開幕は実機の開演音。再生し直し・タブ離脱・�
   await page.click("#tab-role");
   await expect(page.locator(movie)).toBeHidden();
   expect(await keys(page)).toEqual(["stEntry", "stEntry", "stEntry"]);
-  await song(page, 3840 / tracks.normal[1], 45);
+  await song(page, loopSeconds("normal"), 45);
 });
 
 test("最初のフレームを待つ間に画面を離れて戻っても、古い再生の取り消しで映像を閉じない", async ({
@@ -411,7 +411,7 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   });
   await expect(page.locator(movie)).toBeHidden();
   expect((await sounds(page))[0].stop).toBeDefined();
-  await song(page, 3840 / tracks.normal[1], 29);
+  await song(page, loopSeconds("normal"), 29);
   await preview(page, "live");
   await expect.poll(() => keys(page)).toEqual(["stEntry", "stEntry"]);
   await expect(page.locator(movie)).toHaveJSProperty("playbackRate", 1);
@@ -423,7 +423,7 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   expect(log.map((t) => t.key)).toEqual(["stEntry", "stEntry"]);
   expect(log[1].stop).toBeDefined();
   await page.click("#cancelCreditPreview");
-  await song(page, 3840 / tracks.normal[1], 29);
+  await song(page, loopSeconds("normal"), 29);
   expect(await sounds(page)).toEqual(log);
 });
 test("SE 0で開演曲のみ。BGM 0・消音と復帰には試写を引き継がない", async ({

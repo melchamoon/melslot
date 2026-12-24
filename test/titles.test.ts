@@ -178,7 +178,7 @@ await test("超が割り込むまで、超セッションは通常のセッシ�
   assert.ok(letters.some(({ letter }) => letter.character === "超"));
 });
 
-await test("楽曲チャレンジの曲名は開始音の打点で1文字ずつ現れ、課題曲の1拍目で一斉に跳ねる", () => {
+await test("楽曲チャレンジの曲名は開始音の打点で1文字ずつ現れ、開始音が終わる拍で一斉に跳ねる", () => {
   for (const [name, track] of [
     ["stardust", "songDrum"],
     ["ultramarine", "songGuitar"],

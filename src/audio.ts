@@ -15,10 +15,11 @@ import { boostPhase } from "./engine/boost.ts";
 import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
-import { pickups, songTracks, type Song } from "./tracks.ts";
+import { openingOf, pickups, songTracks, type Song } from "./tracks.ts";
 import { clearBonusTrack, isBonusMusic } from "./bonus-track.ts";
 import {
   type Music,
+  decodedLoop,
   loopBuffer,
   loopGain,
   musicBuffer,
@@ -43,6 +44,8 @@ let ctx: AudioContext,
   activeMode: Music | null,
   target: Music | null,
   noise: AudioBuffer;
+// When the current recording was at its beginning, and when it struck a beat.
+let zero = 0;
 let origin = 0;
 let prepared: AudioContext | undefined;
 export function beat(s: GameState) {
@@ -359,8 +362,8 @@ function selectMix(mode: Music, playing: boolean) {
   channel.gain.setTargetAtTime(gain, now, 0.04);
   appliedGain = gain;
 }
-// The fill into the training room or a challenge is a pickup. The loop waits
-// for the next downbeat, and never for a recording that took longer to arrive.
+// The fill into the training room or a challenge is a pickup. The song meets it
+// on the beat it leads into, and never waits for it once that beat has passed.
 const entrances = {
   training: "power",
   rehearsal: "practiceRetry",
@@ -368,7 +371,8 @@ const entrances = {
   songGuitar: "guitarEntry",
   songDuo: "duoEntry",
 } as const satisfies Record<keyof typeof pickups, Cue>;
-let entrance: { mode: Music; downbeat: number } | undefined;
+// The song an entrance leads into, and when that recording is at its beginning.
+let entrance: { mode: Music; zero: number } | undefined;
 function enter<T>(
   mode: keyof typeof entrances,
   start: (key: Cue, output: GainNode, began: (at: number) => void) => T,
@@ -376,35 +380,50 @@ function enter<T>(
 ) {
   entrance = undefined;
   if (!effectsOn()) return undefined;
-  const next = { mode, downbeat: ctx.currentTime + pickups[mode] };
+  const lead = pickups[mode] - openingOf(mode).downbeat;
+  const next = { mode, zero: ctx.currentTime + lead };
   entrance = next;
   // The clock runs on until the cue starts. Count the bar from the cue
   // itself, or a busy page pulls the two apart.
   return start(entrances[mode], fx, (at) => {
-    next.downbeat = at - after + pickups[mode];
+    next.zero = at - after + lead;
   });
 }
-export const playEntrance = (mode: keyof typeof entrances, after = 0) =>
+export function playEntrance(mode: keyof typeof entrances, after = 0) {
   enter(
     mode,
     (key, output, began) => playCue(key, output, after, began),
     after,
   );
+  // A song can start together with its cue, ahead of the rest of the lever.
+  const buffer = decodedLoop(mode);
+  if (buffer && target === mode && activeMode !== mode) playLoop(mode, buffer);
+}
 export const previewEntrance = (mode: Song) =>
   enter(mode, playPreview) ?? (() => undefined);
-// Where the song stands on its own clock. Negative ahead of the downbeat.
-const sinceDownbeat = (mode: Music, at: number) =>
-  entrance?.mode === mode ? at - entrance.downbeat : undefined;
+// Where a song stands by the clock of its entrance.
+const sinceEntrance = (mode: Music, at: number) =>
+  entrance?.mode === mode ? at - entrance.zero : undefined;
+// A song that arrives during its fill joins it in time. After that, it starts
+// from its opening.
+function takeUp(mode: Music, at: number) {
+  const { from, downbeat } = openingOf(mode);
+  const position = sinceEntrance(mode, at) ?? from;
+  return position > downbeat ? from : position;
+}
 function playLoop(
   mode: Music,
   buffer: AudioBuffer,
   current = ctx.currentTime,
-  position = Math.min(0, sinceDownbeat(mode, current) ?? 0),
+  position = takeUp(mode, current),
 ) {
-  const now = current + Math.max(0, -position);
-  const offset = Math.max(0, position);
-  // The opening of STAR MINE starts on its own beat instead of fading in.
-  const attack = mode === "starMine" || now > current ? 0.01 : 0.12;
+  const { from, downbeat, again } = openingOf(mode);
+  const now = current + Math.max(0, from - position);
+  const offset = Math.max(from, position);
+  // STAR MINE and the challenges open on a beat of their own instead of
+  // fading in. The drums under the guitar's fill strike 3 ms after the lever.
+  const booked = mode === "starMine" || now > current ? 0.01 : 0.12;
+  const attack = downbeat ? 0.003 : booked;
   fadeLoop();
   channel = ctx.createGain();
   channel.connect(music);
@@ -422,9 +441,10 @@ function playLoop(
   source.loop = true;
   // Each audio file has already been edited to its intended loop length.
   source.loopEnd = buffer.duration;
-  if (isPart(mode)) source.loopStart = loopStart(mode);
+  source.loopStart = isPart(mode) ? loopStart(mode) : again;
   source.connect(channel);
-  origin = now - offset + (mode === "starMine" ? skyPickup : 0);
+  zero = now - offset;
+  origin = zero + (mode === "starMine" ? skyPickup : downbeat);
   source.start(now, offset % source.loopEnd);
   activeMode = mode;
 }
@@ -443,9 +463,11 @@ export function syncFilmTrack(
     selectMix(mode, false);
     const current = ctx.currentTime;
     const offset =
-      sinceDownbeat(mode, current) ??
-      film.currentTime / film.playbackRate + (ctx.outputLatency || 0);
-    if (activeMode !== mode || Math.abs(current - origin - offset) > 0.04)
+      sinceEntrance(mode, current) ??
+      openingOf(mode).from +
+        film.currentTime / film.playbackRate +
+        (ctx.outputLatency || 0);
+    if (activeMode !== mode || Math.abs(current - zero - offset) > 0.04)
       playLoop(mode, buffer, current, offset);
   });
 }
