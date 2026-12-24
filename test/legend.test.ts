@@ -24,6 +24,7 @@ import { commonBellShare, drawRole } from "../src/engine/draw-role.ts";
 import { lotteryRole } from "../src/engine/rules.ts";
 import { sum } from "../src/engine/sky.ts";
 import { currentLegend, extraNote, flightOver } from "../src/engine/legend.ts";
+import { climbZone } from "../src/sky/climb.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, role: Flag | "", r = 0.21) {
   borrow(s);
@@ -303,6 +304,39 @@ await test("復活は、終わったように見せてから3G続ける", () => 
   round(t, "miss", 0.98);
   assert.equal(t.mode, "bonus");
   assert.equal(t.left, t.legend!.total);
+});
+await test("残りゲーム数は最後のゲームを止め終えても0Gのままで、次のレバーでEXTRAに変わる", () => {
+  const s = initial();
+  round(s, "legend");
+  round(s, "miss");
+  finishDriveJudge(s);
+  const shown = () => {
+    const act = climbZone.read(reload(s));
+    assert(act && "left" in act.view && "extra" in act.view);
+    return act.view.extra ? "EXTRA" : String(act.view.left) + "G";
+  };
+  assert.equal(shown(), climbGames + "G");
+  /** What the glass says from the lever on, and after the third stop. */
+  const game = (role: Flag, r?: number) => {
+    borrow(s);
+    assert(start(s, role, () => r ?? 0.21));
+    const said = [shown()];
+    for (const reel of s.spin!.nav ?? [1, 0, 2]) {
+      assert(stop(s, reel));
+      said.push(shown());
+    }
+    assert.equal(new Set(said).size, 1, said.join());
+    return said[0];
+  };
+  for (let left = climbGames; left--;) assert.equal(game("common"), left + "G");
+  assert.equal(game("common"), "EXTRA");
+  assert.equal(game("cherry"), "EXTRA");
+  // A false end, and the three games of the comeback.
+  assert.equal(game("miss", 0.01), "EXTRA");
+  assert.equal(s.left, comebackGames);
+  for (let left = comebackGames; left--;)
+    assert.equal(game("miss"), left + "G");
+  assert.equal(game("common"), "EXTRA");
 });
 await test("押し順ミスでも特化ゾーンの再演抽選を失わない", () => {
   const s = initial();

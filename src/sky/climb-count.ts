@@ -128,9 +128,12 @@ export function createCount({ painter }: Pick<World, "painter">) {
       middle = early?.text === text ? early.middle : spare.paint(left, extra);
       early = undefined;
       [sheet, spare] = [spare, sheet];
-    } else if (!early && !extra && left > 1 && time > since + quiet) {
+    } else if (!early && !extra && time > since + quiet) {
       // The next lever has enough to do without drawing its figures.
-      early = { text: String(left - 1), middle: spare.paint(left - 1, false) };
+      early = {
+        text: left ? String(left - 1) : "EXTRA",
+        middle: spare.paint(left - 1, !left),
+      };
     }
     painter.draw(sheet.frame, {
       x: place.x + cell.width / 2,

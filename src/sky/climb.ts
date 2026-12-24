@@ -548,7 +548,9 @@ export const climbZone: Zone = {
       // The third stop has already booked what follows an ending. That must
       // not show before the guitar leaves.
       left: over ? 0 : Math.max(0, left - Number(!!spin)),
-      extra: over || !left,
+      // The last certain game, whose first stop always adds something, keeps
+      // its 0 until the next lever.
+      extra: over || (!left && (!!spin || !turn?.gains[0])),
       turn: turn && structuredClone(turn),
     };
     return { run: climb, turn, view };
