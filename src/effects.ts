@@ -26,6 +26,7 @@ export function stopCabinetSamples(
     stopSample("episodeHit");
     stopSample("pageTurn");
     stopSample("revivalTitle");
+    stopSample("overlayIntroDHalf");
     stopSample("power");
     stopSample("failure");
     stopSample("session");

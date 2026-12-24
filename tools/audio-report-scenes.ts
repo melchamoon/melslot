@@ -395,11 +395,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "LIVE JUDGEの開始レバー。",
   ],
   judgeStop1: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第1停止。"],
-  judgeStop2: [
-    ["操作・停止"],
-    ["ST", "LIVE JUDGE・7揃い"],
-    "LIVE JUDGEの第2停止と、STのチャージ中の第3停止。",
-  ],
+  judgeStop2: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第2停止。"],
   judgeStop3: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第3停止。"],
   rainbowCut: [
     ["予告・カットイン"],

@@ -252,8 +252,7 @@ for (const upper of [false, true]) {
       await page.reload();
       await expect(page.locator(".spinning")).toHaveCount(2);
       await stop(page, "23");
-      // The third stop of a charge strikes harder with a cue of its own.
-      await tally(page).toEqual(["strike"]);
+      await tally(page).toEqual(["strike", "strike"]);
     },
   );
 }

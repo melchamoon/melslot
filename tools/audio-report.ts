@@ -266,6 +266,12 @@ function sampleUse(key: Cue): Use {
     places,
     scene,
   ];
+  if (key === "overlayIntroDHalf")
+    return [
+      ["操作・停止"],
+      ["ST"],
+      "必殺ライブチャレンジのチャージ中、各リール停止で必殺ゲージが増えるとき。通常の停止音に重ねる。",
+    ];
   if (key === "overlayResultSmallA")
     return gain(
       "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。STAR MINEの100枚未満の花火が開いた瞬間と、DUAL DRIVEの第1・第2停止で50枚の上乗せが出たときにも使う。",

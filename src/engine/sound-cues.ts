@@ -28,12 +28,12 @@ export function payoutCue(s: GameState, spin: Spin) {
 const judgeStops = ["judgeStop1", "judgeStop2", "judgeStop3"] as const;
 const sessionStops = ["czStop1", "czStop2", "czStop3"] as const;
 // Read before the stop settles. The three stops of a session part and of
-// LIVE JUDGE grow heavier. A charge only presses down on its last stop.
-export function stopCue(s: GameState, charging: boolean) {
+// LIVE JUDGE grow heavier.
+export function stopCue(s: GameState) {
   const n = s.spin?.stopped.length ?? 0;
   if (s.judge?.step === "live") return judgeStops[n];
   if (s.run && !s.spin?.idle) return sessionStops[n];
-  return charging && n === 2 ? "judgeStop2" : "reelStop";
+  return "reelStop";
 }
 
 const gainSounds = {

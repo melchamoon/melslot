@@ -104,13 +104,12 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
     lcd = page.locator(".lcd");
   const episode = page.locator(".st-episode");
   const gauge = page.getByRole("meter", { name: "必殺ゲージ" });
-  // The first two stops keep the reel's own strike. The third, which adds the
-  // most to the gauge, strikes harder.
+  // Every stop keeps the reel's own strike and fills the gauge on top of it.
   let entry = 3;
   const strikes = async () =>
     (await playLog(page))
       .map((t) => t.key)
-      .filter((key) => key === "reelStop" || key === "judgeStop2")
+      .filter((key) => key === "reelStop" || key === "overlayIntroDHalf")
       .slice(entry);
   const struck: string[] = [];
   let charge = 0;
@@ -120,7 +119,7 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
       if (n === 1) await finishReveal(page);
     } else {
       await stop(page, "312"[(n - 2) % 4]);
-      struck.push(n % 4 === 0 ? "judgeStop2" : "reelStop");
+      struck.push("reelStop", "overlayIntroDHalf");
     }
     expect(await strikes()).toEqual(struck);
     await expect(art).toHaveAttribute(

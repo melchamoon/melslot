@@ -536,13 +536,15 @@ function halt(i: number) {
   const before = thirdStop ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const outgoing = outgoingCues(s);
-  const strike = stopCue(s, typeof storyStep === "number");
+  const strike = stopCue(s);
   if (!(debug ? debug.stopReel(i, elapsed) : stop(s, i, elapsed))) return;
   // The SKY stage answers first. Its strike belongs to this very press.
   showSky(s);
   if (spin.value) showDrive(s);
   stopCabinetSamples("stop");
   if (!skyPlays() && !drivePlays()) playSample(strike);
+  // Every stop of a charge also fills the gauge.
+  if (typeof storyStep === "number") playSample("overlayIntroDHalf");
   if (thirdStop && storyStep === "final") playSample("bonusTitle");
   const payout = s.spin ? undefined : finishStop(spin, before, reply, outgoing);
   const victory = victoryCue(s, spin);

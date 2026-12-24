@@ -236,7 +236,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `part-clear.mp3`          | `part_b.wav`       | セッションのパート突破                      |
 | `judge-start.mp3`         | `judge_a.wav`      | LIVE JUDGE の開始                           |
 | `judge-stop-one.mp3`      | `judge_stop1.wav`  | LIVE JUDGE の第1停止                        |
-| `judge-stop-two.mp3`      | `judge_stop2.wav`  | LIVE JUDGE の第2停止、ST チャージの第3停止  |
+| `judge-stop-two.mp3`      | `judge_stop2.wav`  | LIVE JUDGE の第2停止                        |
 | `judge-stop-three.mp3`    | `judge_stop3.wav`  | LIVE JUDGE の第3停止                        |
 | `rainbow-cut.mp3`         | `rainbow_a.wav`    | ST の復活技の虹カット                       |
 | `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                                |
