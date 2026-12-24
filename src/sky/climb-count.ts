@@ -1,5 +1,6 @@
 // Games to go, under the name of the stage and in the same letters. Its figures
 // are drawn here and have nothing in common with the foil of the medals.
+import { climbGames } from "../engine/climb.ts";
 import type { Painter, Sprite } from "./gl.ts";
 import { backOut, decay, mix, span } from "./motion.ts";
 import type { World } from "./world.ts";
@@ -112,9 +113,13 @@ export function createCount({ painter }: Pick<World, "painter">) {
   let since = 0;
   let changed = -9;
   let ready = false;
-  void document.fonts
-    .load(font(60), "LASTGEXTRA0123456789")
-    .finally(() => (ready = true));
+  void document.fonts.load(font(60), "LASTGEXTRA0123456789").finally(() => {
+    ready = true;
+    if (painter.lost) return;
+    // A flight opens with this number, and its first picture has enough to do.
+    const drawn = spare.paint(climbGames, false);
+    early = { text: String(climbGames), middle: drawn };
+  });
   return (
     { left, extra }: { left: number; extra: boolean },
     { time, alpha, pulse }: { time: number; alpha: number; pulse: number },
