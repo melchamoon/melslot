@@ -473,7 +473,13 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   page,
 }) => {
   const s = initial();
-  s.daily = { place: "duo", remaining: 40, pending: false };
+  // The first conversation of the room is written for this picture.
+  s.daily = {
+    place: "duo",
+    remaining: 40,
+    pending: false,
+    outing: { art: "room-window", next: ["bed", "album"], remaining: 12 },
+  };
   s.since = 48;
   s.games = 48;
   const pick = fixTalkDraw(0);
