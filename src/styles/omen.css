@@ -70,6 +70,16 @@
     color: #ffe95c;
   }
 }
+/* These pictures raise the bubble (normal-camera.css). Stay above it. */
+main:is(
+    [data-outing-next="locker"],
+    [data-outing-next="prizes"],
+    [data-outing-next="turntable"]
+  )
+  .lcd:not([data-line-art])
+  #omenChain {
+  bottom: 24.2cqw;
+}
 main:not([data-calm]) #omenChain > b[data-enter] {
   animation: omen-link 320ms cubic-bezier(0.4, 0, 0.3, 1) both;
 }

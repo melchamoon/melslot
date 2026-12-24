@@ -175,52 +175,69 @@ test("リズムの案はレバーと停止のたびに波紋を広げ、太鼓�
   await expect(page.locator(".omen-ripple")).toHaveCount(0);
 });
 
-test("しりとりの案は言葉を1つずつ足し、「ら」で受けてライブへつなぐ", async ({
-  page,
-}) => {
-  await open(page, waiting("chain-drum"));
-  const words = page.locator("#omenChain > b");
-  await expect(words).toHaveCount(0);
-  await lever(page);
-  await expect(words).toHaveText(["どらむ"]);
-  await press(page, "12");
-  await expect(words).toHaveText(["どらむ", "むてき"]);
-  await press(page, "3");
-  await lever(page);
-  await expect(words).toHaveText(["どらむ", "むてき", "きゃくせき"]);
-  await press(page);
-  await expect(words).toHaveCount(4);
-  await page.reload();
-  await expect(words).toHaveText([
-    "どらむ",
-    "むてき",
-    "きゃくせき",
-    "きらきら",
-  ]);
-  for (const word of await words.all())
-    await expect(word).not.toHaveAttribute("data-enter");
-  // The words stay clear of the bubble and inside the screen.
-  await lever(page);
-  await expect(page.locator(lyric)).toHaveText("ら……、ら……！");
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const box = (id: string) =>
-          document.querySelector(id)!.getBoundingClientRect();
-        const chain = box("#omenChain");
-        const lcd = box(".lcd");
-        return (
-          chain.bottom <= box(".lcd > .lyric").top &&
-          chain.left >= lcd.left &&
-          chain.right <= lcd.right
-        );
-      }),
-    )
-    .toBe(true);
-  await press(page);
-  await expect(page.locator(vow)).toHaveText("「ら」は、ライブ！");
-  await expect(words).toHaveCount(0);
-});
+// Some pictures raise the bubble to keep the hands in view.
+for (const [art, bubble] of [
+  ["jackets", "いつもの高さ"],
+  ["turntable", "上げた"],
+] as const)
+  test(`しりとりの案は言葉を1つずつ足し、${bubble}吹き出しに重ねず、「ら」で受けてライブへつなぐ`, async ({
+    page,
+  }, info) => {
+    await open(page, {
+      ...waiting("chain-drum"),
+      daily: {
+        place: "records",
+        remaining: 40,
+        pending: false,
+        outing: { art, next: [], remaining: 12 },
+      },
+    });
+    await expect(page.locator("main")).toHaveAttribute("data-outing-next", art);
+    const words = page.locator("#omenChain > b");
+    await expect(words).toHaveCount(0);
+    await lever(page);
+    await expect(words).toHaveText(["どらむ"]);
+    await press(page, "12");
+    await expect(words).toHaveText(["どらむ", "むてき"]);
+    await press(page, "3");
+    await lever(page);
+    await expect(words).toHaveText(["どらむ", "むてき", "きゃくせき"]);
+    await press(page);
+    await expect(words).toHaveCount(4);
+    await page.reload();
+    await expect(words).toHaveText([
+      "どらむ",
+      "むてき",
+      "きゃくせき",
+      "きらきら",
+    ]);
+    for (const word of await words.all())
+      await expect(word).not.toHaveAttribute("data-enter");
+    // The words stay clear of the bubble and inside the screen.
+    await lever(page);
+    await expect(page.locator(lyric)).toHaveText("ら……、ら……！");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = (id: string) =>
+            document.querySelector(id)!.getBoundingClientRect();
+          const chain = box("#omenChain");
+          const lcd = box(".lcd");
+          return (
+            chain.bottom <= box(".lcd > .lyric").top &&
+            chain.left >= lcd.left &&
+            chain.right <= lcd.right
+          );
+        }),
+      )
+      .toBe(true);
+    await page
+      .locator(".lcd")
+      .screenshot({ path: info.outputPath("chain.png") });
+    await press(page);
+    await expect(page.locator(vow)).toHaveText("「ら」は、ライブ！");
+    await expect(words).toHaveCount(0);
+  });
 
 test("公園と練習からは、場所の名前と背景を保ったまま前兆へ入る", async ({
   page,
