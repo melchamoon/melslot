@@ -47,6 +47,11 @@ npm run perf -- --reanalyze tmp/performance
 - 演出の開始時に `clientWidth` や `getBoundingClientRect()` を読まない。その場でレイアウトをやり直します。大きさは `ResizeObserver` で覚えておきます。
 - WebGL のコンテキストと Web Worker は、使い終わっても破棄せず次の演出で使い回す。作るときも終わらせるときも停止します。
 - 数MBのデータの展開は [Worker](/src/inflate.ts) で行う。
+- `:has()` は、要素を1つ足したり消したりするだけで、`:has()` を使うすべての規則の対象をまとめて計算し直します。1つの規則でも書き方を誤ると全体が遅くなるので、次の3つを守ります。
+  - 探す深さを決める。`main:has(#judgeView)` ではなく `main:has(> * > #judgeView)` と書きます。
+  - 対象を `*`、`img`・`i` などのタグ名、`.cell` のように数の多い要素にしない。専用のクラスを付けて選びます。
+  - 一時停止やパネルの開閉のように全体へ効く状態は、`main` の属性（`data-reveal-paused`・`data-covered`）で選ぶ。
+- `:has()` を属性やクラスに置き換えるときは、優先順位が下がらないことを確かめる。`animation-play-state: paused` が `animation` の一括指定に負けると、タブを離れても動き続けます。
 - シェーダーは、リンクした直後に結果を問い合わせない。コンパイルが終わるまで停止します。
 
 ## 値の読み方

@@ -68,9 +68,9 @@ main:where([data-payout="strong"]) {
   --role-tint: #ff3486;
 }
 
-body:has(dialog[open]) main,
+main[data-covered],
 main[inert],
-main:has(.frame[data-reveal-paused]) {
+main[data-reveal-paused] {
   --lamp-clock: paused;
 }
 
@@ -91,39 +91,42 @@ main[data-mode="finale"] .housing {
 /* A held or restored card keeps its colour without replaying the cue. */
 main:where(
   :has(
-    :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not([hidden])
+    > *
+      > :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not(
+        [hidden]
+      )
   )
 ) {
   --lamp-tint: #ffb019;
   --lamp-shade: #ff1000;
   --lamp-pace: initial;
 }
-main:where(:has(#awardArt:not([hidden])[data-tone="aqua"])) {
+main:where(:has(> * > #awardArt:not([hidden])[data-tone="aqua"])) {
   --lamp-tint: #13e3ed;
   --lamp-shade: #0070ff;
 }
-main:where(:has(#awardArt:not([hidden])[data-tone="rose"])) {
+main:where(:has(> * > #awardArt:not([hidden])[data-tone="rose"])) {
   --lamp-tint: #ff59ae;
   --lamp-shade: #9a10e0;
 }
-main:where(:has(#awardArt:not([hidden])[data-tone="red"])) {
+main:where(:has(> * > #awardArt:not([hidden])[data-tone="red"])) {
   --lamp-tint: #ff253f;
   --lamp-shade: #a00012;
 }
-main:where(:has(#awardArt:not([hidden])[data-tone="blue"])) {
+main:where(:has(> * > #awardArt:not([hidden])[data-tone="blue"])) {
   --lamp-tint: #358cff;
   --lamp-shade: #2430e8;
 }
-main:where(:has(#judgeView[data-step="seven"]:not([hidden]))) {
-  &:where(:has(#judgeView[data-kind="bonus"])) {
+main:where(:has(> * > #judgeView[data-step="seven"]:not([hidden]))) {
+  &:where(:has(> * > #judgeView[data-kind="bonus"])) {
     --lamp-tint: #ff253f;
     --lamp-shade: #a00012;
   }
-  &:where(:has(#judgeView[data-kind="double"])) {
+  &:where(:has(> * > #judgeView[data-kind="double"])) {
     --lamp-tint: #ff601c;
     --lamp-shade: #c80808;
   }
-  &:where(:has(#judgeView[data-kind="blue"])) {
+  &:where(:has(> * > #judgeView[data-kind="blue"])) {
     --lamp-tint: #238aff;
     --lamp-shade: #2430e8;
   }
@@ -131,21 +134,23 @@ main:where(:has(#judgeView[data-step="seven"]:not([hidden]))) {
 
 /* The waiting light belongs to the visible card. Before the decision only the
    visible stop count changes it. */
-main:where(:has(#judgeView:not([hidden], [data-step="align"]))) {
+main:where(:has(> * > #judgeView:not([hidden], [data-step="align"]))) {
   --lamp-pace: 960ms;
-  &:where(:has(#judgeView[data-step="live"][data-stops="1"])) {
+  &:where(:has(> * > #judgeView[data-step="live"][data-stops="1"])) {
     --lamp-pace: 800ms;
   }
-  &:where(:has(#judgeView[data-step="live"][data-stops="2"])) {
+  &:where(:has(> * > #judgeView[data-step="live"][data-stops="2"])) {
     --lamp-pace: 640ms;
   }
-  &:where(:has(#judgeView[data-step="ready"], .frame[data-reveal="seven"])) {
+  &:where(
+    :has(> * > #judgeView[data-step="ready"], > * > .frame[data-reveal="seven"])
+  ) {
     --lamp-pace: 480ms;
   }
 }
-main:where(:has(#bonusResult[data-arrival]:not([hidden]))),
-main:where(:has(#awardArt:not([hidden], [data-restored]))):where(
-    :not(:has(.frame[data-reveal], #judgeView:not([hidden])))
+main:where(:has(> * > #bonusResult[data-arrival]:not([hidden]))),
+main:where(:has(> * > #awardArt:not([hidden], [data-restored]))):where(
+    :not(:has(> * > .frame[data-reveal], > * > #judgeView:not([hidden])))
   ),
 main:where([data-award]) {
   --lamp-pace: 680ms;
@@ -154,22 +159,25 @@ main:where([data-award]) {
 /* The reels turn by themselves, or the light guide crosses the screen. */
 main:where(
   :has(
-    .light-guide,
-    .frame:is(
-      [data-reveal="align"],
-      [data-reveal="session"],
-      [data-reveal="release"]
-    )
+    > * > .light-guide,
+    > *
+      > .frame:is(
+        [data-reveal="align"],
+        [data-reveal="session"],
+        [data-reveal="release"]
+      )
   )
 ) {
   --lamp-tint: #18dfff;
   --lamp-shade: #0070ff;
   --lamp-pace: 480ms;
-  &:where(:has(.frame:is([data-judging], [data-jackpot]))) {
+  &:where(:has(> * > .frame:is([data-judging], [data-jackpot]))) {
     --lamp-tint: #ffb019;
     --lamp-shade: #ff1000;
   }
-  &:where(:has(.frame[data-chance], .light-guide[data-tone="silver"])) {
+  &:where(
+    :has(> * > .frame[data-chance], > * > .light-guide[data-tone="silver"])
+  ) {
     --lamp-tint: #bbdaff;
     --lamp-shade: #4c6fb4;
   }
@@ -212,8 +220,8 @@ main:where(
   .rainbow,
   [data-sky-heat="4"],
   [data-award="large"],
-  :has(#driveEntry[data-strike], .light-guide[data-tone="rainbow"]),
-  :has(.frame.flash[data-reveal="seven"][data-seven="blue"])
+  :has(> * > #driveEntry[data-strike], > * > .light-guide[data-tone="rainbow"]),
+  :has(> * > .frame.flash[data-reveal="seven"][data-seven="blue"])
 ) {
   --lamp-band: linear-gradient(var(--spectrum));
   --lamp-sweep: conic-gradient(var(--spectrum));
@@ -227,16 +235,16 @@ main:where(
 
 /* The usual stage is a quiet blue. A failed song keeps it too, or the colour
    of the practice would announce the revival. */
-main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
+main:is([data-zone="normal"], :has(> * > #failure[data-kind="song"])):not(
     .rainbow,
     [data-sky],
     [data-award],
     :has(
-      .light-guide,
-      .frame[data-reveal],
-      #awardArt:not([hidden]),
-      #judgeView:not([hidden]),
-      #bonusResult:not([hidden])
+      > * > .light-guide,
+      > * > .frame[data-reveal],
+      > * > #awardArt:not([hidden]),
+      > * > #judgeView:not([hidden]),
+      > * > #bonusResult:not([hidden])
     )
   ) {
   --lamp-tint: initial;
@@ -257,8 +265,8 @@ main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
     --lamp-spin: lamp-spin;
   }
   /* The lamps hold their breath with the player until the lever answers. */
-  main:has(#suspense:not([hidden])):not(
-      :has(.light-guide, .frame[data-reveal])
+  main:has(> * > #suspense:not([hidden])):not(
+      :has(> * > .light-guide, > * > .frame[data-reveal])
     ) {
     --lamp-wave: none;
     --lamp-spin: none;
@@ -270,19 +278,19 @@ main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
       [data-calm],
       .rainbow,
       :has(
-        .light-guide,
-        .frame[data-reveal],
-        #suspense:not([hidden]),
-        #judgeView:not([hidden]),
-        #awardArt:not([hidden]),
-        #failure[data-kind="song"]
+        > * > .light-guide,
+        > * > .frame[data-reveal],
+        > * > #suspense:not([hidden]),
+        > * > #judgeView:not([hidden]),
+        > * > #awardArt:not([hidden]),
+        > * > #failure[data-kind="song"]
       )
     ) {
     & .housing .ring {
       animation: lamp-answer 420ms ease-in-out var(--lamp-clock, running);
     }
     &:not([data-payout="bell"], [data-payout="replay"]) .housing {
-      & i {
+      & :is(.pillar, .plume, .ring, .base, .crest) {
         animation: lamp-answer 420ms ease-in-out 3 var(--lamp-clock, running);
       }
       & :is(.pillar, .plume) {
@@ -305,7 +313,7 @@ main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
 
   /* The frame charges with the reverse spin. The full light is kept for the
      downbeat on which the sevens land. */
-  main:not([data-calm]):has(.frame[data-jackpot][data-reveal="align"])
+  main:not([data-calm]):has(> * > .frame[data-jackpot][data-reveal="align"])
     .housing
     .ring {
     animation: lamp-charge 2s linear both var(--lamp-clock, running);

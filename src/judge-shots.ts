@@ -5,6 +5,7 @@ function photo(name: string) {
   const wrap = document.createElement("div");
   wrap.className = name;
   const image = new Image();
+  image.className = "judge-photo";
   image.alt = "";
   wrap.hidden = true;
   wrap.append(image);

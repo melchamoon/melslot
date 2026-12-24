@@ -19,6 +19,6 @@
   margin-top: 4px;
 }
 
-.lcd:has(#recap:not([hidden])) .lyric {
+.lcd:has(> #recap:not([hidden])) .lyric {
   visibility: hidden;
 }

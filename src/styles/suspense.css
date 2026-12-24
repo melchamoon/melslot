@@ -60,16 +60,17 @@
   height: 0.29cqw;
   background: color-mix(in srgb, var(--accent) 69%, #eff5ff);
 }
-.lcd:has(#practiceBoard:not([hidden])) #suspense {
+.lcd:has(> #practiceBoard:not([hidden])) #suspense {
   bottom: 13cqw;
 }
-.lcd:has(#practiceBoard.double:not([hidden])) #suspense {
+.lcd:has(> #practiceBoard.double:not([hidden])) #suspense {
   bottom: 16.85cqw;
 }
-.lcd:has(#suspense:not([hidden])) :is(#skills, #points, #stamp) {
+.lcd:has(> #suspense:not([hidden])) :is(#skills, #points, #stamp) {
   display: none;
 }
-main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) #suspense,
+main:has(> * > .frame:is([data-reveal="session"], [data-reveal="release"]))
+  #suspense,
 .lcd:has(> video:not([hidden])) #suspense {
   display: none;
 }

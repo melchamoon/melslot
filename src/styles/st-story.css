@@ -52,10 +52,11 @@
 #stStory:not([data-step="v"]) .st-v,
 #stStory:not([data-step="win"]) .st-win,
 #stStory > b:empty,
-.lcd:has(#stStory:not([hidden])) :is(#stage, #count, #event, #skills, #points) {
+.lcd:has(> #stStory:not([hidden]))
+  :is(#stage, #count, #event, #skills, #points) {
   display: none;
 }
-.lcd:has(#stStory:not([hidden])) .lyric:not(:empty) {
+.lcd:has(> #stStory:not([hidden])) .lyric:not(:empty) {
   z-index: 3;
   bottom: 10.6cqw;
 }
@@ -92,7 +93,9 @@
   );
 }
 
-.lcd:has(#stStory[data-step="suspense"]) #suspense[data-shout] b {
+.lcd:has(> #stStory[data-step="suspense"])
+  #suspense[data-shout]
+  .suspense-line {
   transform-origin: 50% 75%;
   scale: 0.78;
   translate: 0 -3.5cqw;
@@ -148,7 +151,7 @@
   }
 }
 /* Keep the reward above the stop order without covering the performers. */
-.lcd:has(#bonusOrder:not([hidden])) .st-episode {
+.lcd:has(> #bonusOrder:not([hidden])) .st-episode {
   transform-origin: 50% 40%;
   transform: translateY(-7%) scale(0.64);
 }
@@ -219,7 +222,7 @@
   --pale: #ffb09d;
 }
 /* Leave the lower row to the stop plates until their last glint clears. */
-.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) .st-gauge {
+.lcd:has(> #bonusOrder:not([hidden]), > #orderTrails:not(:empty)) .st-gauge {
   bottom: auto;
   top: 7%;
   left: 26%;

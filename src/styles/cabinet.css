@@ -130,7 +130,7 @@ header button {
 .inner-key {
   background: url(/assets/housing-button.webp) 0 0 / 100%;
 }
-main:has(.housing[data-lamp-off]) .inner-key {
+main:has(> .housing[data-lamp-off]) .inner-key {
   background: none;
 }
 #data {

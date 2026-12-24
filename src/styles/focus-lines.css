@@ -18,7 +18,9 @@
   height: 400%;
   background: url(/assets/focus-lines.webp) 0 0 / 100% 100%;
 }
-main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
+main:not(
+    :has(> * > .frame:is([data-reveal="session"], [data-reveal="release"]))
+  )
   .lcd:has(> #suspense:not([hidden], [data-motif="vow"])):not(
     :has(> video:not([hidden]))
   ) {

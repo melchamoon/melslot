@@ -61,24 +61,24 @@
 }
 
 /* One rare plate over the mouth of every tube. */
-.lcd:has(#skyView:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
+.lcd:has(> #skyView:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
   inset: auto auto 30cqw 37.6cqw;
   width: 55.8cqw;
   margin: 0;
   column-gap: 0;
 }
 /* The guitar flies in the middle. They stand below it. */
-.lcd:has(#skyView[data-zone="climb"]:not([hidden]))
+.lcd:has(> #skyView[data-zone="climb"]:not([hidden]))
   #bonusOrder[data-rare]:not([hidden]) {
   inset: auto auto 1.2cqw 22.1cqw;
 }
 /* They wait below the name of the stage and take their place as it leaves. */
-.lcd:has(#skyView[data-naming]:not([hidden]))
+.lcd:has(> #skyView[data-naming]:not([hidden]))
   #bonusOrder[data-rare]:not([hidden]) {
   bottom: 0.6cqw;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lcd:has(#skyView:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
+  .lcd:has(> #skyView:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
     transition: bottom 260ms cubic-bezier(0.3, 0, 0.2, 1);
   }
 }

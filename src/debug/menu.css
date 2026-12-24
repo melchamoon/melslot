@@ -4,7 +4,7 @@
 @import "./queue.css";
 @import "./whole.css";
 
-body:has(#panel[open][data-page]) :is(#debugPanel, #debugShade) {
+body:has(> * > #panel[open][data-page]) :is(#debugPanel, #debugShade) {
   visibility: hidden;
 }
 body.local-cabinet:not(.compact-debug) {

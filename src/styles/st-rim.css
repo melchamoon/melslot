@@ -51,7 +51,7 @@ main:not([data-calm])
   :is(.lcd[data-st-level] > #stStory, .st-rim-panel[data-st-level])::before {
   animation: st-iris 1150ms ease-in-out alternate infinite;
 }
-body:has(dialog[open]) :is(#stStory, .st-rim-panel)::before {
+main[data-covered] :is(#stStory, .st-rim-panel)::before {
   animation-play-state: paused;
 }
 @keyframes st-iris {

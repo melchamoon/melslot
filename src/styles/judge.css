@@ -91,7 +91,7 @@
   transform-origin: 50% 68%;
 }
 .lcd:has(
-  :is(#judgeView:not([hidden]), #skyView:not([hidden], [data-leaving]))
+  > :is(#judgeView:not([hidden]), #skyView:not([hidden], [data-leaving]))
 ) {
   & :is(#stage, #count, #event, #skills, .lyric) {
     display: none;
@@ -155,9 +155,9 @@ main:not([data-calm]) #judgeView[data-motion] {
     animation-duration: 4s;
   }
 }
-body:has(dialog[open]) #judgeView *,
-body:has(dialog[open]) #judgeView *::before,
-body:has(dialog[open]) #judgeView *::after {
+main[data-covered] #judgeView *,
+main[data-covered] #judgeView *::before,
+main[data-covered] #judgeView *::after {
   animation-play-state: paused !important;
 }
 @keyframes judge-sweep {

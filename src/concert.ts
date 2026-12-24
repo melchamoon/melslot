@@ -30,6 +30,7 @@ function stage(shot: ConcertShot) {
     rig.append(lamp);
   }
   const shine = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  shine.setAttribute("class", "concert-shine");
   shine.setAttribute("viewBox", "0 0 1152 648");
   shine.innerHTML =
     (map.brass ? reflection("concert-brass", map.brass) : "") +

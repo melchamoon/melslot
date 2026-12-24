@@ -61,13 +61,12 @@ main:not([data-calm]) #awardArt[data-confirmed]::after {
 
 /* No partial alpha on a portrait that missed the light guide. It is uncovered
    once it has loaded. The bright edge travels 144% across a 16:9 display. */
-main:not([data-calm])
-  #awardArt[data-confirmed]:not([data-restored]):has(> img) {
+main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) {
   --sweep: 200ms cubic-bezier(0.35, 0.14, 0.4, 1);
   & > img {
     animation: award-uncover var(--sweep);
   }
-  &::before {
+  &:has(> img)::before {
     background:
       linear-gradient(
           109.55deg,

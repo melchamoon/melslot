@@ -309,7 +309,7 @@ main:not([data-calm]) .light-guide > .guide-engraving {
 }
 /* The glass lights at the first reverse frame. Keep the old stage under
    its outline until normal play and the new card start together. */
-main:has(.frame[data-reveal])
+main:has(> * > .frame[data-reveal])
   .lcd
   > :is(
     #stage,

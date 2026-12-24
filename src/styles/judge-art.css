@@ -181,7 +181,7 @@
     opacity: 0;
   }
 }
-main:has(.frame[data-reveal="seven"])
+main:has(> * > .frame[data-reveal="seven"])
   #judgeView[data-step="seven"]
   .judge-flash {
   z-index: 2;
@@ -199,7 +199,7 @@ main:not([data-calm]) {
   & .judge-piece::after {
     animation: judge-glint 3.6s var(--glint, 0s) linear infinite;
   }
-  &:has(.frame[data-reveal="seven"]) .judge-piece {
+  &:has(> * > .frame[data-reveal="seven"]) .judge-piece {
     animation: judge-slam 460ms var(--at) cubic-bezier(0.3, 0.05, 0.2, 1) both;
 
     [data-win="double"] > &[data-piece="red-7"] {
@@ -208,7 +208,8 @@ main:not([data-calm]) {
     }
   }
 }
-main:has(.frame[data-reveal-paused])
+main[data-reveal-paused]
+  .lcd
   #judgeView[data-step="seven"]
   :is(.judge-flash, .judge-piece) {
   animation-play-state: paused;

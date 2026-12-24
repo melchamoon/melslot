@@ -215,7 +215,7 @@ test("逆回転中のタブ離脱では時計も止まり、戻ってから残�
   const beforePause = 680;
   await page.clock.runFor(beforePause);
   await visibility(page, true);
-  await expect(frame).toHaveAttribute("data-reveal-paused");
+  await expect(page.locator("main")).toHaveAttribute("data-reveal-paused");
   const art = page.locator(".light-guide > .guide-engraving");
   await expect(art).toHaveCSS("animation-play-state", "paused");
   await page.clock.runFor(5000);

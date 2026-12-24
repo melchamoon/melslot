@@ -246,26 +246,26 @@ main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
 }
 /* Keep the HUD anchored to the points bar for the entire bonus.
    Numbers use the same space as dialogue, never the gift or skill row. */
-.lcd:has(:is(#points, #skills):not([hidden]))
+.lcd:has(> :is(#points, #skills):not([hidden]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 10.9cqw;
 }
 /* The stop order simply overlaps a bonus announcement. The card never
    changes its layout for it, so the picture and headline stay put. */
-.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
+.lcd:has(> #awardArt[data-confirmed]:not([hidden], [data-primed]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 1.45cqw;
 }
 /* The rare navigation answers a role, not a stop. It hangs from the top edge,
    clear of both the headline and the faces. */
-.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
+.lcd:has(> #awardArt[data-confirmed]:not([hidden], [data-primed]))
   #bonusOrder[data-rare]:not([hidden]) {
   top: 1.6cqw;
   bottom: auto;
 }
 /* After a challenge its own words take the top left corner. */
-.lcd:has(#stStory[data-step="win"]:not([hidden])):has(
-    #awardArt[data-confirmed]:not([hidden], [data-primed])
+.lcd:has(> #stStory[data-step="win"]:not([hidden])):has(
+    > #awardArt[data-confirmed]:not([hidden], [data-primed])
   )
   #bonusOrder[data-rare]:not([hidden]) {
   top: 9.8cqw;
@@ -420,40 +420,40 @@ main[data-calm] #orderTrails {
 }
 
 /* Keep the running story readable when the rare-role cue uses its space. */
-.lcd:has(#bonusOrder[data-rare]:not([hidden])) .lyric:not(:empty) {
+.lcd:has(> #bonusOrder[data-rare]:not([hidden])) .lyric:not(:empty) {
   bottom: 14cqw;
 }
-.lcd:has(#practiceBoard:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
+.lcd:has(> #practiceBoard:not([hidden])) #bonusOrder[data-rare]:not([hidden]) {
   bottom: 10.9cqw;
 }
-.lcd:has(#practiceBoard.double:not([hidden]))
+.lcd:has(> #practiceBoard.double:not([hidden]))
   #bonusOrder[data-rare]:not([hidden]) {
   bottom: 16cqw;
 }
 .lcd:has(
-    #practiceBoard:not([hidden]),
-    #skills:not([hidden]),
-    #points:not([hidden])
-  ):has(#bonusOrder[data-rare]:not([hidden]))
+    > #practiceBoard:not([hidden]),
+    > #skills:not([hidden]),
+    > #points:not([hidden])
+  ):has(> #bonusOrder[data-rare]:not([hidden]))
   .lyric:not(:empty) {
   bottom: 23cqw;
 }
-.lcd:has(#practiceBoard.double:not([hidden])):has(
-    #bonusOrder[data-rare]:not([hidden])
+.lcd:has(> #practiceBoard.double:not([hidden])):has(
+    > #bonusOrder[data-rare]:not([hidden])
   )
   .lyric:not(:empty) {
   bottom: 28cqw;
 }
 /* A failure card keeps its words through all three stops. Stay above them. */
-.lcd:has(#failure.failure-card[data-kind])
+.lcd:has(> #failure.failure-card[data-kind])
   #bonusOrder[data-rare]:not([hidden]) {
   bottom: 21cqw;
 }
-.lcd:has(#failure.failure-card[data-kind="song"])
+.lcd:has(> #failure.failure-card[data-kind="song"])
   #bonusOrder[data-rare]:not([hidden]) {
   bottom: 23.5cqw;
 }
-.lcd:has(#failure.failure-card[data-story])
+.lcd:has(> #failure.failure-card[data-story])
   #bonusOrder[data-rare]:not([hidden]) {
   bottom: 12cqw;
 }

@@ -21,7 +21,7 @@ layer.innerHTML = `
   <div class="judge-shots" aria-hidden="true" hidden></div>
   ${poster}
   <div class="judge-flash" aria-hidden="true"></div>
-  <div class="judge-lights" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="judge-lights" aria-hidden="true"><span class="beam"></span><span class="beam"></span><span class="beam"></span></div>
   <div class="judge-score" role="status" aria-atomic="true">
     <span class="judge-badge"></span>
     <div class="judge-sevens"></div>

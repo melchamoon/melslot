@@ -272,7 +272,7 @@ main[data-calm] #practiceResult:not([hidden]) {
   bottom: 10.92cqw;
 }
 [data-practice="song"]
-  .lcd:has(#practiceBoard:not([hidden]))
+  .lcd:has(> #practiceBoard:not([hidden]))
   #suspense:not([hidden]) {
   bottom: 9.9cqw;
   font-size: 6.8cqw;

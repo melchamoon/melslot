@@ -1,12 +1,8 @@
-main:has(#driveEntry:not([data-strike]))
-  .frame[data-reveal="drive"]
-  #reels
-  .cell {
+main .frame[data-reveal="drive"]:not([data-struck]) #reels .cell {
   filter: brightness(0.12);
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]):has(#driveEntry[data-strike])
-    .frame[data-reveal="drive"] {
+  main:not([data-calm]) .frame[data-reveal="drive"][data-struck] {
     --cycle: calc(1s / 12);
     & #reels .cell {
       animation: drive-symbol-flash var(--cycle) steps(1, end)
@@ -20,7 +16,7 @@ main:has(#driveEntry:not([data-strike]))
       ) {
       --flash-offset: calc(-1 * var(--cycle) / 2);
     }
-    &[data-reveal-paused] #reels .cell {
+    main[data-reveal-paused] & #reels .cell {
       animation-play-state: paused;
     }
   }
@@ -55,7 +51,7 @@ main:has(#driveEntry:not([data-strike]))
 }
 main:not([data-calm]) {
   &
-    .lcd:has(#driveEntry)
+    .lcd:has(> #driveEntry)
     :is(#awardArt[data-confirmed], #judgeView[data-step="ready"]):not(
       [hidden]
     ) {
@@ -75,7 +71,7 @@ main:not([data-calm]) {
     animation: drive-phosphor 400ms linear both;
   }
 }
-main:has(.frame[data-reveal-paused])
+main[data-reveal-paused]
   :is(#driveEntry, .drive-phosphor, #awardArt, #judgeView) {
   animation-play-state: paused !important;
 }

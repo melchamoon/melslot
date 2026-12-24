@@ -10,7 +10,7 @@
   border-radius: 1cqw;
   color: #3f1f05;
 }
-.lcd:has(#recap:not([hidden])) #queued:not(:empty) {
+.lcd:has(> #recap:not([hidden])) #queued:not(:empty) {
   z-index: 3;
   top: auto;
   bottom: 1cqw;
@@ -24,6 +24,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lcd:has(#songSteps:not([hidden])) #queued:not(:empty) {
+.lcd:has(> #songSteps:not([hidden])) #queued:not(:empty) {
   max-width: 29cqw;
 }

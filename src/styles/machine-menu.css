@@ -1,4 +1,4 @@
-body:has(#panel[open][data-page]) main {
+body:has(> * > #panel[open][data-page]) main {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;

@@ -187,7 +187,7 @@
   opacity: var(--haze);
   transition: opacity 730ms ease;
 }
-.st-concert-house:has(#stEnding[data-style="close"]) .concert-rig svg {
+.st-concert-house:has(#stEnding[data-style="close"]) .concert-shine {
   opacity: var(--haze);
   transition: opacity 610ms ease;
 }

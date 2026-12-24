@@ -101,11 +101,11 @@
       );
     }
   }
-  & .judge-count img {
+  & .judge-count .judge-photo {
     transform: translateX(calc(var(--count-x) + var(--pan, 0%)))
       scale(var(--lens));
   }
-  & .judge-pick img {
+  & .judge-pick .judge-photo {
     transform: translateX(calc(var(--pick-x) + var(--pan, 0%)))
       scale(var(--lens));
   }

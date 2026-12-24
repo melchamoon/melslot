@@ -1,4 +1,4 @@
-import { $, type Action, type PageBack } from "./dom.ts";
+import { $, element, type Action, type PageBack } from "./dom.ts";
 
 export function installCabinetPanel({
   beforeOpen,
@@ -10,6 +10,12 @@ export function installCabinetPanel({
   afterClose: Action;
 }) {
   const panel = $("panel");
+  // The scenes behind stand still. Asking for an open dialog with :has() would
+  // check the whole cabinet again after every change to it.
+  // The close event comes a task late, so watch the attribute itself.
+  new MutationObserver(() =>
+    element("main").toggleAttribute("data-covered", panel.open),
+  ).observe(panel, { attributeFilter: ["open"] });
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !panel.matches("[open][data-page]")) return;

@@ -19,8 +19,8 @@ main[data-whole] {
     var(--lamp-clock, running);
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm], :has(#suspense:not([hidden]))),
-  main:not([data-calm]):has(.light-guide) {
+  main:not([data-calm], :has(> * > #suspense:not([hidden]))),
+  main:not([data-calm]):has(> * > .light-guide) {
     --lamp-crest: crest-beat;
   }
 }

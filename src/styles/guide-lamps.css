@@ -104,13 +104,13 @@ main:has(> .lcd > .light-guide[data-tone="rainbow"]) {
 
 /* Keep the etched highlights and the reel return in the same phase while the
    player is away. */
-main:has(.frame[data-reveal-paused]) .light-guide,
-main:has(.frame[data-reveal-paused]) .light-guide::before,
-main:has(.frame[data-reveal-paused]) .light-guide::after,
-main:has(.frame[data-reveal-paused]) .light-guide *,
-.frame[data-reveal-paused],
-.frame[data-reveal-paused] .reel,
-.frame[data-reveal-paused] #reels::after {
+main[data-reveal-paused] .light-guide,
+main[data-reveal-paused] .light-guide::before,
+main[data-reveal-paused] .light-guide::after,
+main[data-reveal-paused] .light-guide *,
+main[data-reveal-paused] .frame,
+main[data-reveal-paused] .reel,
+main[data-reveal-paused] #reels::after {
   animation-play-state: paused !important;
 }
 

@@ -188,6 +188,7 @@ function prepare(screen: HTMLElement, art: string, fresh: boolean): ShotView {
   // The next picture of a talk starts as close as the last one ended.
   frame.toggleAttribute("data-follow", !!under);
   const photo = new Image();
+  photo.className = "cue-photo";
   photo.alt = "";
   photo.draggable = false;
   photo.decoding = "async";

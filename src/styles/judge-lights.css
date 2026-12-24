@@ -42,7 +42,7 @@
     radial-gradient(ellipse 37% 6% at 50% 12%, white, transparent),
     radial-gradient(ellipse 24% 78% at 50% 8%, var(--glow), transparent);
 }
-.judge-shots:has(> div:not([hidden])) + .judge-lights span::before {
+.judge-shots:has(> div:not([hidden])) + .judge-lights .beam::before {
   mask-image: linear-gradient(black 8%, transparent 62%);
 }
 .judge-lights span:first-child {

@@ -36,6 +36,7 @@ export function reelReveal(
   light: (cue: Reveal, onset: number) => void,
   update: () => void,
 ) {
+  const cabinet = element("main");
   const frame = element(".frame");
   const wheel = $("reels");
   // The strike lights the cabinet again. The caps and the arrows stay dark.
@@ -70,10 +71,11 @@ export function reelReveal(
     clearMontage();
     clearMoves();
     setPhase();
+    delete frame.dataset.struck;
     delete frame.dataset.glow;
     delete frame.dataset.chance;
     delete frame.dataset.jackpot;
-    delete frame.dataset.revealPaused;
+    delete cabinet.dataset.revealPaused;
     delete frame.dataset.judging;
     delete frame.dataset.blueRun;
     frame.classList.remove("flash");
@@ -91,7 +93,7 @@ export function reelReveal(
   function pause(hidden: boolean) {
     if (!clock || clock.paused === hidden) return;
     clock.pause(hidden);
-    frame.toggleAttribute("data-reveal-paused", hidden);
+    cabinet.toggleAttribute("data-reveal-paused", hidden);
     for (const move of moves) {
       if (hidden) move.pause();
       else {
@@ -150,6 +152,7 @@ export function reelReveal(
         driveStrike,
         () => {
           entry?.strike((now) => running.elapsed(now) - driveStrike);
+          frame.dataset.struck = "";
           for (const lamp of cabinetLamps)
             lamp.removeAttribute("data-lamp-off");
           impact();

@@ -10,7 +10,7 @@ main {
   inset: 26.29cqw 0 auto;
   pointer-events: none;
 }
-.diamonds i {
+.diamonds .jewel {
   --shape: url(/assets/housing-arrow.webp);
   position: absolute;
   left: 40cqw;
@@ -18,47 +18,47 @@ main {
   height: 12cqw;
   mask: var(--shape) 0 0 / 100% 100% no-repeat;
 }
-.diamonds i::before,
-.diamonds i::after {
+.diamonds .jewel::before,
+.diamonds .jewel::after {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--shape) 0 0 / 100% 100% var(--jewel);
   background-blend-mode: color-dodge;
 }
-.diamonds i::before {
+.diamonds .jewel::before {
   --jewel: var(--lamp-tint, var(--scene-tint));
   filter: var(--jewel-high);
 }
-.diamonds i::after {
+.diamonds .jewel::after {
   --jewel: var(--role-tint);
   opacity: 0;
 }
-.diamonds i:first-child {
+.diamonds .jewel:first-child {
   left: 18.23cqw;
   --order: 0;
   --shift: var(--shift-side, 0);
 }
-.diamonds i:nth-child(2) {
+.diamonds .jewel:nth-child(2) {
   --order: 1;
   --shift: var(--shift-middle, 0);
 }
-.diamonds i:nth-child(3) {
+.diamonds .jewel:nth-child(3) {
   left: 61.77cqw;
   --order: 2;
   --shift: var(--shift-last, var(--shift-side, 0));
 }
 
 /* A stopped reel puts out its own lamp until all three have stopped. */
-.bay:has(.spinning):has(.reel:first-child:not(.spinning))
+.bay:has(> * > * > .spinning):has(> * > * > .reel:first-child:not(.spinning))
   .diamonds
-  i:first-child::before,
-.bay:has(.spinning):has(.reel:nth-child(2):not(.spinning))
+  .jewel:first-child::before,
+.bay:has(> * > * > .spinning):has(> * > * > .reel:nth-child(2):not(.spinning))
   .diamonds
-  i:nth-child(2)::before,
-.bay:has(.spinning):has(.reel:nth-child(3):not(.spinning))
+  .jewel:nth-child(2)::before,
+.bay:has(> * > * > .spinning):has(> * > * > .reel:nth-child(3):not(.spinning))
   .diamonds
-  i:nth-child(3)::before {
+  .jewel:nth-child(3)::before {
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -67,9 +67,12 @@ main {
 main:is(
   [data-sky-heat]:not([data-sky-heat="0"]),
   [data-award],
-  :has(.frame[data-reveal]),
+  :has(> * > .frame[data-reveal]),
   :has(
-    :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not([hidden])
+    > *
+      > :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not(
+        [hidden]
+      )
   )
 ) {
   --jewel-low: brightness(0.5) opacity(0.32);
@@ -99,11 +102,12 @@ main:is(
     &:is(
       [data-sky-heat]:not([data-sky-heat="0"]),
       [data-award],
-      :has(.frame[data-reveal]),
+      :has(> * > .frame[data-reveal]),
       :has(
-        :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not(
-          [hidden]
-        )
+        > *
+          > :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not(
+            [hidden]
+          )
       )
     ) {
       --jewel-wave: jewel-pulse;
@@ -114,7 +118,7 @@ main:is(
 
     /* A scene at rest has no pace. The animation is then invalid and the
        lamps keep one brightness. */
-    & .diamonds i::before {
+    & .diamonds .jewel::before {
       --jewel-cycle: var(--jewel-wave, jewel-pulse) var(--lamp-pace) ease-in-out
         calc(var(--shift) * var(--beat, 500ms)) infinite
         var(--lamp-clock, running);
@@ -122,23 +126,23 @@ main:is(
     }
 
     /* The sevens flash together while they land, then stay lit. */
-    &:has(.frame[data-reveal="seven"]) .diamonds i::before {
+    &:has(> * > .frame[data-reveal="seven"]) .diamonds .jewel::before {
       animation-duration: 340ms;
     }
-    &:has(#judgeView[data-step="seven"]:not([hidden])):not(
-        :has(.frame[data-reveal])
+    &:has(> * > #judgeView[data-step="seven"]:not([hidden])):not(
+        :has(> * > .frame[data-reveal])
       )
       .diamonds
-      i::before {
+      .jewel::before {
       animation: none;
     }
 
     /* A coloured lever lights them from left to right, then on the beat. */
     &:is([data-sky-heat="1"], [data-sky-heat="2"], [data-sky-heat="3"]):has(
-        #skyView[data-lever]
+        > * > #skyView[data-lever]
       )
       .diamonds
-      i::before {
+      .jewel::before {
       animation:
         jewel-strike 90ms ease-out calc(var(--order) * 85ms) backwards
           var(--lamp-clock, running),
@@ -149,7 +153,7 @@ main:is(
     /* The rainbow is one light. All three change colour together. */
     &:is([data-sky-heat="4"], [data-award="large"], [data-pledge])
       .diamonds
-      i::before {
+      .jewel::before {
       background-color: currentcolor;
       filter: none;
       animation: jewel-spectrum 1.6s linear infinite var(--lamp-clock, running);
@@ -158,29 +162,31 @@ main:is(
 }
 
 /* The order of the stops. Only the next reel is lit. */
-main:has(#bonusOrder:not([hidden], [data-rare])) .diamonds i::before {
+main:has(> * > #bonusOrder:not([hidden], [data-rare]))
+  .diamonds
+  .jewel::before {
   --jewel: #ffbb26;
   opacity: 0;
   filter: none;
   transition: opacity 120ms;
   animation: none;
 }
-main:has(#bonusOrder:not([hidden]) > .next:first-child)
+main:has(> * > #bonusOrder:not([hidden]) > .next:first-child)
   .diamonds
-  i:first-child::before,
-main:has(#bonusOrder:not([hidden]) > .next:nth-child(2))
+  .jewel:first-child::before,
+main:has(> * > #bonusOrder:not([hidden]) > .next:nth-child(2))
   .diamonds
-  i:nth-child(2)::before,
-main:has(#bonusOrder:not([hidden]) > .next:nth-child(3))
+  .jewel:nth-child(2)::before,
+main:has(> * > #bonusOrder:not([hidden]) > .next:nth-child(3))
   .diamonds
-  i:nth-child(3)::before {
+  .jewel:nth-child(3)::before {
   opacity: 1;
 }
 
 /* A rare role without an order. The colour is that of its plates. */
-main:not([data-sky-heat="4"]):has(#bonusOrder[data-rare]:not([hidden]))
+main:not([data-sky-heat="4"]):has(> * > #bonusOrder[data-rare]:not([hidden]))
   .diamonds
-  i::before {
+  .jewel::before {
   --jewel: #f73eb3;
   --jewel-low: brightness(0.58) opacity(0.54);
   --jewel-high: brightness(1) opacity(1);
@@ -188,10 +194,10 @@ main:not([data-sky-heat="4"]):has(#bonusOrder[data-rare]:not([hidden]))
 }
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm], [data-sky-heat="4"]):has(
-      #bonusOrder[data-rare]:not([hidden])
+      > * > #bonusOrder[data-rare]:not([hidden])
     )
     .diamonds
-    i::before {
+    .jewel::before {
     animation: jewel-pulse 480ms ease-in-out infinite var(--lamp-clock, running);
   }
 }
@@ -204,10 +210,10 @@ main[data-payout]:is(
     [data-mode="finale"]
   ):not(
     :has(
-      .light-guide,
-      .frame[data-reveal],
-      :is(#suspense, #awardArt):not([hidden]),
-      #failure
+      > * > .light-guide,
+      > * > .frame[data-reveal],
+      > * > :is(#suspense, #awardArt):not([hidden]),
+      > * > #failure
     )
   ) {
   --role-pace: 420ms;
@@ -227,20 +233,20 @@ main[data-payout]:is(
     --role-count: 6;
   }
   @media (prefers-reduced-motion: reduce) {
-    & .diamonds i::before {
+    & .diamonds .jewel::before {
       opacity: 0;
     }
-    & .diamonds i::after {
+    & .diamonds .jewel::after {
       opacity: 1;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    & .diamonds i::before {
+    & .diamonds .jewel::before {
       animation:
         var(--jewel-cycle),
         jewel-yield var(--role-span) step-end var(--lamp-clock, running);
     }
-    & .diamonds i::after {
+    & .diamonds .jewel::after {
       animation: jewel-pay var(--role-pace) ease-in-out
         calc(var(--order) * var(--role-step)) var(--role-count)
         var(--lamp-clock, running);
@@ -250,7 +256,7 @@ main[data-payout]:is(
 
 /* A failure keeps them dark, or the colour of the practice would announce
    the revival. */
-main:has(#failure) .diamonds i::before {
+main:has(> * > #failure) .diamonds .jewel::before {
   opacity: 0;
   animation: none;
 }

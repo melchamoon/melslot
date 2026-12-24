@@ -101,7 +101,7 @@
 video[data-waiting-frame] {
   opacity: 0;
 }
-.lcd:not(:has(.scene-cut)) > video:not([data-waiting-frame]) {
+.lcd:not(:has(> .scene-cut)) > video:not([data-waiting-frame]) {
   transition: opacity 155ms ease-out;
 }
 .filmTitle:not([hidden]) {

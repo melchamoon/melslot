@@ -74,7 +74,7 @@ main:not([data-calm]) #pointGain[data-flight] {
 main:not([data-calm]) #pointGain[data-flight]::before {
   animation: point-comet 430ms ease-out both;
 }
-.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
+.lcd:has(> #awardArt[data-confirmed]:not([hidden], [data-primed]))
   #pointGain:not([data-center]) {
   top: 6.5cqw;
   bottom: auto;

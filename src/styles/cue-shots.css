@@ -215,8 +215,8 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   > :is(#cueShot, .cue-shot-leaving)[data-outing-shot],
 .lcd:has(> #backdrop[data-held])
   > :is(#cueShot, .cue-shot-leaving)[data-outing-shot]
-  > img,
-.lcd:has(> #backdrop[data-held]) > #cueShot > img {
+  > .cue-photo,
+.lcd:has(> #backdrop[data-held]) > #cueShot > .cue-photo {
   animation-play-state: paused;
 }
 

@@ -3,8 +3,8 @@
 .judge-halo {
   display: none;
 }
-main:has(.frame[data-seven="blue"][data-reveal="seven"]):not(
-    :has(.light-guide)
+main:has(> * > .frame[data-seven="blue"][data-reveal="seven"]):not(
+    :has(> * > .light-guide)
   ) {
   & .judge-halo {
     --prism:
@@ -55,7 +55,7 @@ main:has(.frame[data-seven="blue"][data-reveal="seven"]):not(
   }
 }
 main:not([data-calm]):has(
-    .frame.flash[data-reveal="seven"][data-seven="blue"]
+    > * > .frame.flash[data-reveal="seven"][data-seven="blue"]
   ) {
   --prism-frame: judge-prism-frame 2500ms linear both var(--lamp-clock, running);
   /* The whole cabinet makes three turns with it. Then the colour of the
@@ -82,7 +82,7 @@ main:not([data-calm]):has(
 }
 /* The reverse spin before it winds the rainbow up around the reels. A name of
    its own starts it from zero: lamp-spin would go on from the usual turn. */
-main:not([data-calm]):has(.frame[data-reveal="align"][data-blue-run])
+main:not([data-calm]):has(> * > .frame[data-reveal="align"][data-blue-run])
   .housing
   .ring {
   --lamp-sweep: conic-gradient(var(--spectrum));

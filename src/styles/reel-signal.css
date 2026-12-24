@@ -16,7 +16,7 @@ main:not([data-calm])
   & .hit-lit {
     animation: reelPulse var(--cycle) linear var(--offset, 0s) infinite;
   }
-  &[data-reveal-paused] .hit-lit {
+  main[data-reveal-paused] & .hit-lit {
     animation-play-state: paused;
   }
 }
