@@ -7,6 +7,7 @@ import {
   stop as land,
 } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { tracks } from "../src/tracks.ts";
 import { titleTime } from "./entry-title.ts";
 import { entryTitle, flowerUnlock } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -401,7 +402,11 @@ test("開演中に別のボーナス告知へ移ったら予約中のST曲を流
   await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1);
   await page.clock.runFor(7500);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-  await heard(page, 1, 0);
+  // The confirmed card starts a song of its own as soon as it is decoded:
+  // sixteen bars, unlike the longer ST song. Nothing else may have started.
+  const intro = await playing(page, 1);
+  expect(intro.loop).toBeCloseTo((64 * 60) / tracks.judgeIntro[1], 3);
+  await heard(page, 1, 1);
 });
 
 test("消音のまま開演した場合は、音を戻した時点でST曲だけを流す", async ({
