@@ -15,6 +15,8 @@ from bake import run_blender
 ASSETS = ROOT.parents[1] / "public" / "assets"
 # Image pixels per percent of the LCD's width, enough for a tablet or 5K display.
 DENSITY = 14
+# Both sevens of the reels stop in the same place, so they share one size.
+REEL = ("572", "288")
 
 
 def encode(source, target, width, quality, alpha):
@@ -25,6 +27,17 @@ def encode(source, target, width, quality, alpha):
     )
 
 
+def print_reel(source, target):
+    """Shrink a seven of the reels into a PNG."""
+    small = source.with_suffix(".webp")
+    subprocess.run(
+        ["cwebp", "-quiet", "-m", "6", "-near_lossless", "60"]
+        + ["-resize", *REEL, source, "-o", small],
+        check=True,
+    )
+    subprocess.run(["dwebp", "-quiet", small, "-o", target], check=True)
+
+
 if __name__ == "__main__":
     names = sys.argv[1:] or list(PIECES)
     if any(name not in PIECES for name in names):
@@ -33,6 +46,11 @@ if __name__ == "__main__":
         folder = Path(scratch)
         run_blender("--python", ROOT / "forge.py", "--", folder, *names)
         for name, box in json.loads((folder / "boxes.json").read_text()).items():
+            if name.startswith("reel-"):
+                color = name.removeprefix("reel-")
+                print_reel(folder / f"{name}.png", ASSETS / "reels" / f"7-{color}.png")
+                print(f"{name}: run node tools/aim-symbols.ts next")
+                continue
             left, top, scale = PIECES[name][1]["window"]
             x, y, width = (scale * part for part in box)
             pixels = round(width * DENSITY)

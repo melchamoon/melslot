@@ -1,49 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linejoin="round" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -16 212 132" stroke-linejoin="round" stroke-linecap="round">
   <defs>
     <linearGradient id="bevel" x2=".38" y2="1">
-      <stop stop-color="#b4b4c3"/>
-      <stop offset=".34" stop-color="#83879f"/>
-      <stop offset=".67" stop-color="#494b65"/>
-      <stop offset=".85" stop-color="#9294a9"/>
-      <stop offset="1" stop-color="#5c6078"/>
+      <stop stop-color="#6d7086"/>
+      <stop offset=".34" stop-color="#575a6d"/>
+      <stop offset=".67" stop-color="#3b3d4d"/>
+      <stop offset=".85" stop-color="#5d6174"/>
+      <stop offset="1" stop-color="#444758"/>
     </linearGradient>
     <linearGradient id="resin" x2=".65" y2="1">
-      <stop stop-color="#787c92"/>
-      <stop offset=".42" stop-color="#51546e"/>
-      <stop offset=".78" stop-color="#3e405c"/>
-      <stop offset="1" stop-color="#656880"/>
-    </linearGradient>
-    <linearGradient id="back" x2=".8" y2="1">
-      <stop stop-color="#a9948e"/>
-      <stop offset=".43" stop-color="#675660"/>
-      <stop offset=".72" stop-color="#4a3e50"/>
-      <stop offset="1" stop-color="#89747c"/>
+      <stop stop-color="#525567"/>
+      <stop offset=".42" stop-color="#3f4151"/>
+      <stop offset=".78" stop-color="#363847"/>
+      <stop offset="1" stop-color="#484b5c"/>
     </linearGradient>
     <path id="edge" d="M80 89C70 89 37 43 39 27C41 7 117 6 121 26C125 43 91 89 80 89Z"/>
     <path id="face" d="M80 81C74 81 46 41 47 29C48 15 111 15 113 28C114 40 86 81 80 81Z"/>
-    <g id="grip" fill="#31354f" stroke="#8589a3" stroke-width=".7">
-      <circle r="1.5"/><circle cx="6" r="1.5"/><circle cx="12" r="1.5"/>
-      <circle cx="3" cy="5" r="1.5"/><circle cx="9" cy="5" r="1.5"/>
-    </g>
   </defs>
-  <g transform="rotate(-18 80 50) translate(40 9) scale(.76)">
-    <use href="#edge" y="3" fill="#493c4a" stroke="#191825" stroke-width="5"/>
-    <use href="#edge" fill="url(#back)" stroke="#a18f8b" stroke-width="2"/>
-    <use href="#face" fill="url(#back)" stroke="#443240" stroke-width="2.5"/>
-    <path d="M110 23Q118 26 108 44L96 63" fill="none" stroke="#a29090" stroke-width="2"/>
-  </g>
-  <g transform="rotate(11 80 50) translate(-4 1) scale(.97)">
-    <use href="#edge" y="3" fill="#35374c" stroke="#1d1c2b" stroke-width="5"/>
-    <use href="#edge" fill="url(#bevel)" stroke="#38394c" stroke-width="2"/>
-    <use href="#face" fill="url(#resin)" stroke="#3a3c54" stroke-width="2"/>
-    <path d="M46 23Q62 10 101 17M44 27Q42 34 51 49" fill="none" stroke="#bcbdca" stroke-width="2.4"/>
-    <path d="M49 30C52 19 94 16 110 26Q76 27 55 46Z" fill="#abaec1" opacity=".22"/>
-    <use href="#grip" x="62" y="26"/>
-    <use href="#grip" x="86" y="26"/>
-    <path d="M59 46L72 35L80 43L91 34L102 45L91 42L80 56L70 44Z M68 55L80 62L92 54L80 71Z"
-      fill="#30324a" stroke="#34364d" stroke-width="2"/>
-    <path d="M59 44L72 33L80 41L91 32L102 43L91 40L80 54L70 42Z M68 53L80 60L92 52L80 69Z" fill="url(#bevel)"/>
-    <path d="M61 43L72 34L80 42L91 33M71 56L80 61L89 55" fill="none" stroke="#aaaec2" stroke-width="1.6"/>
-    <path d="M67 73Q77 87 81 86Q87 84 96 70" fill="none" stroke="#999cb2" stroke-width="1.5"/>
+  <g transform="rotate(11 80 50) translate(-1 1) scale(1)">
+    <use href="#edge" y="3" fill="#313341" stroke="#242633" stroke-width="5"/>
+    <use href="#edge" fill="url(#bevel)" stroke="#323442" stroke-width="2"/>
+    <use href="#face" fill="url(#resin)" stroke="#343644" stroke-width="2"/>
+    <path d="M46 23Q62 10 101 17M44 27Q42 34 51 49" fill="none" stroke="#70748a" stroke-width="2.4"/>
+    <path d="M49 30C52 19 94 16 110 26Q76 27 55 46Z" fill="#6a6d83" opacity=".22"/>
+    <path d="M88 20L62 47H76L68 72L99 40H84L94 20Z" transform="translate(0 2)" fill="#2c2e3c" stroke="#2c2e3c" stroke-width="3"/>
+    <path d="M88 20L62 47H76L68 72L99 40H84L94 20Z" fill="url(#bevel)" stroke="#696d82" stroke-width="1"/>
   </g>
 </svg>

@@ -30,7 +30,7 @@ await test("全図柄を解決し、BARはロゴ入りPNG、リプレイはSVG�
   }
 });
 
-await test("赤7・青7とセッション柄は同じ横長の透過素材でリールに収める", async () => {
+await test("赤7・青7は同じ大きさ、セッション柄も同じ高さの横長の透過素材でリールに収める", async () => {
   const shapes = [];
   for (const id of [0, 3, 7]) {
     const url = new URL("../public/" + symbolSource(id), import.meta.url);
@@ -44,5 +44,5 @@ await test("赤7・青7とセッション柄は同じ横長の透過素材でリ
     shapes.push([width, height]);
   }
   assert.deepEqual(shapes[0], shapes[1]);
-  assert.deepEqual(shapes[0], shapes[2]);
+  assert.equal(shapes[0][1], shapes[2][1]);
 });

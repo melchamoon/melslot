@@ -3,17 +3,18 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 // The navigation shows the very symbols on the reels, with a white rim that
 // keeps them readable over the bonus pictures.
-const size = { width: 560, height: 315, symbol: 528, tall: 297, rim: 9 };
+const size = { width: 560, height: 315, symbol: 528, rim: 9 };
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
   for (const seven of ["red", "blue"]) {
     const reel = "public/assets/reels/7-" + seven + ".png";
     const url = await page.evaluate(
-      async ({ src, width, height, symbol, tall, rim }) => {
+      async ({ src, width, height, symbol, rim }) => {
         const image = new Image();
         image.src = src;
         await image.decode();
+        const tall = (symbol * image.height) / image.width;
         function layer() {
           const canvas = document.createElement("canvas");
           canvas.width = width;

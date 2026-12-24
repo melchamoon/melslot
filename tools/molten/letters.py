@@ -6,6 +6,8 @@
 # lower left blade and ">" the last letter's upper right one.
 LETTERS = {
     "7": "M-14 0H100L128 -14L98 26L60 100H20L59 28H31L27 32V46H-2Z",
+    # The wide seven fills a reel symbol, which is twice as wide as it is high.
+    "7=": "M-60 0H150L184 -14L146 38L106 100H16L80 40H12L4 46V66H-42Z",
     "W": "M-12 -14L6 0H36L48 58L61 20H83L96 58L108 0H138L156 -14L146 22L118 112H86L72 68"
     "L58 112H26L-2 22Z",
     "B": "M0 0H66L84 15V38L73 48L86 59V85L70 100H0Z"
@@ -135,6 +137,19 @@ SEVEN = {
     "window": (-4.3, 32, 31.4),
 }
 
+# The sevens on the reels are images of their own, so they have no window.
+REEL_SEVEN = {
+    "size": (1440, 700),
+    "origin": (-260, -205),
+    "scale": 4.5,
+    "slant": 12,
+    "flare": 0,
+    "tilt": (-10, 0),
+    "lens": 22,
+    "flame": 0.55,
+    "pixels": 1000,
+}
+
 # Output name: finish, set-up, and each letter with its x on the grid. Words that
 # share a set-up also share its flare, perspective and flames, but land one by one.
 PIECES = {
@@ -158,4 +173,6 @@ PIECES = {
         SKY_BONUS,
         {327: "B", 420: "O", 515: "N", 614: "U", 709: "S>"},
     ),
+    "reel-red": ("red", REEL_SEVEN, {0: "7="}),
+    "reel-blue": ("blue", REEL_SEVEN, {0: "7="}),
 }

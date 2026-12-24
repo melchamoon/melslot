@@ -3,6 +3,7 @@
 灼熱メタルは金の縁の内側で炎が燃える立体の文字です。
 蒼炎メタルは灼熱メタルの金を青みのある銀に、赤い炎を青い炎に置き換えたものです。
 LIVE JUDGE で7が揃ったあとの確定画面で、7の図柄と「BIG BONUS」「W BONUS」「SKY BONUS」に使っています。
+リールの赤7と青7も同じ組み立てで描いています。
 「ライブRUSH！」などの開演の見出しは画像を使わず、[ゲームの中で描いています](/docs/titles.md)。
 
 ![左から赤7シングル、赤7ダブル、青7の確定画面](/docs/molten.jpg)
@@ -10,11 +11,11 @@ LIVE JUDGE で7が揃ったあとの確定画面で、7の図柄と「BIG BONUS�
 文字の形から照明までを `tools/molten/` の Python で決め、Blender で描画します。
 画像生成や手描きの工程がないので、同じコマンドで作り直せます。
 
-| ファイル                               | 決めていること                             |
-| -------------------------------------- | ------------------------------------------ |
-| [letters.py](/tools/molten/letters.py) | 文字の形、配色、カメラ、作る語の一覧       |
-| [forge.py](/tools/molten/forge.py)     | 立体の組み立て、材質、照明、光のにじみ     |
-| [render.py](/tools/molten/render.py)   | 描画の起動、ゲームで使う WebP への書き出し |
+| ファイル                               | 決めていること                           |
+| -------------------------------------- | ---------------------------------------- |
+| [letters.py](/tools/molten/letters.py) | 文字の形、配色、カメラ、作る語の一覧     |
+| [forge.py](/tools/molten/forge.py)     | 立体の組み立て、材質、照明、光のにじみ   |
+| [render.py](/tools/molten/render.py)   | 描画の起動、ゲームで使う画像への書き出し |
 
 ## 必要なもの
 
@@ -26,7 +27,7 @@ Blender の場所は[ボーナス3Dライブ映像](/docs/live3d.md#必要なも
 ## 作り直す
 
 リポジトリのルートで実行します。
-手元の Mac では8点の描画に約30秒かかりました。
+手元の Mac では確定画面の8点の描画に約30秒かかりました。
 
 ```sh
 python3 tools/molten/render.py
@@ -41,6 +42,10 @@ python3 tools/molten/render.py red-7 red-big
 名前ごとに、文字の `public/assets/molten-<名前>.webp` と、縁に走らせる光のマスク `public/assets/molten-<名前>-rim.webp` を上書きします。
 描画が終わると、液晶での位置を CSS の値で表示します。
 位置が変わったら、[judge-art.css](/src/styles/judge-art.css) の同じ `data-piece` に書き写してください。
+
+リールの7は `reel-red` と `reel-blue` です。
+確定画面の7より横に広い字形 `7=` を使い、`public/assets/reels/7-red.png` と `7-blue.png` を同じ大きさで上書きします。
+描き直したら、`node tools/aim-symbols.ts` で[ナビの図柄](/docs/small-roles.md#ナビの図柄)も作り直してください。
 
 ソースを変えずに実行しても、文字の画素は見た目で分からない範囲で変わることがあります。
 この場合、変わった画像のコミットは不要です。
