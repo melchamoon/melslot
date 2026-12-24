@@ -35,6 +35,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 `star-mine.flac` は、Gemini で生成したインスト曲から150BPM・48拍を切り出した編集版です。
 冒頭の16拍は最初の1回だけ流し、17拍目から後ろを繰り返します。
 
+`bonus-prologue.mp3` は、元のファイル（170.19秒）から先頭の約0.86秒と末尾の約2.0秒の無音を切り取った編集版（167.31秒）です。
+元のファイルをそのまま使うと、ボーナス開始から曲が聞こえるまでに間が空きます。編集版は `assets/bonus-prologue.encore` を展開しても取り出せます。
+
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 

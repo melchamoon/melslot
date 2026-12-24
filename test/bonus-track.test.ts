@@ -56,9 +56,9 @@ const variants = [
     archive: "bonus-prologue.encore",
     title: "終焉の薔薇",
     bpm: 145,
-    duration: 170.187755,
-    size: 4092275,
-    hash: "c95299d96cb436f02e0dc17b00a35ef08161f0631b32a603a5b246752cdbfaed",
+    duration: 167.314286,
+    size: 4015542,
+    hash: "5d27f97ee2d02df850ba56cc21a406aad18f26caf82fe5d3f305ef569c895541",
   },
 ] as const;
 const files = new Map<BonusMusic, Buffer<ArrayBuffer>>();
