@@ -225,10 +225,11 @@ export async function expectOfflineAward(page: Page) {
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const counts = () => page.evaluate(() => window.cabinetAudio);
   await expect.poll(async () => (await counts()).jackpots).toBe(1);
-  const award = page.locator("#awardArt");
-  await expect(award).toHaveAttribute("data-kind", "legend");
   // The reverse spin alone takes 4.63 of the 5 seconds an expect waits.
   await finishReveal(page);
+  // A picture that is still loading at the lever dresses the card only now.
+  const award = page.locator("#awardArt");
+  await expect(award).toHaveAttribute("data-kind", "legend");
   await expect(award).toHaveAttribute("data-confirmed", "");
   await expect(award.locator("video")).toHaveCount(0);
   const sirens = async () =>
