@@ -27,13 +27,31 @@ export function e2eConfig(build: "local" | "both") {
           hasTouch: true,
           isMobile: true,
           deviceScaleFactor: 2,
+          // WebKit on Linux plays a film from a buffer on disk, which stalls
+          // finale.mp4 for good after four frames. Safari has no such buffer.
+          launchOptions:
+            process.platform === "linux"
+              ? {
+                  env: {
+                    ...process.env,
+                    WPE_SHELL_DISABLE_MEDIA_DISK_CACHE: "1",
+                  },
+                }
+              : {},
         },
       },
       {
         name: "firefox",
         use: {
           browserName: "firefox",
-          launchOptions: { firefoxUserPrefs: { "media.volume_scale": "0.0" } },
+          launchOptions: {
+            firefoxUserPrefs: {
+              "media.volume_scale": "0.0",
+              // The software driver of the CI runners is on Firefox's
+              // blocklist for WebGL2. Chrome draws in software there too.
+              ...(process.env.CI ? { "webgl.force-enabled": true } : {}),
+            },
+          },
         },
       },
     ],

@@ -93,6 +93,11 @@ gh workflow run ci.yml --ref main -f browser=webkit
 
 手動実行でも同じ検査と指定ブラウザの全件を実行します。実行中の別の CI はキャンセルしません。
 
+Linux の Firefox と WebKit は、[ブラウザの設定](/tools/e2e-config.ts)で実際の利用環境に近づけています。
+
+- Firefox：CI の GPU ドライバーでは WebGL2 が使用禁止になるため、`webgl.force-enabled` で使えるようにします。
+- WebKit：動画のディスクバッファを使うと `finale.mp4` が数コマで止まるため、無効にします。Safari にこの仕組みはありません。
+
 ブラウザテストが失敗したときは Playwright がそのテストを1回だけ再試行します。
 `check` ジョブでは Python と Node の単体テストを実行コマンド単位で1回だけ再試行します。
 再試行で通ればテストは成功扱いになり、再試行でも失敗すればジョブは失敗します。
