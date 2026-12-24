@@ -4,7 +4,7 @@ import { playingResult, rememberFraming } from "./verdict-still.ts";
 import { questionCut } from "./question-cut.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { prepareFocusLines } from "./focus-lines.ts";
+import "./focus-lines.ts";
 
 const card = $("suspense");
 const text = element("b", card);
@@ -34,7 +34,6 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   card.toggleAttribute("data-shout", isShout);
   if (isShout) text.replaceChildren(shout(line));
   else text.textContent = line;
-  if (card.hidden) prepareFocusLines();
   card.hidden = false;
   return true;
 }

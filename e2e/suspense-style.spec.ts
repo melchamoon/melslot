@@ -64,7 +64,7 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
   await expect(count).toHaveCSS("z-index", "2");
   const frames = await lines.evaluate((el) => {
     const motion = el
-      .getAnimations()
+      .getAnimations({ subtree: true })
       .find(
         (animation) =>
           "animationName" in animation &&
@@ -74,7 +74,7 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
     const cycle = Number(motion.effect?.getTiming().duration);
     const position = (time: number) => {
       motion.currentTime = time;
-      return getComputedStyle(el).backgroundPosition;
+      return getComputedStyle(el, "::before").transform;
     };
     return {
       first: position(0),
@@ -122,7 +122,10 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(lines).toBeVisible();
-  await expect(lines).toHaveCSS("background-image", /^url\("data:image\/png/);
+  const art = await lines.evaluate(
+    (el) => getComputedStyle(el, "::before").backgroundImage,
+  );
+  expect(art).toContain("focus-lines.webp");
   expect(await zoom(page, "#backdrop")).toBe(1.08);
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();

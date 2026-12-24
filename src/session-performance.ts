@@ -1,4 +1,4 @@
-import { prepareFocusLines } from "./focus-lines.ts";
+import "./focus-lines.ts";
 import { playingResult } from "./verdict-still.ts";
 import { $ } from "./dom.ts";
 import { instrumentFrame } from "./session-instruments.ts";
@@ -57,14 +57,12 @@ export function showPerformance(
     step === 0 &&
     screen.dataset.beat === "3" &&
     !s.spin?.sessionOrigin;
-  const result = step === 3;
   const key = [s.games, part, step, kind].join("/");
   if (key === frame) return;
   frame = key;
 
   screen.dataset.part = String(part);
   screen.dataset.beat = String(step);
-  if (result) prepareFocusLines();
   instrumentFrame(
     screen,
     kind,

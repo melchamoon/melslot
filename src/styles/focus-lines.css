@@ -5,16 +5,18 @@
 }
 
 .focus-lines {
+  display: none;
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background-image: var(--focus-sprite, none);
-  background-position: center top;
-  background-repeat: no-repeat;
-  background-size: 100% 400%;
 }
-.focus-lines {
-  display: none;
+/* Four drawings, one below the other. */
+.focus-lines::before {
+  content: "";
+  display: block;
+  height: 400%;
+  background: url(/assets/focus-lines.webp) 0 0 / 100% 100%;
 }
 main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   .lcd:has(> #suspense:not([hidden], [data-motif="vow"])):not(
@@ -51,9 +53,54 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
     --question-zoom: 1;
   }
 }
-main:not([data-calm]) .focus-lines {
-  animation: focus-lines var(--focus-cycle, 0s) steps(1) infinite;
+/* Moving the drawings instead of the background keeps the page idle. */
+main:not([data-calm]) .focus-lines::before {
+  animation: focus-lines 2560ms steps(1) infinite;
 }
-main[inert] .focus-lines {
+main[inert] .focus-lines::before {
   animation-play-state: paused;
+}
+/* A new drawing every 80ms, in a shuffled order without repeats. */
+@keyframes focus-lines {
+  3.125%,
+  18.75%,
+  34.375%,
+  43.75%,
+  53.125%,
+  65.625%,
+  78.125%,
+  96.875% {
+    transform: translateY(0);
+  }
+  9.375%,
+  21.875%,
+  28.125%,
+  40.625%,
+  56.25%,
+  68.75%,
+  75%,
+  90.625% {
+    transform: translateY(-25%);
+  }
+  6.25%,
+  15.625%,
+  25%,
+  46.875%,
+  59.375%,
+  71.875%,
+  84.375%,
+  93.75% {
+    transform: translateY(-50%);
+  }
+  0%,
+  12.5%,
+  31.25%,
+  37.5%,
+  50%,
+  62.5%,
+  81.25%,
+  87.5%,
+  100% {
+    transform: translateY(-75%);
+  }
 }
