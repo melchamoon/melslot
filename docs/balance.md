@@ -567,6 +567,7 @@ npm run simulate
 - 原本を更新するときだけ、[音源の対応表](/assets/source/README.md)に従い、
   パックに収める117点を現在の名前で `assets/source/se/` に置きます。
   `node tools/pack-samples.ts` を実行します。原本は Git と Vercel の送信対象外です。
+  ほかの音の原本がないまま一部だけを差し替えた例を、[過去のプログラム](/tools/reference/README.md)に残しています。
 - ツールは117音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。削除した効果音の位置は空き枠として記録します。
   ビルド時にゲーム本体の JavaScript に埋め込むため、通常の開発・ビルドに原本は要りません。
   オフライン版と単体 HTML も同じ処理で再生します。
