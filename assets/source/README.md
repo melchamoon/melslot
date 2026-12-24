@@ -82,16 +82,16 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ### PSV01
 
-| 現在のファイル名   | 元のファイル名                    | 用途              |
-| ------------------ | --------------------------------- | ----------------- |
-| `spin-start.wav`   | `PSV01_001_始動音.wav`            | 未採用（保管）    |
-| `blackout.wav`     | `PSV01_002_ブラックアウト.wav`    | 未採用（保管）    |
-| `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管）    |
-| `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管）    |
-| `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | ST必殺技開始      |
-| `confirmation.wav` | `PSV01_006_確定音.wav`            | 上乗せの合計枚数  |
-| `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | ST必殺技の第3停止 |
-| `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管）    |
+| 現在のファイル名   | 元のファイル名                    | 用途                                               |
+| ------------------ | --------------------------------- | -------------------------------------------------- |
+| `spin-start.wav`   | `PSV01_001_始動音.wav`            | 未採用（保管）                                     |
+| `blackout.wav`     | `PSV01_002_ブラックアウト.wav`    | 未採用（保管）                                     |
+| `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管）                                     |
+| `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管）                                     |
+| `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | ST の初回必殺技と復活技の開始                      |
+| `confirmation.wav` | `PSV01_006_確定音.wav`            | SKY BONUS と DUAL DRIVE の上乗せの合計枚数         |
+| `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | ST 必殺技の第3停止、STAR MINE と DUAL DRIVE の開始 |
+| `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管）                                     |
 
 ### PSV08
 
