@@ -1,6 +1,8 @@
+import type { Brush } from "./light-guide-paint.ts";
+
 // Radiant ribbons travel out from the bridge of the nose. Cache each shape
 // once so the browser can composite the bursts while the movie decodes.
-export function drawBurst(ctx: CanvasRenderingContext2D, session: boolean) {
+export function drawBurst(ctx: Brush, session: boolean) {
   ctx.translate(447, 261);
   const rays = ctx.createRadialGradient(0, 0, 150, 0, 0, 515);
   rays.addColorStop(0, "#5136ff00");

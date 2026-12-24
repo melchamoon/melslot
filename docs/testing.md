@@ -261,8 +261,7 @@ Firefox と WebKit は、同じ見た目でも Chrome と違う値を返すこ�
 
 | 試験                         | ブラウザ              | 症状                                                          |
 | ---------------------------- | --------------------- | ------------------------------------------------------------- |
-| `light-guide-render.spec.ts` | macOS の手元の Chrome | 顔の線の量が 3.502 になり `toBeLessThan(3.5)` を外れる（5件） |
-| `guide-lamps.spec.ts`        | macOS の手元の Chrome | 同じ理由で外れる（3件）                                       |
+| `light-guide-render.spec.ts` | macOS の手元の Chrome | 顔の線の量が 3.502 になり `toBeLessThan(3.5)` を外れる（3件） |
 | `layout.spec.ts`             | macOS の手元の Chrome | メニューの2文字が同梱書体になく、端末の書体で描かれる（1件）  |
 
 CI の Chrome では上の試験も通ります。

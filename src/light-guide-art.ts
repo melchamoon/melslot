@@ -1,5 +1,11 @@
+import {
+  blankNames,
+  blanks,
+  type Blank,
+  type BlankName,
+} from "./light-guide-blanks.ts";
 import { drawBurst, glints } from "./light-guide-burst.ts";
-import { reflection, tint, whiteLines } from "./light-guide-paint.ts";
+import { tint } from "./light-guide-paint.ts";
 import {
   layer,
   finishGuide,
@@ -10,26 +16,16 @@ import {
 import type { GuideTone } from "./guide-timing.ts";
 import EtchingWorker from "./light-guide-worker.ts?worker&inline";
 
-// Every layer below is independent of the outcome. Draw them before the
-// first lever, so the lever only copies pixels and tints the colored plate.
-function whitePlate(name: string, core: boolean) {
+// The blanks are independent of the outcome. They are ready before the first
+// lever, so the lever only copies pixels and tints the colored plate.
+const drawn: Partial<Record<BlankName, HTMLCanvasElement>> = {};
+function draw(name: BlankName) {
   const plate = layer(name);
   const ctx = plate.getContext("2d");
-  if (ctx) whiteLines(ctx, core);
+  if (ctx) blanks[name](ctx);
   return plate;
 }
-function sweep() {
-  const plate = layer("guide-current");
-  const ctx = plate.getContext("2d");
-  if (ctx) reflection(ctx);
-  return plate;
-}
-function rays(session: boolean) {
-  const canvas = layer("guide-burst");
-  const ctx = canvas.getContext("2d");
-  if (ctx) drawBurst(ctx, session);
-  return { canvas, session };
-}
+const blank = (name: BlankName) => (drawn[name] ??= draw(name));
 
 let hired: Worker | undefined;
 const etcher: Etcher = {
@@ -40,43 +36,67 @@ const etcher: Etcher = {
   },
 };
 
-let mask: HTMLCanvasElement | undefined;
-let spare: HTMLCanvasElement | undefined;
 function engraving(tone: GuideTone, white?: HTMLCanvasElement) {
   const prism = layer("guide-prism");
-  const lines = white ?? spare ?? whitePlate("guide-core", true);
-  if (!white) spare = undefined;
+  const lines = white ?? blank("guide-core");
+  if (!white) delete drawn["guide-core"];
   const color = prism.getContext("2d");
   const core = white ? null : lines.getContext("2d");
   if (color) {
-    color.drawImage((mask ??= whitePlate("guide-mask", false)), 0, 0);
+    color.drawImage(blank("guide-mask"), 0, 0);
     tint(color, tone);
   }
   return { tone, prism, lines, color, core, ready: false };
 }
 
 let plates: ReturnType<typeof engraving> | undefined;
-let current: HTMLCanvasElement | undefined;
 let spectrum: HTMLCanvasElement | undefined;
-let burst: ReturnType<typeof rays> | undefined;
+let prize: HTMLCanvasElement | undefined;
 let stars: HTMLElement[] | undefined;
 
-// One step per task keeps startup responsive. A lever arriving earlier
-// draws whatever is still missing itself.
+function prizeBurst() {
+  const plate = layer("guide-burst");
+  const ctx = plate.getContext("2d");
+  if (ctx) drawBurst(ctx, false);
+  return plate;
+}
+
+const canEtch = () =>
+  typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined";
+// The first plate takes the white lines with it. Nothing asks for new ones.
+const wanted = (name: BlankName) =>
+  !drawn[name] && !(name === "guide-core" && plates);
+
+// One step per task keeps startup responsive.
+function drawBlanks() {
+  setTimeout(() => {
+    const name = blankNames.find(wanted);
+    if (!name) return;
+    blank(name);
+    drawBlanks();
+  });
+}
+/**
+ * Draws the blanks away from the page, where the traced lines alone could stall
+ * it. A lever arriving earlier draws whatever is still missing itself.
+ */
 export function prepareLightGuide() {
-  const steps = [
-    () => (mask ??= whitePlate("guide-mask", false)),
-    () => {
-      if (!plates) spare ??= whitePlate("guide-core", true);
-    },
-    () => (current ??= sweep()),
-    () => (burst ??= rays(true)),
-  ];
-  const next = () => {
-    steps.shift()?.();
-    if (steps.length) setTimeout(next);
-  };
-  setTimeout(next);
+  if (!canEtch()) return drawBlanks();
+  try {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = ({ data: { name, pixels } }: MessageEvent<Blank>) => {
+      if (!wanted(name)) return;
+      const plate = layer(name);
+      const ctx = plate.getContext("2d");
+      if (ctx) update(ctx, pixels);
+      drawn[name] = plate;
+    };
+    const worker = etcher.hire();
+    worker.addEventListener("error", drawBlanks, { once: true });
+    worker.postMessage(undefined, [port2]);
+  } catch {
+    drawBlanks();
+  }
 }
 
 // Repaint the pixels, keeping the original nodes, animation start times
@@ -99,15 +119,15 @@ export function drawLightGuide(plate: HTMLDivElement, tone: GuideTone) {
   const sheet = plates;
   const { prism, lines, color, core } = sheet;
   const session = tone !== "rainbow";
-  if (burst?.session !== session) burst = rays(session);
-  current ??= sweep();
+  const burst = session ? blank("guide-burst") : (prize ??= prizeBurst());
+  const current = blank("guide-current");
   // Keep the cheap white sweep until the first engraving is ready.
   const trace =
     tone === "rainbow" ? (spectrum ?? layer("guide-current")) : current;
   const foil = tone === "rainbow" && !spectrum ? trace.getContext("2d") : null;
   foil?.drawImage(current, 0, 0);
   stars ??= glints();
-  plate.append(burst.canvas);
+  plate.append(burst);
   mountEngraving(plate, prism, lines, trace);
   plate.append(...stars);
   if (sheet.ready || !color) return undefined;
@@ -123,9 +143,7 @@ export function drawLightGuide(plate: HTMLDivElement, tone: GuideTone) {
       }
       sheet.ready = true;
     },
-    typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined"
-      ? etcher
-      : undefined,
+    canEtch() ? etcher : undefined,
     !!foil,
   );
 }

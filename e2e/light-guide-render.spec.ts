@@ -32,6 +32,28 @@ function controlTimers() {
   Object.defineProperty(window, "pendingSoon", { get: () => pending });
 }
 
+// The worker hands over the layers that every plate shares, one picture each.
+const sharedLayers = 4;
+function countPictures() {
+  const brush = CanvasRenderingContext2D.prototype;
+  let pictures = 0;
+  brush.putImageData = new Proxy(Reflect.get(brush, "putImageData"), {
+    apply(put, target, args) {
+      pictures++;
+      return Reflect.apply(put, target, args);
+    },
+  });
+  Object.defineProperty(window, "pictures", { get: () => pictures });
+}
+// Leaves the shared layers to the lever. The etching still comes.
+function withoutSharedLayers() {
+  window.Worker = class extends Worker {
+    override postMessage(message: unknown, ports?: unknown) {
+      if (!Array.isArray(ports)) super.postMessage(message);
+    }
+  };
+}
+
 // Stop every animation of the plate where it is, so the presentation
 // cannot end while the etching is drawn. The pulse time must survive the
 // etched update.
@@ -137,8 +159,10 @@ for (const fallback of [false, true]) {
         },
         { state: s, blocked: fallback },
       );
-      // Startup draws the outcome-independent layers one task at a time.
+      // Startup gets the outcome-independent layers from the worker, or draws
+      // them one task at a time.
       await page.addInitScript(controlTimers);
+      await page.addInitScript(countPictures);
       await page.goto("/");
       await expect(page.locator("#suspense")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
@@ -146,7 +170,10 @@ for (const fallback of [false, true]) {
       // the startup drawing paints the layers itself, checked separately.
       await expect(page.locator("#startupLoading")).toHaveCount(0);
       await page.waitForFunction(
-        () => Reflect.get(window, "pendingSoon") === 0,
+        (pictures) =>
+          Reflect.get(window, "pendingSoon") === 0 &&
+          Reflect.get(window, "pictures") >= pictures,
+        fallback ? 0 : sharedLayers,
       );
       const first = await page.evaluate(() => {
         const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
@@ -213,6 +240,7 @@ test("描いておく前の初回レバーでも、その場で描いて顔を�
     },
     s,
   );
+  await page.addInitScript(withoutSharedLayers);
   // Hold every timer, so the startup drawing never runs before the lever.
   const now = Date.now();
   await page.clock.install({ time: now });
@@ -269,14 +297,14 @@ for (const blank of [false, true]) {
           JSON.stringify({ s, sound: false, levels: {} }),
         );
       }, state);
-      await page.reload();
-      await expect(page.locator("#suspense")).toBeVisible();
       if (blank) {
-        await page.evaluate(() => {
+        await page.addInitScript(() => {
           // Deliver two correctly sized but empty plates. Do not inspect
           // the canvases until after the real receive callback has run.
           window.Worker = class extends Worker {
-            override postMessage() {
+            override postMessage(message: unknown, ports?: unknown) {
+              if (Array.isArray(ports))
+                return super.postMessage(message, ports);
               queueMicrotask(() => {
                 const data = [
                   new Uint8ClampedArray(960 * 540 * 4),
@@ -299,6 +327,8 @@ for (const blank of [false, true]) {
           };
         });
       }
+      await page.reload();
+      await expect(page.locator("#suspense")).toBeVisible();
       // Keep this plate on the LCD however long the etching takes.
       await page.evaluate(() => Reflect.set(window, "holdTimers", true));
       await page.locator("#lowerPanel").click();

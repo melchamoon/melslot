@@ -3,7 +3,8 @@ import { ink, silhouette } from "./light-guide-lines.ts";
 
 export const guideWidth = 960;
 export const guideHeight = 540;
-type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export type Brush =
+  CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 const palette = {
   silver: ["#8faed8", "#e5f3ff", "#fff", "#b5d4f8", "#fff", "#98b9f1"],
