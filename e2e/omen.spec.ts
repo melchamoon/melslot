@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { Omen } from "../src/engine/pledge.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { finishReveal } from "./award-controls.ts";
 import { forceNext, pressScene } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { savedGame, seedSave } from "./save.ts";
@@ -111,6 +112,7 @@ test("電話の案は絵を3枚つなぎ、復元しても演出を鳴らし直�
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   await expect(page.locator(shot)).toHaveAttribute("data-kind", "cut-duo");
   expect(await zoom()).toBeCloseTo(1.12, 2);
+  await finishReveal(page);
   await expect(page.locator(shot)).toHaveCount(0);
   await expect(page.locator("main")).not.toHaveAttribute("data-omen");
 });

@@ -3,6 +3,7 @@ import { initial } from "../src/engine/game.ts";
 import { period, stopCount, wrap } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { aimReel, stopReelAt } from "./aim-reel.ts";
+import { finishReveal } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { savedGame, seedSave } from "./save.ts";
@@ -99,6 +100,7 @@ test("中段チェリーでは枠を出さず、次のレバーから虹枠と�
   await expect(page.locator(shot)).toHaveAttribute("data-kind", "vow-duo");
   await expect(rim).toBeVisible();
   expect(await zoom()).toBeCloseTo(1.12, 2);
+  await finishReveal(page);
   await expect(page.locator(shot)).toHaveCount(0);
   await expect(rim).toBeHidden();
   expect((await savedGame(page)).mode).toBe("bonus");
