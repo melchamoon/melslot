@@ -27,12 +27,14 @@ digits.forEach((node, i) => {
     drawDial(i + "-medal") +
     "</em></div>";
 });
-// tools/aim-symbols.ts makes these from the reel symbols.
+// tools/aim-symbols.ts makes these from the reel symbols. Keep the images
+// themselves: once collected, the plate would load its picture again and
+// appear without it.
 function loadSeven(seven: Seven) {
   const image = new Image();
   image.src = asset("assets/aim-" + seven + ".webp");
   void image.decode().catch(() => {});
-  return image.src;
+  return image;
 }
 const sevens = { red: loadSeven("red"), blue: loadSeven("blue") };
 
@@ -204,7 +206,8 @@ export function paintStops(
     if (seven && next === i) {
       digit.dataset.seven = seven;
       const image = digit.querySelector("img");
-      if (image && image.src !== sevens[seven]) image.src = sevens[seven];
+      const { src } = sevens[seven];
+      if (image && image.src !== src) image.src = src;
     } else delete digit.dataset.seven;
     if (digit.hidden) delete digit.dataset.nav;
     else digit.dataset.nav = value;
