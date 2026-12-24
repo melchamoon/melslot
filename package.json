@@ -24,6 +24,7 @@
     "simulate": "node tools/simulate.ts",
     "shot": "node tools/scene-shot.ts",
     "perf": "node tools/performance/run.ts",
+    "perf:slow": "node tools/performance/live.ts",
     "gemini:web": "node tools/gemini-web.ts"
   },
   "devDependencies": {

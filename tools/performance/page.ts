@@ -10,6 +10,8 @@ export interface Drawing {
   load: number;
   width: number;
   height: number;
+  /** Pixels of the first pass, which shrinks with the quality. */
+  drawn: number;
   place: string;
 }
 declare global {
@@ -103,28 +105,24 @@ export function replayDrawings() {
   }
   let reference: WebGL2RenderingContext | undefined;
 
-  /** Nanoseconds that the chip takes to draw something, six times over. */
+  /** Asks for the nanoseconds that the chip takes to draw something. */
   function timed(gl: WebGL2RenderingContext, times: number, draw: () => void) {
     const { TIME_ELAPSED_EXT: elapsed } = gl.getExtension(
       "EXT_disjoint_timer_query_webgl2",
     )!;
-    const queries = Array.from({ length: 6 }, () => {
-      const query = gl.createQuery();
-      gl.beginQuery(elapsed, query);
-      for (let i = 0; i < times; i++) draw();
-      gl.endQuery(elapsed);
-      gl.flush();
-      return query;
-    });
+    const query = gl.createQuery();
+    gl.beginQuery(elapsed, query);
+    for (let i = 0; i < times; i++) draw();
+    gl.endQuery(elapsed);
+    // Reading a pixel waits for the chip. Work of another context would run at
+    // the same time as this and make it look longer.
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     return async () => {
-      const found: number[] = [];
-      for (const query of queries) {
-        while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE))
-          await wait(5);
-        found.push(Number(gl.getQueryParameter(query, gl.QUERY_RESULT)));
-        gl.deleteQuery(query);
-      }
-      return found.map((all) => all / times);
+      while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE))
+        await wait(5);
+      const all = Number(gl.getQueryParameter(query, gl.QUERY_RESULT));
+      gl.deleteQuery(query);
+      return all / times;
     };
   }
   async function replay(
@@ -144,24 +142,30 @@ export function replayDrawings() {
     };
     // Bring the clock up before anything counts.
     for (let i = 0; i < 60; i++) again(true);
-    const painted = timed(gl, 10, () => again(true));
-    const fixed = timed(gl, 10, () => again(false));
-    const computed = timed(known, 3, () =>
-      known.drawArrays(known.TRIANGLES, 0, 3),
-    );
+    // Taking turns gives all three the same clock.
+    const turns = Array.from({ length: 6 }, () => ({
+      whole: timed(gl, 10, () => again(true)),
+      bare: timed(gl, 10, () => again(false)),
+      reference: timed(known, 2, () => known.drawArrays(known.TRIANGLES, 0, 3)),
+    }));
     // Leave the canvas as the game has drawn it.
     again(true);
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+    const [, , across, down] =
+      calls.find(([run]) => run === viewport)?.[1].map(Number) ?? [];
+    const tries: Drawing["tries"] = { whole: [], bare: [], reference: [] };
+    for (const { whole, bare, reference: unit } of turns) {
+      tries.whole.push(await whole());
+      tries.bare.push(await bare());
+      tries.reference.push(await unit());
+    }
     return {
       at,
-      tries: {
-        whole: await painted(),
-        bare: await fixed(),
-        reference: await computed(),
-      },
+      tries,
       load: side * side * rounds * 16,
       width,
       height,
+      drawn: (across || width) * (down || height),
       place:
         canvas.closest("[id]")?.id ||
         canvas.parentElement?.className ||
@@ -173,7 +177,7 @@ export function replayDrawings() {
   const preparing =
     /^(tex|copyTex|compressed|create|delete|compile|link|shaderSource|attach|generate|framebuffer|renderbuffer|readPixels)/;
   const asking =
-    /^(get|is[A-Z]|flush|finish|fence|clientWait|wait|(begin|end)Q)/;
+    /^(get|is[A-Z]|flush|finish|fence|deleteSync|clientWait|wait|(begin|end)Q)/;
   const proto = WebGL2RenderingContext.prototype;
   const viewport: Run = Reflect.get(proto, "viewport");
   for (const name of Object.getOwnPropertyNames(proto)) {
@@ -296,10 +300,13 @@ export function markLoading() {
 export async function play({
   levers,
   look,
+  rest,
   limit,
 }: {
   levers: number;
   look: number;
+  /** Milliseconds to watch the last picture instead of going on from it. */
+  rest?: number;
   limit: number;
 }) {
   const panel = document.getElementById("lowerPanel");
@@ -318,6 +325,8 @@ export async function play({
       continue;
     }
     const lever = ["start", "replay", "judge"].includes(action);
+    const over =
+      pulled === levers && (lever || (rest !== undefined && action !== "stop"));
     await wait(
       action === "stop"
         ? last === "stop"
@@ -325,11 +334,13 @@ export async function play({
           : look
         : action === "skip"
           ? 8000
-          : 2400,
+          : over
+            ? (rest ?? 2400)
+            : 2400,
     );
     // A scene can take over or end by itself during the pause.
     if (panel.disabled || panel.dataset.action !== action) continue;
-    if (lever && pulled === levers) {
+    if (over) {
       finished = true;
       continue;
     }

@@ -1,3 +1,4 @@
+import type { Quality } from "../../src/picture-quality.ts";
 import {
   rateOf,
   type SceneResult,
@@ -7,7 +8,7 @@ import {
   type Verdict,
 } from "./analyze.ts";
 import type { Machine } from "./capture.ts";
-import { phone } from "./device.ts";
+import { type Phone, phones } from "./device.ts";
 import { scenes as known } from "./scenes.ts";
 
 export interface Report {
@@ -25,7 +26,7 @@ const marks: Record<Verdict, string> = {
 const order: Verdict[] = ["stop", "drop", "tight", "smooth"];
 const ms = (value: number) => `${value.toFixed(value < 10 ? 1 : 0)}ms`;
 const row = (cells: readonly string[]) => `| ${cells.join(" | ")} |`;
-function table(head: readonly string[], rows: readonly string[][]) {
+export function table(head: readonly string[], rows: readonly string[][]) {
   return [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
 }
 const share = (causes: readonly [string, number][]) =>
@@ -164,8 +165,16 @@ function details({ label, stretches, animations }: SceneResult) {
   return `<details><summary>${label}</summary>\n\n${lines.join("\n\n")}\n\n</details>`;
 }
 
-function conditions({ browser, gpu, refresh, cpu }: Machine) {
-  const { viewport, scale, name, cpuScore } = phone;
+export const qualityNames = {
+  auto: "自動調整",
+  high: "高画質",
+  light: "軽量",
+} satisfies Record<Quality, string>;
+export function conditions(
+  { browser, gpu, refresh, cpu, quality = "high" }: Machine,
+  { viewport, scale, name, cpuScore }: Phone,
+  qualities: readonly Quality[] = [quality],
+) {
   return [
     `- 想定する端末：${name}（画面 ${viewport.width}×${viewport.height}、画素の比 ${scale}）`,
     `- CPU：この機械の ${Math.round(cpu.own)} 点を ${cpu.rate} 倍遅くして ${Math.round(cpu.reached)} 点（目標 ${cpuScore} 点）`,
@@ -173,7 +182,7 @@ function conditions({ browser, gpu, refresh, cpu }: Machine) {
       ? `- GPU：${gpu.renderer}。同じ時間でできる計算の量から、端末の時間に直す（推定）`
       : `- GPU：${gpu.renderer}。時間を測れないため、GPU の判定はしていない`,
     `- この機械の画面の更新の間隔：中央値 ${ms(refresh[0])}、遅いほうの5% ${ms(refresh[1])}`,
-    `- Chrome ${browser}、画質の設定は「高画質」`,
+    `- Chrome ${browser}、画質の設定は${qualities.map((one) => `「${qualityNames[one]}」`).join("")}`,
   ].join("\n");
 }
 
@@ -210,7 +219,11 @@ export function markdown(reports: readonly Report[]) {
         ),
       ].join("\n"),
     );
-  const machines = new Set(reports.map(({ machine }) => conditions(machine)));
+  const machines = new Set(
+    reports.map(({ machine }) =>
+      conditions(machine, phones[machine.phone ?? "mid"]),
+    ),
+  );
   blocks.push(
     "## 場面ごとの詳細",
     `「1コマの時間」は ${steps.map((stage) => stages[stage]).join(" / ")} の順です。`,

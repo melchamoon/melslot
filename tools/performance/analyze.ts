@@ -1,4 +1,12 @@
-import { phone, phoneTime, quantile, refresh } from "./device.ts";
+import {
+  assemblyTime,
+  median,
+  type Phone,
+  phones,
+  phoneTime,
+  quantile,
+  refresh,
+} from "./device.ts";
 import type { Machine, Recording, Sampled } from "./capture.ts";
 import type { Drawing } from "./page.ts";
 import type { Scene } from "./scenes.ts";
@@ -155,14 +163,13 @@ export function analyze(
   ];
   const starts = frameStarts(events, page);
   const profile = samples(events, page);
-  const { viewport, scale, pixel } = phone;
-  const pixels = viewport.width * viewport.height * scale ** 2;
+  const phone = phones[machine.phone ?? "mid"];
   const names = labels(presses);
 
   const stretches = presses.map((press, i): Stretch => {
     const same = painted?.[i];
     const { screens, drawn } = same?.action === press.action ? same : {};
-    const assembling = ((screens?.typical ?? 0) * pixels * pixel) / 1e6;
+    const assembling = assemblyTime(screens?.typical ?? 0, phone);
     const mainFrames = perFrame(mainWork, starts.main, press);
     const costs = {
       main: cost(mainFrames),
@@ -221,32 +228,29 @@ function lostFrames(
   return stops + all * (1 - (rateOf(costs) * refresh) / 1000);
 }
 
-/**
- * The quickest try counts, because others take their share of the chip. The
- * virtual chip of the runners now and then reports next to nothing for the
- * same work. Such a try is no measurement.
- */
-function quickest(tries: readonly number[]) {
-  const usual = quantile(tries, 0.5);
-  if (!usual) return undefined;
-  return Math.min(...tries.filter((one) => one > usual / 4));
-}
-/** Milliseconds the phone takes for a picture, unless the clock has failed. */
-export function pictureTime({ tries, load }: Pick<Drawing, "tries" | "load">) {
-  const { whole, bare, reference } = tries;
-  const [all, unit] = [quickest(whole), quickest(reference)];
+/** The multiply-adds that a picture is worth, unless the clock has failed. */
+export function pictureEffort({
+  tries,
+  load,
+}: Pick<Drawing, "tries" | "load">) {
+  // The middle try, since others take their share of the chip in some, and the
+  // virtual chip of the runners now and then reports next to nothing.
+  const [all, fixed, unit] = [tries.whole, tries.bare, tries.reference].map(
+    median,
+  );
   if (!all || !unit) return undefined;
   // Without its pixels, a picture can be too quick for the clock.
-  const pixels = Math.max(0, all - (quickest(bare) ?? 0));
-  return phoneTime((pixels / unit) * load);
+  return (Math.max(0, all - (fixed || 0)) / unit) * load;
 }
 /** What the canvases take for one picture on the phone. */
-function chipTime(moments: readonly Drawing[][]) {
+function chipTime(moments: readonly Drawing[][], phone: Phone) {
   const drawn = moments.flatMap((all) => {
     const timed = all.flatMap(({ place, width, height, ...one }) => {
-      const time = pictureTime(one);
+      const effort = pictureEffort(one);
       const name = `${place} ${width}×${height}`;
-      return time === undefined ? [] : [{ name, ms: time }];
+      return effort === undefined
+        ? []
+        : [{ name, ms: phoneTime(effort, phone) }];
     });
     // A moment only counts with all of its canvases.
     return all.length && timed.length === all.length ? [timed] : [];
@@ -268,16 +272,18 @@ export interface LayerPress {
   drawn?: Cost & { canvas: { name: string; ms: number } };
 }
 /** Sorts what the compositor and the canvases painted by the press before. */
-export function layersByPress({
-  presses,
-  frames,
-  drawings,
-}: Sampled): LayerPress[] {
+export function layersByPress(
+  { presses, frames, drawings }: Sampled,
+  phone: Phone = phones.mid,
+): LayerPress[] {
   return presses.slice(0, -1).map(({ action, at }, i) => {
     const during = (one: { at: number }) =>
       one.at >= at && one.at < presses[i + 1].at;
     const inside = frames.filter(during);
-    const drawn = chipTime(drawings.map((all) => all.filter(during)));
+    const drawn = chipTime(
+      drawings.map((all) => all.filter(during)),
+      phone,
+    );
     if (!inside.length) return { action, drawn };
     const most = inside.toSorted((a, b) => b.screens - a.screens)[0];
     const typical = quantile(

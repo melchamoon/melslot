@@ -4,7 +4,7 @@ import {
   judge,
   labels,
   layersByPress,
-  pictureTime,
+  pictureEffort,
   rateOf,
 } from "../tools/performance/analyze.ts";
 import { calibrate, phone, phoneTime } from "../tools/performance/device.ts";
@@ -259,22 +259,25 @@ const tries = (share: number) => ({
   reference: Array<number>(6).fill(1000),
 });
 
-await test("GPU の時間は最速の回で測り、同じ描画でありえない速さの回は数えない", () => {
+await test("GPU の時間は中央の回で測り、混雑した回や時計が止まった回に左右されない", () => {
   const load = 1e8;
-  const right = phoneTime(2 * load);
+  const right = 2 * load;
   const { whole, bare, reference } = tries(2);
-  assert.equal(pictureTime({ tries: { whole, bare, reference }, load }), right);
+  assert.equal(
+    pictureEffort({ tries: { whole, bare, reference }, load }),
+    right,
+  );
   // Others on the same chip slow some tries down.
   const busy = [9000, 4000, ...whole.slice(2)];
   assert.equal(
-    pictureTime({ tries: { whole: busy, bare, reference }, load }),
+    pictureEffort({ tries: { whole: busy, bare, reference }, load }),
     right,
   );
   // The clock of a virtual chip sometimes stands still.
   for (const broken of [0, 1]) {
     const spoil = (all: number[]) => [broken, ...all.slice(1)];
     assert.equal(
-      pictureTime({
+      pictureEffort({
         tries: {
           whole: spoil(whole),
           bare: spoil(bare),
@@ -287,11 +290,11 @@ await test("GPU の時間は最速の回で測り、同じ描画でありえな�
   }
   const none = Array<number>(6).fill(0);
   assert.equal(
-    pictureTime({ tries: { whole, bare: none, reference }, load }),
-    phoneTime(2.05 * load),
+    pictureEffort({ tries: { whole, bare: none, reference }, load }),
+    2.05 * load,
   );
   assert.equal(
-    pictureTime({ tries: { whole, bare, reference: none }, load }),
+    pictureEffort({ tries: { whole, bare, reference: none }, load }),
     undefined,
   );
 });
@@ -314,6 +317,7 @@ await test("合成の塗りと GPU の描画を、その前に押した操作の
     place,
     width: 885,
     height: 498,
+    drawn: 885 * 498,
   });
   const found = layersByPress({
     presses,

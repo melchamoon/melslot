@@ -1,9 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Browser, type Page } from "@playwright/test";
+import type { Quality } from "../../src/picture-quality.ts";
 import { sealRecord } from "../../src/save-codec.ts";
 import { key } from "../../src/storage.ts";
-import { calibrate, phone } from "./device.ts";
+import { calibrate, phone, type PhoneId, phones } from "./device.ts";
 import {
   benchmark,
   describeGpu,
@@ -25,6 +26,9 @@ export interface Machine {
   /** Milliseconds between refreshes: the middle and the slow end. */
   refresh: number[];
   cpu: { own: number; reached: number; rate: number };
+  /** Older recordings only knew the first phone and high quality. */
+  phone?: PhoneId;
+  quality?: Quality;
 }
 export interface Recording {
   events: TraceEvent[];
@@ -60,12 +64,15 @@ async function openPage(browser: Browser) {
   });
   return context.newPage();
 }
-async function slowDown(page: Page, rate: number) {
+export async function slowDown(page: Page, rate: number) {
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export async function measureMachine(browser: Browser): Promise<Machine> {
+export async function measureMachine(
+  browser: Browser,
+  id: PhoneId = "mid",
+): Promise<Machine> {
   const page = await openPage(browser);
   const gpu = await page.evaluate(describeGpu);
   const steps = await page.evaluate(measureRefresh);
@@ -73,13 +80,14 @@ export async function measureMachine(browser: Browser): Promise<Machine> {
   const cpu = await calibrate(async (rate) => {
     await session.send("Emulation.setCPUThrottlingRate", { rate });
     return page.evaluate(benchmark, 1000);
-  });
+  }, phones[id]);
   await page.context().close();
   return {
     browser: browser.version(),
     gpu,
     refresh: steps,
     cpu,
+    phone: id,
   };
 }
 
@@ -136,14 +144,23 @@ async function traced(
   return traceEvents;
 }
 
+/** Where the game is served, and the quality chosen in its settings. */
+export interface Place {
+  url: string;
+  quality?: Quality;
+}
 /** Prepares a page that already holds the save of the scene. */
-async function openScene(browser: Browser, scene: Scene, url: string) {
+export async function openScene(
+  browser: Browser,
+  scene: Scene,
+  { url, quality = "high" }: Place,
+) {
   const page = await openPage(browser);
   const errors: string[] = [];
   page.on("pageerror", ({ message }) => errors.push(message));
   await page.addInitScript(repeatable, 7);
   const { s, debug } = scene.seed();
-  const save = { s, debug, sound: true, levels: {}, quality: "high" };
+  const save = { s, debug, sound: true, levels: {}, quality };
   await page.addInitScript(([name, data]) => localStorage.setItem(name, data), [
     key,
     sealRecord(JSON.stringify(save), "save", true),
@@ -153,20 +170,21 @@ async function openScene(browser: Browser, scene: Scene, url: string) {
     await page.goto(url);
     await page.locator("#startupLoading").waitFor({ state: "detached" });
   };
-  const { levers, look = 1100 } = scene;
-  const start = () => page.evaluate(play, { levers, look, limit: 100000 });
+  const { levers, look = 1100, rest } = scene;
+  const start = () =>
+    page.evaluate(play, { levers, look, rest, limit: 160000 });
   return { page, errors, load, start };
 }
 /** The titles are prepared in the idle time after loading. */
-const idle = 6000;
+export const idle = 6000;
 
 /** Plays a scene with the main thread slowed down to the phone. */
 export async function recordTiming(
   browser: Browser,
   scene: Scene,
-  { url, rate }: { url: string; rate: number },
+  { rate, ...place }: Place & { rate: number },
 ): Promise<Recording> {
-  const { page, errors, load, start } = await openScene(browser, scene, url);
+  const { page, errors, load, start } = await openScene(browser, scene, place);
   if (!scene.cold) {
     await load();
     await page.waitForTimeout(idle);
@@ -195,9 +213,17 @@ export interface Sampled {
 export async function recordLayers(
   browser: Browser,
   scene: Scene,
-  { url, pictures }: { url: string; pictures: string },
+  {
+    pictures,
+    moments = 1,
+    ...place
+  }: Place & {
+    pictures: string;
+    /** How often the canvases are timed for each look at the layers. */
+    moments?: number;
+  },
 ): Promise<Sampled> {
-  const { page, load, start } = await openScene(browser, scene, url);
+  const { page, load, start } = await openScene(browser, scene, place);
   await page.addInitScript(replayDrawings);
   await load();
   await page.waitForTimeout(idle);
@@ -220,7 +246,8 @@ export async function recordLayers(
         scale: "css",
       });
       await writeFile(join(pictures, `${scene.id}-${at}.jpg`), picture);
-      drawings.push(await page.evaluate(() => window.timeDrawings!()));
+      for (let i = 0; i < moments && state.playing; i++)
+        drawings.push(await page.evaluate(() => window.timeDrawings!()));
     }
   };
   await Promise.all([start().finally(() => (state.playing = false)), watch()]);

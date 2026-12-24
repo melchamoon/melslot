@@ -20,6 +20,8 @@ export interface Scene {
   cold?: true;
   /** Milliseconds from a lever to the first stop, which cuts some of them off. */
   look?: number;
+  /** Milliseconds to watch the last picture instead of going on from it. */
+  rest?: number;
   seed: () => Seed;
 }
 export interface Seed {
@@ -245,3 +247,17 @@ export const scenes: Scene[] = [
     seed: draw("finale"),
   },
 ];
+
+/** The scenes that were asked for, or all of them. A shard is "1/3". */
+export function chosen(
+  { scenes: ids = "", shard = "1/1" },
+  known: readonly Scene[] = scenes,
+) {
+  const names = ids.split(/[\s,]+/).filter(Boolean);
+  const unknown = names.filter((id) => !known.some((one) => one.id === id));
+  if (unknown.length) throw Error(`ない場面です: ${unknown.join(", ")}`);
+  const [index, total] = shard.split("/").map(Number);
+  return known
+    .filter(({ id }) => !names.length || names.includes(id))
+    .filter((_, i) => i % total === index - 1);
+}
