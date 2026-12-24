@@ -96,6 +96,13 @@ for (const kind of ["cz", "high", "extra"]) {
       await page.clock.runFor(900);
       const clip = await page.locator("#awardArt strong").boundingBox();
       if (!clip) throw Error("セッション見出しがありません");
+      // The title fades in over the picture in CSS time, which the page clock
+      // does not advance. Until it ends, the shot shows the bare picture.
+      const card = page.locator("#awardArt > .title-card");
+      await card.evaluate((el) => {
+        for (const entrance of el.getAnimations()) entrance.finish();
+      });
+      await expect(card).toHaveCSS("opacity", "1");
       // A computed gradient can be present even if Chrome painted only the
       // stroke. Compare the actual lit pixels before and after the handoff.
       const litPixels = async () => {
