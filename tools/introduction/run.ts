@@ -16,6 +16,7 @@ import { sealRecord } from "../../src/save-codec.ts";
 import { saveScript } from "../../e2e/save-script.ts";
 import { key } from "../../src/storage.ts";
 import { audioOptions, installAudio, sampleRate } from "./audio.ts";
+import { staleCabinet } from "../cabinet-view.ts";
 import { endCardSeconds, makeEndCard, mixAudio } from "./end-card.ts";
 import { scenes } from "./scenes.ts";
 import { fps, framePump, record, viewport } from "./record.ts";
@@ -61,6 +62,19 @@ async function checkRequirements() {
   }
 }
 
+// Draw the cabinet and its lamps again if the model has changed since.
+function renderCabinet() {
+  if (!staleCabinet().length) return;
+  console.log("筐体のモデルが変わったため、筐体の画像を描き直します");
+  try {
+    execFileSync("python3", ["tools/cabinet/render.py"], { stdio: "inherit" });
+  } catch {
+    throw Error(
+      "筐体の画像を描き直せませんでした。docs/cabinet.md を参照してください。",
+    );
+  }
+}
+
 async function shoot(origin: string) {
   const { browser, close } = await openFrameBrowser();
   try {
@@ -101,7 +115,7 @@ async function shoot(origin: string) {
           await page.locator("#startupLoading").waitFor({ state: "detached" });
           await page.addStyleTag({
             content:
-              "#debugToggle,#debugPanel,#queued,#debugShade{display:none!important}",
+              "#debugToggle,#debugPanel,#queued,#debugShade,#lowerPanel::after{display:none!important}",
           });
           await page.evaluate(() => document.fonts.ready);
           await page.waitForFunction(() => {
@@ -190,7 +204,7 @@ async function shoot(origin: string) {
       console.log((take.count / fps).toFixed(2) + " 秒");
     }
     console.log("制作 新台告知");
-    const { song, gain } = await makeEndCard(browser, work);
+    const { song, gain } = await makeEndCard(browser, origin, work);
     clips.push("file end-card.mp4", "duration " + endCardSeconds);
     const list = join(work, "clips.txt");
     await writeFile(list, clips.join("\n") + "\n");
@@ -288,6 +302,7 @@ async function shoot(origin: string) {
 
 try {
   await checkRequirements();
+  renderCabinet();
   await build({ mode: "debug", build: { outDir: dist }, logLevel: "warn" });
   const server = await preview({
     mode: "debug",

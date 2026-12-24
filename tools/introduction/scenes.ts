@@ -22,15 +22,18 @@ import type { Draft } from "../../src/debug/draw-fields.ts";
 function setup() {
   const s = initial();
   const debug = debugPreferences();
-  function turn(flag: Flag, details?: Draft) {
+  // What the next lever draws, here or in the recorded game.
+  function queue(flag: Flag, details?: Draft) {
     debug.force = flag;
-    if (details) {
-      const draw = describe(flag, details);
-      assert(draw.plan);
-      for (const [name, value] of Object.entries(details))
-        assert.equal(draw.data[name], value, name);
-      debug.details = draw.data;
-    }
+    if (!details) return;
+    const draw = describe(flag, details);
+    assert(draw.plan);
+    for (const [name, value] of Object.entries(details))
+      assert.equal(draw.data[name], value, name);
+    debug.details = draw.data;
+  }
+  function turn(flag: Flag, details?: Draft) {
+    queue(flag, details);
     assert(
       startDebug(s, debug, () => 0.93),
       flag,
@@ -41,11 +44,12 @@ function setup() {
   return {
     s,
     seed: { s, debug, sound: false, levels: {} } satisfies Snapshot,
+    queue,
     turn,
   };
 }
 
-function judge(kind: "blue" | "drive") {
+function judge(kind: "blue" | "double" | "drive") {
   const game = setup();
   if (kind === "drive") game.turn("legend");
   else game.turn("judge", { kind });
@@ -55,6 +59,13 @@ function judge(kind: "blue" | "drive") {
     assert.equal(game.s.judge?.step, "ready");
   }
   return game;
+}
+
+// The machine of the end card celebrates the bonus whose song plays there.
+export function cabinetSeed() {
+  const { s, seed } = judge("double");
+  assert(decideJudge(s, () => 0.93, "double"));
+  return seed;
 }
 
 interface Scene {
@@ -227,9 +238,12 @@ export const scenes: Scene[] = [
   {
     name: "通常時・髪に挟んでた！",
     seed() {
-      // The normal dialogue rotates by total games.
-      const { s, seed } = setup();
+      const { s, seed, queue } = setup();
       Object.assign(s, { since: 50, games: 1207 });
+      queue("boost", {
+        boostPhase: "first",
+        boostTalk: "daily.invite.stick",
+      });
       return seed;
     },
     async play(game) {
@@ -240,7 +254,7 @@ export const scenes: Scene[] = [
       await game.wait(600);
       await game.stops();
       const shot = game.page.locator(
-        '#cueShot[data-kind="stick"][data-beat="found"]',
+        '#cueShot[data-kind="stick"][data-beat="show"]',
       );
       await game.expect(shot.locator("img")).toBeVisible();
       await game

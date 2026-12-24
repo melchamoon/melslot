@@ -89,7 +89,7 @@ export async function record(
     ({ operation, sound }) =>
       operation === "start" &&
       sound?.kind === "SE" &&
-      /^(reelStop$|session$|sky-)/.test(sound.name),
+      /^((reelStop|session)$|(judge|cz)Stop|sky-)/.test(sound.name),
   );
   for (const operation of cabinet.operations) {
     if (!/^[123]$/.test(operation.key)) continue;

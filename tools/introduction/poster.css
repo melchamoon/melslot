@@ -123,12 +123,11 @@ main > * {
     0 -3px 14px #ffa80055;
 }
 .cabinet {
-  width: 146px;
-  left: 333px;
-  top: 388px;
+  width: 152px;
+  left: 331px;
+  top: 376px;
   transform: rotate(5deg);
-  box-shadow: 0 4px 8px #0007;
-  border-radius: 4px;
+  filter: drop-shadow(0 4px 5px #0009);
 }
 svg {
   width: 504px;
