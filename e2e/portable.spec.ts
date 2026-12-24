@@ -12,7 +12,8 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   context,
 }) => {
   // 動画・全曲入りの単体HTMLを複数回読み込み、実時間で20G以上を遊技する。
-  test.setTimeout(90_000);
+  // CI の WebKit は1回の読み込みに20秒近くかかる。
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url());

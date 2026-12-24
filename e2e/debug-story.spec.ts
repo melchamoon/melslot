@@ -61,12 +61,13 @@ import { finishReveal } from "./award-controls.ts";
 
 declare global {
   interface Window {
-    episodeLines: { due: number; hits: number }[];
+    episodeLines: { delay: number; hits: number }[];
   }
 }
 // A late frame delays the event and its sound alike, so the gap between two
-// sounds follows the load of the machine. Record when each line was due, and
-// how many sounds had played once its own event was handled.
+// sounds follows the load of the machine. Record the delay each line was given,
+// and how many sounds had played once its own event was handled. The animation
+// itself may already be over by then.
 function watchEpisode(page: Page) {
   return page.evaluate(() => {
     window.episodeLines = [];
@@ -74,9 +75,8 @@ function watchEpisode(page: Page) {
       const { animationName, target } = event;
       if (animationName !== "episode-line" || !(target instanceof Element))
         return;
-      const [line] = target.getAnimations();
       window.episodeLines.push({
-        due: Number(line.startTime) + Number(line.effect!.getTiming().delay),
+        delay: parseFloat(getComputedStyle(target).animationDelay) * 1000,
         hits: window.takes.played.filter((t) => t.key === "episodeHit").length,
       });
     });
@@ -179,7 +179,7 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
       // Each line strikes once, with its own entrance, 280ms after the last.
       expect(lines.map((line) => line.hits)).toEqual([1, 2, 3]);
       for (let i = 1; i < lines.length; i++)
-        expect(lines[i].due - lines[i - 1].due).toBeCloseTo(280, 1);
+        expect(lines[i].delay - lines[i - 1].delay).toBeCloseTo(280, 1);
       await lcd.screenshot({ path: info.outputPath("episode.png") });
       await page.reload();
       await expect(episode).toBeVisible();
