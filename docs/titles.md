@@ -23,7 +23,7 @@
 | [ライブRUSH！](/src/titles/scenes/live.ts)                                    | 「ライブ」を1文字ずつ打ち込み、赤熱した「RUSH！」が落ちて金色に冷める            | 突入音                                                          | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
 | [アンコールRUSH！](/src/titles/scenes/encore.ts)                              | スポットライトが青い幕の前の「アンコール」を照らし、幕が開いて「RUSH！」が現れる | 突入音                                                          | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
 | [超ライブRUSH！](/src/titles/scenes/upper.ts)                                 | 金の「ライブRUSH！」が中央に集まり、「超」が落ちて虹色の文字が続けて着地する     | 突入音                                                          | [fanfare.ts](/src/titles/scenes/fanfare.ts)                        |
-| [DUAL DRIVE](/src/titles/scenes/dual-drive.ts)                                | 全文字に雷が落ちて2語が激突し、黄金の雷でもう一度光って飛び去る                  | サイレン、打撃3つ                                               | [drive-entry.ts](/src/drive-entry.ts)                              |
+| [DUAL DRIVE](/src/titles/scenes/dual-drive.ts)                                | 全文字に雷が落ちて2語が激突し、黄金の雷でもう一度光って飛び去る                  | サイレン、大当り音、放電音                                      | [drive-entry.ts](/src/drive-entry.ts)                              |
 
 音を差し替えたら、右端の場所とシーンの着地の時刻を一緒に直します。
 

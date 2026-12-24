@@ -270,7 +270,7 @@ await test("100枚以上を加えて上昇するゲームは、枚数が決ま�
     }
     if (!lever) {
       run(900);
-      const slam = last < 300 ? "slam" : "slamTop";
+      const slam = last < 300 ? "medium" : "large";
       assert.equal(cues.filter((cue) => cue === slam).length, 1);
       assert(!cues.includes("rise"), "the number lands");
       bench.finish();
@@ -290,11 +290,11 @@ await test("100枚以上を加えて上昇するゲームは、枚数が決ま�
 await test("DUAL DRIVEの停止音はどの結果でも同じで、指を離すまで第3停止の結果を鳴らさない", () => {
   const outcomes = [
     ["depart", { gains: [0, 0, 0], ends: true }],
-    ["gain", { gains: [0, 0, 50] }],
-    ["slam", { gains: [0, 0, 100] }],
-    ["slamTop", { gains: [0, 0, 300] }],
-    ["gain", { gains: [0, 0, 50], rise: true }],
-    ["slamTop", { gains: [0, 0, 300], rise: true }],
+    ["small", { gains: [0, 0, 50] }],
+    ["medium", { gains: [0, 0, 100] }],
+    ["large", { gains: [0, 0, 300] }],
+    ["small", { gains: [0, 0, 50], rise: true }],
+    ["large", { gains: [0, 0, 300], rise: true }],
   ] as const;
   for (const [answer, { gains, ...outcome }] of outcomes) {
     const { scene, cues, pressed, hold, run } = open(climbZone);
@@ -325,8 +325,48 @@ await test("DUAL DRIVEの停止音はどの結果でも同じで、指を離す�
   }
 });
 
-await test("月へ昇るゲームは、上乗せの枚数にかかわらず点火の音から飛び出しにつながる", () => {
-  for (const last of [20, 100, 300]) {
+await test("DUAL DRIVEの上乗せの音は枚数だけで決まり、第1〜第3停止のどこでも同じ1音を鳴らす", () => {
+  for (const [value, sound] of [
+    [10, "small"],
+    [30, "small"],
+    [50, "small"],
+    [100, "medium"],
+    [200, "medium"],
+    [300, "large"],
+  ] as const) {
+    const { scene, cues, pressed, run } = open(climbZone);
+    const gains = [value, value, value];
+    const view = (stops: number): ClimbView => ({
+      total: value * stops,
+      heat: 0,
+      stops,
+      over: false,
+      stage: 3,
+      stay: 0,
+      left: 5,
+      extra: false,
+      turn: { ...idle, gains },
+    });
+    scene.rest(view(0));
+    scene.lever(view(0), false);
+    const heard = [1, 2, 3].map((stops) => {
+      run(600);
+      const before = [pressed.length, cues.length];
+      scene.stop(view(stops), stops - 1);
+      run(900);
+      return [...pressed.slice(before[0]), ...cues.slice(before[1])];
+    });
+    const same = ["stop", sound];
+    assert.deepEqual(heard, [same, same, same], value + "枚");
+  }
+});
+
+await test("月へ昇るゲームは、上乗せの音のあとに点火の音から飛び出しにつながる", () => {
+  for (const [last, sound] of [
+    [20, "small"],
+    [100, "medium"],
+    [300, "large"],
+  ] as const) {
     const bench = open(climbZone);
     const { scene, cues, pressed, run } = bench;
     const view = (stops: number): ClimbView => ({
@@ -347,7 +387,10 @@ await test("月へ昇るゲームは、上乗せの枚数にかかわらず点�
       scene.stop(view(stops), stops - 1);
     }
     bench.finish();
-    assert.deepEqual(pressed, ["stop", "stop", "stop", "ignite"], last + "枚");
+    const under = last < 100 ? [sound] : [];
+    const show = ["stop", "stop", "stop", ...under, "ignite"];
+    assert.deepEqual(pressed, show, last + "枚");
+    assert.equal([...under, ...cues][0], sound);
     assert.equal(cues.filter((cue) => cue === "soar").length, 1);
   }
 });

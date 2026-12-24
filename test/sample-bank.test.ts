@@ -181,16 +181,14 @@ const checksums = {
     "a51b77319643ffae017dc504344737245b8abe19cb5d1bcb49e7e6abe721b9b4",
   skySkip: "5766d649aadfaa89905d03e2b4cc4e156a62fd4c7149a7fa3c75deb484818c40",
   driveGreen:
-    "a48c677bbce1171b831937dfa1db98d99e84253c9a60a31d3483246b4d66b38e",
-  driveRed: "accc43d1cc8fe43efea4807c32c60281afc896a45cf370b0111605ef63ffb7b2",
+    "9f749378fa203fee735d07ba6c9ecb43c5361615026d24f44101aa0e04ab7d5a",
+  driveRed: "526a71b1448ce239c4db52f5267ed3da4776198f2567613c59efd678a894420f",
   driveRainbow:
-    "5252d86c51f5db013e64bdf80ab76413b32b33fa4d2b78a02137c80ab7d79461",
-  driveGain: "18fd2244ccdac08a9f5f08f05d9ee432cd0c10dddb91014005244859a4d192c7",
-  driveSlam: "a9d56db6451e40c4faeee77ff9efd4d5db6f6c3e719b55cbb2987a27b5a3fd83",
-  driveRise: "c743edb20176c8a4e758153042151a216a5872c6f5c4459c826a0d99890d4f7b",
+    "e36938d0204ca45a2e9acb7f09b9cf6e4221c6ce160bb19ba0c08e9990e32a47",
+  driveRise: "6f85f76213bc0a67e4535c68bb86c1bf960ad342c2cee1dbeb21e086d0d28e85",
   driveSpace:
-    "8672f891f933b793d55a1e9ba50824a9bb8fd8300e490ec8bd69ef1510791fdf",
-  driveSkip: "7027d6f707031239db1145b147234a95606129f83cac28cd149fb163d164610b",
+    "4e0506c2e7d86b5d28b351c3b130751eb336c0e3ae1c67f0476dd73d3b1a4b16",
+  driveSkip: "b71007fdd788582b0902f612f8f1c155eb8959a2fb66b72dc2369f8a25ef8fb1",
   payChargeOne:
     "8b89a68882725ef13fb6da5e0934179324b9c577c06fd476071433f2e710473b",
   payChargeTwo:
@@ -202,13 +200,12 @@ const checksums = {
   beatOne: "3cd94ce271a130c9c1c74565d8eb1c67922ac4b15adae654cd80a19d49369e1f",
   beatTwo: "ad30d305343fbb4d8b1e021029746bd8bf548d31bbaff9a33efdb475db64dda4",
   beatThree: "7abd33a7e517c3b82bc431365b3b153c3891bf024d3ca63c614cad63432d0e6b",
-  driveSlamTop:
-    "21d68c3e0e2352d6a7d8776e164ab315bd6530a9acc00b7176b0ed269b8ce1b9",
   driveIgnite:
-    "a218eef728a5ebb928cd4b0ab6765469a4ab0b788f01283dd7f2214121786e9a",
+    "51d071e957f5d984e5177a830f58d7dae9e06fcb1fbf1ab64954d9b0098696ef",
   driveDepart:
-    "85ff8044fe8d966bcada925802864f726cc939124e08a91953f1c9c0fc5453ff",
+    "aac432314d48370dc0a5dff3bd0b8a11b4bde63f13e5c3f6412290e74a285a2c",
   payPress: "878ddf04e34bfaa82ddede9da0469a5e3b2fa725fd14de9eaf9fd8e3d65e8b8e",
+  driveBolt: "fa06ca2fb7a0d87c08bb16f1e693a92c9f93c580e67c618894065aaa12d01bb0",
 };
 
 const wav = [
@@ -268,9 +265,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ122音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ120音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 122);
+  assert.equal(bank.size, 120);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -305,7 +302,7 @@ await test("必殺技タイトルは120ms間隔の4打、90msからフェード�
   assert.ok(pcm.subarray((lead + 4 * interval) * 4).some((v) => v !== 0));
 });
 
-await test("購入した演出音を元の割り当てから3〜4dB上げ、自作の音は原音で音量を決めて一律0.5倍で鳴らす", () => {
+await test("購入した演出音を元の割り当てから3〜4dB上げ、自作の音は原音で音量を決め、音割れする3音のほかは一律0.5倍で鳴らす", () => {
   // Historical levels are independent of the packer's current inputs.
   const before: Partial<Record<Cue, number>> = {
     freeze: 21,
@@ -347,8 +344,11 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
     "finaleAward",
     "sessionTitle",
   ] as const)
-    assert.equal(bank.get(key)!.level, 0.5, key);
+    if (key !== "driveSpace") assert.equal(bank.get(key)!.level, 0.5, key);
+  // These would clip at the level of the others.
   assert.equal(bank.get("superSessionTitle")!.level, 0.62);
+  assert.equal(bank.get("driveSpace")!.level, 0.6);
+  assert.equal(bank.get("driveBolt")!.level, 0.83);
 });
 
 await test("7揃いの実PCMは停止音と専用大当り音が重なっても出力圧縮の開始レベルに達しない", () => {
@@ -594,6 +594,7 @@ await test("入賞・練習・自作の音はモノラルの弱い立ち上が�
       "finaleAward",
       "sessionTitle",
       "superSessionTitle",
+      "driveBolt",
     ] as const)
       assert.equal(attackOffset(key, audio), first / sampleRate - 0.001);
     assert.equal(

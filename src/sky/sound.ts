@@ -29,6 +29,7 @@ export const takes = {
   soar: { from: "skySoar", hit: 0 },
   crackle: { from: "skyCrackle", hit: 0.02 },
   small: { from: "overlayResultSmallA", hit: 0.015 },
+  medium: { from: "overlayResultMediumA", hit: 0.015 },
   large: { from: "overlayResultLargeA", gain: 0.15, hit: 0.015 },
   rainbow: { from: "overlayResultRainbowA", gain: 0.16, hit: 0.015 },
   // The total of a zone, with nothing else around it.
@@ -49,9 +50,6 @@ export const takes = {
   climbRed: { from: "driveRed", hit: 0 },
   climbRainbow: { from: "driveRainbow", hit: 0 },
   climbSkip: { from: "driveSkip", hit: 0 },
-  gain: { from: "driveGain", hit: 0 },
-  slam: { from: "driveSlam", hit: 0.31 },
-  slamTop: { from: "driveSlamTop", hit: 0.31 },
   rise: { from: "driveRise", hit: 0.66 },
   space: { from: "driveSpace", hit: 0.88 },
   ignite: { from: "driveIgnite", hit: 0 },

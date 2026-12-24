@@ -137,13 +137,13 @@ DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-d
 
 ### 効果音ラボ
 
-| 現在のファイル名    | 元のファイル名          | 用途                                                                               |
-| ------------------- | ----------------------- | ---------------------------------------------------------------------------------- |
-| `vinyl-rewind.mp3`  | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）                               |
-| `stage-scratch.mp3` | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）                        |
-| `revival-title.mp3` | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」）                   |
-| `episode-hit.mp3`   | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示、DUAL DRIVE の見出し（Killy／効果音ラボ、試聴版） |
-| `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                                  |
+| 現在のファイル名    | 元のファイル名          | 用途                                                             |
+| ------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `vinyl-rewind.mp3`  | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）             |
+| `stage-scratch.mp3` | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
+| `revival-title.mp3` | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
+| `episode-hit.mp3`   | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
+| `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
 
 [演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
 
@@ -196,7 +196,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-d
 | `sky-whistle.flac`  | `sky-whistle.flac`   | 花火が上がる笛                                                            |
 | `sky-soar.flac`     | `sky-soar.flac`      | 締めの大玉が上がる笛、DUAL DRIVE の月への移動と退場                       |
 | `sky-crackle.flac`  | `sky-crackle.flac`   | 大きな花火のあとに散る火花                                                |
-| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音、DUAL DRIVE の第1・第2停止の上乗せ              |
+| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音、DUAL BONUS の上乗せが払い出しの表示に届く音    |
 
 FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギターの録音から1打ずつ切り出しました。
 太鼓・爆発の音は、2つの録音を重ねて作りました。
@@ -207,7 +207,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 71 点
+### 自作の効果音 69 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
@@ -215,7 +215,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 ギターのフィルは、課題曲の前奏に重ねて鳴らします。
 `wagakki-title.mp3` の和太鼓は、`sky-tom-low.flac` と `sky-tom-mid.flac` の録音の音程を下げ、合成した胴鳴りと三味線に重ねたものです。
 `training-fill.mp3` は2拍（約0.83秒）のタムのフィルです。特訓場の専用曲は、この2拍が終わる拍から始まります。
-ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は50にします。書き出すと音割れする `super-session-title.mp3` だけは62です。パックにはVBR（V0）のMP3を収めます。
+ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は50にします。書き出すと音割れする `super-session-title.mp3` は62、`drive-space.mp3` は60、`drive-bolt.mp3` は83です。パックにはVBR（V0）のMP3を収めます。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
 
 | 現在のファイル名          | 元のファイル名     | 用途                                           |
@@ -271,17 +271,15 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `sky-heat-red.mp3`        | `sky-heat_c1.wav`  | STAR MINE の赤の予告                           |
 | `sky-heat-rainbow.mp3`    | `cymheat_a2.wav`   | STAR MINE の虹の予告                           |
 | `sky-skip.mp3`            | `sky-next_c0.wav`  | STAR MINE の演出を飛ばすレバー                 |
-| `drive-heat-green.mp3`    | `dd-heat_c0.wav`   | DUAL DRIVE の緑の予告                          |
-| `drive-heat-red.mp3`      | `dd-heat_c1.wav`   | DUAL DRIVE の赤の予告                          |
-| `drive-heat-rainbow.mp3`  | `dd-heat_c2.wav`   | DUAL DRIVE の虹の予告                          |
-| `drive-gain.mp3`          | `dd-third_c0.wav`  | DUAL DRIVE の第3停止の上乗せ（100枚未満）      |
-| `drive-slam.mp3`          | `cymslam_a1.wav`   | DUAL DRIVE の第3停止の上乗せ（100〜299枚）     |
-| `drive-slam-top.mp3`      | `third3_a0.wav`    | DUAL DRIVE の第3停止の上乗せ（300枚以上）      |
-| `drive-rise.mp3`          | `cymrise_a0.wav`   | DUAL DRIVE で次の場面へ昇る音                  |
-| `drive-space.mp3`         | `cymrise_a1.wav`   | DUAL DRIVE で大気圏へ昇る音                    |
-| `drive-ignite.mp3`        | `first_a0.wav`     | DUAL DRIVE で月へ飛び出す直前の点火            |
-| `drive-depart.mp3`        | `last_a0.wav`      | DUAL DRIVE の終わりに飛び去る音                |
-| `drive-skip.mp3`          | `sky-next_c1.wav`  | DUAL DRIVE の演出を飛ばすレバー                |
+| `drive-heat-green.mp3`    | `d-green.wav`      | DUAL DRIVE の緑の予告                          |
+| `drive-heat-red.mp3`      | `d-red.wav`        | DUAL DRIVE の赤の予告                          |
+| `drive-heat-rainbow.mp3`  | `d-rainbow.wav`    | DUAL DRIVE の虹の予告                          |
+| `drive-rise.mp3`          | `d-rise.wav`       | DUAL DRIVE で次の場面へ昇る音                  |
+| `drive-space.mp3`         | `d-space.wav`      | DUAL DRIVE で大気圏へ昇る音                    |
+| `drive-ignite.mp3`        | `d-ignite.wav`     | DUAL DRIVE で月へ飛び出す直前の点火            |
+| `drive-depart.mp3`        | `d-depart.wav`     | DUAL DRIVE の終わりに飛び去る音                |
+| `drive-bolt.mp3`          | `drive-bolt.wav`   | DUAL DRIVE の見出しに黄金の雷が落ちる音        |
+| `drive-skip.mp3`          | `d-skip.wav`       | DUAL DRIVE の演出を飛ばすレバー                |
 | `pay-charge-one.mp3`      | `db-pay_a0.wav`    | DUAL BONUS の上乗せの第1停止                   |
 | `pay-charge-two.mp3`      | `db-pay_a1.wav`    | DUAL BONUS の上乗せの第2停止                   |
 | `pay-gain-small.mp3`      | `db-pay_a2.wav`    | DUAL BONUS の上乗せ（50枚未満）                |

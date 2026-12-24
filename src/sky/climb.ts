@@ -27,7 +27,6 @@ import {
 import type { Finish } from "./numerals.ts";
 import { createGrains } from "./particles.ts";
 import type { Scene, View, Zone } from "./scene.ts";
-import type { SkyCue } from "./sound.ts";
 import type { World } from "./world.ts";
 
 export type ClimbView = View & {
@@ -161,20 +160,13 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       });
     }
   }
-  /** A number under the pressed button, a step higher with every stop. All of
-      its sounds start with the finger, and it shows when they are heard. The
-      last stop brings a sound of its own. */
-  function add(value: number, reel: number, step: number, final?: SkyCue) {
+  /** A number under the pressed button, a step higher with every stop. Its
+      sound starts with the finger, and it shows when that is heard. Only the
+      medals decide the sound, never which stop it is. */
+  function add(value: number, reel: number, step: number) {
     const tier = awardAmountTier(value);
     const small = tier === "small";
-    const at = final
-      ? world.strike(final)
-      : world.strike("chime", undefined, {
-          gain: 0.7,
-          rate: tune([2, 5][step - 1]),
-        });
-    if (!small) world.strike(tier === "large" ? "rainbow" : "large");
-    else if (value >= 50 && !final) world.strike("small");
+    const at = world.strike(tier);
     const x = 900 + reel * 62;
     // Even a quick hand never covers the number before.
     const y = 660 - step * 112;
@@ -192,17 +184,16 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       world.flare([1, 0.92, 0.7], 0.24);
       world.wave(big.x, big.y, 1);
     });
+    return at;
   }
-  /** The great number of a third stop falls onto the music. A run of notes
-      leads up to it from 100 medals on. */
+  /** The great number of a third stop falls onto the music, with the sound
+      that its medals have on any other stop. */
   function slam(value: number) {
     const tier = awardAmountTier(value);
     const loud = tier === "large";
-    const long = tier !== "small";
-    const { at } = long
-      ? world.grid(world.time + 0.32, 0.5)
-      : world.grid(world.time + 0.16, 1);
-    world.land(at, loud ? "slamTop" : long ? "slam" : "gain", () => {
+    const beats = tier === "small" ? 1 : 0.5;
+    const { at } = world.grid(world.time + 0.16, beats);
+    world.land(at, tier, () => {
       boost(loud ? 2 : 1.3);
       world.flare([1, 0.94, 0.78], loud ? 0.5 : 0.28, 0.12);
       world.wave(big.x, big.y, loud ? 1.8 : 1.1);
@@ -380,20 +371,20 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       world.answer(struck + 0.08, () => {
         if (ends) return depart();
         if (rises) {
-          // The engine lights up before they leave for the moon.
           const moon = isTop(next.stage);
-          if (value >= 100)
-            // A great number has the picture to itself before they climb.
-            return world.at(slam(value) + 0.9, () => {
-              if (moon) world.strike("ignite");
-              rise(next);
-            });
-          add(value, reel, 3, moon ? "ignite" : "gain");
-          return rise(next);
+          const great = value >= 100;
+          const at = great ? slam(value) : add(value, reel, 3);
+          if (!great && !moon) return rise(next);
+          // A great number has the picture to itself before they climb. The
+          // engine lights up for the moon once the number has been heard.
+          return world.at(at + (great ? 0.9 : 0.5), () => {
+            if (moon) world.strike("ignite");
+            rise(next);
+          });
         }
         goal = heightOf(next);
         if (extra || value >= 100) slam(value);
-        else add(value, reel, 3, "gain");
+        else add(value, reel, 3);
       });
     },
     step(dt) {

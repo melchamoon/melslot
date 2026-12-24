@@ -14,12 +14,7 @@ export function stopCabinetSamples(
   // The introduction can span several fast spins, but never a menu,
   // the payout lever, or a transfer into a different game.
   if (plain || reason === "sky" || reason === "payout") stopSample("sirenHigh");
-  if (plain) {
-    stopGainSound();
-    // The blow of a title. The stages in the sky strike it through their own
-    // mixer.
-    stopSample("skyBoom");
-  }
+  if (plain) stopGainSound();
   stopSample("reveal");
   stopSample("driveBlackout");
   // Let the short entrance chime finish even on a quick first stop.
@@ -28,6 +23,7 @@ export function stopCabinetSamples(
     stopSample("rareNav");
     stopSample("moveTitle");
     stopSample("episodeHit");
+    stopSample("driveBolt");
     stopSample("pageTurn");
     stopSample("revivalTitle");
     stopSample("overlayIntroDHalf");

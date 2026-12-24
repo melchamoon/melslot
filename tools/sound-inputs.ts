@@ -136,10 +136,9 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   driveGreen: ["drive-heat-green.mp3", 50],
   driveRed: ["drive-heat-red.mp3", 50],
   driveRainbow: ["drive-heat-rainbow.mp3", 50],
-  driveGain: ["drive-gain.mp3", 50],
-  driveSlam: ["drive-slam.mp3", 50],
   driveRise: ["drive-rise.mp3", 50],
-  driveSpace: ["drive-space.mp3", 50],
+  // It would clip at the level of the others.
+  driveSpace: ["drive-space.mp3", 60],
   driveSkip: ["drive-skip.mp3", 50],
   payChargeOne: ["pay-charge-one.mp3", 50],
   payChargeTwo: ["pay-charge-two.mp3", 50],
@@ -149,7 +148,6 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   beatOne: ["omen-beat-one.mp3", 50],
   beatTwo: ["omen-beat-two.mp3", 50],
   beatThree: ["omen-beat-three.mp3", 50],
-  driveSlamTop: ["drive-slam-top.mp3", 50],
   driveIgnite: ["drive-ignite.mp3", 50],
   driveDepart: ["drive-depart.mp3", 50],
   payPress: ["pay-press.mp3", 50],
@@ -158,4 +156,6 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   sessionTitle: ["session-title.mp3", 50],
   // Its peaks would clip at the usual 50.
   superSessionTitle: ["super-session-title.mp3", 62],
+  // -11.8 LUFS before gain. Nothing below 130 Hz, so it never thuds.
+  driveBolt: ["drive-bolt.mp3", 83],
 };

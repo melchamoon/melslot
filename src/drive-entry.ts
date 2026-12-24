@@ -12,8 +12,7 @@ const struck = driveEntryDuration - driveStrike;
 /** What sounds at the blows of the title, milliseconds after the strike. */
 export const driveBlows = [
   [930, "jackpotHit"],
-  [1540, "episodeHit"],
-  [2590, "skyBoom"],
+  [1540, "driveBolt"],
 ] as const;
 
 // The seven lever blacks out the LCD. The strike then lights the stage and

@@ -288,8 +288,7 @@ test("DUAL DRIVEの題字は打撃ごとに音を重ね、1G目を待たせず�
   expect(await heard(page, struck)).toEqual([
     ["sirenHigh", 0],
     ["jackpotHit", 930],
-    ["episodeHit", 1540],
-    ["skyBoom", 2590],
+    ["driveBolt", 1540],
   ]);
   await page.clock.runFor(1);
   await expect(entry).toHaveCount(0);

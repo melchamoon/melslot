@@ -60,8 +60,6 @@ export const zoneCues = [
   "driveGreen",
   "driveRed",
   "driveRainbow",
-  "driveGain",
-  "driveSlam",
   "driveRise",
   "driveSpace",
   "driveSkip",
@@ -73,7 +71,6 @@ export const zoneCues = [
   "beatOne",
   "beatTwo",
   "beatThree",
-  "driveSlamTop",
   "driveIgnite",
   "driveDepart",
   "payPress",
@@ -147,6 +144,8 @@ export const packedCues = [
   // The total of SKY BONUS and DUAL DRIVE.
   "confirmation",
   ...zoneCues,
+  // The golden lightning that wakes the title of DUAL DRIVE.
+  "driveBolt",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
@@ -296,6 +295,7 @@ export function attackOffset(
     "finaleAward",
     "sessionTitle",
     "superSessionTitle",
+    "driveBolt",
   ];
   const threshold =
     key === "session" ? 0.05 : soft.some((id) => key === id) ? 0.005 : 0;
