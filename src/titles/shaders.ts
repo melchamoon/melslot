@@ -216,6 +216,34 @@ void main() {
 }
 `;
 
+/**
+ * Marks the pixels where one layer of a letter is solid, so that the plates
+ * behind it can leave them out. Any depth the ray passes inside the outline
+ * will do, and three of them find nearly all.
+ */
+const maskFragment = `${header}
+uniform sampler2D uNear;
+uniform vec2 uReach;
+uniform vec3 uEye, uCentre, uHalf;
+uniform vec4 uSlab;
+in vec3 vPoint;
+out vec4 color;
+void main() {
+  vec3 ray = vPoint - uEye;
+  for (int i = 0; i < 3; i++) {
+    float z = mix(uSlab.y - 0.001, uSlab.z + 0.001, float(i) * 0.5);
+    vec2 p = uEye.xy + ray.xy * (z - uEye.z) / ray.z;
+    vec2 inside = min(uHalf.xy, uReach) - abs(p);
+    if (min(inside.x, inside.y) > 0.01 &&
+      texture(uNear, p / uReach * 0.5 + 0.5).r < uSlab.x - uSlab.w - 0.01) {
+      color = vec4(0.0);
+      return;
+    }
+  }
+  discard;
+}
+`;
+
 /** The flat cell of a glyph. */
 const auraVertex = `${header}${project}
 in vec2 aCorner;
@@ -543,6 +571,7 @@ void main() {
 /** The vertex and the fragment shader of every program. */
 export const sources = {
   letter: [letterVertex, letterFragment],
+  mask: [letterVertex, maskFragment],
   aura: [auraVertex, auraFragment],
   sprite: [spriteVertex, spriteFragment],
   ribbon: [ribbonVertex, ribbonFragment],

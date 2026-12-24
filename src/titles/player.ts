@@ -28,8 +28,12 @@ function blank() {
   return made;
 }
 
+// Asking for the width while the page is changing would lay it out twice.
+let across: number | undefined;
+new ResizeObserver(() => (across = lcd.clientWidth)).observe(lcd);
+
 function resize() {
-  const pixels = lcd.clientWidth * devicePixelRatio;
+  const pixels = (across ??= lcd.clientWidth) * devicePixelRatio;
   const width = Math.min(widest, Math.round(pixels) || widest);
   if (canvas.width === width) return;
   canvas.width = width;

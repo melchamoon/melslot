@@ -5,6 +5,7 @@ export type Program = {
 export type Target = {
   texture: WebGLTexture;
   buffer: WebGLFramebuffer;
+  mask: WebGLRenderbuffer | null;
   width: number;
   height: number;
 };
@@ -33,6 +34,9 @@ export async function compile(
   gl: WebGL2RenderingContext,
   pairs: readonly (readonly [vertex: string, fragment: string])[],
 ) {
+  // Chrome only watches the programs that are linked after this call. For the
+  // others, asking whether they are ready waits until they are.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const programs = pairs.map(([vertex, fragment]) => {
     const program = gl.createProgram();
     for (const [type, source] of [
@@ -54,7 +58,6 @@ export async function compile(
     return program;
   });
   // Asking for the result early would wait for the compiler on this thread.
-  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const compiling = (program: WebGLProgram) =>
     parallel &&
     !gl.isContextLost() &&
@@ -98,6 +101,7 @@ export function target(
   gl: WebGL2RenderingContext,
   width: number,
   height: number,
+  stencil = false,
 ): Target {
   const picture = texture(gl);
   gl.texImage2D(
@@ -120,7 +124,18 @@ export function target(
     picture,
     0,
   );
-  return { texture: picture, buffer, width, height };
+  const mask = stencil ? gl.createRenderbuffer() : null;
+  if (mask) {
+    gl.bindRenderbuffer(gl.RENDERBUFFER, mask);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.STENCIL_INDEX8, width, height);
+    gl.framebufferRenderbuffer(
+      gl.FRAMEBUFFER,
+      gl.STENCIL_ATTACHMENT,
+      gl.RENDERBUFFER,
+      mask,
+    );
+  }
+  return { texture: picture, buffer, mask, width, height };
 }
 
 type Attribute = {

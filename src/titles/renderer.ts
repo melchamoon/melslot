@@ -20,13 +20,31 @@ import type {
   Arrangement,
   Aura,
   Finish,
+  Layer,
   Letter,
+  Metal,
   Pose,
   Ribbon,
   Setting,
   SpriteKind,
   Stage,
 } from "./stage.ts";
+
+/** A letter in its place and the way back into its own space. */
+type Packed = {
+  letter: Letter;
+  glyph: Glyph;
+  pose: Pose;
+  alpha: number;
+  model: Matrix;
+  back: Matrix;
+};
+type Glyph = Ink & {
+  near: WebGLTexture;
+  far: WebGLTexture;
+  /** Half the size of the near field in em. */
+  reach: readonly [number, number];
+};
 
 const bloomLevels = 6;
 /** The first three only add light. The others cover what is behind them. */
@@ -77,9 +95,19 @@ function cube() {
 async function programsOf(gl: WebGL2RenderingContext) {
   const programs = await compile(gl, Object.values(sources));
   if (!programs) return undefined;
-  const [letter, aura, sprite, ribbon, screen, shrink, spread, finish] =
+  const [letter, mask, aura, sprite, ribbon, screen, shrink, spread, finish] =
     programs;
-  return { letter, aura, sprite, ribbon, screen, shrink, spread, finish };
+  return {
+    letter,
+    mask,
+    aura,
+    sprite,
+    ribbon,
+    screen,
+    shrink,
+    spread,
+    finish,
+  };
 }
 type Programs = NonNullable<Awaited<ReturnType<typeof programsOf>>>;
 
@@ -110,15 +138,7 @@ export async function createRenderer(gl: WebGL2RenderingContext) {
 }
 
 function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
-  const glyphs = new Map<
-    GlyphName,
-    Ink & {
-      near: WebGLTexture;
-      far: WebGLTexture;
-      /** Half the size of the near field in em. */
-      reach: readonly [number, number];
-    }
-  >();
+  const glyphs = new Map<GlyphName, Glyph>();
   const upload = (data: Float32Array) => {
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -154,6 +174,7 @@ function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
       if (!old) continue;
       gl.deleteTexture(old.texture);
       gl.deleteFramebuffer(old.buffer);
+      gl.deleteRenderbuffer(old.mask);
     }
     const halves = Array.from({ length: bloomLevels }, (_, i) => [
       Math.max(2, width >> (i + 1)),
@@ -161,7 +182,7 @@ function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
     ]);
     smaller = halves.map(([w, h]) => target(gl, w, h));
     larger = halves.slice(0, -1).map(([w, h]) => target(gl, w, h));
-    return (picture = target(gl, width, height));
+    return (picture = target(gl, width, height, true));
   }
   function use(name: keyof Programs) {
     const { program, at } = programs[name];
@@ -264,34 +285,79 @@ function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
     });
   }
 
+  /** Turns the box to one layer of one letter. */
+  function pack(
+    at: Program["at"],
+    { glyph, model, back }: Packed,
+    [growth, front, behind]: Layer["slab"],
+  ) {
+    const margin = growth + 0.02;
+    gl.uniform3f(at.uCentre, 0, 0, (front + behind) / 2);
+    gl.uniform3f(
+      at.uHalf,
+      Math.min(glyph.width / 2 + margin, glyph.reach[0]),
+      Math.min(glyph.height / 2 + margin, glyph.reach[1]),
+      (front - behind) / 2 + 0.004,
+    );
+    gl.uniformMatrix4fv(at.uModel, false, model);
+    gl.uniform3fv(at.uEye, eye(back));
+    gl.uniform2fv(at.uReach, glyph.reach);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, glyph.near);
+  }
+  /**
+   * Leaves one bit for every layer in the pixels that it will cover for good.
+   * Most of a plate lies behind the face, and its light is costly to compute.
+   */
+  function cover(arranged: readonly Packed[], metal: Metal) {
+    const solid = arranged.filter(
+      ({ alpha, pose }) => alpha === 1 && !pose.cut,
+    );
+    if (metal.length < 2 || !solid.length) return;
+    const at = use("mask");
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(255);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.stencilFunc(gl.ALWAYS, 255, 255);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    gl.colorMask(false, false, false, false);
+    for (const [depth, { slab }] of metal.slice(0, -1).entries()) {
+      gl.stencilMask(1 << depth);
+      gl.uniform4fv(at.uSlab, slab);
+      for (const letter of solid) {
+        pack(at, letter, slab);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+      }
+    }
+    gl.colorMask(true, true, true, true);
+    // Without any writes the test can come before the costly shader.
+    gl.stencilMask(0);
+  }
+
   // Each plate is painted across the whole line before the one in front, so
   // that no letter's rim ever covers its neighbor's face.
-  function letters(
-    words: readonly Letter[],
-    metal: Parameters<Stage["letters"]>[1],
-    look: Finish = {},
-  ) {
+  function letters(words: readonly Letter[], metal: Metal, look: Finish = {}) {
     flush();
     const arranged = [...arrange(words, look)].map((item) => ({
       ...item,
       back: invert(item.model),
     }));
     if (!arranged.length) return;
-    const at = use("letter");
-    const { heat = 0, white = 0, light = 1, hue = 0, sweep } = look;
     gl.bindVertexArray(box);
     // The far sides of the box also cover the LCD when a letter flies past.
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.FRONT);
+    cover(arranged, metal);
+    const at = use("letter");
+    const { heat = 0, white = 0, light = 1, hue = 0, sweep } = look;
     gl.uniform1f(at.uLight, light);
     gl.uniform1f(at.uHue, hue);
     if (sweep) gl.uniform3f(at.uSweep, sweep.x, sweep.width, sweep.strength);
     else gl.uniform3f(at.uSweep, 0, 1, 0);
     if (picture) gl.uniform1f(at.uPixel, 1 / picture.width);
     gl.uniform1i(at.uFar, 1);
-    for (const layer of metal.toReversed()) {
-      const [growth, front, behind] = layer.slab;
-      const margin = growth + 0.02;
+    for (const [depth, layer] of [...metal.entries()].toReversed()) {
+      gl.stencilFunc(gl.EQUAL, 0, (1 << depth) - 1);
       gl.uniform4fv(at.uSlab, layer.slab);
       gl.uniform1f(at.uChamfer, layer.chamfer);
       gl.uniform3fv(at.uRamp, layer.ramp);
@@ -299,32 +365,24 @@ function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
       gl.uniform2fv(at.uDome, layer.dome);
       gl.uniform1f(at.uRainbow, layer.rainbow);
       gl.uniform1f(at.uGlow, layer.glow);
-      gl.uniform3f(at.uCentre, 0, 0, (front + behind) / 2);
-      for (const { letter, glyph, pose, alpha, model, back } of arranged) {
-        gl.uniform3f(
-          at.uHalf,
-          Math.min(glyph.width / 2 + margin, glyph.reach[0]),
-          Math.min(glyph.height / 2 + margin, glyph.reach[1]),
-          (front - behind) / 2 + 0.004,
-        );
+      for (const packed of arranged) {
+        const { letter, glyph, pose, alpha, back } = packed;
+        pack(at, packed, layer.slab);
         const [across, up, away] = pose.cut ?? [0, 0, 0];
         gl.uniform4f(at.uCut, across, up, away, pose.cut ? 1 : 0);
-        gl.uniformMatrix4fv(at.uModel, false, model);
         gl.uniformMatrix3fv(at.uNormal, false, normals(back));
-        gl.uniform3fv(at.uEye, eye(back));
         gl.uniform2f(at.uInk, glyph.width, glyph.height);
         gl.uniform3f(at.uSet, letter.x, letter.y, letter.em);
         gl.uniform1f(at.uAlpha, alpha);
         gl.uniform1f(at.uHeat, pose.heat ?? heat);
         gl.uniform1f(at.uWhite, pose.white ?? white);
-        gl.uniform2fv(at.uReach, glyph.reach);
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, glyph.far);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, glyph.near);
         gl.drawArrays(gl.TRIANGLES, 0, 36);
       }
     }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.disable(gl.STENCIL_TEST);
     gl.disable(gl.CULL_FACE);
   }
 
@@ -391,6 +449,8 @@ function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
   function pass(to: Target | null, from: WebGLTexture, at: Program["at"]) {
     const { width, height } = to ?? gl.canvas;
     gl.bindFramebuffer(gl.FRAMEBUFFER, to?.buffer ?? null);
+    // Every pixel is painted again, so nothing old has to be fetched first.
+    if (to) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
     gl.viewport(0, 0, width, height);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, from);
@@ -449,6 +509,7 @@ function renderer(gl: WebGL2RenderingContext, programs: Programs): Renderer {
       paint();
       flush();
       gl.disable(gl.BLEND);
+      gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.STENCIL_ATTACHMENT]);
       gl.bindVertexArray(flat);
       const light = bloom(source);
       const at = use("finish");
