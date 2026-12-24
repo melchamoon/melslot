@@ -115,7 +115,9 @@ await test("未公開の音源は上書きせず、元に戻すと新しい版�
   assert.equal(work.read(bank), "unpublished");
   assert.equal(work.read(song), "first");
   work.write(bank, "first");
-  await until(() => work.read(bank) === "second");
+  // The files are replaced one by one. The page reloads after the last one.
+  await until(() => work.reloads() > 1);
+  assert.equal(work.read(bank), "second");
   assert.equal(work.read(song), "second");
 });
 
