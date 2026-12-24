@@ -18,8 +18,11 @@ async function verifyLooseLoop(page: Page, track: Track) {
     .poll(async () => (await played(page)).at(-1)?.seconds)
     .toBeCloseTo(seconds, 4);
   const loop = (await played(page)).at(-1)!;
-  const offset = openingOf(track).from;
-  expect(loop).toMatchObject({ offset, gap: 0, stereo: true });
+  // A song that decodes while its fill still runs joins it in time.
+  const { from, downbeat } = openingOf(track);
+  expect(loop.offset).toBeGreaterThanOrEqual(from);
+  expect(loop.offset).toBeLessThanOrEqual(downbeat);
+  expect(loop).toMatchObject({ gap: 0, stereo: true });
   expect(
     Math.abs(loop.frames - Math.round(loop.rate * seconds)),
   ).toBeLessThanOrEqual(1);
