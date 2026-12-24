@@ -87,24 +87,27 @@ test("通常時は待機・回転・各停止で白い帯と均等なリール�
   await page.goto("/");
   const wheels = page.locator("#reels");
   const check = async () => {
-    const [leftReel, centerReel, rightReel] = await wheels
-      .locator(".reel")
-      .evaluateAll((reels) =>
-        reels.map((reel) => {
-          const { left, right, width } = reel.getBoundingClientRect();
-          return { left, right, width };
-        }),
-      );
+    // A landed reel drops the spare cells of its strip a moment later. Find
+    // and read the cells in one task: a removed one has no style at all.
+    const { reels, papers } = await wheels.evaluate((el) => ({
+      reels: Array.from(el.querySelectorAll(".reel"), (reel) => {
+        const { left, right, width } = reel.getBoundingClientRect();
+        return { left, right, width };
+      }),
+      papers: [
+        ...new Set(
+          Array.from(
+            el.querySelectorAll(".cell"),
+            (cell) => getComputedStyle(cell).background,
+          ),
+        ),
+      ],
+    }));
+    const [leftReel, centerReel, rightReel] = reels;
     const gap = centerReel.left - leftReel.right;
     expect(gap).toBeGreaterThan(centerReel.width / 10);
     expect(rightReel.left - centerReel.right).toBeCloseTo(gap, 1);
-    expect(
-      await wheels
-        .locator(".cell")
-        .evaluateAll((cells) => [
-          ...new Set(cells.map((cell) => getComputedStyle(cell).background)),
-        ]),
-    ).toEqual([expect.stringContaining("rgb(251, 250, 244)")]);
+    expect(papers).toEqual([expect.stringContaining("rgb(251, 250, 244)")]);
   };
   await check();
   await wheels.screenshot({ path: info.outputPath("idle.png") });
