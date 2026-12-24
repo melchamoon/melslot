@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 test("字幕は初期状態で表示し、音量に影響されずスキップで消える", async ({
@@ -34,7 +35,7 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   // The next lever reveals the session award.
   await page.click("#lowerPanel");
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await finishReveal(page);
   await expect(page.locator("#awardArt")).toContainText("セッション");
 });
 test("フィナーレの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
