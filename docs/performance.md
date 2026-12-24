@@ -53,6 +53,7 @@ npm run perf -- --reanalyze tmp/performance
   - 一時停止やパネルの開閉のように全体へ効く状態は、`main` の属性（`data-reveal-paused`・`data-covered`）で選ぶ。
 - `:has()` を属性やクラスに置き換えるときは、優先順位が下がらないことを確かめる。`animation-play-state: paused` が `animation` の一括指定に負けると、タブを離れても動き続けます。
 - シェーダーは、リンクした直後に結果を問い合わせない。コンパイルが終わるまで停止します。
+- GPU への問い合わせ（`getProgramParameter` など）は、画面の描画も含めて先に頼んだ処理がすべて終わるまでメインスレッドを止める。準備の途中で問い合わせるときは、先に [`idle()`](/src/gl-idle.ts) で GPU が空くのを待ちます。
 
 ## 値の読み方
 

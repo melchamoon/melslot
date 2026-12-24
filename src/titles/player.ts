@@ -5,7 +5,7 @@ import { glyphMaker, glyphsOf, loadFonts, type GlyphName } from "./glyphs.ts";
 import { clamp } from "./math.ts";
 import { shaking } from "./motion.ts";
 import { pace } from "./pace.ts";
-import { createRenderer } from "./renderer.ts";
+import { createRenderer, type Renderer } from "./renderer.ts";
 import type { Scene } from "./stage.ts";
 import { titleNames, titles, type TitleName } from "./titles.ts";
 
@@ -45,8 +45,17 @@ function resize() {
 async function prepare(gl: WebGL2RenderingContext) {
   const own = ++build;
   const [renderer] = await Promise.all([createRenderer(gl), loadFonts()]);
-  if (!renderer || own !== build) return;
-  const { stage, add, frame } = renderer;
+  if (!renderer || own !== build) return false;
+  void drawAll(gl, renderer, own);
+  return true;
+}
+
+/** Draws the letters and then each title once, one after the other. */
+async function drawAll(
+  gl: WebGL2RenderingContext,
+  { stage, add, frame }: Renderer,
+  own: number,
+) {
   const density = () => canvas.width / (across || canvas.width);
   const timing = (clock = pace(
     gl,
@@ -103,7 +112,7 @@ async function prepare(gl: WebGL2RenderingContext) {
 
 /**
  * Gets the titles ready in the background. Until then they are plain text.
- * Answers whether this device draws them at all.
+ * Answers whether this device draws them at all, before the first is ready.
  */
 export async function prepareTitles() {
   const gl = canvas.getContext("webgl2", {
@@ -122,8 +131,7 @@ export async function prepareTitles() {
     canvas.remove();
   });
   canvas.addEventListener("webglcontextrestored", () => void prepare(gl));
-  await prepare(gl);
-  return ready.size > 0;
+  return prepare(gl);
 }
 
 // The picture behind shakes with the letters, a little less than they do. It

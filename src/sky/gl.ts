@@ -1,5 +1,6 @@
 // A small sprite renderer for the SKY BONUS stage. Quads are batched into a
 // half-float scene, then one pass adds bloom and shock waves.
+import { idle } from "../gl-idle.ts";
 import {
   blurShader,
   brightShader,
@@ -100,6 +101,10 @@ function compile(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
       checked ||= check();
       gl.useProgram(program);
     },
+    /** Keeps the answer for the first picture. A failure shows up there. */
+    ask() {
+      checked ||= gl.getProgramParameter(program, gl.LINK_STATUS) === true;
+    },
     at(name: string) {
       if (!places.has(name))
         places.set(name, gl.getUniformLocation(program, name));
@@ -127,10 +132,14 @@ function equip(gl: WebGL2RenderingContext) {
     gl.getExtension("EXT_color_buffer_half_float")
   );
   gl.getExtension("OES_texture_float_linear");
+  const wide = gl.getExtension("EXT_texture_filter_anisotropic");
   const quads = compile(gl, quadVertex, quadFragment);
   const bright = compile(gl, screenVertex, brightShader);
   const blurPass = compile(gl, screenVertex, blurShader);
   const finishing = compile(gl, screenVertex, finishShader);
+  const settled = idle(gl).then(() => {
+    for (const program of [quads, bright, blurPass, finishing]) program.ask();
+  });
 
   const vao = gl.createVertexArray();
   const empty = gl.createVertexArray();
@@ -149,11 +158,21 @@ function equip(gl: WebGL2RenderingContext) {
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indexQuads(), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   return {
-    ...{ deep, quads, bright, blurPass, finishing },
+    ...{ deep, wide, quads, bright, blurPass, finishing, settled },
     ...{ vao, empty, vertices, buffer },
   };
 }
 const equipment = new WeakMap<HTMLCanvasElement, ReturnType<typeof equip>>();
+
+/** A canvas that has its size before its context needs no second buffer. */
+export function sizeCanvas(canvas: HTMLCanvasElement, width: number) {
+  const w = Math.max(320, Math.round(width / 16) * 16);
+  const h = (w / 16) * 9;
+  // Every new size waits for the graphics process, even an equal one.
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  return { w, h };
+}
 
 /** A clear painter leaves the page behind it in sight. */
 export function createPainter(canvas: HTMLCanvasElement, clear = false) {
@@ -169,7 +188,7 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
   const known = equipment.get(canvas);
   const kit = known ?? equip(gl);
   equipment.set(canvas, kit);
-  const { deep, quads, bright, blurPass, finishing } = kit;
+  const { deep, wide, quads, bright, blurPass, finishing } = kit;
   const { vao, empty, vertices, buffer } = kit;
   if (known) {
     // The canvas still holds the last picture of the stage before.
@@ -218,12 +237,8 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     gl.deleteTexture(texture);
   }
   function resize(width: number) {
-    const w = Math.max(320, Math.round(width / 16) * 16);
-    const h = (w / 16) * 9;
+    const { w, h } = sizeCanvas(canvas, width);
     if (scene?.width === w) return;
-    // Every new size waits for the graphics process, even an equal one.
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
     if (scene) drop(scene);
     glow.flat().forEach(drop);
     scene = target(w, h);
@@ -245,7 +260,6 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     }
     textures.add(handle);
     update(texture, source);
-    const wide = gl.getExtension("EXT_texture_filter_anisotropic");
     if (wide)
       gl.texParameterf(gl.TEXTURE_2D, wide.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     return texture;
@@ -458,6 +472,9 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     draw,
     end,
     rehearse,
+    /** The programs can be used without a wait. */
+    settled: kit.settled,
+    idle: () => idle(gl),
     dispose,
     /** Nothing can be drawn any more, also because the stage was closed. */
     get lost() {

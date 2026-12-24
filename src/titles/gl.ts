@@ -1,3 +1,5 @@
+import { idle } from "../gl-idle.ts";
+
 export type Program = {
   program: WebGLProgram;
   at: Record<string, WebGLUniformLocation | null>;
@@ -63,6 +65,8 @@ export async function compile(
     !gl.isContextLost() &&
     gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === false;
   const ready: Program[] = [];
+  // The first picture of the page may still be on its way.
+  await idle(gl);
   for (const program of programs) {
     do await pause(parallel ? 16 : 0);
     while (compiling(program));

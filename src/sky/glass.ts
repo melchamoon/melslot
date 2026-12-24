@@ -4,7 +4,7 @@ import { drawing, visible } from "../picture-quality.ts";
 import type { Words } from "./faces.ts";
 import { pressed } from "./press.ts";
 import * as sound from "./sound.ts";
-import { createPainter, type Painter } from "./gl.ts";
+import { createPainter, sizeCanvas } from "./gl.ts";
 import { createWorld, type World } from "./world.ts";
 
 // A drawn frame reaches the eye about this much later, in ms.
@@ -14,12 +14,12 @@ const smallest = 0.75 ** 3;
 /** The browser may take the picture away. Do not insist forever. */
 let losses = 0;
 /** Sharp on a phone, and never more pixels than the pictures have. */
-function fit(painter: Painter, room: HTMLElement, quality: number) {
+function widthIn(room: HTMLElement, quality: number) {
   const across = room.clientWidth;
   const wide = (density: number) => Math.min(1280, across * density || 780);
   const density = Math.min(2.5, devicePixelRatio);
   const least = drawing.quality === "high" ? Math.min(visible, density) : 0;
-  painter.resize(wide(Math.max(density * quality, least)));
+  return wide(Math.max(density * quality, least));
 }
 /** Canvases between two stages, by whether the page behind stays in sight. */
 const resting = new Map<boolean, HTMLCanvasElement>();
@@ -37,14 +37,18 @@ function takeCanvas(clear: boolean) {
  */
 export async function prepareGlass(room: HTMLElement) {
   for (const clear of [false, true]) {
+    // The titles use the same moments to get ready.
+    await new Promise((resolve) => setTimeout(resolve));
     if (resting.has(clear)) continue;
     const canvas = takeCanvas(clear);
+    const width = widthIn(room, drawing.quality === "light" ? smallest : 1);
+    sizeCanvas(canvas, width);
     const painter = createPainter(canvas, clear);
     if (!painter) return;
-    // Leaves the driver the time to compile.
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    fit(painter, room, drawing.quality === "light" ? smallest : 1);
+    await painter.settled;
+    painter.resize(width);
     painter.rehearse();
+    await painter.idle();
     if (!painter.lost && !resting.has(clear)) resting.set(clear, canvas);
     painter.dispose();
   }
@@ -82,7 +86,7 @@ export function openGlass(
   const room = layer.parentElement ?? layer;
   const resize = () => {
     quality = wanted();
-    fit(world.painter, room, quality);
+    world.painter.resize(widthIn(room, quality));
   };
   const size = new ResizeObserver(resize);
   size.observe(room);
