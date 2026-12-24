@@ -122,7 +122,12 @@ jobs:
           npm run lint
           run_tests node-unit npm test
           npm run build
+      # Runners in Azure's westcentralus region fetch the Ubuntu packages so
+      # slowly that this takes 9 to 45 minutes or more, instead of about one.
+      # Fail early, because only a rerun moves the job to another runner.
       - if: matrix.project == 'webkit' || matrix.project == 'firefox'
+        name: Install the browser
+        timeout-minutes: 5
         run: |
           npx playwright install --with-deps ${{ matrix.project }}
           # Web Audio needs a clock even when the master gain is muted.

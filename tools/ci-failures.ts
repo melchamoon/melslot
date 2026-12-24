@@ -19,6 +19,7 @@ interface Job {
   status: string;
   conclusion: string | null;
   started_at: string;
+  steps: { name: string; conclusion: string | null }[];
 }
 interface Artifact {
   name: string;
@@ -71,10 +72,10 @@ async function load(id: string): Promise<Run> {
   return { id, sha: run.head_sha, done, failed, jobs };
 }
 
-function broken({ status, conclusion }: Job) {
-  return (
-    status === "completed" && !["success", "skipped"].includes(conclusion ?? "")
-  );
+const passed = ({ conclusion }: { conclusion: string | null }) =>
+  ["success", "skipped"].includes(conclusion ?? "");
+function broken(job: Job) {
+  return job.status === "completed" && !passed(job);
 }
 
 // After a partial rerun every job reports the new attempt, but the artifacts of
@@ -185,11 +186,13 @@ async function report(run: Run) {
   );
   if (silent.length) console.log("\n## 試験の記録がない失敗");
   // The log of a cancelled job has no failed step to show.
-  for (const { id, name, conclusion } of silent)
+  for (const { id, name, conclusion, steps } of silent) {
+    const step = steps.find((each) => !passed(each))?.name.split("\n")[0];
     console.log(
-      `- [${name}] ${conclusion}：gh run view --job ${id}` +
+      `- [${name}] ${conclusion}「${step ?? "不明"}」：gh run view --job ${id}` +
         (conclusion === "failure" ? " --log-failed" : ""),
     );
+  }
   // The check job retries whole commands and keeps no record of the tests.
   for (const job of finished)
     if (job.name.startsWith("check ") && artifactOf(job, "flaky-", artifacts))

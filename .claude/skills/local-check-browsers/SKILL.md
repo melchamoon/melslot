@@ -20,11 +20,9 @@ disable-model-invocation: true
 node tools/ci-failures.ts --wait <Firefox の ID> <WebKit の ID>
 ```
 
-これをバックグラウンドで動かすと、ジョブが落ちるたびに1行、全体が終わると症状ごとの一覧が出る。Firefox は10〜20分、WebKit は10〜55分かかるので、最初のジョブが落ちたら `--wait` なしで実行し、出そろった分から原因を調べ始める。
+これをバックグラウンドで動かすと、ジョブが落ちるたびに1行、全体が終わると症状ごとの一覧が出る。Firefox は10〜20分、WebKit は10〜30分かかるので、最初のジョブが落ちたら `--wait` なしで実行し、出そろった分から原因を調べ始める。
 
 待つ間に、開いている `[flaky]` Issue のうち Firefox と WebKit のものと、最近 `e2e/` と `tools/e2e-config.ts` に入ったコミットを見る。別のセッションが同じ試験を直していることがある。
-
-進まないジョブは、取り消す前に `gh run view --job <ジョブの ID>` で今のステップを見る。WebKit の `npx playwright install` は、25分かかって成功したことも、終わらずに45分の上限で打ち切られたこともある。
 
 ## 2. 症状ごとに原因を分ける
 
@@ -35,7 +33,7 @@ node tools/ci-failures.ts --wait <Firefox の ID> <WebKit の ID>
 - CI だけの問題：手元では通り、Linux のブラウザだけで落ちる。実際の利用者に起きないことを確かめてから、[ブラウザの設定](/tools/e2e-config.ts)で避ける。
 - 再試行で成功：[flaky テストの修正](/.claude/skills/local-fix-flaky-tests/SKILL.md)の「1つの原因を直す」に従う。
 - ページが応答しない：試験の内容から原因を探さない。docs/testing.md にある既知の不具合と、`diagnostics.json` の `browser`（スレッドの状態）を先に見る。
-- 試験の記録がない失敗：止まったステップを見る。試験の前の準備で打ち切られていたら、コードは変えずに `gh run rerun <実行 ID> --failed` でそのジョブだけやり直す。ほかに直すものがあれば、やり直さずに次の CI で確かめる。
+- 試験の記録がない失敗：一覧に出るステップ名で分ける。`Install the browser` は runner の通信が遅いだけなので、docs/testing.md の「GitHub Actions」のとおりにやり直し、同じ ID で待つ。ほかに直すものがあれば、やり直さずに次の CI で確かめる。
 
 過去に見つかったブラウザの差。似た症状なら `git show` で直し方を読む。
 

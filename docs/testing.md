@@ -93,6 +93,10 @@ gh workflow run ci.yml --ref main -f browser=webkit
 
 手動実行でも同じ検査と指定ブラウザの全件を実行します。実行中の別の CI はキャンセルしません。
 
+Firefox と WebKit の準備（`Install the browser`）は5分で打ち切ります。通常は1分ほどですが、Azure の `westcentralus` の runner に当たると、
+Ubuntu のパッケージの取得が遅く、45分でも終わらないことがあります。同じジョブの中でやり直しても runner は変わりません。
+打ち切られたら、実行全体が終わってから `gh run rerun <ID> --failed` で失敗したジョブだけを別の runner でやり直します。
+
 Linux の Firefox と WebKit は、[ブラウザの設定](/tools/e2e-config.ts)で実際の利用環境に近づけています。
 
 - Firefox：GPU も画面もない CI では WebGL2 を作れません。使用禁止を `webgl.force-enabled` で外し、`MOZ_WEBGL_FORCE_EGL` で Mesa のソフトウェア描画を使います。
