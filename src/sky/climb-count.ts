@@ -26,6 +26,8 @@ const cell = { width: 460, height: 124 };
 /** The line inside its cell: its left end, its foot and the first figure. */
 const line = { x: 14, y: 88, figures: 166 };
 const place = { x: 20, y: 74 };
+/** Seconds after a change until nothing else is likely to begin. */
+const quiet = 0.8;
 
 /** Writes every outline first, so that no letter covers its neighbour. */
 function write(
@@ -101,9 +103,13 @@ function createSheet(painter: Painter) {
 }
 
 export function createCount({ painter }: Pick<World, "painter">) {
-  const sheet = createSheet(painter);
+  let sheet = createSheet(painter);
+  let spare = createSheet(painter);
+  /** What the spare sheet already shows. */
+  let early: { text: string; middle: { x: number; y: number } } | undefined;
   let shown = "";
   let middle = { x: 0, y: 0 };
+  let since = 0;
   let changed = -9;
   let ready = false;
   void document.fonts
@@ -118,7 +124,13 @@ export function createCount({ painter }: Pick<World, "painter">) {
     if (text !== shown) {
       if (shown) changed = time;
       shown = text;
-      middle = sheet.paint(left, extra);
+      since = time;
+      middle = early?.text === text ? early.middle : spare.paint(left, extra);
+      early = undefined;
+      [sheet, spare] = [spare, sheet];
+    } else if (!early && !extra && left > 1 && time > since + quiet) {
+      // The next lever has enough to do without drawing its figures.
+      early = { text: String(left - 1), middle: spare.paint(left - 1, false) };
     }
     painter.draw(sheet.frame, {
       x: place.x + cell.width / 2,

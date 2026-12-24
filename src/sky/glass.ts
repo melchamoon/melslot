@@ -4,6 +4,7 @@ import { drawing } from "../picture-quality.ts";
 import type { Words } from "./faces.ts";
 import { pressed } from "./press.ts";
 import * as sound from "./sound.ts";
+import { createPainter, type Painter } from "./gl.ts";
 import { createWorld, type World } from "./world.ts";
 
 // A drawn frame reaches the eye about this much later, in ms.
@@ -12,6 +13,12 @@ const lag = 30;
 const smallest = 0.75 ** 3;
 /** The browser may take the picture away. Do not insist forever. */
 let losses = 0;
+/** Sharp on a phone, and never more pixels than the pictures have. */
+function fit(painter: Painter, room: HTMLElement, quality: number) {
+  const across = room.clientWidth;
+  const wide = (density: number) => Math.min(1280, across * density || 780);
+  painter.resize(wide(Math.min(2.5, devicePixelRatio) * quality));
+}
 /** Canvases between two stages, by whether the page behind stays in sight. */
 const resting = new Map<boolean, HTMLCanvasElement>();
 function takeCanvas(clear: boolean) {
@@ -21,6 +28,24 @@ function takeCanvas(clear: boolean) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   return canvas;
+}
+/**
+ * Draws one unseen picture on each kind of canvas. The first context and the
+ * first use of its programs would otherwise stall the lever that opens a stage.
+ */
+export async function prepareGlass(room: HTMLElement) {
+  for (const clear of [false, true]) {
+    if (resting.has(clear)) continue;
+    const canvas = takeCanvas(clear);
+    const painter = createPainter(canvas, clear);
+    if (!painter) return;
+    // Leaves the driver the time to compile.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    fit(painter, room, drawing.quality === "light" ? smallest : 1);
+    painter.rehearse();
+    if (!painter.lost && !resting.has(clear)) resting.set(clear, canvas);
+    painter.dispose();
+  }
 }
 
 type Look = {
@@ -47,7 +72,6 @@ export function openGlass(
   );
   if (!world) return undefined;
   layer.prepend(canvas);
-  // Sharp on a phone, and never more pixels than the pictures have.
   let paced = 1;
   const wanted = () =>
     ({ auto: paced, high: 1, light: smallest })[drawing.quality];
@@ -56,8 +80,7 @@ export function openGlass(
   const room = layer.parentElement ?? layer;
   const resize = () => {
     quality = wanted();
-    const scale = Math.min(2.5, devicePixelRatio) * quality;
-    world.painter.resize(Math.min(1280, room.clientWidth * scale || 780));
+    fit(world.painter, room, quality);
   };
   const size = new ResizeObserver(resize);
   size.observe(room);

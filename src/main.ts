@@ -97,6 +97,7 @@ import {
   resumeFilmScore,
   rollingFinale,
 } from "./movie.ts";
+import { prepareGlass } from "./sky/glass.ts";
 import { bindPress } from "./sky/press.ts";
 import { clearSky, settleSky, showSky, skyPlays } from "./sky/stage.ts";
 import { drivePlays, showDrive } from "./drive.ts";
@@ -689,7 +690,9 @@ if (sound) prepareAudio();
 $("cabinet").inert = false;
 $("startupLoading").remove();
 prepareLightGuide();
-prepareTitles();
+void prepareTitles().then((drawn) =>
+  drawn ? prepareGlass(element(".lcd")) : undefined,
+);
 prepareMemo();
 if (broke(s)) credit();
 

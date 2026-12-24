@@ -429,6 +429,14 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     screenPass(undefined);
     gl.bindVertexArray(null);
   }
+  /** Runs every program once. */
+  function rehearse() {
+    const speck = document.createElement("canvas");
+    speck.width = speck.height = 1;
+    begin();
+    draw(whole(load(speck, 1, 1)), { x: 0, y: 0, width: 9, height: 9 });
+    end();
+  }
   /** The context stays. Ending one stalls the page until all is drawn. */
   function dispose() {
     closed = true;
@@ -449,6 +457,7 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     begin,
     draw,
     end,
+    rehearse,
     dispose,
     /** Nothing can be drawn any more, also because the stage was closed. */
     get lost() {

@@ -12,6 +12,8 @@ import { titleNames, titles, type TitleName } from "./titles.ts";
 const lcd = element(".lcd");
 const canvas = blank();
 const widest = 1600;
+/** Share of the width at which a title is drawn just to warm up the driver. */
+const rehearsal = 1 / 8;
 type Draw = (t: number, calm: boolean) => void;
 const ready = new Map<TitleName, Draw>();
 let clock: ReturnType<typeof pace> | undefined;
@@ -63,20 +65,27 @@ async function prepare(gl: WebGL2RenderingContext) {
         made.add(glyph.name);
       }
       const paint = compose(stage);
-      const draw: Draw = (time, calm) =>
+      const render = (time: number, calm: boolean, scale: number) =>
         frame(() => paint(time), {
           time,
           calm,
           shake: calm ? { x: 0, y: 0 } : shaking(time, shakes),
-          // One still picture has no time to lose.
-          scale: calm && drawing.quality === "auto" ? 1 : timing.scale,
+          scale,
         });
-      // The driver finishes its programs on their first use. Use them now
-      // instead of on the lever, and give the canvas back to its title.
-      resize();
-      draw(1, false);
-      current?.paint();
+      // One still picture has no time to lose.
+      const draw: Draw = (time, calm) =>
+        render(
+          time,
+          calm,
+          calm && drawing.quality === "auto" ? 1 : timing.scale,
+        );
       ready.set(name, draw);
+      // The driver finishes its programs on their first use. Use them now
+      // instead of on the lever, and give the canvas back to its title. Nobody
+      // sees these pictures, so only the last one gets the size for the show.
+      resize();
+      render(1, false, next() ? rehearsal : timing.scale);
+      current?.paint();
       if (kept?.name === name) kept.begin();
       // Titles can share all of their letters. Each still gets its own task.
       await new Promise((resolve) => setTimeout(resolve));
@@ -87,15 +96,18 @@ async function prepare(gl: WebGL2RenderingContext) {
   }
 }
 
-/** Gets the titles ready in the background. Until then they are plain text. */
-export function prepareTitles() {
+/**
+ * Gets the titles ready in the background. Until then they are plain text.
+ * Answers whether this device draws them at all.
+ */
+export async function prepareTitles() {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
     depth: false,
     // Software drawing could not keep up with the fanfare.
     failIfMajorPerformanceCaveat: true,
   });
-  if (!gl || drawsInSoftware(gl)) return;
+  if (!gl || drawsInSoftware(gl)) return false;
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
     build++;
@@ -105,7 +117,8 @@ export function prepareTitles() {
     canvas.remove();
   });
   canvas.addEventListener("webglcontextrestored", () => void prepare(gl));
-  void prepare(gl);
+  await prepare(gl);
+  return ready.size > 0;
 }
 
 // The picture behind shakes with the letters, a little less than they do. It
