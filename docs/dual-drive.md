@@ -236,7 +236,7 @@ DUAL DRIVE の演出では曲「The BigFour」の拍に、DUAL BONUS の演出�
 node --test test/legend.test.ts test/sky-stage.test.ts test/debug-stages.test.ts test/drive-sound.test.ts
 ```
 
-枚数の配分を変更したら、次のコマンドで平均と散らばりを確かめ、設定ごとの機械割を[同じ条件で比べます](/docs/balance.md#機械割の調整方針)。
+枚数の配分を変更したら、次のコマンドで平均と散らばりを確かめ、設定ごとの機械割を[目標値と比べます](/docs/balance.md#機械割の調整方針)。
 
 ```sh
 node tools/climb-rates.ts 1000000

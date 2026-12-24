@@ -154,7 +154,7 @@ node --test test/sky.test.ts test/sky-stage.test.ts test/debug-stages.test.ts te
 
 [演出の試験](/test/sky-stage.test.ts)は描画なしで最後まで動かし、音の打点と数字が当たる瞬間のずれが半フレーム以内に収まること、画面に積み上がる枚数が保存した枚数と一致することを確かめます。
 
-枚数の配分を変更したら、次のコマンドで平均と散らばりを確かめ、設定ごとの機械割を[同じ条件で比べます](/docs/balance.md#機械割の調整方針)。
+枚数の配分を変更したら、次のコマンドで平均と散らばりを確かめ、設定ごとの機械割を[目標値と比べます](/docs/balance.md#機械割の調整方針)。
 
 ```sh
 node tools/sky-rates.ts 1000000

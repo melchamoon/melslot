@@ -121,4 +121,4 @@ node --test test/order-bell.test.ts test/payline-audit.test.ts test/reels.test.t
 npm run e2e -- e2e/bonus-order.spec.ts e2e/left-first.spec.ts e2e/payline.spec.ts --project=chrome
 ```
 
-[機械割](/docs/balance.md#機械割の調整方針)も変更前後を同じ条件で比べます。
+[機械割](/docs/balance.md#機械割の調整方針)も測り、目標値と比べます。
