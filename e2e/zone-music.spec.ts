@@ -123,6 +123,32 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   expect(tails).toHaveLength(2);
   for (const t of tails) expect(t).toBeCloseTo(0.25, 1);
 });
+for (const kind of ["cz", "high"])
+  test(
+    kind +
+      " の成功は確定画面が開いてから開演前の曲。次のレバーでプロローグBONUSの曲",
+    async ({ page }) => {
+      await forceDetails(page, kind, { result: "now" });
+      await turn(page);
+      await verifyLoop(page, 1881600);
+      const session = await played(page);
+      await pullLever(page);
+      // The reversal has only its own sound.
+      await expect(page.locator(".light-guide")).toBeVisible();
+      expect(await played(page)).toEqual(session);
+      await spinAfterReveal(page);
+      await expect(page.locator("#awardArt strong")).toHaveText("ボーナス確定");
+      await verifyLooseLoop(page, "judgeIntro");
+      const card = await played(page);
+      expect(card.slice(0, -1)).toEqual(session);
+      for (const key of "123") await page.keyboard.press(key);
+      await expect(page.locator(".spinning")).toHaveCount(0);
+      expect(await played(page)).toEqual(card);
+      await pullLever(page);
+      await checkSong(page, "prologueBonus");
+      expect((await played(page)).slice(0, -1)).toEqual(card);
+    },
+  );
 test("プロローグからSTを経て赤7シングルへ。区間ごとの曲を維持", async ({
   page,
 }) => {

@@ -12,7 +12,6 @@ import {
 } from "./samples.ts";
 export { stopSample, stopGainSound };
 import { boostPhase } from "./engine/boost.ts";
-import { announcesJudge } from "./engine/live-judge.ts";
 import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
@@ -239,8 +238,8 @@ export function sevensShown(s: GameState) {
   reversing = null;
   syncSound(soundEnabled, s);
 }
-// The song that leads up to LIVE JUDGE starts with the confirmed card itself,
-// not with the reversal that uncovers it.
+// The song of the confirmed card starts with the card itself, not with the
+// reversal that uncovers it.
 let announcing: GameState["bonusNotice"] = null;
 export function waitForNotice(s: GameState) {
   announcing = s.bonusNotice;
@@ -287,8 +286,8 @@ export function syncSound(on: boolean, s: GameState) {
 function gameMusicAction(s: GameState, waiting: boolean) {
   // The lever unlocks audio just before it starts the announcement.
   if (fanfare === "drive") return "drive";
-  const announced = announcesJudge(s) && announcing !== s.bonusNotice;
-  if ((fanfare || s.bonusNotice) && !announced) return "fanfare";
+  const card = s.bonusNotice;
+  if (card ? announcing === card : fanfare) return "fanfare";
   if (trial) return "trial";
 
   // The displayed loss survives settlement, BET and reload. A song or a story
@@ -320,7 +319,7 @@ function syncGameMusic(
       void bonusSong("driveBonus").catch(() => {});
     else if (levels.music) {
       prepareFanfare(s);
-      if (announcesJudge(s)) musicBuffer(ctx, mode).catch(() => {});
+      if (s.bonusNotice) musicBuffer(ctx, mode).catch(() => {});
     }
     return;
   }
@@ -457,8 +456,8 @@ function playLoop(
   const { from, downbeat, again } = openingOf(mode);
   const now = current + Math.max(0, from - position);
   const offset = Math.max(from, position);
-  // STAR MINE, the bonus songs, the challenges and the song before LIVE JUDGE
-  // open on a beat of their own instead of fading in. DUAL DRIVE keeps its
+  // STAR MINE, the bonus songs, the challenges and the song of the confirmed
+  // card open on a beat of their own instead of fading in. DUAL DRIVE keeps its
   // fade. The drums under the guitar's fill strike 3 ms after the lever.
   const opens =
     mode === "starMine" ||

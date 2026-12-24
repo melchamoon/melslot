@@ -13,7 +13,7 @@ export const tracks = {
   songGuitar: [challenges.guitar[0], 174],
   songDuo: [challenges.duo[0], 186],
   finale: ["After the Fireworks", 150],
-  // From the confirmed card up to LIVE JUDGE. Eight bars that are played twice.
+  // From the confirmed card up to the next lever. Eight bars, played twice.
   // 1,168,050 frames at 44.1 kHz, so the loop closes without a gap.
   judgeIntro: ["開演前のロック", 144.9801],
 } as const;

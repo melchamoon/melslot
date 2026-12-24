@@ -215,10 +215,9 @@ await test("種類の決まったボーナスは確定画で該当する1曲だ�
     return Promise.resolve(new Response(null, { status: 503 }));
   });
   t.after(clearBonusTrack);
-  for (const [flag, expected, bpm, archive] of [
-    // The card before LIVE JUDGE has a song of its own.
-    ["legend", "judgeIntro", 144.9801, "dual-drive.encore"],
-    ["at", "prologueBonus", 145, "bonus-prologue.encore"],
+  for (const [flag, archive] of [
+    ["legend", "dual-drive.encore"],
+    ["at", "bonus-prologue.encore"],
   ] as const) {
     clearBonusTrack();
     requests.length = 0;
@@ -235,12 +234,30 @@ await test("種類の決まったボーナスは確定画で該当する1曲だ�
     assert(s.bonusNotice);
     prepareFanfare(s);
     delete s.scene;
-    assert.equal(musicPlan(s).mode, expected, flag);
-    assert.equal(musicPlan(s).bpm, bpm, flag);
+    // Every confirmed card has the same song.
+    assert.equal(musicPlan(s).mode, "judgeIntro", flag);
+    assert.equal(musicPlan(s).bpm, 144.9801, flag);
     finish(s);
     prepareFanfare(s);
     assert.deepEqual(requests, [archive], flag);
   }
+});
+
+await test("プロローグBONUSの確定画でも開演前の曲を流し、復元しても同じ。次のレバーからプロローグの曲", () => {
+  let s = initial();
+  assert(start(s, "at", () => 0.98));
+  finish(s);
+  assert(start(s, "miss", () => 0.98));
+  for (const reel of [0, 1, 2]) {
+    assert.equal(musicPlan(s).mode, "judgeIntro");
+    assert(stop(s, reel));
+    s = readTransfer(writeTransfer(snapshot(s))).s;
+  }
+  assert.equal(s.bonusNotice?.kind, "opening");
+  assert.equal(musicPlan(s).mode, "judgeIntro");
+  assert(start(s, "miss", () => 0.98));
+  assert.equal(musicPlan(s).mode, "prologueBonus");
+  assert.equal(musicPlan(s).bpm, 145);
 });
 
 await test("ボーナスの曲は決定レバーまで未定。確定画では種類によらず開演前の曲、青は上乗せ中だけ専用の曲", (t) => {

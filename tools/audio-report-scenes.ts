@@ -48,8 +48,8 @@ export const trackScenes: Record<Track, Music> = {
     "完走後の10Gボーナス「グランドフィナーレ」（屋上の花火）と映像の試写。",
   ],
   judgeIntro: [
-    ["LIVE JUDGE・7揃い"],
-    "ボーナス確定の画面から LIVE JUDGE の開始レバーまで。",
+    ["LIVE JUDGE・7揃い", "ボーナス"],
+    "ボーナス確定の画面が開いてから、LIVE JUDGE かプロローグBONUSを始めるレバーまで。",
   ],
 };
 
