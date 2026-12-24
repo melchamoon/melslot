@@ -52,8 +52,11 @@ await test("超セッションは突入後4段階で成功し通常の天井は8
   assert.equal(s.left, 100);
   assert.equal(s.bonusType, "opening");
   assert.equal(s.at, 1);
+  // Three games of the omen lead to the 850th.
   const t = initial();
-  t.since = 849;
+  t.since = 846;
+  for (let i = 0; i < 3; i++) round(t, "miss");
+  assert.equal(t.at, 0);
   round(t, "miss");
   assert.equal(t.at, 1);
 });
@@ -139,8 +142,8 @@ await test("予告中のスタンプ当選で超セッション、天井は予�
   assert.equal(s.mode, "cz");
   assert.equal(s.high, true);
   round(s, "prelude");
-  s.since = 849;
-  round(s, "miss");
+  s.since = 846;
+  for (let i = 0; i < 4; i++) round(s, "miss");
   assert.equal(s.mode, "bonus");
   assert.equal(s.cue, null);
 });

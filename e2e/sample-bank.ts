@@ -95,13 +95,13 @@ function recordBank() {
 }
 
 export async function expectBank(page: Page) {
-  // A real opening, entirely offline. Replay, no direct award, 16 games at
-  // a daily place that hide the park visit, and an ordinary exit. No developer controls.
+  // A real opening, entirely offline. Replay, 16 games at a daily place that
+  // hide the park visit, and an ordinary exit. No developer controls.
   await page.addInitScript(observeChimes);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.evaluate(() => {
-    const draws = [0.18, 0.99, 0.18, 0.99];
+    const draws = [0.18, 0.18, 0.99];
     Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
@@ -166,11 +166,11 @@ export async function expectBank(page: Page) {
     for (const key of "123") await page.keyboard.press(key);
   }
   await expect(page.locator("#count")).toHaveText("16 G");
-  // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
+  // Cherry, qualify for the room, 20 games, no early practice, no direct hit.
   await page.evaluate(() => {
     // The games above may have paid a replay. Count from here.
     window.chimes.played.length = window.chimes.beforeAttack.length = 0;
-    const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
+    const draws = [0.009, 0.2, 0.3, 0.9, 0.99];
     Math.random = () => draws.shift() ?? 0.99;
   });
   for (let game = 0; game < 2; game++) {
@@ -189,9 +189,10 @@ export async function expectBank(page: Page) {
   expect((await read()).muted).toBe(true);
   for (const key of "123") await page.keyboard.press(key);
   await page.evaluate(() => {
-    Math.random = () => 0.001;
+    Math.random = () => 0.005;
   });
-  // A strong draw while boosted enters practice. The next lever
+  // A cherry while boosted enters practice. The draw is too high to win the
+  // live directly, which would skip the practice. The next lever
   // plays the embedded production score even with networking disabled.
   await page.click("#menu");
   await page.click("#ok");
