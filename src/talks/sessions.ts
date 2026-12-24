@@ -20,7 +20,7 @@ sofa | M:joy 跳ねるとソファが返事する！ | = | N:sigh 座って歌�
 remote | N:doubt リモコン、どこ？ | M:panic …… | = | M:shy お尻の下でした。
 throat | N 喉、大丈夫？ | = | M:smug はちみつ、持ってきた！
 duet | M:sly ナギのパート、覚えちゃった。 | N:surprise …… | = | N:sly じゃあ私、めるのを歌う。
-hidden-talent | N:focus …… | M:surprise ナギ、こぶし回ってる！ | = | N:shy おばあちゃん直伝。
+hidden-talent | M:focus …… | N:surprise める、こぶし回ってる。 | = | M:smug おばあちゃん直伝！
 extension | M:sly あと一時間、いいよね？ | = | N:laugh もう延長してあるよ。
 two-fries #potato | N:sly ポテト、二つ頼もう。 | = | M:shy 信用ないなあ！
 `;

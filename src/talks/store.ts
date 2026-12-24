@@ -59,8 +59,8 @@ two-cups ~near | N:shy 飲み物、二人分買ってきた。 | = | M:surprise 
 ! N:shy 練習に持っていこう。 || M:joy 練習まで、歩こ！
 gloves ~near | M:sly 手、あっためとこ！ || N:focus 大事だね、指は。 || M:laugh 肉まんで、あっためただけ！
 ! N:sly 練習の準備、だね。 || M:joy 温かいうちに、練習しよ！
-melting-fast ~hot #ice | M:focus 早く食べちゃお！ | = | N:surprise どうしたの、急に。 || M:sly 食べたら、行くよ！ || M:panic 頭、きーん……！
-! M:joy 食べたら、練習したいの！ || N:focus 練習だね。すぐ食べる。
+pick-fast ~hot #ice | M:focus 早く選んじゃお！ | = | N:surprise どうしたの、急に。 || M:sly 買ったら、行くよ！ || M:panic 一個に決められない！
+! M:joy 買ったら、練習したいの！ || N:focus 練習だね。すぐ選ぶ。
 note-wall | N 掲示板に二人組の絵がある。 || M:joy 私たちみたい！ || N 迷子の猫、二匹だったね。
 ! M:joy 私たちも二人組！　練習だ！ || N:shy じゃあ、二人で練習だね。
 cloud-gone | M:joy 雲、どいてくれた！ || N 月明かりで歩けるね。 || N:sad また隠れちゃった。
@@ -79,7 +79,7 @@ look-same ~near #signal | N …… | M:sly ……あっち？ || N:sly ……あ
 ! N:sly うん。練習のほう。 || M:joy 練習だね。行こ！
 cat-visit | M 猫が一回、振り返った！ || N ついてこいって顔だね。 || N 塀の上は、行けないな。
 ! N:laugh 練習、聴いていくかな。行こう。 || M:joy 練習までついてこ！
-hood ~hot | N:focus …… | M:surprise ナギがフードかぶった！ || N:sly 見つからないようにね。 || N:shy 寒かっただけ。
+hush ~hot | N:focus …… | M:surprise ナギが急に黙った！ || N:sly 見つからないようにね。 || N:shy 眠かっただけ。
 ! N:focus 練習に、集中したくて。 || M:sly ひみつの練習だ！
 crossing | N 信号、ずっと青だね。 || M:joy 今のうちだ！ || M:laugh 着く前に赤になった！
 ! M:joy 練習まで、まっすぐ行こ！ || N:focus うん。渡ったら、練習だね。

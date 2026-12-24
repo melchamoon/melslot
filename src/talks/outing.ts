@@ -67,11 +67,11 @@ detour-street | N この道、一本入ると静かだね。 || M:joy 秘密の�
 ! M:joy ここから、練習に抜けよ！ || N:sly 練習への近道に、しようか。
 umbrella-point | M 傘が倒れた！　あっち向き！ || N 行き先、傘任せにする？ || N:laugh 自分の家の方角だった。
 ! N:laugh 練習に行け、って傘だね。 || M:joy 傘も練習って言ってる！
-hands-free ~hot | M:focus 荷物、預けてきた！ | = | N:surprise 両手、空けたの？ || M:joy ナギも預けて！ || M:laugh お昼、両手で食べたくて！
-! M:joy うん！　練習するため！ || N:laugh ギターは練習で使うよ。
+day-free ~hot | M:focus 予定、空けてきた！ | = | N:surprise 今日一日、空けたの？ || M:joy ナギも空けて！ || M:laugh 夜までおしゃべりしたくて！
+! M:joy うん！　練習するため！ || N:laugh もう、練習用に空けてあるよ。
 glint | N:surprise 上の窓で何か光った。 || M:sly 見られてる……！ || N 窓ふきの人だった。
 ! M:joy 練習の合図だ、きっと！ || N:sly 見られる前に、練習だね。
-walk-fast ~near | N 今日、歩くの速いね。 | = | M:sly 気づいちゃった？ || N:focus 合わせるよ。どこまで？ || M:shy お手洗い、探してた！
+walk-fast ~near | N 今日、なんだか急いでるね。 | = | M:sly 気づいちゃった？ || N:focus 合わせるよ。どこまで？ || M:shy お手洗い、探してた！
 ! N:sly 練習、したいんでしょ。 || M:joy 練習するとこまで！
 street-sax #count | M:surprise あの人、こっちに会釈した！ || N:sly 次はそっち、って顔だね。 || N:joy 一曲聴いて、拍手したね。
 ! N:joy いい音だった。練習しよう。 || M:focus 受けて立つ！　練習だ！
@@ -85,7 +85,7 @@ silent-nod ~hot #signal | M …… | N …… | = | M:focus ……今日、だ�
 ! M:focus ……今日は、練習だよね。 || M:joy うん！　練習の日！
 star-tile #step | M:joy 星のタイル、三つ目！ || N 端までたどってみよう。 || M 星、噴水で終わってた！
 ! N:sly 四つ目は、練習のあとでね。 || M:joy ゴールは練習だよ！
-rain-check | N 晴れてきたね。 || M:joy 傘をしまって、出発！ || N もう一回、降ってきたね。
+rain-check | N 雲、どこかに行ったね。 || M:joy 今のうちに、出発！ || N もう戻ってきたね、雲。
 ! M:joy やった、練習日和だ！ || N:joy 練習まで、晴れてるといいね。
 note-hand ~near | M:sly 手、出して。 | N ……？ | = | N:surprise 矢印、描いた？ || M:joy その指のほうに行くよ！ || N:shy 指、曲げたら迷ったね。
 ! M:laugh 「練習」って書いちゃった！ || N:sly 練習を指してるね。

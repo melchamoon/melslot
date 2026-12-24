@@ -51,7 +51,7 @@ steam-heart | M:surprise 窓の曇りに矢印が！ || N:sly 外を指してる
 ! N:sly 練習に行く向き、だね。 || M:joy 矢印の先は、練習だ！
 three-taps ~near #tap | N:focus とん、とん。 | M:surprise ナギから！？ || M:focus とん、とん、たん！ | = | N:sly 決まりだね。 || N:joy おかわりの合図、通じた。
 ! N:shy 練習したいの、伝わった？ || M:joy うん！　練習に決まり！
-fast-eat ~near | N:doubt 今日、食べるの早いね。 || M:sly このあと、体力いるから！ || M:sad 食べすぎて動けない……
+fast-eat ~near | N:doubt 今日、飲むの早いね。 || M:sly このあと、体力いるから！ || M:sad 飲みすぎて動けない……
 ! M:joy 早く練習したいの！ || N:sly 練習する気だね。行こう。
 empty-seat | N 奥の席、予約の札がある。 || M:sly 誰が来るんだろ！ || N 家族連れだったね。楽しそう。
 ! M:joy 私たちは、練習の予約！ || N:sly さあね。私たちは、練習だよ。
@@ -79,9 +79,9 @@ water-ring | N 水の輪、三つ重なった。 || M:joy いいことある印�
 ! M:joy 練習で、音も重ねよ！ || N:joy いい練習に、なりそうだね。
 fork-point ~near | M:sly フォークの向き、あっちだ。 | = | N ついていく？ || M:joy 今日はフォークが隊長！ || M:laugh 隊長、下げられちゃった！
 ! M:joy うん！　練習に出発！ || N:laugh 隊長、練習に行きたいです。
-bag-ready ~near | N かばん、もう肩にかけてるね。 || M:joy 足もそわそわしてる！ || N:sly おかわり、来たよ。座ろう。
+bag-ready ~near | N 顔が、もう出かけてるね。 || M:joy 足もそわそわしてる！ || N:sly おかわり、来たよ。座ろう。
 ! M:smug 練習に行く気まんまん！ || N:laugh そわそわは、練習で出そう。
-whisper ~hot | N:shy ちょっと、近く来て。 | = | M:shy ……なに？ || N:sly このあと、つきあって。 || N:shy ……口、ソースついてるよ。
+whisper ~hot | N:shy ちょっと、近く来て。 | = | M:shy ……なに？ || N:sly このあと、つきあって。 || N:shy ……おかわり、もう一回だけ。
 ! N:shy 練習、しに行かない？ || M:joy 練習だね。もちろん！
 sugar | M 角砂糖、一個だけ転がった！ || N:focus 出口のほうに行ったね。 || N:laugh 拾って、おしまい。
 ! N:laugh 拾ったら、練習に行こうか。 || M:joy 私たちも出て、練習だ！
@@ -89,6 +89,6 @@ lamp | N 照明、少し暗くなった？ || M:sly これから何か始まる�
 ! M:joy 練習が始まる合図だ！ || N:sly 練習、かな。行こう。
 clock-diner | M:surprise えっ、もうこの時間！ || N:sly まだ間に合うよ。 | = | M:joy だよね！ || M:shy 時計、止まってた。
 ! N:sly 練習する時間、なくなるよ。 || N:joy 急げば、いっぱい練習できる。
-fryer ~near #potato | N 厨房で、いい音がしてる。 | = | M:focus 開演前の拍手みたい！ || N:sly 聞いてたら、動きたくなるね。 || M:joy まずポテト、冷めちゃうよ！
+fryer ~near #potato | N 厨房で、いい音がしてる。 | = | M:focus 開演前の拍手みたい！ || N:sly 聞いてたら、動きたくなるね。 || M:joy まずポテト、頼んじゃお！
 ! N:sly じゃあ、練習しておかないと。 || M:joy じゃあ練習で動こ！
 `;

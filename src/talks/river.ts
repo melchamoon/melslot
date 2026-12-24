@@ -76,9 +76,9 @@ call-name ~near | N:shy める。 | M なに？ | = | N:shy ……ううん。 |
 ! N:shy ……練習、したいな。 || N:shy ……うん。練習したい。
 bike-bell | N 自転車が、ちりんって。 || M:joy 出発の合図だ！ || N:laugh どいて、の合図だったね。
 ! M:joy 練習、いくよーって！ || N:joy 練習に向けて、出発。
-fog | M:surprise 向こう岸がぼんやりしてる！ || N 何か始まりそうだね。 || N 晴れたら、いつもの岸だった。
+fog | M:surprise 向こう岸がぼんやりしてる！ || N 何か始まりそうだね。 || M:shy 目をこすったら、いつもの岸！
 ! N:laugh 練習して、目を覚まそうか。 || M:joy 始まるのは、練習だよ！
-fold ~near | N 敷物、もうたたむの？ | = | M:sly 次の予定があるので！ || N:surprise 聞いてないよ。どこ？ || M:joy 反対側の土手でした！
+fold ~near | N 休憩、もうおしまい？ | = | M:sly 次の予定があるので！ || N:surprise 聞いてないよ。どこ？ || M:joy 反対側の土手でした！
 ! N:sly 予定、練習でしょ。 || M:laugh 練習！　今決めた！
 quiet-look ~near #signal | M …… | N …… | = | N:sly 今、指でリズム取ってたね。 || M:shy ばれた！　もう行こ！ || M:joy 川に合わせてただけ！
 ! M:shy ……ねえ、練習したくなった。 || N:laugh うん。練習で叩いて。
@@ -88,7 +88,7 @@ clouds-part | N 雲の切れ目から光が来た。 || M:joy 舞台みたい！
 ! M:joy 今だ！　練習しよ！ || N:focus 立つ前に、練習だね。
 last-throw ~near | M:focus 五回跳ねたら、行く！ || N:surprise ……五回。跳ねた。 || M:sad 二回だった！
 ! N:sly 跳ねなくても、練習はするよ。 || M:joy 約束どおり、練習だ！
-bag-up ~hot | N:sly めるの荷物、もう持ったよ。 | = | M:surprise 準備がいい！ || N:joy 待ちきれなくて。 || N:shy ……おやつ、出そうと思って。
+bag-up ~hot | N:sly 私は、もう行けるよ。 | = | M:surprise 準備がいい！ || N:joy 待ちきれなくて。 || N:shy ……おなか、すいてきて。
 ! N:shy 早く練習したいから。 || M:joy 私も！　練習しよ！
 song-river #hum | M:joy 川の歌、作った！ || N:sly 続きは、歩きながら？ || N 二番で終わったね。いい曲。
 ! N:joy 練習して、完成させよう。 || M:joy ううん、練習しながら！

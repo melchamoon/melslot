@@ -50,14 +50,14 @@ first-visit | N 初めて来た日も、散らかってたね。 | = | M:smug �
 export const rare = `
 rattle | M:surprise 窓、かたかた言ってる。 || N 風が誘いに来たのかな。 | = | M:joy お出かけだ！ || N:laugh 窓枠、ゆるんでただけだね。
 ! N:sly 練習しよう、って聞こえる。 || N:joy 行き先は、練習でどう？
-bear-bag ~near #plush | N くまがかばん持ってる。 || M:sly 行く気だ、この子！ || M:laugh 昨日の私が持たせてた！
+bear-bag ~near #plush | N くまが、座って待ってるよ。 || M:sly 行く気だ、この子！ || M:laugh 昨日の私が座らせてた！
 ! M:joy 練習について来る気だ！ || N:laugh じゃあ、一緒に練習だね。
-sign ~near #signal | M:sly うさぎの耳、曲げたら合図ね。 | = | N:sly ……曲がってる。 || M:joy 今日だよ、ナギ！ || N:laugh 寝相で曲がっただけみたい。
+sign ~near #signal | M:sly 窓が光ったら合図ね。 | = | N:sly ……光ってる。 || M:joy 今日だよ、ナギ！ || N:laugh ただの、いいお天気だったね。
 ! M:joy じゃあ、今すぐ練習だ！ || N:joy うん。今日は、練習の日。
 shoes ~near | N:doubt もう靴、持ってきてるの？ || M:joy いつでも出られるように！ || M:sly 履いてみただけ！
 ! M:joy 練習に行きたくて！ || N:sly それなら、今から練習だね。
-light | N 夕日、こっちまで来たね。 || M:joy 追いかけよっか！ || N ここで見るのも、いいね。
-! M:joy 夕日が「練習しなよ」って！ || N:joy うん。追いかけて、練習へ。
+light | N 日なた、こっちまで来たね。 || M:joy 追いかけよっか！ || N ここで見るのも、いいね。
+! M:joy お日さまが「練習しなよ」って！ || N:joy うん。追いかけて、練習へ。
 calendar ~near | M:sly カレンダー、今日に丸ついてる。 | = | N 何の日？ || M:joy これから決める日！ || M:laugh ごみの日だった！
 ! M:joy ふたりで練習する日！ || N:joy じゃあ、練習の日にしよう。
 drop | N 床で何か光ってる。 || M:surprise 探してたピックだ！ || N:joy 見つかってよかったね。
