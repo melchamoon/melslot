@@ -69,11 +69,13 @@ async function selectTool(page: Page, music?: MusicOptions) {
   if (music) {
     const model = page.getByRole("button", { name: /^モード選択ツールを開く/ });
     await model.waitFor();
-    // Helium can generate both lengths in the Japanese music UI.
-    if (!(await model.innerText()).includes("ヘリウム")) {
+    // Helium can generate both lengths in the Japanese music UI. The menu
+    // has spelled its name both ways.
+    const helium = /ヘリウム|Helium/;
+    if (!helium.test(await model.innerText())) {
       await model.click();
-      await page.getByRole("menuitemradio", { name: /ヘリウム/ }).click();
-      await expect(model).toContainText("ヘリウム");
+      await page.getByRole("menuitemradio", { name: helium }).click();
+      await expect(model).toContainText(helium);
     }
   }
   const selected = page.getByRole("button", {
