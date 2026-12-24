@@ -1,5 +1,5 @@
 import { element } from "../dom.ts";
-import { drawing } from "../picture-quality.ts";
+import { drawing, visible } from "../picture-quality.ts";
 import { drawsInSoftware } from "./gl.ts";
 import { glyphMaker, glyphsOf, loadFonts, type GlyphName } from "./glyphs.ts";
 import { clamp } from "./math.ts";
@@ -47,7 +47,12 @@ async function prepare(gl: WebGL2RenderingContext) {
   const [renderer] = await Promise.all([createRenderer(gl), loadFonts()]);
   if (!renderer || own !== build) return;
   const { stage, add, frame } = renderer;
-  const timing = (clock = pace(gl, () => drawing.quality));
+  const density = () => canvas.width / (across || canvas.width);
+  const timing = (clock = pace(
+    gl,
+    () => drawing.quality,
+    () => visible / density(),
+  ));
   const { shape, close } = glyphMaker();
   const made = new Set<GlyphName>();
   const next = () =>
@@ -77,7 +82,7 @@ async function prepare(gl: WebGL2RenderingContext) {
         render(
           time,
           calm,
-          calm && drawing.quality === "auto" ? 1 : timing.scale,
+          calm && drawing.quality !== "light" ? 1 : timing.scale,
         );
       ready.set(name, draw);
       // The driver finishes its programs on their first use. Use them now

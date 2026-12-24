@@ -1,6 +1,6 @@
 // One canvas of the glass with its world. The stages in the sky fill the glass
 // with it, and DUAL BONUS lays it over the film.
-import { drawing } from "../picture-quality.ts";
+import { drawing, visible } from "../picture-quality.ts";
 import type { Words } from "./faces.ts";
 import { pressed } from "./press.ts";
 import * as sound from "./sound.ts";
@@ -17,7 +17,9 @@ let losses = 0;
 function fit(painter: Painter, room: HTMLElement, quality: number) {
   const across = room.clientWidth;
   const wide = (density: number) => Math.min(1280, across * density || 780);
-  painter.resize(wide(Math.min(2.5, devicePixelRatio) * quality));
+  const density = Math.min(2.5, devicePixelRatio);
+  const least = drawing.quality === "high" ? Math.min(visible, density) : 0;
+  painter.resize(wide(Math.max(density * quality, least)));
 }
 /** Canvases between two stages, by whether the page behind stays in sight. */
 const resting = new Map<boolean, HTMLCanvasElement>();
@@ -74,7 +76,7 @@ export function openGlass(
   layer.prepend(canvas);
   let paced = 1;
   const wanted = () =>
-    ({ auto: paced, high: 1, light: smallest })[drawing.quality];
+    ({ auto: paced, high: paced, light: smallest })[drawing.quality];
   let quality = wanted();
   // The layer fills its parent, and has no size while it is still hidden.
   const room = layer.parentElement ?? layer;
@@ -100,8 +102,8 @@ export function openGlass(
       const gap = now - clock;
       clock = now;
       slow = Math.max(0, slow + (gap > 26 && gap < 200 ? 1 : -0.5));
-      if (drawing.quality !== "auto") slow = 0;
-      if (slow > 24 && paced > smallest) {
+      const least = { auto: smallest, high: 0.75, light: 1 }[drawing.quality];
+      if (slow > 24 && paced > least) {
         slow = 0;
         paced *= 0.75;
       }

@@ -253,7 +253,7 @@ await test("文字の輪郭からの距離を画素より細かく測り、WebGL
     }
 });
 
-function driver(quality?: () => Quality) {
+function driver(quality?: () => Quality, sharp?: () => number) {
   let finished = false;
   let fences = 0;
   const clock = pace(
@@ -272,6 +272,7 @@ function driver(quality?: () => Quality) {
       flush: () => undefined,
     },
     quality,
+    sharp,
   );
   // Sends a frame that takes the driver a while, and waits for it.
   function frame(start: number, takes: number) {
@@ -356,22 +357,30 @@ await test("遅い端末では間に合う解像度に落ち着き、上げ直�
   assert.equal(late, tries * 3);
 });
 
-await test("高画質モードと軽量モードは、描画の速さによらず解像度を変えない", () => {
+await test("高画質モードは見分けられない画素だけを減らし、軽量モードは変えない", () => {
   let quality: Quality = "auto";
-  const { clock, frame } = driver(() => quality);
+  let sharp = 1;
+  const { clock, frame } = driver(
+    () => quality,
+    () => sharp,
+  );
   let now = 0;
   const run = (frames: number, takes: number) => {
     for (let i = 0; i < frames; i++) now = frame(now, takes);
   };
-  for (const [fixed, scale] of [
-    ["high", 1],
-    ["light", 0.5],
+  for (const [fixed, limit, slow, fast] of [
+    // The screen has no pixels to spare.
+    ["high", 1, 1, 1],
+    ["high", 0.9, 0.9, 1],
+    ["high", 0.7, 0.8, 1],
+    ["light", 0.7, 0.5, 0.5],
   ] as const) {
     quality = fixed;
-    for (const takes of [40, 5]) {
-      run(500, takes);
-      assert.equal(clock.scale, scale);
-    }
+    sharp = limit;
+    run(500, 40);
+    assert.equal(clock.scale, slow);
+    run(5000, 5);
+    assert.equal(clock.scale, fast);
   }
   // Neither mode leaves a trace on the automatic choice.
   quality = "auto";

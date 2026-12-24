@@ -27,8 +27,14 @@ type Fences = Pick<
  * waits for the one before it, and the resolution drops when that keeps taking
  * too long. It comes back step by step, since another page may have kept the
  * chip busy for a while. The next title starts from the resolution that worked.
+ * In high quality the picture only gives up what nobody can see.
  */
-export function pace(gl: Fences, quality: () => Quality = () => "auto") {
+export function pace(
+  gl: Fences,
+  quality: () => Quality = () => "auto",
+  /** The resolution below which the eye would notice. */
+  sharp = () => 1,
+) {
   let level = 0;
   let pending: { sync: WebGLSync; since: number; late: boolean } | undefined;
   let strikes = 0;
@@ -44,7 +50,7 @@ export function pace(gl: Fences, quality: () => Quality = () => "auto") {
     // Try less often, or a slow chip would stutter again and again.
     if (trial) needed = Math.min(longest, needed * 2);
     trial = false;
-    level = Math.min(scales.length - 1, level + 1);
+    level = Math.min(quality() === "high" ? 1 : scales.length - 1, level + 1);
   }
   function punctual() {
     if (++inTime >= steady) strikes = 0;
@@ -58,7 +64,8 @@ export function pace(gl: Fences, quality: () => Quality = () => "auto") {
     get scale() {
       const chosen = quality();
       if (chosen === "auto") return scales[level];
-      return chosen === "high" ? 1 : smallest;
+      if (chosen === "light") return smallest;
+      return Math.max(scales[Math.min(level, 1)], Math.min(1, sharp()));
     },
     /** A few late frames spread over many titles are no reason to drop. */
     begin() {
@@ -71,14 +78,14 @@ export function pace(gl: Fences, quality: () => Quality = () => "auto") {
       const done =
         gl.getSyncParameter(pending.sync, gl.SYNC_STATUS) === gl.SIGNALED;
       if (done || waited > patience) {
-        if (done && !pending.late && quality() === "auto") punctual();
+        if (done && !pending.late && quality() !== "light") punctual();
         gl.deleteSync(pending.sync);
         pending = undefined;
         return false;
       }
       if (waited > slow && !pending.late) {
         pending.late = true;
-        if (quality() === "auto") late();
+        if (quality() !== "light") late();
       }
       return true;
     },
