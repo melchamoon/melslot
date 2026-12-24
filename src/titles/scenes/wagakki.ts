@@ -107,6 +107,7 @@ export const wagakki: Scene = {
             color: "#ffb040",
             alpha: 0.1 + 0.18 * span(t, finished, finished + 0.1),
           },
+          covered: (_, i) => covering(t, start + i) === 1,
         });
         stage.letters(line, gilded, {
           motion(letter, i) {

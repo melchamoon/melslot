@@ -205,10 +205,11 @@ export const dualDrive: Scene = {
             return alpha ? together(motion(letter, i), { alpha }) : undefined;
           };
         // The gold spreads from the middle of the words to their ends.
-        const gilding = share((x) => {
+        const gilt = (x: number) => {
           const at = awakening + 0.012 * Math.abs(x);
           return span(t, at, at + 0.09);
-        });
+        };
+        const gilding = share(gilt);
 
         if (formed < 1) {
           stage.halo(line, {
@@ -244,8 +245,16 @@ export const dualDrive: Scene = {
           sweep,
           shadow: { color: "#10060a", alpha: 0.7 },
           halo: { color: word.halo, alpha: 0.28 + 0.12 * force },
+          covered: ({ x }) => gilt(x) === 1,
         });
-        stage.letters(line, word.gilded, { ...out, motion: gilding, sweep });
+        // Fades later than the rest, for no steel shows through it any more.
+        const alpha = 1 - (1 - out.alpha) ** 1.5;
+        stage.letters(line, word.gilded, {
+          ...out,
+          alpha,
+          motion: gilding,
+          sweep,
+        });
       }
     }
 

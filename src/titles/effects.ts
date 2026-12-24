@@ -275,13 +275,15 @@ export function rising(
 type Lit = Finish & {
   shadow: Pick<Aura, "color" | "alpha"> & { spread?: Range };
   halo?: Pick<Aura, "color" | "alpha"> & { spread?: Range };
+  /** Whether other metal lies all over a letter, which then casts only light. */
+  covered?: (letter: Letter, i: number) => boolean;
 };
 /** Letters with the shadow they cast and the light they give off. */
 export function solid(
   stage: Stage,
   line: readonly Letter[],
   metal: Metal,
-  { shadow, halo, ...look }: Lit,
+  { shadow, halo, covered, ...look }: Lit,
 ) {
   const { motion, group, skew, alpha = 1 } = look;
   const place = { group, skew };
@@ -305,5 +307,9 @@ export function solid(
       ...halo,
       alpha: (halo.alpha ?? 1) * alpha,
     });
-  stage.letters(line, metal, look);
+  stage.letters(line, metal, {
+    ...look,
+    motion: (letter, i) =>
+      covered?.(letter, i) ? undefined : motion ? motion(letter, i) : {},
+  });
 }
