@@ -4,6 +4,7 @@ import {
   judge,
   labels,
   layersByPress,
+  pictureTime,
   rateOf,
 } from "../tools/performance/analyze.ts";
 import { calibrate, phone, phoneTime } from "../tools/performance/device.ts";
@@ -251,6 +252,50 @@ await test("止まる・コマ落ち・余裕がない・滑らかを数値で�
   assert.equal(Math.round(rateOf(costs)), 60);
 });
 
+/** A picture whose pixels take that many times as long as the reference. */
+const tries = (share: number) => ({
+  whole: Array<number>(6).fill(share * 1000 + 50),
+  bare: Array<number>(6).fill(50),
+  reference: Array<number>(6).fill(1000),
+});
+
+await test("GPU の時間は最速の回で測り、同じ描画でありえない速さの回は数えない", () => {
+  const load = 1e8;
+  const right = phoneTime(2 * load);
+  const { whole, bare, reference } = tries(2);
+  assert.equal(pictureTime({ tries: { whole, bare, reference }, load }), right);
+  // Others on the same chip slow some tries down.
+  const busy = [9000, 4000, ...whole.slice(2)];
+  assert.equal(
+    pictureTime({ tries: { whole: busy, bare, reference }, load }),
+    right,
+  );
+  // The clock of a virtual chip sometimes stands still.
+  for (const broken of [0, 1]) {
+    const spoil = (all: number[]) => [broken, ...all.slice(1)];
+    assert.equal(
+      pictureTime({
+        tries: {
+          whole: spoil(whole),
+          bare: spoil(bare),
+          reference: spoil(reference),
+        },
+        load,
+      }),
+      right,
+    );
+  }
+  const none = Array<number>(6).fill(0);
+  assert.equal(
+    pictureTime({ tries: { whole, bare: none, reference }, load }),
+    phoneTime(2.05 * load),
+  );
+  assert.equal(
+    pictureTime({ tries: { whole, bare, reference: none }, load }),
+    undefined,
+  );
+});
+
 await test("合成の塗りと GPU の描画を、その前に押した操作の区間へ分ける", () => {
   const frame = (at: number, screens: number) => ({
     at,
@@ -262,9 +307,10 @@ await test("合成の塗りと GPU の描画を、その前に押した操作の
     action,
     at: i * 100,
   }));
-  const drawing = (at: number, effort: number, place = "skyView") => ({
+  const drawing = (at: number, share: number, place = "skyView") => ({
     at,
-    effort,
+    tries: tries(share),
+    load: 1e8,
     place,
     width: 885,
     height: 498,
@@ -274,9 +320,11 @@ await test("合成の塗りと GPU の描画を、その前に押した操作の
     frames: [frame(10, 2), frame(50, 4), frame(60, 3), frame(250, 9)],
     drawings: [
       [],
-      [drawing(20, 2e8), drawing(21, 6e8, "title")],
-      [drawing(70, 2e8), drawing(71, 6e8, "title")],
-      [drawing(150, 2e8)],
+      [drawing(20, 2), drawing(21, 6, "title")],
+      [drawing(70, 2), drawing(71, 6, "title")],
+      // One canvas without a time leaves the whole moment out.
+      [drawing(72, 2), { ...drawing(73, 6, "title"), tries: tries(NaN) }],
+      [drawing(150, 2)],
     ],
   });
   const drawn = (typical: number, high: number, name: string, ms: number) => ({

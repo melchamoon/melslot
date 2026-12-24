@@ -4,8 +4,10 @@
 export interface Drawing {
   /** Milliseconds on the clock of the page. */
   at: number;
-  /** Multiply-adds of the reference shader that take as long. */
-  effort: number;
+  /** Nanoseconds that each try took: whole, without its pixels, and the reference. */
+  tries: { whole: number[]; bare: number[]; reference: number[] };
+  /** Multiply-adds of the reference shader. */
+  load: number;
   width: number;
   height: number;
   place: string;
@@ -101,10 +103,7 @@ export function replayDrawings() {
   }
   let reference: WebGL2RenderingContext | undefined;
 
-  /**
-   * Milliseconds that the chip takes to draw something. Work that overlaps
-   * counts twice and others take their share, so the quickest of six counts.
-   */
+  /** Nanoseconds that the chip takes to draw something, six times over. */
   function timed(gl: WebGL2RenderingContext, times: number, draw: () => void) {
     const { TIME_ELAPSED_EXT: elapsed } = gl.getExtension(
       "EXT_disjoint_timer_query_webgl2",
@@ -125,7 +124,7 @@ export function replayDrawings() {
         found.push(Number(gl.getQueryParameter(query, gl.QUERY_RESULT)));
         gl.deleteQuery(query);
       }
-      return Math.min(...found) / 1e6 / times;
+      return found.map((all) => all / times);
     };
   }
   async function replay(
@@ -153,10 +152,14 @@ export function replayDrawings() {
     // Leave the canvas as the game has drawn it.
     again(true);
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
-    const pixels = Math.max(0, (await painted()) - (await fixed()));
     return {
       at,
-      effort: (pixels / (await computed())) * side * side * rounds * 16,
+      tries: {
+        whole: await painted(),
+        bare: await fixed(),
+        reference: await computed(),
+      },
+      load: side * side * rounds * 16,
       width,
       height,
       place:

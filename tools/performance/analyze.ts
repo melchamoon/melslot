@@ -221,21 +221,44 @@ function lostFrames(
   return stops + all * (1 - (rateOf(costs) * refresh) / 1000);
 }
 
+/**
+ * The quickest try counts, because others take their share of the chip. The
+ * virtual chip of the runners now and then reports next to nothing for the
+ * same work. Such a try is no measurement.
+ */
+function quickest(tries: readonly number[]) {
+  const usual = quantile(tries, 0.5);
+  if (!usual) return undefined;
+  return Math.min(...tries.filter((one) => one > usual / 4));
+}
+/** Milliseconds the phone takes for a picture, unless the clock has failed. */
+export function pictureTime({ tries, load }: Pick<Drawing, "tries" | "load">) {
+  const { whole, bare, reference } = tries;
+  const [all, unit] = [quickest(whole), quickest(reference)];
+  if (!all || !unit) return undefined;
+  // Without its pixels, a picture can be too quick for the clock.
+  const pixels = Math.max(0, all - (quickest(bare) ?? 0));
+  return phoneTime((pixels / unit) * load);
+}
 /** What the canvases take for one picture on the phone. */
 function chipTime(moments: readonly Drawing[][]) {
-  const drawn = moments.filter((canvases) => canvases.length);
+  const drawn = moments.flatMap((all) => {
+    const timed = all.flatMap(({ place, width, height, ...one }) => {
+      const time = pictureTime(one);
+      const name = `${place} ${width}×${height}`;
+      return time === undefined ? [] : [{ name, ms: time }];
+    });
+    // A moment only counts with all of its canvases.
+    return all.length && timed.length === all.length ? [timed] : [];
+  });
   if (!drawn.length) return undefined;
   const canvases = new Map<string, number[]>();
-  for (const { place, width, height, effort } of drawn.flat()) {
-    const name = `${place} ${width}×${height}`;
-    canvases.set(name, [...(canvases.get(name) ?? []), phoneTime(effort)]);
-  }
+  for (const { name, ms } of drawn.flat())
+    canvases.set(name, [...(canvases.get(name) ?? []), ms]);
   const [canvas] = [...canvases]
     .map(([name, all]) => ({ name, ms: quantile(all, 0.5) }))
     .toSorted((a, b) => b.ms - a.ms);
-  const totals = drawn.map((all) =>
-    all.reduce((sum, { effort }) => sum + phoneTime(effort), 0),
-  );
+  const totals = drawn.map((all) => all.reduce((sum, { ms }) => sum + ms, 0));
   return { ...cost(totals), canvas };
 }
 
