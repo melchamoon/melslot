@@ -132,6 +132,7 @@ gh run download <ID> --pattern 'failure-diagnostics-*' --dir tmp/diagnostics
 - `page-<n>.png`：失敗時の画面。
 
 Firefox のテストでは `AudioContext.outputLatency` を音声サーバーに問い合わせず 0 として返します（[fixture](/e2e/diagnostics.ts)）。
+`getOutputTimestamp()` もブラウザの内部で同じ値を読むので、遅延 0 の時刻を返します。
 Firefox 163 以前は Linux と PulseAudio の環境でこの値を読むとページが固まることがあり（Mozilla Bug 2087988、164 で修正）、CI で90秒の時間切れになっていました。
 Playwright が同梱する Firefox が 164 以降になったら外します。
 

@@ -96,7 +96,8 @@ export function watchPage({
   if (!Base) return;
   // Firefox before 164 can deadlock on Linux with PulseAudio while the page
   // reads the output latency (Mozilla bug 2087988). Firefox tests read 0
-  // instead, without asking the audio server.
+  // instead, without asking the audio server. The output timestamp asks for the
+  // same latency inside the browser, past the getter below.
   let owner: object | null = Base.prototype;
   while (owner && !Object.getOwnPropertyDescriptor(owner, "outputLatency"))
     owner = Object.getPrototypeOf(owner);
@@ -112,6 +113,10 @@ export function watchPage({
       },
     });
   }
+  if (zeroLatency)
+    Base.prototype.getOutputTimestamp = function (this: AudioContext) {
+      return { contextTime: this.currentTime, performanceTime: now() };
+    };
   window.e2eAudioContexts = contexts;
   window.AudioContext = class extends Base {
     constructor(options?: AudioContextOptions) {
