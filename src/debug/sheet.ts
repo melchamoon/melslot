@@ -15,16 +15,19 @@ let opener: HTMLElement | null = null;
 
 // A sheet covers the tiles, which keep their place underneath. The tabs stay
 // in reach. Reserving leaves it open, so the same conditions can run again.
-// After a reload the keys stay with the cabinet, so the caller names the button
-// that gets the focus back.
-export function openSheet(id: SheetId, title: string, from?: HTMLElement) {
-  if (from) opener = from;
-  else if (document.activeElement instanceof HTMLElement && $(id).hidden)
-    opener = document.activeElement;
+// The caller names the button that gets the focus back, because Safari does not
+// focus a button on a click. After a reload the keys stay with the cabinet.
+export function openSheet(
+  id: SheetId,
+  title: string,
+  from: HTMLElement,
+  { focus = true } = {},
+) {
+  opener = from;
   for (const other of ids) $(other).hidden = other !== id;
   $(id + "Title").textContent = title;
   $("debugMain").inert = true;
-  if (!from) element(".sheet-back", $(id)).focus({ preventScroll: true });
+  if (focus) element(".sheet-back", $(id)).focus({ preventScroll: true });
 }
 export function closeSheet({ refocus = true } = {}) {
   const open = ids.some((id) => !$(id).hidden);

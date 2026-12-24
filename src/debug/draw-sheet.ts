@@ -241,7 +241,12 @@ export function setupDrawSheet(
     const { data } = describe(tile.flag, readDraft(form));
     reserve(tile, data);
   };
-  function open(next: Tile, details?: Draft, from?: HTMLElement) {
+  function open(
+    next: Tile,
+    details: Draft | undefined,
+    from: HTMLElement,
+    focus = true,
+  ) {
     tile = next;
     show(next.flag, details);
     const { plan } = describe(next.flag, details);
@@ -250,7 +255,7 @@ export function setupDrawSheet(
       (startsAtLever(next.flag, plan)
         ? "遊技をリセットし、次のレバーから指定した場面を始めます。"
         : "遊技をリセットし、指定した状態へすぐに移ります。");
-    openSheet("drawSheet", next.label, from);
+    openSheet("drawSheet", next.label, from, { focus });
   }
   const visible = () => !$("drawSheet").hidden;
   const last = remembered("sheet", () =>
@@ -263,9 +268,10 @@ export function setupDrawSheet(
     const button = document.querySelector<HTMLElement>(
       `[data-edit="${opened.key}"]`,
     );
-    open(opened, describe(opened.flag, draft).data, button ?? $("debugPanel"));
+    const { data } = describe(opened.flag, draft);
+    open(opened, data, button ?? $("debugPanel"), false);
   }
-  return (next: Tile) => {
+  return (next: Tile, from: HTMLElement) => {
     if (!hasConditions(next)) return;
     part = "開始";
     const waiting = reserved();
@@ -274,6 +280,7 @@ export function setupDrawSheet(
       waiting.tile?.key === next.key && waiting.details
         ? waiting.details
         : (lastDetails(next.key) ?? presetOf(next)),
+      from,
     );
   };
 }

@@ -120,7 +120,11 @@ export function setupTalks(
       box.append(image);
     }
   }
-  function open(talk: Talk, from?: HTMLElement, ending?: string) {
+  function open(
+    talk: Talk,
+    from: HTMLElement,
+    { ending, focus }: { ending?: string; focus?: boolean } = {},
+  ) {
     shown = talk;
     $("talkId").textContent = talk.id;
     const [usual, ...routes] = talkRoutes(talk);
@@ -133,7 +137,7 @@ export function setupTalks(
     $("talkChoice").hidden = choices.length < 2;
     if (ending) segment("talkEnding").value = ending;
     lines();
-    openSheet("talkSheet", talkLabel(talk), from);
+    openSheet("talkSheet", talkLabel(talk), from, { focus });
   }
   $("talkEndings").onchange = lines;
   const plain = (talk: Talk): TalkRequest => ({ id: talk.id, route: "" });
@@ -170,7 +174,9 @@ export function setupTalks(
     );
     play.innerHTML = icon("films");
     play.title = "複製した台で再生";
-    const more = button("talk-key", label + "の台詞とオチ", () => open(talk));
+    const more = button("talk-key", label + "の台詞とオチ", () =>
+      open(talk, more),
+    );
     more.innerHTML = icon("run");
     more.title = "台詞とオチを見て予約";
     item.append(main, play, more);
@@ -219,7 +225,8 @@ export function setupTalks(
     candidates();
   }
   const opened = kept.id && talks.get(kept.id);
-  if (opened) open(opened, $("tab-talk"), kept.ending);
+  if (opened)
+    open(opened, $("tab-talk"), { ending: kept.ending, focus: false });
   let last: string | undefined;
   return {
     // Start from the conversations of the place on screen. A group chosen by

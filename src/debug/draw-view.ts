@@ -58,10 +58,11 @@ export function setupDraw(
   for (const button of panel.querySelectorAll<HTMLElement>("[data-edit]"))
     button.onclick = () => {
       const tile = tiles.get(button.dataset.edit ?? "");
-      if (tile) edit(tile);
+      if (tile) edit(tile, button);
     };
-  $("editNext").onclick = () => {
-    if (booking.tile) edit(booking.tile);
+  const editNext = $("editNext");
+  editNext.onclick = () => {
+    if (booking.tile) edit(booking.tile, editNext);
   };
   $("undoReset").onclick = () => booking.undo();
   $("cancelFlag").onclick = () => {
