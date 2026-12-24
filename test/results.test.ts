@@ -60,8 +60,8 @@ await test("上位CZを経ても同じATとして集計し、結果を直近10�
     assert(run);
     assert(run.upper);
     assert.equal(run.chain, 1);
-    // LIVE JUDGE adds two paid games, and the upper CZ result adds one.
-    assert.equal(run.games, 76);
+    // The confirmed card and the upper CZ result add one paid game each.
+    assert.equal(run.games, 75);
     assert.equal(run.paid, 106);
   }
   assert.equal(s.lives.length, 10);

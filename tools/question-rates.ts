@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { borrow, initial, start, stop } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { inPractice } from "../src/engine/practice.ts";
 import { questionKind, questionRate } from "../src/question-color.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
@@ -30,6 +30,7 @@ for (const setting of [1, 2, 3, 4, 5, 6] as const) {
   }
 
   for (let i = 0; i < games; i++) {
+    openJudge(s);
     if (s.judge?.step === "ready") assert(decideJudge(s, random));
     borrow(s);
     assert(start(s, "", random));

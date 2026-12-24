@@ -1,4 +1,4 @@
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { malformed, snapshot } from "./support.ts";
 import { isFlag } from "../src/engine/rules.ts";
 import { test } from "node:test";
@@ -15,6 +15,7 @@ await test("全フラグを含む遊技を途中で引き継いでも抽選と�
   };
   const queue = Object.keys(flags).filter(isFlag);
   for (let n = 0; n < 2500; n++) {
+    openJudge(s);
     if (s.judge?.step === "ready") assert(decideJudge(s, rng));
     borrow(s);
     const flag = s.judge || s.amount ? "" : queue.shift() || "";

@@ -1,4 +1,5 @@
 import { needsMedals } from "./engine/medals.ts";
+import { awaitsJudge } from "./engine/live-judge.ts";
 import { hasBetResult } from "./engine/results.ts";
 import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
@@ -10,6 +11,7 @@ export function buttonAction(
 ) {
   if (reveal) return "wait";
   if (movie) return "skip";
+  if (awaitsJudge(s)) return "open";
   if (s.judge?.step === "ready") return "judge";
   if (s.spin) return "stop";
   if (needsMedals(s)) return "credit";
@@ -18,6 +20,7 @@ export function buttonAction(
 }
 const labels = {
   wait: "演出中",
+  open: "LIVE JUDGE 開始",
   judge: "LIVE JUDGE 7揃い",
   skip: "演出をスキップ",
   stop: "リール停止",
@@ -59,7 +62,7 @@ export function feedback(s: GameState, mode: "stop" | "lever" | "bet" | "win") {
 // click so it cannot also stop the first reel.
 export function bindCabinetControl(button: HTMLButtonElement, play: Action) {
   const canPull = () =>
-    ["start", "replay", "judge"].includes(button.dataset.action ?? "");
+    ["start", "replay", "open", "judge"].includes(button.dataset.action ?? "");
   let press: { id: number; y: number } | null = null,
     dragged = false;
   const reset = () => {

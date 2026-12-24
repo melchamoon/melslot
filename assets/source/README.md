@@ -50,19 +50,21 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 日常ステージ・特訓場と課題曲の BGM 5 点
+## 日常ステージ・特訓場・課題曲と LIVE JUDGE 前の BGM 6 点
 
 Gemini で生成したインスト曲のメイン部分を16小節（64拍）に編集し、44.1kHzのステレオMP3として `public/audio/` に配置します。ゲーム内の曲名とテンポは引き継ぎます。
+「開演前のロック」は、ボーナス確定の画面から LIVE JUDGE を開くレバーまで流す曲です。8小節を2回繰り返して16小節にしています。
 「三日月の帰り道」は旧題「三日月アーケード」から曲名だけを改めたもので、音源とテンポは変えていません。
 生成時の原本は `assets/source/bgm/` に保管し、編集済みのループだけを非公開リポジトリで管理します。
 
-| 曲名                 | 原本                    | 配布用ファイル   | BPM | ループ時間 |
-| -------------------- | ----------------------- | ---------------- | --- | ---------- |
-| 三日月の帰り道       | `normal-gemini.mp3`     | `normal.mp3`     | 120 | 32.00秒    |
-| 星屑スネア           | `songDrum-gemini.mp3`   | `songDrum.mp3`   | 156 | 24.62秒    |
-| 群青リフレイン       | `songGuitar-gemini.mp3` | `songGuitar.mp3` | 174 | 22.07秒    |
-| 彗星ユニゾン         | `songDuo-gemini.mp3`    | `songDuo.mp3`    | 186 | 20.65秒    |
-| ないしょのリハーサル | `training-gemini.mp3`   | `training.mp3`   | 144 | 26.67秒    |
+| 曲名                 | 原本                    | 配布用ファイル   | BPM    | ループ時間 |
+| -------------------- | ----------------------- | ---------------- | ------ | ---------- |
+| 三日月の帰り道       | `normal-gemini.mp3`     | `normal.mp3`     | 120    | 32.00秒    |
+| 星屑スネア           | `songDrum-gemini.mp3`   | `songDrum.mp3`   | 156    | 24.62秒    |
+| 群青リフレイン       | `songGuitar-gemini.mp3` | `songGuitar.mp3` | 174    | 22.07秒    |
+| 彗星ユニゾン         | `songDuo-gemini.mp3`    | `songDuo.mp3`    | 186    | 20.65秒    |
+| ないしょのリハーサル | `training-gemini.mp3`   | `training.mp3`   | 144    | 26.67秒    |
+| 開演前のロック       | `judgeIntro-gemini.mp3` | `judgeIntro.mp3` | 144.98 | 26.49秒    |
 
 長いイントロや終止の余韻を除き、拍を合わせて切り出します。ループの継ぎ目は短いクロスフェードで調整し、編集中の原本と中間ファイルは配布しません。
 
@@ -71,9 +73,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 135 点
+## 効果音 130 点
 
-`assets/source/se/` のうち 122 点を `assets/cabinet.sfx` の 122 音に収めます。
+`assets/source/se/` のうち 117 点を `assets/cabinet.sfx` の 117 音に収めます。
 旧確定音と未採用の 13 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -207,7 +209,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 69 点
+### 自作の効果音 66 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
@@ -248,10 +250,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `session-stop-two.mp3`    | `cz-stop_a1.wav`   | セッションの第2停止                            |
 | `session-stop-three.mp3`  | `cz-stop_a2.wav`   | セッションの第3停止                            |
 | `part-clear.mp3`          | `part_b.wav`       | セッションのパート突破                         |
-| `judge-start.mp3`         | `judge_a.wav`      | LIVE JUDGE の開始                              |
-| `judge-stop-one.mp3`      | `judge_stop1.wav`  | LIVE JUDGE の第1停止                           |
-| `judge-stop-two.mp3`      | `judge_stop2.wav`  | LIVE JUDGE の第2停止                           |
-| `judge-stop-three.mp3`    | `judge_stop3.wav`  | LIVE JUDGE の第3停止                           |
+| `judge-start.mp3`         | `judge-bolt.wav`   | LIVE JUDGE を始めるレバー                      |
 | `rainbow-cut.mp3`         | `rainbow_a.wav`    | ST の復活技の虹カット                          |
 | `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                                   |
 | `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の題字                          |

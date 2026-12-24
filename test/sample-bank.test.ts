@@ -141,13 +141,7 @@ const checksums = {
   czStop3: "177309f96ac8dfc981ada1d2990154bcbdeabe9d4f425de42f014cbd9e9bdef9",
   partClear: "42aa444ebf3374c3e18af0b115d4a7f72d8a14768689340cbd2215cad6a77fde",
   judgeStart:
-    "f141332e0278757e269ea169108d2cf618bc2a147d5d030698a6e8321e8bf5fe",
-  judgeStop1:
-    "140ee82d65d48beab6949921d7b4c1ce2b7ba888dcf52719f6d5f1809c57bf48",
-  judgeStop2:
-    "2cc85f3ce1ae5e393be5c304b048da765b20133df32276898386cf414f261482",
-  judgeStop3:
-    "1e5f55a887859d804aa6412a7ad9b97722bc8382ba8089f47481d727a4849284",
+    "6bc7f96434fdf3b1b5850165f2e7273e547c8854b42c45c52040be425a6e44be",
   rainbowCut:
     "25299d1705eba53cbcdd5aab774a7949137e20440863966d594448f909f2f029",
   victory: "43c7e5976458864af13711c0c0adcd3534a2fa8747ed0807a35c0ba11fc1500c",
@@ -265,9 +259,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ120音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ117音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 120);
+  assert.equal(bank.size, 117);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {

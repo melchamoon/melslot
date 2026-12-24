@@ -440,7 +440,7 @@ export function setupDebug(host: Cabinet) {
     return auto.delay(s, speed(), {
       ...pace,
       movie: blockingMovie(),
-      recap: s.resultBet || !$("recap").hidden,
+      recap: s.resultBet || s.judge?.step === "ready" || !$("recap").hidden,
     });
   }
 
@@ -452,6 +452,12 @@ export function setupDebug(host: Cabinet) {
       return kind === "bonus" || kind === "double" || kind === "blue"
         ? kind
         : undefined;
+    },
+    /** The lever after a rehearsal gives the cabinet back. */
+    leaves() {
+      if (!rehearsal || rehearsal.games > 0) return false;
+      endRehearsal();
+      return true;
     },
     startSpin() {
       if (!rehearsal) {

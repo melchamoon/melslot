@@ -9,7 +9,7 @@ import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import {
   climbGames,
   climbTop,
@@ -362,7 +362,7 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   assert.equal(encore.left, climbGames);
   assert.equal(encore.legend?.gains, 0);
   const t = reload(encore);
-  round(t, "replay");
+  assert(openJudge(t));
   assert.equal(t.judge?.step, "ready");
   assert(decideJudge(t));
   assert(start(t, "bell", () => 0));
@@ -383,10 +383,12 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     for (let i = 0; i < 3; i++) round(s, "miss");
     assert.equal(s.mode, "legend");
     assert.equal(s.judge?.drive, true);
-    round(s, "miss");
     assert(start(s, "", () => 0.5));
     assert.equal(s.spin!.role, "bell");
     assert.equal(s.spin!.value, undefined);
+    for (const i of s.spin!.nav ?? [0, 1, 2]) assert(stop(s, i));
+    assert.equal(s.legend?.total, 0);
+    assert(openJudge(s));
   }
   for (const [upgrade, destination] of [
     [0.42, "rush"],
@@ -483,16 +485,14 @@ await test("DUAL確定とJUDGEは10Gを消費せず、復元後も告知レバ�
       assert.equal(s.legend?.gains, 0);
       assert.equal(s.judge?.step, "win");
     }
-    assert(start(s, "replay", () => assert.fail("JUDGEの先行上乗せ")));
-    for (const reel of [2, 1, 0]) {
-      assert(stop(s, reel));
-      s = reload(s);
-      assert.equal(s.left, climbGames);
-      assert.equal(s.legend?.total, 0);
-    }
-    assert.equal(s.judge?.step, "ready");
-    assert(!start(s));
     const budget = [s.games, s.totalIn, s.totalOut, s.replay];
+    assert(!start(s));
+    assert(openJudge(s));
+    s = reload(s);
+    assert.equal(s.judge?.step, "ready");
+    assert.equal(s.left, climbGames);
+    assert.equal(s.legend?.total, 0);
+    assert(!start(s));
     assert(decideJudge(s, () => assert.fail("当選を再抽選")));
     assert(!decideJudge(s));
     assert.deepEqual([s.games, s.totalIn, s.totalOut, s.replay], budget);

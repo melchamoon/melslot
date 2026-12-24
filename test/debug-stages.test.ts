@@ -63,7 +63,7 @@ await test("デバッグから、実際に遊んだ記録のまま青7揃いの�
   assert.equal(own.games, 0);
   assert.equal(s.judge?.step, "seven");
   assert.equal(s.judge?.kind, "blue");
-  assert.equal(s.games, 3);
+  assert.equal(s.games, 2);
   assert.equal(s.coins, own.coins + s.loan + s.totalOut - s.totalIn);
   assert.doesNotThrow(() =>
     readTransfer(writeTransfer({ s, sound: false, levels: {} })),
@@ -131,7 +131,7 @@ await test("デバッグから、確定画とLIVE JUDGEを終えたDUAL DRIVEの
   assert.equal(own.games, 0);
   assert.equal(s.judge?.step, "ready");
   assert.equal(s.judge?.drive, true);
-  assert.equal(s.games, 3);
+  assert.equal(s.games, 2);
   assert.equal(s.left, climbGames);
   assert.equal(s.coins, own.coins + s.loan + s.totalOut - s.totalIn);
   assert.doesNotThrow(() =>

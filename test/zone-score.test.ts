@@ -7,7 +7,7 @@ import { clearBonusTrack } from "../src/bonus-track.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { climbGames } from "../src/engine/climb.ts";
 import { flightOver } from "../src/engine/legend.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { trackNames } from "../src/tracks.ts";
 import { finishDriveJudge, snapshot } from "./support.ts";
@@ -174,7 +174,7 @@ function finish(s: GameState) {
   for (const reel of s.spin.nav ?? [0, 1, 2]) assert(stop(s, reel));
 }
 
-await test("直行ボーナスは確定画で該当する1曲だけ準備。前の画面では曲もテンポも変えない", (t) => {
+await test("種類の決まったボーナスは確定画で該当する1曲だけ準備。前の画面では曲もテンポも変えない", (t) => {
   const requests: string[] = [];
   t.mock.method(globalThis, "fetch", (url: string) => {
     requests.push(new URL(url).pathname.split("/").at(-1)!);
@@ -182,7 +182,8 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
   });
   t.after(clearBonusTrack);
   for (const [flag, expected, bpm, archive] of [
-    ["legend", "driveBonus", 165, "dual-drive.encore"],
+    // The card before LIVE JUDGE has a song of its own.
+    ["legend", "judgeIntro", 144.9801, "dual-drive.encore"],
     ["at", "prologueBonus", 145, "bonus-prologue.encore"],
   ] as const) {
     clearBonusTrack();
@@ -208,7 +209,7 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
   }
 });
 
-await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せ中だけ専用の曲", (t) => {
+await test("ボーナスの曲は決定レバーまで未定。確定画では種類によらず開演前の曲、青は上乗せ中だけ専用の曲", (t) => {
   const request = t.mock.method(globalThis, "fetch", () =>
     Promise.resolve(new Response(null, { status: 503 })),
   );
@@ -220,18 +221,16 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せ中だ�
     let s = initial();
     assert(start(s, "judge", () => 0.98));
     finish(s);
-    for (const step of ["win", "live"] as const) {
-      assert(start(s, "miss", () => 0.98));
-      assert.equal(s.judge?.step, step);
-      prepareFanfare(s);
-      assert.equal(musicPlan(s).mode, "live");
-      finish(s);
-      s = readTransfer(writeTransfer(snapshot(s))).s;
-      assert.equal(musicPlan(s).mode, "live");
-      prepareFanfare(s);
-    }
+    assert(start(s, "miss", () => 0.98));
+    prepareFanfare(s);
+    assert.equal(musicPlan(s).mode, "judgeIntro");
+    finish(s);
+    s = readTransfer(writeTransfer(snapshot(s))).s;
+    assert.equal(musicPlan(s).mode, "judgeIntro");
+    prepareFanfare(s);
+    assert(openJudge(s));
+    assert.equal(musicPlan(s).mode, "live");
     assert.equal(request.mock.callCount(), 0);
-    assert.equal(s.judge?.step, "ready");
     assert(decideJudge(s, () => roll));
     const track = { track: "bonus", mode: expected, bpm };
     assert.deepEqual(musicPlan(s), track);
@@ -262,6 +261,7 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せ中だ�
 
 await test("飛行が終わったあとの合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
   let s = initial();
+  const card = { mode: "judgeIntro", track: "legend", bpm: 144.9801 };
   const drive = { mode: "driveBonus", track: "legend", bpm: 165 };
   const payout = { mode: "originalBonus", track: "legend", bpm: 155 };
   function turn(
@@ -278,7 +278,7 @@ await test("飛行が終わったあとの合計・BET・復元まで専用曲�
   }
   assert(start(s, "legend", () => 0.1));
   finish(s);
-  turn("miss", drive);
+  turn("miss", card);
   assert.equal(s.bonusNotice?.kind, "legend");
   finishDriveJudge(s);
   turn("strong", drive);

@@ -3,7 +3,7 @@ import test from "node:test";
 import { maxStageGames } from "../src/engine/boost.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { blueRate } from "../src/engine/judge-right.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { pledgeTurn, pledgeWaiting } from "../src/engine/pledge.ts";
 import {
   period,
@@ -196,7 +196,7 @@ await test("どちらの当選先もLIVE JUDGEを通る。7は通常の抽選で
     assert.deepEqual(s.judge, { floor: "bonus", step: "win", setting: 1 });
     game(s);
     assert.equal(s.bonusNotice?.kind, "judge");
-    game(s);
+    assert(openJudge(s));
     s = reload(s);
     assert.equal(s.judge?.step, "ready");
     assert(decideJudge(s, () => roll));
@@ -215,7 +215,7 @@ await test("どちらの当選先もLIVE JUDGEを通る。7は通常の抽選で
   while (drive.pledge) game(drive);
   assert.equal(drive.judge?.drive, true);
   game(drive);
-  game(drive);
+  assert(openJudge(drive));
   assert.equal(drive.judge?.step, "ready");
   assert(decideJudge(drive, () => assert.fail("DUAL DRIVE rerolled")));
   assert.equal(drive.mode, "legend");
@@ -230,7 +230,8 @@ await test("担当パートは中段チェリーの当選で選び、ライブ�
     game(s, "middleCherry");
     while (s.pledge) game(s, "miss", roll);
     assert.equal(s.track, track);
-    while (s.judge?.step !== "ready") game(s);
+    game(s);
+    assert(openJudge(s));
     decideJudge(s, () => 0.99);
     while (s.mode === "bonus") game(s, "bell");
     s.track = "guitar";

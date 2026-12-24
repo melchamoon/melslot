@@ -374,8 +374,7 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(notice).toBeVisible();
   await expect(order).toBeHidden();
 
-  await forceNext(page, "miss");
-  for (let i = 0; i < 4; i++) await page.click("#lowerPanel");
+  await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

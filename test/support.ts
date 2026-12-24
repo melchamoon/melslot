@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { borrow, start, stop } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { sealRecord } from "../src/save-codec.ts";
 import type {
   Flag,
@@ -41,7 +41,7 @@ function play(s: GameState, flag: Flag, roll = 0.98) {
 
 export function finishDriveJudge(s: GameState) {
   assert(s.judge?.drive);
-  play(s, "miss");
+  assert(openJudge(s));
   assert(decideJudge(s, () => assert.fail("DUAL DRIVE rerolled")));
 }
 
@@ -56,7 +56,7 @@ export function flyDrive(s: GameState, roll = 0.98) {
 
 // Production enters every seven through LIVE JUDGE. Outside a RUSH the
 // debug JUDGE flag wins it; inside, a story keeps the RUSH phase and games.
-// Then the card, one paid reveal and the deciding lever land the kind.
+// Then the card, the lever to LIVE JUDGE and the deciding lever land the kind.
 export function enterBonus(s: GameState, kind: JudgeKind) {
   if (s.mode === "rush") {
     // Inside the winning interval of a cherry at any lamp level.
@@ -65,7 +65,7 @@ export function enterBonus(s: GameState, kind: JudgeKind) {
   } else play(s, "judge");
   assert.equal(s.verdict?.kind, "judge");
   play(s, "miss");
-  play(s, "miss");
+  assert(openJudge(s));
   assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s, () => 0.99, kind));
   assert.equal(s.bonusType, kind);

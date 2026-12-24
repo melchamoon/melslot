@@ -164,7 +164,21 @@ async function bellOrder(page: Page): Promise<number[]> {
   );
   return order ?? [0, 1, 2];
 }
+// The song that leads up to LIVE JUDGE follows the confirmed card.
+async function intro(page: Page, before: string[]) {
+  await expect
+    .poll(async () => (await read(page)).starts.slice(before.length))
+    .toContain("bgm");
+  return (await read(page)).starts;
+}
+async function volume(page: Page, levels: { music?: string; fx?: string }) {
+  await page.click("#menu");
+  for (const [id, value] of Object.entries(levels))
+    await page.fill("#" + id, value);
+  await page.click("#ok");
+}
 // The LIVE JUDGE win, then the lever that opens its confirmed card.
+// Returns the sources started before it, such as the song of the draw.
 async function draw(page: Page, next = "bell") {
   await forceNext(page, "judge");
   await page.click("#lowerPanel");
@@ -172,9 +186,11 @@ async function draw(page: Page, next = "bell") {
   await expect(page.locator("#suspense")).toBeVisible();
   expect((await read(page)).starts).not.toContain("jackpot");
   await forceNext(page, next);
+  const { starts } = await read(page);
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
+  return starts;
 }
 // The last paid game of a seven won during the prologue, which returns to a
 // full 50G set. The next lever is drawn as `next`.
@@ -240,20 +256,22 @@ async function onlyEffects(page: Page, previous: string[]) {
   return starts;
 }
 
-test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUDGEを経て7を決めるレバーまで休止", async ({
+test("確定中もリール停止と入賞は鳴り、開演前の曲はLIVE JUDGEのレバーで止まって7が揃うまで無音", async ({
   page,
 }) => {
-  await draw(page, "common");
-  const started = await jingle(page, "jackpot");
+  const before = await draw(page, "common");
+  await jingle(page, "jackpot");
+  const started = await intro(page, before);
+  expect(
+    started.slice(before.length).filter((type) => type === "bgm"),
+  ).toHaveLength(1);
   const order = await bellOrder(page);
   await page.keyboard.press(String(order[0] + 1));
   const during = await onlyEffects(page, started);
   expect((await read(page)).active).toEqual(["jackpot"]);
   expect((await read(page)).reelStops).toBe(4);
-  await page.click("#menu");
-  await page.fill("#music", "99");
-  await page.fill("#fx", "80");
-  await page.click("#ok");
+  // The song would cover the single strikes that are measured below.
+  await volume(page, { music: "0", fx: "80" });
   // Moving the effects slider plays a snare preview, without restarting music.
   const preview = await onlyEffects(page, during);
   expect((await read(page)).tones.at(-1)).toBe(240);
@@ -284,34 +302,32 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUD
   expect((await read(page)).reelStops).toBe(6);
   await expect(page.locator("#pay")).toHaveText("15");
   const panel = page.locator("#lowerPanel");
-  await expect(panel).toHaveAttribute("data-action", "start");
+  await expect(panel).toHaveAttribute("data-action", "open");
+  // LIVE JUDGE takes no medals, so there is nothing to bet.
   await page.keyboard.press("b");
-  const bet = await onlyEffects(page, paid);
-  expect((await read(page)).tones).toEqual(beforeBell);
-  expect((await playLog(page)).map(({ key }) => key)).toContain("bet");
-  await judgeInSilence(page, bet);
+  expect((await playLog(page)).at(-1)?.key).not.toBe("bet");
+  expect((await read(page)).starts).toEqual(paid);
+  // The song ran on under the zero volume.
+  await volume(page, { music: "60" });
+  await audible();
+  expect((await read(page)).starts).toEqual(paid);
+  await judgeInSilence(page, paid);
 });
-// The LIVE JUDGE lever and its stops keep the music off. Only the lever
-// that decides the seven starts the bonus song.
+// The lever to LIVE JUDGE cuts the song off with its own strike. Only the
+// landed sevens start the bonus song.
 async function judgeInSilence(page: Page, before: string[]) {
   const view = page.locator("#judgeView");
   await page.click("#lowerPanel");
-  await expect(view).toHaveAttribute("data-step", "live");
-  // Each LIVE JUDGE stop has a strike of its own, not the reel stop.
-  const strikes = async (from: number) =>
-    (await playLog(page))
-      .slice(from)
-      .map(({ key }) => key)
-      .filter((key) => key.startsWith("judgeStop") || key === "reelStop");
-  const taken = (await playLog(page)).length;
-  await stops(page);
   await expect(view).toHaveAttribute("data-step", "ready");
-  await expect
-    .poll(() => strikes(taken))
-    .toEqual(["judgeStop1", "judgeStop2", "judgeStop3"]);
+  expect((await playLog(page)).at(-1)?.key).toBe("judgeStart");
   await expect.poll(async () => (await read(page)).active).toEqual([]);
+  await expect
+    .poll(async () => (await read(page)).peak, { timeout: 13000 })
+    .toBeLessThan(0.00001);
   expect((await read(page)).starts.slice(before.length)).not.toContain("bgm");
   await page.click("#lowerPanel");
+  await expect(view).toHaveAttribute("data-step", "align");
+  expect((await read(page)).starts.slice(before.length)).not.toContain("bgm");
   await expect(view).toHaveAttribute("data-step", "seven");
   await expect
     .poll(async () => (await read(page)).starts.slice(before.length), {
@@ -406,6 +422,7 @@ test("効果音ゼロで大当り音を中断。確定画面の再読込後は�
   page,
 }) => {
   // A miss isolates the stop samples from regular payout notes.
+  await volume(page, { music: "0" });
   await draw(page, "miss");
   const started = await jingle(page, "jackpot");
   await page.click("#menu");
@@ -455,7 +472,9 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
       // The LIVE JUDGE confirmation, then the last paid game of a bonus.
       // The confirmed lever is a miss, so no payout runs past the check.
       // The result screen holds back every effect, as before.
+      await volume(page, { music: "0" });
       for (const enter of [draw, ending]) {
+        if (enter === ending) await volume(page, { music: "60" });
         await silence(true);
         await enter(page, enter === draw ? "miss" : "bell");
         // Muting effects leaves the last game's music enabled. Wait for
@@ -492,6 +511,7 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
 test("同じ確定画面を別タブの保存で置き換えたら、先の大当り音を終了して無音で復元", async ({
   page,
 }) => {
+  await volume(page, { music: "0" });
   await draw(page);
   const started = await jingle(page, "jackpot");
   const interrupted = await page.evaluate(() => {
@@ -507,11 +527,12 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
   await onlyEffects(page, started);
 });
 
-test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経て7を決めるレバーでBGMに戻る", async ({
+test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経て7が揃うとBGMに戻る", async ({
   page,
 }) => {
-  await draw(page, "replay");
-  const started = await jingle(page, "jackpot");
+  const before = await draw(page, "replay");
+  await jingle(page, "jackpot");
+  const started = await intro(page, before);
   await stops(page);
   const replay = await page.evaluate(
     () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.replay,

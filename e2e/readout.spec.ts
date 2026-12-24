@@ -2,7 +2,7 @@ import { addSaveInitScript } from "./save-script.ts";
 import { finishDriveJudge, fixTalkDraw, flyDrive } from "../test/support.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { enterBonus } from "./bonus-entry.ts";
@@ -302,7 +302,7 @@ test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗
     const s = initial();
     play(s, "judge");
     play(s, "miss");
-    play(s, "miss");
+    expect(openJudge(s)).toBe(true);
     expect(decideJudge(s, () => 0.3, kind)).toBe(true);
     s.points = 1000;
     expect(start(s, "bell", () => 0.93)).toBe(true);

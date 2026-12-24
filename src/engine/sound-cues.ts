@@ -25,13 +25,10 @@ export function payoutCue(s: GameState, spin: Spin) {
   return own.find((id) => id === role) ?? "";
 }
 
-const judgeStops = ["judgeStop1", "judgeStop2", "judgeStop3"] as const;
 const sessionStops = ["czStop1", "czStop2", "czStop3"] as const;
-// Read before the stop settles. The three stops of a session part and of
-// LIVE JUDGE grow heavier.
+// Read before the stop settles. The three stops of a session part grow heavier.
 export function stopCue(s: GameState) {
   const n = s.spin?.stopped.length ?? 0;
-  if (s.judge?.step === "live") return judgeStops[n];
   if (s.run && !s.spin?.idle) return sessionStops[n];
   return "reelStop";
 }

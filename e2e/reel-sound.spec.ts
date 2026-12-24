@@ -315,8 +315,11 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   ]);
   const before = await read(page);
   expect(before.fade).toEqual({ from: [], to: [], stops: [] });
-  await lever(page);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
   const { played, fade, clock, muted } = await read(page);
   expect(muted).toBe(true);
   expect(played.filter((c) => c === "jackpot")).toHaveLength(1);
@@ -393,7 +396,7 @@ for (const [phase, left, upper] of [
   );
 }
 
-test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバーの着地と各停止を区別する", async ({
+test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバーの着地だけに停止音が付く", async ({
   page,
 }) => {
   await page.click("#menu");
@@ -408,9 +411,10 @@ test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバー
   await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
   await stop(page);
   await lever(page);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
-  await stop(page, "3312");
-  // LIVE JUDGE stops strike with the session accent, not the reel stop.
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
   const heard = [...taps, "jackpot", ...taps];
   await tally(page).toEqual(heard);
   await lever(page);

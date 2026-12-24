@@ -26,6 +26,7 @@ import { debugBuild } from "../build.ts";
 import { countPreset } from "./session-cz.ts";
 import type { Flag, Random, GameState, Spin } from "./types.ts";
 import { beforeStop, afterStop } from "./counters.ts";
+import { awaitsJudge } from "./live-judge.ts";
 import { hasBetResult } from "./results.ts";
 import { baseSkills } from "./rush.ts";
 import { announcedVictory, moveRim } from "./hold-story.ts";
@@ -123,7 +124,7 @@ export function initial(daily = newDaily()): GameState {
   };
 }
 function exclusive(s: GameState) {
-  return s.judge?.step === "ready";
+  return s.judge?.step === "ready" || awaitsJudge(s);
 }
 export function maxBet(s: GameState) {
   if (s.spin || exclusive(s) || s.resultBet) return false;
@@ -172,7 +173,7 @@ export function start(
     const { kind } = s.judge;
     s.judge = null;
     if (kind === "blue") startBlueAmount(s);
-  } else if (s.judge && !verdict) s.judge.step = "live";
+  }
   showVerdict(s, verdict);
   drawSpin(s, draw, { betCost, verdict }, rng);
   rewriteStoryFailure(s, verdict);

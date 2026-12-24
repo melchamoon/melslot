@@ -4,6 +4,7 @@ import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, maxBet } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
 import {
   drawPremiere,
@@ -42,8 +43,7 @@ await test("プレミアは当選を告知したレバーで一度だけ選び�
       assert(stopDebug(s, debug, reel));
     }
     delete s.scene;
-    if (!s.replay) assert(maxBet(s));
-    assert(startDebug(s, debug, () => 0.98));
+    assert(openJudge(s));
     assert.equal(s.premiere, undefined);
   }
 });

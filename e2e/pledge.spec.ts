@@ -132,9 +132,12 @@ for (const award of ["judge", "legend"] as const)
       await expect(page.locator("#count")).toHaveText("");
       await expect(page.locator(".frame")).not.toHaveAttribute("data-reveal");
       await press(page);
-      await forceNext(page, "miss");
-      await lever(page);
-      await expect(page.locator("#judgeView")).toBeVisible();
+      await page.keyboard.press("Space");
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "ready",
+      );
+      await expect(page.locator(".spinning")).toHaveCount(0);
       await expect(page.locator("#stage")).toHaveText("LIVE JUDGE");
       await expect(page.locator("#count")).toHaveText("");
     },

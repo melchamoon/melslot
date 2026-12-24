@@ -1,16 +1,21 @@
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import { expect, test } from "./fixtures.ts";
 
-// Build a real JUDGE state with no reserved type in either tab.
+// Build a real JUDGE state with no reserved type in either tab. Fewer stops
+// leave the confirmed card's reels turning.
 function checkpoint(stops = 3) {
   const s = initial();
-  for (const flag of ["judge", "miss", "miss"] as const) {
+  for (const [flag, count] of [
+    ["judge", 3],
+    ["miss", stops],
+  ] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
-    const count = s.judge?.step === "live" ? stops : 3;
     for (let i = 0; i < count; i++) expect(stop(s, i)).toBe(true);
   }
+  expect(openJudge(s)).toBe(stops === 3);
   return { s, sound: false, levels: {} };
 }
 
@@ -92,7 +97,7 @@ test("保存に失敗した1タブの未保存の第3停止は取り消さずに
     checkpoint(2),
   );
   await page.goto("/");
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-stops", "2");
+  await expect(page.locator(".spinning")).toHaveCount(1);
   const saved = await record(page);
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
@@ -101,8 +106,10 @@ test("保存に失敗した1タブの未保存の第3停止は取り消さずに
   });
   await page.keyboard.press("3");
   const panel = page.locator("#lowerPanel");
-  await expect(panel).toHaveAttribute("data-action", "judge");
+  await expect(panel).toHaveAttribute("data-action", "open");
   await expect(page.locator("#warning")).toContainText("保存できません");
+  await panel.click();
+  await expect(panel).toHaveAttribute("data-action", "judge");
   await panel.click();
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-kind",

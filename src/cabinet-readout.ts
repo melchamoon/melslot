@@ -74,11 +74,7 @@ export function cabinetReadout(
   if (view.mode === "finale")
     count.textContent =
       "LAST " + Math.max(0, view.left - Number(!!view.spin)) + "G";
-  else if (
-    step === "live" ||
-    step === "ready" ||
-    (step === "seven" && turning)
-  ) {
+  else if (step === "ready" || (step === "seven" && turning)) {
     $("stage").textContent = "LIVE JUDGE";
     count.textContent = "";
   } else if (

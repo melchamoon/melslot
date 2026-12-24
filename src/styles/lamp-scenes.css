@@ -132,16 +132,10 @@ main:where(:has(> * > #judgeView[data-step="seven"]:not([hidden]))) {
   }
 }
 
-/* The waiting light belongs to the visible card. Before the decision only the
-   visible stop count changes it. */
+/* The waiting light belongs to the visible card. It is the same before every
+   decision. */
 main:where(:has(> * > #judgeView:not([hidden], [data-step="align"]))) {
   --lamp-pace: 960ms;
-  &:where(:has(> * > #judgeView[data-step="live"][data-stops="1"])) {
-    --lamp-pace: 800ms;
-  }
-  &:where(:has(> * > #judgeView[data-step="live"][data-stops="2"])) {
-    --lamp-pace: 640ms;
-  }
   &:where(
     :has(> * > #judgeView[data-step="ready"], > * > .frame[data-reveal="seven"])
   ) {

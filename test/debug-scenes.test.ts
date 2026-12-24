@@ -16,7 +16,7 @@ import {
 import { boostPhase } from "../src/engine/boost.ts";
 import { initial } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { parkDisplay } from "../src/engine/park.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
@@ -178,7 +178,8 @@ await test("青7は次のレバーから上乗せが始まり、ダブルは200�
   for (const kind of ["blue", "double"]) {
     const { s, debug } = queued("judge-" + kind);
     for (const step of ["win", "win", "ready"]) {
-      play(s, debug);
+      if (step === "ready") assert(openJudge(s));
+      else play(s, debug);
       assert.equal(s.judge?.step, step);
       assert(needsSceneReset(s));
     }
@@ -220,11 +221,9 @@ await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初
   assert.equal(s.left, 10);
   assert.equal(s.legend?.total, 0);
 
-  assert.equal(pull(), "judgeStart");
-  assert.equal(s.judge?.step, "live");
-  finish(s, debug);
-  assert.equal(s.judge?.step, "ready");
   const before = [s.games, s.totalIn, s.replay];
+  assert(openJudge(s));
+  assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
   assert.deepEqual([s.games, s.totalIn, s.replay], before);
   assert.equal(s.spin, null);

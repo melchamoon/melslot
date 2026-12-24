@@ -10,11 +10,8 @@
   );
   opacity: 0;
 }
-#judgeView[data-cut="unison"] .judge-title {
-  visibility: hidden;
-}
 .judge-call {
-  top: 69%;
+  top: 71%;
   transform: translateY(-50%);
   z-index: 2;
 }
@@ -29,8 +26,7 @@
   gap: 1.25cqw;
   padding: 0.3cqw 2cqw;
   border-radius: 99cqw;
-  background: #0e0b16bd;
-
+  background: #100e1ae0;
   white-space: nowrap;
   & > span {
     display: flex;
@@ -47,51 +43,38 @@
   }
 }
 main:not([data-calm]) #judgeView[data-motion] {
-  &[data-cut="poster"] {
-    & .judge-title {
-      animation: judge-title 560ms 260ms cubic-bezier(0.5, 0, 0.3, 1) both;
-    }
+  /* The title lands on the strike of the lever sound and the call on the
+     thunder that answers it. */
+  &[data-cut="call"] {
     & .judge-flash {
-      animation: judge-flash-open 420ms 600ms ease-out;
-    }
-  }
-  /* Each stop has its own keyframes, so every flash restarts. */
-  &[data-cut="count"] {
-    & .judge-flash {
-      --streak: #ffedbe;
-      animation: judge-flash-a 520ms ease-out;
-    }
-    & .judge-count {
-      animation: judge-punch-a 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      animation: judge-flash-c 400ms ease-out;
     }
     & .judge-title {
-      animation: judge-hit-a 320ms ease-out;
+      animation: judge-title 400ms cubic-bezier(0.5, 0, 0.3, 1) both;
     }
-  }
-  &[data-cut="pick"] {
-    & .judge-flash {
-      --streak: #d6fbff;
-      animation: judge-flash-b 520ms ease-out;
+    & .judge-poster {
+      animation: judge-quake 420ms 220ms linear both;
     }
-    & .judge-pick {
-      animation: judge-punch-b 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    & .judge-title {
-      animation: judge-hit-b 320ms ease-out;
-    }
-  }
-  &[data-cut="unison"] {
-    & .judge-flash {
-      animation: judge-flash-c 560ms ease-out;
-    }
-    & .judge-shots {
-      animation: judge-quake 520ms 200ms linear both;
+    & .judge-score > .judge-brush {
+      animation: judge-brush 180ms 270ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     }
     & .judge-call > b {
-      animation: judge-call-slam 520ms cubic-bezier(0.5, 0, 0.3, 1) both;
+      animation: judge-call-slam 480ms 225ms cubic-bezier(0.5, 0, 0.3, 1) both;
     }
     & .judge-call-odds {
-      animation: judge-call-odds 360ms 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+      animation: judge-call-odds 360ms 640ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    }
+  }
+  /* The cover gives way to the pair, which the camera closes in on. */
+  &[data-cut="focus"] {
+    & .judge-flash {
+      animation: judge-flash-a 460ms ease-out;
+    }
+    & .judge-count .judge-photo {
+      animation: judge-close-count 1250ms cubic-bezier(0.3, 0.03, 0.15, 1);
+    }
+    & .judge-pick .judge-photo {
+      animation: judge-close-pick 1250ms cubic-bezier(0.3, 0.03, 0.15, 1);
     }
   }
 }
@@ -110,24 +93,25 @@ main:not([data-calm]) #judgeView[data-motion] {
     scale: 1.06;
   }
 }
-@keyframes judge-flash-open {
+@keyframes judge-brush {
   from {
-    opacity: 0.7;
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
   }
   to {
-    opacity: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes judge-close-count {
+  from {
+    transform: translateX(-27.9%) scale(1.18);
+  }
+}
+@keyframes judge-close-pick {
+  from {
+    transform: translateX(17%) scale(1.18);
   }
 }
 @keyframes judge-flash-a {
-  from,
-  12% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes judge-flash-b {
   from,
   12% {
     opacity: 1;
@@ -143,28 +127,6 @@ main:not([data-calm]) #judgeView[data-motion] {
   }
   to {
     opacity: 0;
-  }
-}
-@keyframes judge-punch-a {
-  from {
-    scale: 1.22;
-    filter: brightness(1.9) saturate(1.3);
-  }
-}
-@keyframes judge-punch-b {
-  from {
-    scale: 1.22;
-    filter: brightness(1.9) saturate(1.3);
-  }
-}
-@keyframes judge-hit-a {
-  from {
-    scale: 1.2;
-  }
-}
-@keyframes judge-hit-b {
-  from {
-    scale: 1.2;
   }
 }
 @keyframes judge-quake {

@@ -1,6 +1,6 @@
 import { activeCeiling } from "../src/engine/ceiling.ts";
 import { isSetting, settings } from "../src/engine/settings.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import assert from "node:assert/strict";
@@ -54,6 +54,7 @@ for (const setting of sample) {
   });
   const rushSections = { normal: sections(), upper: sections() };
   for (let i = 0; i < games; i++) {
+    openJudge(s);
     if (s.judge?.step === "ready") {
       const counts = s.upper ? judge.upper : judge.normal;
       assert(decideJudge(s, random));

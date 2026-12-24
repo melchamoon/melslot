@@ -2,7 +2,7 @@ import { enterBonus, finishDriveJudge, flyDrive, snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { start, stop, initial, borrow } from "../src/engine/game.ts";
 import { liveNet, readyForFinale } from "../src/engine/results.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -12,8 +12,8 @@ function run(s: GameState, flag: Flag | "", r = 0.997) {
   assert(start(s, flag, () => r));
   for (const i of s.spin!.nav || [0, 1, 2]) stop(s, i);
 }
-// A long W from LIVE JUDGE. Its card and reveal levers cost 6 medals of the
-// live, so 200 bells end 15 medals short of the remaining balance.
+// A long W from LIVE JUDGE. The game of its card costs 3 medals of the live,
+// so 200 bells end 15 medals short of the remaining balance.
 function longBonus(s: GameState, left = 3015) {
   enterBonus(s, "double");
   s.left = left;
@@ -27,7 +27,7 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   longBonus(s);
   for (let i = 0; i < 200; i++) run(s, "bell");
   assert.equal(s.loan, 500);
-  assert.equal(liveNet(s), 2394);
+  assert.equal(liveNet(s), 2397);
   assert(!readyForFinale(s));
   assert.equal(s.left, 15);
   start(s, "bell", () => 0.52);
@@ -37,8 +37,8 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   s = restore(s);
   assert.equal(s.spin!.afterFinale, false);
   stop(s, c);
-  assert.equal(liveNet(s), 2406);
-  assert.equal(s.live!.anchor, 2406);
+  assert.equal(liveNet(s), 2409);
+  assert.equal(s.live!.anchor, 2409);
   assert.equal(s.mode, "finale");
   assert.equal(s.left, 10);
   assert(!s.upper);
@@ -105,8 +105,8 @@ await test("押し順を外してもフィナーレとその後の抽選を維�
   start(s, "bell", () => 0.003);
   assert(s.spin!.afterFinale);
   for (const i of [0, 1, 2]) stop(s, i);
-  assert.equal(liveNet(s), 2392);
-  assert.equal(s.live!.anchor, 2406);
+  assert.equal(liveNet(s), 2395);
+  assert.equal(s.live!.anchor, 2409);
   assert.equal(s.pay, 1);
   assert.equal(s.mode, "finale");
   assert(s.finaleDrive);
@@ -150,7 +150,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.left, 10);
   assert.equal(s.legend?.total, 0);
   s = restore(s);
-  run(s, "bell", 0.2);
+  assert(openJudge(s));
   assert.equal(s.bonusNotice, null);
   assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s));

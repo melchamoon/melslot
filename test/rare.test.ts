@@ -1,4 +1,4 @@
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -74,7 +74,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   for (let i = s.hold.total; i > 0; i--) play(s, "miss");
   assert.equal(s.judge?.floor, "double");
   play(s, "miss");
-  play(s, "miss");
+  assert(openJudge(s));
   assert(decideJudge(s, () => 0.99));
   assert.equal(s.bonusType, "double");
   assert.equal(s.resume, 50);
@@ -102,7 +102,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   play(t, "replay");
   assert.equal(t.bonusNotice?.kind, "legend");
   assert.equal(t.legend?.total, 0);
-  assert.equal(play(t, "replay").value, undefined);
+  assert(openJudge(t));
   assert.equal(t.judge?.step, "ready");
   assert.equal(t.left, 10);
   assert(decideJudge(t));

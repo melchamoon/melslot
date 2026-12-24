@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { driveFrame } from "../src/drive-frame.ts";
 import {
@@ -86,11 +87,12 @@ await test("DUAL BONUSの終了と再演で、前の上乗せは残らない", (
   land(s);
   assert(s.bonusResult && s.verdict);
   assert.equal(driveFrame(displayedScene(s))?.gain, 0);
-  for (let i = 0; i < 2; i++) {
-    lever(s, "miss");
-    assert.equal(driveFrame(s), undefined);
-    assert.equal(land(s), undefined);
-  }
+  lever(s, "miss");
+  assert.equal(driveFrame(s), undefined);
+  assert.equal(land(s), undefined);
+  delete s.scene;
+  assert(openJudge(s));
+  assert.equal(driveFrame(s), undefined);
   assert.equal(s.legend?.total, 0);
   assert.equal(s.left, 10);
 });

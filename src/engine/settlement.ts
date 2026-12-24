@@ -301,10 +301,9 @@ export function advanceGame(s: GameState, spin: Spin) {
     if (!blueAmount) s.points = Math.max(livePointLimit, s.points);
     s.upperTicket = !s.upper;
   }
-  // A paid reveal and the one LIVE JUDGE game settle their real small
-  // roles. Neither advances the ST timer or starts a second story.
+  // The game of the confirmed card settles its real small role. It neither
+  // advances the ST timer nor starts a second story.
   if (s.judge) {
-    if (s.judge.step === "live") s.judge.step = "ready";
     if (!s.judge.drive && role === "middleCherry") {
       s.judge.floor = "double";
       s.judge.middle = true;

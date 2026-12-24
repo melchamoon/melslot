@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { payoutCue, practiceCue } from "../src/engine/sound-cues.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { enterBonus, snapshot } from "./support.ts";
@@ -67,7 +67,7 @@ await test("確定画でもボーナス中でも実際のセッション目の�
   assert.equal(play(s, "strong"), "strongSession");
   assert(s.bonusNotice);
   assert.equal(s.pay, 1);
-  assert.equal(play(s, "chance"), "session");
+  assert(openJudge(s));
   assert(decideJudge(s, () => 0.99, "bonus"));
   s.left = 1;
   assert.equal(play(s, "strong"), "strongSession");
@@ -110,13 +110,12 @@ await test("8通りの押し順ベルは正解時のみベル音。誤順なら�
   assert.equal(answers.size, 8);
 });
 
-await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴らす", () => {
+await test("確定画面と青の枚数決定でも実際のベルを鳴らす", () => {
   const s = initial();
   play(s, "judge");
   assert.equal(play(s, "common"), "bell");
   assert.equal(s.bonusNotice?.kind, "judge");
-  assert.equal(play(s, "common"), "bell");
-  assert.equal(s.judge?.step, "ready");
+  assert(openJudge(s));
   assert(decideJudge(s, () => 0));
   assert.equal(play(s, "common"), "bell");
   assert.equal(s.amount?.kind, "blue");

@@ -1,4 +1,4 @@
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import type { GameState, Flag, Instrument } from "../src/engine/types.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ function choose(s: GameState, roll = 0.99) {
   assert.equal(s.judge?.step, "win");
   round(s, "miss");
   assert.equal(s.bonusNotice?.kind, "judge");
-  round(s, "miss");
+  assert(openJudge(s));
   assert(decideJudge(s, () => roll));
 }
 function live(track: Instrument = "drum"): GameState {

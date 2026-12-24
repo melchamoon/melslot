@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -59,6 +60,15 @@ await test("本当にボーナスへ入る当選だけ確定。停止・読込�
     }
     assert.equal(s.games, 2);
     assert.equal(s.totalIn, 6);
+    if (kind === "legend") {
+      // The lever that opens LIVE JUDGE plays no game.
+      assert(!maxBet(s));
+      assert(openJudge(s));
+      assert.equal(s.bonusNotice, null);
+      assert.equal(s.totalIn, 6);
+      assert.deepEqual(s.bonusProgress, { kind, clip, games: 1, paid: 15 });
+      continue;
+    }
     assert(maxBet(s));
     assert(!maxBet(s));
     s = reload(s);
@@ -277,8 +287,8 @@ await test("DUAL DRIVEは飛行と払い出しをまとめ、上乗せ中や払�
   assert.equal(s.bonusResult, null);
   assert.equal(s.bonusNotice, null);
   assert(s.legend && s.legend.total >= 500);
-  // Two games before the flight, ten bells in it and the miss that ends it.
-  assert.equal(s.bonusProgress?.games, 13);
+  // The confirmed card, ten bells in the flight and the miss that ends it.
+  assert.equal(s.bonusProgress?.games, 12);
   assert.equal(s.bonusProgress.paid, 150);
   s.left = s.legend.total = 350;
   play(s, "cherry", 0.25);
@@ -292,7 +302,7 @@ await test("DUAL DRIVEは飛行と払い出しをまとめ、上乗せ中や払�
     kind: "legend",
     clip: "legend",
     paid: 542,
-    games: 40,
+    games: 39,
   });
   assert.equal(s.verdict?.kind, "legend");
   const saved = reload(s);

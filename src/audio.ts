@@ -12,6 +12,7 @@ import {
 } from "./samples.ts";
 export { stopSample, stopGainSound };
 import { boostPhase } from "./engine/boost.ts";
+import { announcesJudge } from "./engine/live-judge.ts";
 import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
@@ -156,7 +157,6 @@ const opening = stOpening((game) => {
   if (!target && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
-  if (key === "judgeStart") return playSample(key);
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
   if (!effectsOn()) return;
   target = null;
@@ -222,8 +222,8 @@ export function storyArtShown(s: GameState) {
   awaitingArt = null;
   syncSound(soundEnabled, s);
 }
-// The blue sevens bring their song only once they are on the glass. The judge
-// that is still in reverse stays quiet through any other sync.
+// The sevens bring their song only once they are on the glass. The judge that
+// is still in reverse stays quiet through any other sync.
 let reversing: GameState["judge"] = null;
 export function waitForSevens(s: GameState) {
   reversing = s.judge;
@@ -231,6 +231,17 @@ export function waitForSevens(s: GameState) {
 export function sevensShown(s: GameState) {
   if (!reversing || reversing !== s.judge) return;
   reversing = null;
+  syncSound(soundEnabled, s);
+}
+// The song that leads up to LIVE JUDGE starts with the confirmed card itself,
+// not with the reversal that uncovers it.
+let announcing: GameState["bonusNotice"] = null;
+export function waitForNotice(s: GameState) {
+  announcing = s.bonusNotice;
+}
+export function noticeShown(s: GameState) {
+  if (!announcing || announcing !== s.bonusNotice) return;
+  announcing = null;
   syncSound(soundEnabled, s);
 }
 export function syncSound(on: boolean, s: GameState) {
@@ -269,8 +280,9 @@ export function syncSound(on: boolean, s: GameState) {
 
 function gameMusicAction(s: GameState, waiting: boolean) {
   // The lever unlocks audio just before it starts the announcement.
-  if (fanfare || s.bonusNotice)
-    return fanfare === "drive" ? "drive" : "fanfare";
+  if (fanfare === "drive") return "drive";
+  const announced = announcesJudge(s) && announcing !== s.bonusNotice;
+  if ((fanfare || s.bonusNotice) && !announced) return "fanfare";
   if (trial) return "trial";
 
   // The displayed loss survives settlement, BET and reload. A song or a story
@@ -279,13 +291,10 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   const lost = s.resultNotice?.kind;
   if (lost === "hold" || lost === "song") return "failure";
   // The practice invitation holds the stage in silence until the lever.
-  // LIVE JUDGE plays without music from its lever until the seven lever.
-  // Blue sevens are silent until they land.
-  const { step } = s.judge ?? {};
+  // LIVE JUDGE plays without music from its lever until the sevens land.
   if (
     waiting ||
-    step === "live" ||
-    step === "ready" ||
+    s.judge?.step === "ready" ||
     (reversing && reversing === s.judge) ||
     s.resultNotice?.kind === "upper"
   )
@@ -303,7 +312,10 @@ function syncGameMusic(
   if (action === "fanfare" || action === "drive") {
     if (levels.music && action === "drive")
       void bonusSong("driveBonus").catch(() => {});
-    else if (levels.music) prepareFanfare(s);
+    else if (levels.music) {
+      prepareFanfare(s);
+      if (announcesJudge(s)) musicBuffer(ctx, mode).catch(() => {});
+    }
     return;
   }
   music.gain.cancelScheduledValues(ctx.currentTime);
@@ -327,6 +339,7 @@ function syncGameMusic(
   if (!levels.music) return;
   // The song of the bonus itself follows STAR MINE on a lever.
   if (mode === "starMine") void bonusSong("blueBonus").catch(() => {});
+  else if (mode === "judgeIntro") prepareFanfare(s);
   else if (!isBonusMusic(mode)) {
     clearBonusTrack();
     prepareMusic();
@@ -342,8 +355,7 @@ function syncGameMusic(
       loopBuffer(ctx, id).catch(() => {});
   selectMix(mode, true);
   if (activeMode === mode) return;
-  // Fade ST on the seven lever, even if the long recording needs
-  // time to decode. A failed transfer fades the previous music out.
+  // Fade the previous music even if the long recording needs time to decode.
   const startBonus = isBonusMusic(mode) || mode === "starMine";
   if (startBonus || activeMode === "park" || (mode === "park" && !wasPark))
     fadeLoop();
@@ -439,11 +451,13 @@ function playLoop(
   const { from, downbeat, again } = openingOf(mode);
   const now = current + Math.max(0, from - position);
   const offset = Math.max(from, position);
-  // STAR MINE, the bonus songs and the challenges open on a beat of their
-  // own instead of fading in. DUAL DRIVE keeps its fade. The drums under the
-  // guitar's fill strike 3 ms after the lever.
+  // STAR MINE, the bonus songs, the challenges and the song before LIVE JUDGE
+  // open on a beat of their own instead of fading in. DUAL DRIVE keeps its
+  // fade. The drums under the guitar's fill strike 3 ms after the lever.
   const opens =
-    mode === "starMine" || (isBonusMusic(mode) && mode !== "driveBonus");
+    mode === "starMine" ||
+    mode === "judgeIntro" ||
+    (isBonusMusic(mode) && mode !== "driveBonus");
   const booked = opens || now > current ? 0.01 : 0.12;
   const attack = downbeat ? 0.003 : booked;
   fadeLoop();

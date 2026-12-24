@@ -1,4 +1,4 @@
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import {
   inPractice,
@@ -49,6 +49,7 @@ let base = 0,
   skip = 0,
   retry = 0;
 for (let i = 0; i < games; i++) {
+  openJudge(s);
   if (s.judge?.step === "ready") assert(decideJudge(s, rng));
   borrow(s);
   const prev = s.cue;

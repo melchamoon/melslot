@@ -670,15 +670,12 @@ await test("ポイントが満タンのボーナスでは、レア小役にだ�
   assert.equal(texts.size, 12);
 });
 
-await test("LIVE JUDGEの確定と上乗せにレア役が成立した場合もナビを出す", () => {
+await test("ボーナス確定の画面と上乗せにレア役が成立した場合もナビを出す", () => {
   const judge = initial();
   assert(start(judge, "judge", () => 0.98));
   for (const i of [0, 1, 2]) assert(stop(judge, i));
   assert(start(judge, "melon", () => 0.98));
-  assert(rareNavigation(judge));
-  for (const i of [0, 1, 2]) assert(stop(judge, i));
-  assert(start(judge, "chance", () => 0.98));
-  assert.equal(judge.judge?.step, "live");
+  assert(judge.bonusNotice);
   assert(rareNavigation(judge));
   const blue = initial();
   enterBonus(blue, "blue");

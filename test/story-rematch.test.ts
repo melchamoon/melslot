@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import { payoutCue } from "../src/engine/sound-cues.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
@@ -97,13 +98,11 @@ await test("初回の失敗予定レバーで新規当選したら即成功し�
     assert.equal(t.verdict, null);
     assert.equal(t.hits, 1);
     assert.equal(t.meters[t.setting].hits, 1);
-    assert(maxBet(t));
+    assert(!maxBet(t));
     const ready = reload(t);
     assert.equal(ready.bonusNotice?.kind, "judge");
-    assert.equal(lever(ready, "miss"), "judgeStart");
-    assert.equal(ready.judge?.step, "live");
+    assert(openJudge(ready));
     assert.equal(ready.bonusNotice, null);
-    finish(ready);
     assert.equal(ready.judge?.step, "ready");
     assert.equal(ready.hits, 1);
   }

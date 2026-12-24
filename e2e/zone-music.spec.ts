@@ -28,14 +28,17 @@ async function verifyLooseLoop(page: Page, track: Track) {
   ).toBeLessThanOrEqual(1);
   expect(loop.loop).toBe(loop.seconds);
 }
+// Every loop that began has been told to stop.
+const silent = (page: Page) =>
+  page.evaluate(() => window.nowPlaying.length === window.tails.length);
 const flightTotal = (page: Page) =>
   expect(page.locator(flightView)).toHaveAttribute("data-state", "total", {
     timeout: 15_000,
   });
-// After the LIVE JUDGE win and its confirmed card, play the live game and
-// land a red single seven. The next lever is its first paid game.
+// After the LIVE JUDGE win and its confirmed card, open LIVE JUDGE and land a
+// red single seven. The next lever is its first paid game.
 async function decideSeven(page: Page) {
-  await turn(page);
+  await pullLever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",
@@ -142,14 +145,17 @@ test("プロローグからSTを経て赤7シングルへ。区間ごとの曲�
   await expect(page.locator("#suspense")).toBeVisible();
   expect(await played(page)).toEqual(at);
   await turn(page);
-  expect(await played(page)).toEqual(at);
-  // LIVE JUDGE has no music from its lever until the seven lever.
-  await turn(page);
+  // The confirmed card brings its own song, which LIVE JUDGE cuts off.
+  await verifyLooseLoop(page, "judgeIntro");
+  const card = await played(page);
+  expect(card.slice(0, -1)).toEqual(at);
+  await pullLever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",
   );
-  expect(await played(page)).toEqual(at);
+  await expect.poll(() => silent(page)).toBe(true);
+  expect(await played(page)).toEqual(card);
   await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
@@ -175,11 +181,7 @@ test("通信失敗後は無音にし、各停止で再取得せず、復帰時�
   await turn(page, "cz");
   await turn(page);
   const before = await played(page);
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.nowPlaying.length - window.tails.length),
-    )
-    .toBe(0);
+  await expect.poll(() => silent(page)).toBe(true);
   await turn(page, "miss");
   expect(await played(page)).toEqual(before);
   expect(requests).toBe(1);
@@ -204,11 +206,7 @@ test("課題曲の取得に失敗しても練習曲を止め、通信復帰後�
   const rehearsal = await played(page);
   await turn(page);
   await expect(page.locator("main")).toHaveAttribute("data-music", "songDrum");
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.nowPlaying.length - window.tails.length),
-    )
-    .toBe(0);
+  await expect.poll(() => silent(page)).toBe(true);
   expect(await played(page)).toEqual(rehearsal);
   unavailable = false;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -216,7 +214,7 @@ test("課題曲の取得に失敗しても練習曲を止め、通信復帰後�
   await verifyLooseLoop(page, "songDrum");
 });
 
-test("DUAL DRIVEの確定中は先読みだけ。合計の画面まで専用曲、払い出しのレバーで従来曲", async ({
+test("DUAL DRIVEの確定中は開演前の曲と先読みだけ。合計の画面まで専用曲、払い出しのレバーで従来曲", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -231,8 +229,9 @@ test("DUAL DRIVEの確定中は先読みだけ。合計の画面まで専用曲�
   expect(requests).toEqual([]);
   await turn(page, "bell");
   await expect.poll(() => requests).toEqual(["dual-drive.encore"]);
+  await verifyLooseLoop(page, "judgeIntro");
   expect((await played(page)).some((e) => e.seconds > 100)).toBe(false);
-  await turn(page, "miss");
+  await pullLever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",
@@ -266,7 +265,7 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
 }) => {
   await turn(page, "legend");
   await turn(page, "common");
-  await turn(page, "miss");
+  await pullLever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",
@@ -312,11 +311,7 @@ test("赤7シングルの通信失敗時は無音、online復帰で専用曲を�
   await decideSeven(page);
   await turn(page, "miss");
   const before = await played(page);
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.nowPlaying.length - window.tails.length),
-    )
-    .toBe(0);
+  await expect.poll(() => silent(page)).toBe(true);
   expect(before.every((song) => song.seconds < 100)).toBe(true);
   await turn(page, "bell");
   expect(await played(page)).toEqual(before);
@@ -373,11 +368,7 @@ test("公園で通信に失敗した場合は無音、オンライン復帰で�
   await turn(page, "park");
   await expect.poll(() => requests).toBe(1);
   const before = await played(page);
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.nowPlaying.length - window.tails.length),
-    )
-    .toBe(0);
+  await expect.poll(() => silent(page)).toBe(true);
   await turn(page);
   expect(await played(page)).toEqual(before);
   expect(requests).toBe(1);

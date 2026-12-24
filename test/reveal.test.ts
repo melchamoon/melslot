@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import {
   land,
   revealDistance,
@@ -309,7 +309,7 @@ await test("DUAL DRIVEは新しい当選時に1回。飛行中の加算・払い
   assert.equal(s.hits, 1);
   play(s, "miss");
   assert.equal(s.bonusNotice?.kind, "legend");
-  play(s, "miss");
+  assert(openJudge(s));
   assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s));
   assert.equal(s.left, 10);

@@ -256,8 +256,6 @@ export async function expectOfflineAward(page: Page) {
   });
   const judge = page.locator("#judgeView");
   await page.click("#lowerPanel");
-  await expect(judge).toHaveAttribute("data-step", "live");
-  for (const key of "123") await page.keyboard.press(key);
   await expect(judge).toHaveAttribute("data-step", "ready");
   expect(await sirens()).toEqual([]);
   expect(await bonusLoops()).toEqual([]);

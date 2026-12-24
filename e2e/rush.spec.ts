@@ -71,7 +71,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   await expect(page.locator("#judgeView")).toBeHidden();
   await expect(page.locator("#stStory .st-win")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
-  await step("miss");
+  await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

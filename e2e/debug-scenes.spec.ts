@@ -293,11 +293,10 @@ test("見どころの青7は次のレバーで STAR MINE を始め、止めた�
   page,
 }) => {
   await pressScene(page, "judge-blue");
-  for (let i = 0; i < 2; i++) {
-    await pull(page);
-    await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
-    await stop(page);
-  }
+  await pull(page);
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
+  await stop(page);
+  await pull(page);
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

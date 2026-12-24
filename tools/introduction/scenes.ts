@@ -4,7 +4,7 @@ import { startDebug, stopDebug } from "../../src/debug/draw.ts";
 import { describe } from "../../src/debug/draw-plans.ts";
 import { debugPreferences } from "../../src/debug/preferences.ts";
 import { initial } from "../../src/engine/game.ts";
-import { decideJudge } from "../../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../../src/engine/live-judge.ts";
 import { mineLoads } from "../../src/engine/sky.ts";
 import {
   land,
@@ -54,10 +54,7 @@ function judge(kind: "blue" | "double" | "drive") {
   if (kind === "drive") game.turn("legend");
   else game.turn("judge", { kind });
   game.turn("miss"); // Confirmation card
-  if (kind !== "drive") {
-    game.turn("miss"); // LIVE JUDGE
-    assert.equal(game.s.judge?.step, "ready");
-  }
+  if (kind !== "drive") assert(openJudge(game.s));
   return game;
 }
 
@@ -357,19 +354,11 @@ export const scenes: Scene[] = [
       await game.wait(1450);
       await game.stops([0, 1, 2]);
 
-      await game.reserve("miss", 0.93);
       const time = game.now();
       await game.lever();
       const panel = game.page.locator("#judgeView");
-      await game.expect(panel).toHaveAttribute("data-step", "live");
-      assert.equal((await game.state()).spin?.role, "miss");
-      await game.wait(Math.max(0, time + 1650 - game.now()));
-      await game.stops([0, 1, 2]);
       await game.expect(panel).toHaveAttribute("data-step", "ready");
-      const settled = await game.state();
-      assert.equal(settled.lastRole, "miss");
-      assert.equal(settled.pay, 0);
-      await game.wait(400);
+      await game.wait(Math.max(0, time + 2050 - game.now()));
       await game.lever();
       await game.expect(panel).toHaveAttribute("data-step", "align");
       await game.expect(panel).toHaveAttribute("data-step", "seven");
@@ -414,24 +403,15 @@ export const scenes: Scene[] = [
     name: "LIVE JUDGE・DUAL DRIVEの暗転",
     seed: () => judge("drive").seed,
     async prepare(game) {
-      await game.reserve("melon", 0.93);
       const time = game.now();
       await game.lever();
       await game
         .expect(game.page.locator("#judgeView"))
-        .toHaveAttribute("data-step", "live");
+        .toHaveAttribute("data-step", "ready");
       await game.wait(Math.max(0, time + 1350 - game.now()));
-      await game.stops([0, 1], true);
-    },
-    async start(game) {
-      const time = await game.aimMelon(2);
-      return { time };
     },
     async play(game, time) {
       const panel = game.page.locator("#judgeView");
-      const settled = await game.state();
-      assert.equal(settled.lastRole, "melon");
-      assert.equal(settled.pay, roles.melon[1]);
       await game.expect(panel).toHaveAttribute("data-step", "ready");
       await game.expect(panel).toContainText("LIVE JUDGE");
       await game.wait(Math.max(0, time + 2050 - game.now()));

@@ -51,17 +51,12 @@ async function ready(page: Page, kind: JudgeKind) {
   expect(win.judge?.kind).toBeUndefined();
   await stopAll(page);
   await page.click("#lowerPanel");
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
-  await expect(page.locator("#encoreStart, #bonusStart")).toHaveCount(0);
-  await checkLamps(page, 0.96);
-  for (const [i, key] of ["3", "1", "2"].entries()) {
-    await page.keyboard.press(key);
-    await checkLamps(page, [0.8, 0.64, 0.48][i]);
-  }
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",
   );
+  await expect(page.locator("#encoreStart, #bonusStart")).toHaveCount(0);
+  await checkLamps(page, 0.48);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     "judge",
@@ -69,7 +64,7 @@ async function ready(page: Page, kind: JudgeKind) {
   const before = await saved(page);
   expect(before.judge?.kind).toBeUndefined();
   expect(before.spin).toBeNull();
-  expect(before.games).toBe(3);
+  expect(before.games).toBe(2);
   return before;
 }
 

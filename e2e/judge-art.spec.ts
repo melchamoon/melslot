@@ -2,6 +2,7 @@ import { addSaveInitScript } from "./save-script.ts";
 import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import { lightSpan, judgeLanding } from "./reveal-times.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -24,11 +25,11 @@ const files = [...pictures, ...letters];
 
 async function prepare(page: Page, roll: number) {
   const s = initial();
-  for (const flag of ["judge", "miss", "miss"] as const) {
+  for (const flag of ["judge", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     for (const reel of [0, 1, 2]) expect(stop(s, reel)).toBe(true);
   }
-  expect(s.judge?.step).toBe("ready");
+  expect(openJudge(s)).toBe(true);
   s.points = 1000;
   await addSaveInitScript(
     page,

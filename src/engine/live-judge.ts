@@ -47,7 +47,41 @@ function sevenAmount(kind: JudgeKind) {
   return kind === "blue" ? 0 : amounts[kind];
 }
 
-// Only the lever after all three JUDGE stops can enter here. This lever
+/** The confirmed card of a win that LIVE JUDGE will decide. */
+export function announcesJudge(s: Pick<GameState, "judge" | "bonusNotice">) {
+  return s.judge?.step === "win" && !!s.bonusNotice;
+}
+/** The card has been played out. The next lever opens LIVE JUDGE. */
+export function awaitsJudge(s: GameState) {
+  return announcesJudge(s) && !s.spin;
+}
+// Like the lever that decides the seven, this one neither wagers nor spins.
+// A replay from the confirmation game waits for the next real game.
+export function openJudge(s: GameState) {
+  if (!s.judge || !awaitsJudge(s)) return false;
+  s.judge.step = "ready";
+  s.bonusNotice = null;
+  delete s.premiere;
+  s.bet = false;
+  s.pay = 0;
+  s.common = false;
+  s.lastRole = "";
+  s.lastClip = "";
+  s.message = "";
+  return true;
+}
+
+// LIVE JUDGE used to spend a game of its own. A save from the middle of that
+// game goes on from the call for the lever, with the win it held.
+export function upgradeJudge(s: GameState) {
+  const judge: { step: string } | null = s.judge;
+  if (judge?.step !== "live") return;
+  judge.step = "ready";
+  s.spin = null;
+  s.bet = false;
+}
+
+// Only the lever on the call of LIVE JUDGE can enter here. This lever
 // neither wagers nor spins; a replay from the preceding round survives it.
 export function decideJudge(
   s: GameState,
@@ -115,7 +149,7 @@ export function validJudge(s: GameState) {
   if (j?.drive === true) {
     const legend = s.legend;
     if (
-      !["win", "live", "ready"].includes(j.step) ||
+      !["win", "ready"].includes(j.step) ||
       j.kind !== undefined ||
       j.floor !== "double" ||
       j.middle !== undefined ||
@@ -193,8 +227,6 @@ function validJudgeStep(
       return s.verdict?.kind === award
         ? !s.spin && !s.bonusNotice
         : s.bonusNotice?.kind === award && !s.verdict;
-    case "live":
-      return !!s.spin && !s.verdict && !s.bonusNotice;
     case "ready":
       return !s.spin && !s.verdict && !s.bonusNotice && !s.bet;
     default:

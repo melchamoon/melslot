@@ -1,4 +1,10 @@
-import { bonusSound, lever, playAccent, playSample } from "./audio.ts";
+import {
+  bonusSound,
+  lever,
+  noticeShown,
+  playAccent,
+  playSample,
+} from "./audio.ts";
 import type { Clip, GameState, Verdict } from "./engine/types.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import type { reelReveal } from "./reel-reveal.ts";
@@ -29,6 +35,7 @@ export function leverReveal(
   function finish(s: GameState) {
     delete s.scene;
     bonusSound(s, true);
+    noticeShown(s);
     playStoryAccent(s);
     resume();
   }
@@ -67,7 +74,10 @@ export function leverReveal(
       onWin(verdict.clip);
       const cue = verdict.clip === "session" ? "session" : "bonus";
       if (align) reveal.start(from, cue, onset);
-      if (!reveal.active) bonusSound(s, true);
+      if (!reveal.active) {
+        bonusSound(s, true);
+        noticeShown(s);
+      }
       if (align && !reveal.active) {
         delete s.scene;
         resume();

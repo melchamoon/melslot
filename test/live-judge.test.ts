@@ -8,12 +8,12 @@ import {
   start,
   stop,
 } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { sevenPositions, symbolAt } from "../src/engine/reels.ts";
 import { totalMeter } from "../src/engine/counters.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { malformed, snapshot } from "./support.ts";
 
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 function finish(s: GameState) {
@@ -42,7 +42,7 @@ function win() {
 function ready() {
   const s = win();
   play(s, "miss");
-  play(s, "miss");
+  assert(openJudge(s));
   assert.equal(s.judge?.step, "ready");
   return reload(s);
 }
@@ -73,28 +73,29 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
   assert.equal(s.hits, 1);
   assert.equal(s.resume, prior - 1);
   const before = s.games;
-  for (const expected of ["win", "live"] as const) {
-    assert(maxBet(s));
-    const inputs = s.totalIn;
+  assert(maxBet(s));
+  const inputs = s.totalIn;
+  s = reload(s);
+  assert(start(s, "common", () => assert.fail("no type draw on this lever")));
+  assert.equal(s.judge?.kind, undefined);
+  assert.equal(s.bonusNotice?.kind, "judge");
+  assert.equal(s.spin?.rush, null);
+  for (const i of [2, 1, 0]) {
+    assert(!openJudge(s));
+    assert(!decideJudge(s, () => assert.fail("cannot decide in flight")));
+    assert(stop(s, i));
     s = reload(s);
-    assert(start(s, "common", () => assert.fail("no type draw on this lever")));
-    assert.equal(s.judge?.step, expected);
-    assert.equal(s.judge?.kind, undefined);
-    assert.equal(s.bonusNotice?.kind, expected === "win" ? "judge" : undefined);
-    assert.equal(s.spin?.rush, null);
-    for (const i of [2, 1, 0]) {
-      assert(!decideJudge(s, () => assert.fail("cannot decide in flight")));
-      assert(stop(s, i));
-      s = reload(s);
-    }
-    assert.equal(s.hits, 1);
-    assert.equal(s.totalIn, inputs);
-    assert.equal(s.pay, 15);
-    assert.equal(s.left, prior);
-    assert.equal(s.judge?.kind, undefined);
-    assert.equal(s.judge?.step, expected === "win" ? "win" : "ready");
+    assert.equal(s.judge?.step, "win");
   }
-  assert.equal(s.games, before + 2);
+  assert.equal(s.pay, 15);
+  assert(openJudge(s));
+  s = reload(s);
+  assert.equal(s.judge?.step, "ready");
+  assert.equal(s.judge.kind, undefined);
+  assert.equal(s.hits, 1);
+  assert.equal(s.totalIn, inputs);
+  assert.equal(s.left, prior);
+  assert.equal(s.games, before + 1);
   assert.equal(s.meters[1].judging, 1);
   assert.equal(s.meters[1].hits, 1);
   for (const [roll, expected] of [
@@ -246,7 +247,6 @@ await test("未確定の種類・余計な当選情報、途中消失、W未満�
   const s = ready();
   for (const edit of [
     { kind: "blue" },
-    { step: "live" },
     { step: "win" },
     { step: "seven" },
     { floor: "blue" },
@@ -290,6 +290,26 @@ await test("未確定の種類・余計な当選情報、途中消失、W未満�
   assert.throws(() => reload(old), /missing state field/);
 });
 
+await test("LIVE JUDGEに1ゲーム使っていた版の途中のセーブは、当選を保ったままレバー待ちから続く", () => {
+  for (const drive of [false, true]) {
+    const s = drive ? initial() : win();
+    if (drive) play(s, "legend");
+    assert(start(s, "miss", () => 0.98));
+    assert(stop(s, 1));
+    const old = structuredClone(s);
+    old.bonusNotice = null;
+    delete old.spin!.verdict;
+    Object.assign(old.judge!, { step: "live" });
+    const t = readTransfer(malformed({ s: old })).s;
+    assert.deepEqual(t.judge, { ...s.judge, step: "ready" });
+    assert.equal(t.spin, null);
+    assert.deepEqual([t.coins, t.hits], [s.coins, s.hits]);
+    assert(decideJudge(t, () => 0.99));
+    assert.equal(t.mode, drive ? "legend" : "bonus");
+    assert(start(reload(t), "miss", () => 0.98));
+  }
+});
+
 await test("通常と上位の青7は同じ新規の枚数決定へ進む", () => {
   for (const upper of [true, false]) {
     const s = rush();
@@ -299,7 +319,7 @@ await test("通常と上位の青7は同じ新規の枚数決定へ進む", () =
     while (s.hold) play(s, "", 0.99);
     assert.equal(s.verdict?.kind, "judge");
     play(s, "", 0.99);
-    play(s, "", 0.99);
+    assert(openJudge(s));
     assert(decideJudge(s, () => 0));
     assert.equal(s.forced, 0);
     assert.equal(s.bonusType, "blue");

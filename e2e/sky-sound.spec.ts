@@ -28,9 +28,7 @@ const pull = (page: Page) => page.click("#lowerPanel");
 const strikes = async (page: Page) =>
   (await strikeLog(page)).map(({ cue }) => cue);
 const cabinetStops = async (page: Page) =>
-  (await playLog(page)).filter(
-    ({ key }) => key === "reelStop" || key.startsWith("judgeStop"),
-  ).length;
+  (await playLog(page)).filter(({ key }) => key === "reelStop").length;
 
 async function open(page: Page, s: GameState) {
   await listen(page);

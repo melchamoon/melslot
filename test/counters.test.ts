@@ -1,4 +1,4 @@
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { malformed, snapshot } from "./support.ts";
 import { isFlag } from "../src/engine/rules.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -48,6 +48,7 @@ await test("強制フラグを順番に使用しても設定別の差枚・初�
   const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const queue = Object.keys(flags).filter(isFlag);
   for (let i = 0; i < 20000; i++) {
+    openJudge(s);
     if (s.judge?.step === "ready") assert(decideJudge(s, rng));
     borrow(s);
     s.setting = ([1, 2, 3, 4, 5, 6] as const)[i % 6];

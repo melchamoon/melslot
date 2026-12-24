@@ -26,7 +26,7 @@ import { stopCue, storyStopCut, victoryCue } from "./engine/sound-cues.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playSettledCues } from "./settled-cues.ts";
 import { outgoingCues, type Outgoing } from "./win-cues.ts";
-import { decideJudge } from "./engine/live-judge.ts";
+import { decideJudge, openJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide, prepareLightGuide } from "./light-guide.ts";
@@ -79,6 +79,7 @@ import {
   hasResultFanfare,
   endBonusFanfare,
   holdDriveMusic,
+  waitForNotice,
   waitForStoryArt,
   syncSound,
   waitForSevens,
@@ -329,6 +330,24 @@ function scheduleAuto() {
   )
     autoTimer = setTimeout(play, next);
 }
+// LIVE JUDGE opens on a lever of its own, which spends no medals and no game.
+function openStage() {
+  if (debug?.leaves() || syncOtherTab(true) || !openJudge(s)) return;
+  delete s.reply;
+  delete s.scene;
+  delete cabinet.dataset.payout;
+  save();
+  clearSceneChange();
+  cancelAwardView();
+  endBonusFanfare();
+  stopCabinetSamples("lever");
+  strikeLever();
+  if (!automatic()) feedback(s, "lever");
+  unlock(sound, s);
+  playSample("judgeStart");
+  if (debug) debug.auto.nextAt = 0;
+  update();
+}
 // The reverse spin's light guide color hints at the kind. It is drawn
 // here, only for the animated spin, and is not saved.
 // This lever reveals the saved DRIVE award or selects the seven once.
@@ -347,7 +366,7 @@ function revealJudge() {
   strikeLever();
   if (!automatic()) feedback(s, "lever");
   const effects = (debug?.speed() ?? 1) === 1;
-  if (kind === "blue" && effects) waitForSevens(s);
+  if (kind && effects) waitForSevens(s);
   unlock(sound, s);
   if (kind) {
     if (effects) reveal.seven(from, kind, judgeGlow(kind, Math.random));
@@ -369,6 +388,7 @@ function play() {
   const command = action();
   if (command === "wait" || document.hidden) return;
   if (command === "skip") return endMovie();
+  if (command === "open") return openStage();
   if (command === "judge") return revealJudge();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
@@ -451,6 +471,7 @@ function play() {
   save();
   if (align && held) s.scene = held;
   if (chance || s.hold?.pursuit) waitForStoryArt(s);
+  if (accent === "jackpot") waitForNotice(s);
   unlock(sound, s);
   if (
     !auto &&

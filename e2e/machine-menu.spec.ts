@@ -113,8 +113,6 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await page.click("#lowerPanel");
   await page.clock.runFor(1500);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
-  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

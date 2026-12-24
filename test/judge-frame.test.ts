@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import type { GameState, JudgeKind } from "../src/engine/types.ts";
 import { judgeFrame } from "../src/judge-frame.ts";
 
@@ -24,15 +24,8 @@ function startJudge() {
     assert(stop(s, i));
   }
   assert.equal(view(s), undefined);
-  assert(start(s, "miss", rng));
-  for (const [index, i] of [2, 0, 1].entries()) {
-    const frame = view(s);
-    assert.equal(frame?.title, "LIVE JUDGE");
-    assert.equal(frame?.stops, index);
-    assert.equal(frame?.kind, undefined);
-    assert(stop(s, i));
-  }
-  assert.equal(view(s)?.step, "ready");
+  assert(openJudge(s));
+  assert.deepEqual(view(s), { step: "ready", title: "LIVE JUDGE" });
   assert.equal(s.judge?.kind, undefined);
   return s;
 }

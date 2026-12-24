@@ -13,6 +13,9 @@ export const tracks = {
   songGuitar: [challenges.guitar[0], 174],
   songDuo: [challenges.duo[0], 186],
   finale: ["After the Fireworks", 150],
+  // From the confirmed card up to LIVE JUDGE. Eight bars that are played twice.
+  // 1,168,050 frames at 44.1 kHz, so the loop closes without a gap.
+  judgeIntro: ["開演前のロック", 144.9801],
 } as const;
 // Seconds from the lever to the beat an entrance leads into: two beats of toms
 // for the training room, a rise up to the title for another try at the

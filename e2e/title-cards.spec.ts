@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { playGame } from "../test/support.ts";
 import { finishReveal } from "./award-controls.ts";
 import { driveAward } from "./award-state.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -275,7 +275,7 @@ test("DUAL DRIVEの題字は打撃ごとに音を重ね、1G目を待たせず�
   page,
 }) => {
   const s = driveAward("strong", 0.2);
-  playGame(s, "miss", 0.2);
+  expect(openJudge(s)).toBe(true);
   await open(page, s);
   await lever(page);
   await page.clock.runFor(2900);

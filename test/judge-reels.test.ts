@@ -11,7 +11,7 @@ import {
   stopCount,
   period,
 } from "../src/engine/reels.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { buttonAction } from "../src/controls.ts";
 import { reelFlashDuration } from "../src/guide-timing.ts";
 import {
@@ -217,14 +217,13 @@ await test("逆回転中と着地後の非表示は時間に含めず、結果�
   assert.equal(sevenLanding.blue, 3250);
 });
 
-await test("LIVE JUDGEは残り50Gでも開始音のみ。メダル0枚・手動BETでも7揃いまで判明レバーは1回だけ", () => {
+await test("LIVE JUDGEは残り50Gでも開演音なし。メダル0枚・手動BETでも開始と7揃いのレバーは1回ずつ", () => {
   const s = initial();
-  s.coins = 9;
+  s.coins = 6;
   const action = (reveal = false) => buttonAction(s, { reveal, movie: false });
   for (const [flag, accent] of [
     ["judge", undefined],
     ["miss", "jackpot"],
-    ["miss", "judgeStart"],
   ] as const) {
     assert.equal(action(), "start");
     assert(maxBet(s));
@@ -233,6 +232,10 @@ await test("LIVE JUDGEは残り50Gでも開始音のみ。メダル0枚・手動
     assert.equal(leverAccent(s), accent);
     for (const i of [2, 1, 0]) assert(stop(s, i));
   }
+  assert.equal(action(), "open");
+  assert(!maxBet(s));
+  assert(openJudge(s));
+  assert.equal(leverAccent(s), undefined);
   assert.equal(s.left, 50);
   assert.equal(action(), "judge");
   assert(!maxBet(s));
@@ -240,7 +243,7 @@ await test("LIVE JUDGEは残り50Gでも開始音のみ。メダル0枚・手動
   assert.equal(action(true), "wait");
   assert(!decideJudge(s, () => assert.fail("二重抽選")));
   assert.equal(action(), "credit");
-  assert.deepEqual([s.games, s.totalIn, s.coins], [3, 9, 0]);
+  assert.deepEqual([s.games, s.totalIn, s.coins], [2, 6, 0]);
 });
 
 await test("7着地のタイマーが遅れても点灯は25周期。別の保存に切り替えたら解放も点灯も再開しない", (t) => {

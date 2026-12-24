@@ -453,7 +453,7 @@ for (const flag of ["strong", "replay"] as const) {
         await page.click("#lowerPanel");
         await expect(page.locator("#judgeView")).toHaveAttribute(
           "data-step",
-          "live",
+          "ready",
         );
         return;
       }

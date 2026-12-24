@@ -4,7 +4,7 @@ import { describe } from "../src/debug/draw-plans.ts";
 import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import type { Draft } from "../src/debug/draw-fields.ts";
@@ -30,7 +30,8 @@ function ready(details: Draft) {
   let s = initial(),
     debug = queued("judge", details);
   for (const step of ["win", "win", "ready"]) {
-    spin(s, debug);
+    if (step === "ready") assert(openJudge(s));
+    else spin(s, debug);
     ({ s, debug } = restore(s, debug));
     assert.equal(s.judge?.step, step);
     assert.equal(s.judge?.kind, undefined);
@@ -106,7 +107,7 @@ await test("対象外の予約は捨てず、壊れた種類・開始条件は�
   const queuedCZ = queued("cz", { game: "3" });
   Object.assign(prefs, queuedCZ);
   spin(s, prefs);
-  spin(s, prefs);
+  assert(openJudge(s));
   assert.equal(prefs.force, "cz");
   assert.deepEqual(prefs.details, queuedCZ.details);
   assert.equal(s.judge?.step, "ready");

@@ -366,10 +366,10 @@ for (const flag of ["judge"]) {
       await expect(
         page.locator(".light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
-      await forceNext(page, "miss");
       await page.click("#lowerPanel");
       await expect(card).toBeHidden();
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator("#judgeView")).toBeVisible();
+      await expect(page.locator(".spinning")).toHaveCount(0);
       expect((await read(page)).bonusNotice).toBeNull();
     },
   );

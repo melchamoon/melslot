@@ -27,9 +27,6 @@ const watched = [
   "strongSession",
   "victory",
   "judgeStart",
-  "judgeStop1",
-  "judgeStop2",
-  "judgeStop3",
   "mechanism",
   "jackpotHit",
 ] as const;
@@ -115,7 +112,6 @@ async function ready(page: Page) {
   }))
     expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
 }
-const judged = ["judgeStop1", "judgeStop2", "judgeStop3"] as const;
 async function sounds(page: Page, ...expected: Cue[]) {
   const { hits, silent } = await read(page);
   expect(silent).toBe(true);
@@ -243,36 +239,27 @@ for (const [kind, roll, landing] of [
       expect(hit.level).toBeCloseTo(expectedGain("judgeStart"), 5);
       await expect(page.locator("#judgeView")).toHaveAttribute(
         "data-step",
-        "live",
-      );
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      await finish(page);
-      await expect(page.locator("#judgeView")).toHaveAttribute(
-        "data-step",
         "ready",
       );
-      // Each LIVE JUDGE stop strikes harder than the last.
-      await sounds(page, "jackpot", "judgeStart", ...judged);
+      await expect(page.locator(".spinning")).toHaveCount(0);
       await page.evaluate((value) => {
         Math.random = () => value;
       }, roll);
       const { stops } = await read(page);
       const decision = await pull(page);
       const approach = kind === "blue" ? "mechanism" : "reveal";
-      const wind = (
-        await sounds(page, "jackpot", "judgeStart", ...judged, approach)
-      )[5];
+      const wind = (await sounds(page, "jackpot", "judgeStart", approach))[2];
       expect(wind).toMatchObject({ when: decision, offset: 0 });
       if (kind === "blue")
         expect(wind.level).toBeCloseTo(expectedGain("mechanism"), 5);
       await page.clock.runFor(landing - 1);
       expect((await read(page)).stops).toEqual(stops);
-      await sounds(page, "jackpot", "judgeStart", ...judged, approach);
+      await sounds(page, "jackpot", "judgeStart", approach);
       const away = kind === "double" ? 8000 : 0;
       if (away) {
         await visibility(page, true);
         await page.clock.fastForward(away);
-        await sounds(page, "jackpot", "judgeStart", ...judged, approach);
+        await sounds(page, "jackpot", "judgeStart", approach);
         expect((await read(page)).stops).toEqual(stops);
         await visibility(page, false);
       }
@@ -284,11 +271,10 @@ for (const [kind, roll, landing] of [
       const accents = [
         "jackpot",
         "judgeStart",
-        ...judged,
         approach,
         "jackpotHit",
       ] as const;
-      const landed = (await sounds(page, ...accents))[6];
+      const landed = (await sounds(page, ...accents))[3];
       expect(landed).toMatchObject({
         when: decision + landing + away,
         stage: "seven",
@@ -322,7 +308,7 @@ for (const [kind, roll, landing] of [
   );
 }
 
-test("LIVE JUDGEの開始音は1度。停止前の再読込では追いかけない", async ({
+test("LIVE JUDGEの開始音は1度。レバー待ちの再読込では追いかけない", async ({
   page,
 }) => {
   await prepare(page, "judge");
@@ -334,15 +320,17 @@ test("LIVE JUDGEの開始音は1度。停止前の再読込では追いかけな
   await sounds(page, "jackpot", "judgeStart");
   await page.reload();
   await ready(page);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await finish(page);
-  await sounds(page, ...judged);
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await sounds(page);
   const prior = (await read(page)).stops;
   const when = await pull(page);
   await page.clock.runFor(judgeLanding.bonus);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
-  const hit = (await sounds(page, ...judged, "reveal", "jackpotHit")).at(-1)!;
+  const hit = (await sounds(page, "reveal", "jackpotHit")).at(-1)!;
   expect(hit.when).toBe(when + judgeLanding.bonus);
   expect(hit.level).toBeCloseTo(expectedGain("jackpotHit"), 5);
   expect((await read(page)).stops).toEqual([
@@ -352,7 +340,7 @@ test("LIVE JUDGEの開始音は1度。停止前の再読込では追いかけな
   await page.clock.runFor(lightSpan);
   await page.click("#menu");
   await page.click("#ok");
-  await sounds(page, ...judged, "reveal", "jackpotHit");
+  await sounds(page, "reveal", "jackpotHit");
 });
 
 for (const mute of ["sound", "fx"] as const) {
@@ -376,16 +364,10 @@ for (const mute of ["sound", "fx"] as const) {
       await pull(page);
       await expect(page.locator("#judgeView")).toHaveAttribute(
         "data-step",
-        "live",
-      );
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      await toggle(true);
-      await finish(page);
-      await expect(page.locator("#judgeView")).toHaveAttribute(
-        "data-step",
         "ready",
       );
-      await sounds(page, "jackpot", ...judged);
+      await toggle(true);
+      await sounds(page, "jackpot");
       await toggle(false);
       const { stops } = await read(page);
       await pull(page);
@@ -396,7 +378,7 @@ for (const mute of ["sound", "fx"] as const) {
       );
       await page.clock.runFor(lightSpan);
       await toggle(true);
-      await sounds(page, "jackpot", ...judged);
+      await sounds(page, "jackpot");
       expect((await read(page)).stops).toEqual(stops);
     },
   );
@@ -550,7 +532,10 @@ test("ST失敗予定のレバーで当選したら大当り音が鳴り、次の
   await expect(page.locator("#awardArt")).toBeVisible();
   await sounds(page);
   await pull(page);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
   await sounds(page, "judgeStart");
 });
 

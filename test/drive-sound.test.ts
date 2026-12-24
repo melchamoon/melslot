@@ -4,7 +4,7 @@ import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import {
   driveGainCue,
   gainResultSound,
@@ -74,10 +74,9 @@ await test("直撃・確定中と手動BETではサイレンなし。飛行中�
   assert.equal(land(s), "bell");
   assert.equal(s.legend?.total, 0);
   s = restore(s);
-  assert(maxBet(s));
+  assert(!maxBet(s));
+  assert(openJudge(s));
   assert.equal(leverAccent(s), undefined);
-  assert.equal(lever(s, "miss"), "judgeStart");
-  land(s);
   s = restore(s);
   assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
   assert.equal(lever(s, "replay"), undefined);
@@ -103,8 +102,7 @@ await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS�
   assert.equal(lever(s, "common"), "jackpot");
   land(s);
   assert.equal(s.left, 1);
-  assert.equal(lever(s, "miss"), "judgeStart");
-  land(s);
+  assert(openJudge(s));
   assert(decideJudge(s));
   assert.equal(lever(s, "strong"), undefined);
   assert.equal(land(s), "strongSession");
@@ -137,8 +135,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
       land(s);
       assert.equal(lever(s, "miss"), "jackpot");
       land(s);
-      assert.equal(lever(s, "miss"), "judgeStart");
-      land(s);
+      assert(openJudge(s));
       assert(decideJudge(s));
       fly(s);
     }
@@ -162,8 +159,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
     land(s);
     s = restore(s);
     assert.equal(s.legend?.total, 0);
-    assert.equal(lever(s, "miss"), "judgeStart");
-    land(s);
+    assert(openJudge(s));
     s = restore(s);
     assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
     assert.equal(lever(s, "common"), undefined);

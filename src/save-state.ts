@@ -11,7 +11,7 @@ import {
   wager,
 } from "./engine/medals.ts";
 import { restoreAmount, validAmount } from "./engine/bonus-amount.ts";
-import { validJudge } from "./engine/live-judge.ts";
+import { upgradeJudge, validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
 import type {
@@ -236,6 +236,7 @@ function restoreProgress(s: GameState, saved: GameState) {
       (s.spin && (!s.left || s.spin.event || s.spin.rush || s.spin.points)))
   )
     throw Error("invalid finale");
+  upgradeJudge(s);
   upgradeLegend(s);
   if (!validLegend(s)) throw Error("invalid legend");
   restoreLiveHistory(s);

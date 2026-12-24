@@ -495,10 +495,9 @@ for (const route of ["scene", "manual", "auto"] as const) {
         await spin(page);
         await finish(page);
       }
-      // LIVE JUDGE stops strike with cues of their own in place of reelStop.
       const events = async () =>
         (await keys(page)).filter(
-          (k) => !/^(?:reelStop|bet|judgeStop[123]|question)$/.test(k),
+          (k) => !/^(?:reelStop|bet|question)$/.test(k),
         );
       expect(await events()).toEqual([]);
       // The question sounds on a third stop in play, not in the menu's jump.
@@ -507,8 +506,11 @@ for (const route of ["scene", "manual", "auto"] as const) {
       expect(await events()).toEqual(["jackpot"]);
       await page.clock.runFor(bonusUnlock);
       await finish(page);
-      await spin(page);
-      await finish(page);
+      await page.keyboard.press("Space");
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "ready",
+      );
       expect(await events()).toEqual(["jackpot", "judgeStart"]);
       await page.keyboard.press("Space");
       expect(await events()).toEqual(["jackpot", "judgeStart", "mechanism"]);

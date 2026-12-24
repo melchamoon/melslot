@@ -47,6 +47,10 @@ export const trackScenes: Record<Track, Music> = {
     ["グランドフィナーレ"],
     "完走後の10Gボーナス「グランドフィナーレ」（屋上の花火）と映像の試写。",
   ],
+  judgeIntro: [
+    ["LIVE JUDGE・7揃い"],
+    "ボーナス確定の画面から LIVE JUDGE の開始レバーまで。",
+  ],
 };
 
 export const partScenes: Record<Part, [title: string, ...Music]> = {
@@ -393,9 +397,6 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["LIVE JUDGE・7揃い"],
     "LIVE JUDGEの開始レバー。",
   ],
-  judgeStop1: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第1停止。"],
-  judgeStop2: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第2停止。"],
-  judgeStop3: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第3停止。"],
   rainbowCut: [
     ["予告・カットイン"],
     ["ST"],

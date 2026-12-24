@@ -8,7 +8,7 @@ import {
   roleRates,
   triggerRates,
 } from "../src/engine/draw-role.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playGame, snapshot } from "./support.ts";
@@ -105,7 +105,7 @@ await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天�
     s = reload(s);
     playGame(s, "miss", 0.99);
     s = reload(s);
-    playGame(s, "miss", 0.99);
+    assert(openJudge(s));
     assert.equal(s.judge?.step, "ready");
     s = reload(s);
     assert(decideJudge(s, () => assert.fail("DUAL DRIVE rerolled")));

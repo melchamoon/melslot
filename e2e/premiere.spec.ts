@@ -76,7 +76,10 @@ test("プレミアは告知の文字が出てから初めて読み込み、同�
   expect((await saved(page)).coins).toBe(budget.coins);
   await stop(page);
   await pull(page);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
   await expect(page.locator(".award-premiere")).toHaveCount(0);
   expect((await saved(page)).premiere).toBeUndefined();
 });
@@ -93,7 +96,10 @@ test("プレミアの絵が届かなくても、通常の告知のまま操作�
   );
   await stop(page);
   await pull(page);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
 });
 
 for (const width of [390, 320])

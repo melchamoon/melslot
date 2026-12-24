@@ -37,6 +37,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
 });
+// Up to the cover of LIVE JUDGE, where the lever decides the seven.
 async function live(page: Page, settings: Record<string, string>) {
   await forceDetails(page, "judge", settings);
   await pull(page);
@@ -59,9 +60,11 @@ async function live(page: Page, settings: Record<string, string>) {
   await expect(page.locator("#bonusOrder")).toBeHidden();
   expect((await read(page)).judge?.kind).toBeUndefined();
   await stop(page);
+  const before = await read(page);
   await pull(page);
-  await step(page, "live");
-  await expect(page.locator(panel)).toHaveAttribute("data-stops", "0");
+  await step(page, "ready");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect(budget(await read(page))).toEqual(budget(before));
 }
 async function finishSeven(page: Page) {
   if (!(await page.locator(".frame[data-reveal]").count())) return;
@@ -71,8 +74,6 @@ async function finishSeven(page: Page) {
 }
 async function seven(page: Page, settings: Record<string, string>) {
   await live(page, settings);
-  await stop(page);
-  await step(page, "ready");
   const before = await read(page);
   expect(before.judge?.kind).toBeUndefined();
   await pull(page);
@@ -92,15 +93,9 @@ test("途中復帰・二重押し・別タブでも決定レバーまで種類�
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await live(page, { kind: "bonus" });
-  await stop(page, "33");
-  const first = await read(page);
   await page.reload();
-  await step(page, "live");
-  await expect(page.locator(panel)).toHaveAttribute("data-stops", "1");
-  await expect(page.locator(".spinning")).toHaveCount(2);
-  expect((await read(page)).spin).toEqual(first.spin);
-  await stop(page, "12");
   await step(page, "ready");
+  await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(
     page.locator("#judgeView[data-kind],.judge-sevens img"),
   ).toHaveCount(0);
@@ -181,11 +176,11 @@ test("残高0でも種類判定を完了し、次のW消化ゲームから500枚
         "melslot.v3",
         JSON.stringify({ s, sound: false }),
       ),
-    { ...initial(), coins: 9 },
+    { ...initial(), coins: 6 },
   );
   await page.reload();
   await seven(page, { kind: "double" });
-  expect(await read(page)).toMatchObject({ coins: 0, games: 3, loan: 0 });
+  expect(await read(page)).toMatchObject({ coins: 0, games: 2, loan: 0 });
   await pull(page);
   await expect(page.locator("#borrow")).toBeVisible();
   await page.click("#borrow");
@@ -196,36 +191,34 @@ test("残高0でも種類判定を完了し、次のW消化ゲームから500枚
   expect(await read(page)).toMatchObject({
     coins: 497,
     loan: 500,
-    totalIn: 12,
+    totalIn: 9,
     left: 200,
     amount: null,
-    games: 3,
+    games: 2,
   });
 });
 
-test("同じベルでも汎用の確定札とLIVE JUDGEはナビなし。赤7の消化開始から初めて3つのナビが出る", async ({
+test("同じベルでも汎用の確定札はナビなし。赤7の消化開始から初めて3つのナビが出る", async ({
   page,
 }) => {
   await forceDetails(page, "judge", { kind: "bonus" });
   await pull(page);
   await stop(page);
-  for (const confirmed of [true, false]) {
-    await forceNext(page, "bell");
-    await pull(page);
-    if (confirmed) await finishReveal(page, "paused");
-    if (confirmed)
-      await expect(
-        page.locator("#awardArt[data-confirmed][data-kind=judge]"),
-      ).toBeVisible();
-    else await step(page, "live");
-    expect((await read(page)).spin).toMatchObject({ role: "bell", nav: null });
-    await expect(
-      page.locator(
-        "#bonusOrder:visible,.stops [data-nav],#bonusStart,#encoreStart",
-      ),
-    ).toHaveCount(0);
-    await stop(page);
-  }
+  await forceNext(page, "bell");
+  await pull(page);
+  await finishReveal(page, "paused");
+  await expect(
+    page.locator("#awardArt[data-confirmed][data-kind=judge]"),
+  ).toBeVisible();
+  expect((await read(page)).spin).toMatchObject({ role: "bell", nav: null });
+  const guides = page.locator(
+    "#bonusOrder:visible,.stops [data-nav],#bonusStart,#encoreStart",
+  );
+  await expect(guides).toHaveCount(0);
+  await stop(page);
+  await pull(page);
+  await step(page, "ready");
+  await expect(guides).toHaveCount(0);
   await pull(page);
   await finishSeven(page);
   await step(page, "seven");

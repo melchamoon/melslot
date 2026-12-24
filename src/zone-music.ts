@@ -1,6 +1,7 @@
 import { boostPhase } from "./engine/boost.ts";
 import { parkDisplay } from "./engine/park.ts";
 import { inPractice, practiceDisplay } from "./engine/practice.ts";
+import { announcesJudge } from "./engine/live-judge.ts";
 import type { GameState } from "./engine/types.ts";
 import {
   type BonusMusic,
@@ -106,7 +107,9 @@ export function musicPlan(state: GameState) {
   return sceneMusic(displayedScene(state));
 }
 
-type MusicScene = Partial<Pick<GameState, "amount" | "amountResult">> &
+type MusicScene = Partial<
+  Pick<GameState, "amount" | "amountResult" | "judge" | "bonusNotice">
+> &
   Pick<
     GameState,
     | "mode"
@@ -127,7 +130,10 @@ type MusicScene = Partial<Pick<GameState, "amount" | "amountResult">> &
 export function sceneMusic(s: MusicScene) {
   const track = sceneTrack(s);
   let mode: Music;
-  if (s.mode === "bonus")
+  const { judge = null, bonusNotice = null } = s;
+  // Shared with DUAL DRIVE, which looks the same until LIVE JUDGE is over.
+  if (announcesJudge({ judge, bonusNotice })) mode = "judgeIntro";
+  else if (s.mode === "bonus")
     mode = s.amount || s.amountResult ? "starMine" : bonusMode(s.bonusType);
   else if (track === "legend") mode = "driveBonus";
   else if (track === "normal" && parkDisplay(s)) mode = "park";

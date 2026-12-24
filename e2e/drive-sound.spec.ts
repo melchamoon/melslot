@@ -1,6 +1,7 @@
 import { finishDriveJudge, flyDrive, playGame } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import { driveAward } from "./award-state.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -69,7 +70,7 @@ test("暗転後のロゴと同時にサイレン、上乗せ中は停止音の�
   page,
 }) => {
   const state = announced();
-  playGame(state, "miss", 0.2);
+  expect(openJudge(state)).toBe(true);
   await listen(page);
   await enter(page, state, 55, 30);
   await forceNext(page, "miss");
@@ -161,7 +162,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   page,
 }) => {
   const s = announced();
-  playGame(s, "miss", 0.2);
+  expect(openJudge(s)).toBe(true);
   await enter(page, s);
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
@@ -333,18 +334,12 @@ for (const clip of ["legend", "finale"] as const) {
         left: 10,
         legend: { gains: 0, total: 0 },
       });
-      await forceNext(page, "miss");
       await lever(page);
-      await expect(page.locator("#judgeView")).toHaveAttribute(
-        "data-step",
-        "live",
-      );
-      await expect(page.locator(flightView)).toBeHidden();
-      await finish(page);
       await expect(page.locator("#judgeView")).toHaveAttribute(
         "data-step",
         "ready",
       );
+      await expect(page.locator(flightView)).toBeHidden();
       await sound(page, "jackpot");
       const before = await savedGame(page);
       await lever(page);
@@ -374,7 +369,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
     mute + "は突入・加算とも無音。途中の音量復帰では過去の音を再生しない",
     async ({ page }) => {
       const s = announced();
-      playGame(s, "miss", 0.2);
+      expect(openJudge(s)).toBe(true);
       await enter(page, s, mute === "SEゼロ" ? 0 : 55);
       if (mute === "全体消音") {
         await page.click("#sound");

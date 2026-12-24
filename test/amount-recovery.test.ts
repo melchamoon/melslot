@@ -8,7 +8,7 @@ import {
   start,
   stop,
 } from "../src/engine/game.ts";
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { skyFloor } from "../src/engine/sky.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -31,12 +31,14 @@ function roundtrip(s: GameState) {
 }
 function prepare(kind: "blue" | "double", replay = false) {
   let s = initial();
-  for (const flag of ["judge", "miss", replay ? "replay" : "miss"] as const) {
+  for (const flag of ["judge", replay ? "replay" : "miss"] as const) {
     assert(maxBet(s));
     assert(start(s, flag, () => 0.96));
     for (const i of [0, 1, 2]) assert(stop(s, i));
     s = roundtrip(s);
   }
+  assert(openJudge(s));
+  s = roundtrip(s);
   assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s, () => 0.99, kind));
   assert.equal(s.judge?.step, "seven");

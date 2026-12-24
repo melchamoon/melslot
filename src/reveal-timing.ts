@@ -17,7 +17,7 @@ export function startsSet(s: GameState) {
   return !!s.phase && s.left === lengths[s.phase];
 }
 
-export type LeverAccent = "jackpot" | "stEntry" | "judgeStart";
+export type LeverAccent = "jackpot" | "stEntry";
 // start() consumes the result. The caller passes it only on that lever,
 // so BET and restoring an already running spin cannot retrigger the sound.
 export function leverAccent(
@@ -28,7 +28,7 @@ export function leverAccent(
   if (!s.spin || s.spin.stopped.length || s.spin.idle) return undefined;
   if (s.bonusNotice || s.spin.verdict?.kind === "upper") return "jackpot";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
-  if (s.judge) return s.judge.step === "live" ? "judgeStart" : undefined;
+  if (s.judge) return undefined;
   // The failure card's game still belongs to the lost story.
   if (
     s.mode === "rush" &&

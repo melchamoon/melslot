@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { awaitsJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { restoreGameState } from "../src/save-state.ts";
 import {
@@ -73,7 +74,7 @@ await test("背景の抽選は遊技の乱数を使わず、当否と結果を�
       delete s.scene;
       delete s.reply;
       for (const reel of s.spin?.nav ?? [0, 1, 2]) assert(stop(s, reel));
-      if (s.judge?.step === "ready") break;
+      if (awaitsJudge(s)) break;
     }
     draw.restore();
     return [used, s.games, s.totalIn, s.totalOut, s.mode, s.since];

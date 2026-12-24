@@ -1,4 +1,4 @@
-import { decideJudge } from "../src/engine/live-judge.ts";
+import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -187,7 +187,7 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
       assert.equal(s.upperTicket, !upper);
       assert.equal(s.verdict?.guaranteed, true);
       play(s, "miss");
-      play(s, "miss");
+      assert(openJudge(s));
       const blue = reload(s);
       assert(decideJudge(blue, () => 0.01));
       assert.equal(blue.bonusType, "blue");

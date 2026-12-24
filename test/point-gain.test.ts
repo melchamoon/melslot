@@ -5,7 +5,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
 import { pointGain, pointMeter } from "../src/point-gain.ts";
 import { isBonus } from "../src/engine/rules.ts";
-import { enterBonus } from "./support.ts";
+import { enterBonus, finishDriveJudge } from "./support.ts";
 
 await test("ライブポイントは満タンの間だけMAX。再表示・消費後も次の宝箱までの進捗を読み上げる", () => {
   for (const points of [0, 125, 995, 999, 1000, 1000, 0, 995]) {
@@ -37,6 +37,7 @@ function bonus(type: Flag | JudgeKind) {
   else assert.equal(turn(s, type), 0);
   do assert.equal(turn(s, "miss"), 0);
   while (s.amount);
+  if (s.judge?.drive) finishDriveJudge(s);
   return s;
 }
 

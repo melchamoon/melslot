@@ -115,7 +115,7 @@ await test("練習の赤マスは強セッション目より優先し、楽曲�
   assert.deepEqual(last, [["question"]]);
 });
 
-await test("停止音はセッションとLIVE JUDGEで3段階に重くなり、ほかでは変わらない", () => {
+await test("停止音はセッションで3段階に重くなり、ほかでは変わらない", () => {
   const stops = (s: GameState) =>
     [0, 1, 2].map((i) => {
       const cue = stopCue(s);
@@ -125,12 +125,10 @@ await test("停止音はセッションとLIVE JUDGEで3段階に重くなり、
   const normal = initial();
   assert(start(normal, "miss"));
   assert.deepEqual(stops(normal), ["reelStop", "reelStop", "reelStop"]);
-  const judge = initial();
-  settle(judge, "judge");
-  settle(judge, "miss");
-  assert(start(judge, "miss"));
-  assert.equal(judge.judge?.step, "live");
-  assert.deepEqual(stops(judge), ["judgeStop1", "judgeStop2", "judgeStop3"]);
+  const card = initial();
+  settle(card, "judge");
+  assert(start(card, "miss"));
+  assert.deepEqual(stops(card), ["reelStop", "reelStop", "reelStop"]);
   const session = initial();
   session.mode = "cz";
   session.left = 8;

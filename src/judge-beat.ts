@@ -1,32 +1,12 @@
 import type { JudgeFrame } from "./judge-frame.ts";
 
-const lamps = ["left", "center", "right"];
-
 // The director sees exactly the same information as the player. In particular
 // the future seven is not an input.
-// Whatever the stop order, the first stop flashes to めるちゃも on drums,
-// the second to ナギ on guitar, and the third calls for the lever over both.
-const cuts = ["poster", "count", "pick", "unison"] as const;
 export function judgeBeat(
   frame: JudgeFrame | undefined,
-): { cut: string; badge?: string } | undefined {
+): { cut: "call" | "focus"; badge?: string } | undefined {
+  // The cover of LIVE JUDGE with the call for the lever.
+  if (frame?.step === "ready") return { cut: "call" };
   if (frame?.step === "align") return { cut: "focus", badge: "運命の一音" };
-  if (frame?.stops == null) return undefined;
-  return { cut: cuts[frame.stops] };
-}
-
-// Settlement clears the spin. The missing reel after two visible stops is
-// the only possible third stop. On a fresh load there is no gesture to replay.
-export function judgeLamp(
-  frame: JudgeFrame | undefined,
-  order: readonly number[],
-  previous: readonly number[],
-) {
-  if (!frame || frame.step === "align" || frame.step === "seven")
-    return undefined;
-  const button = order.at(-1);
-  if (button != null) return lamps[button];
-  if (frame.stops === 3 && previous.length === 2)
-    return lamps.find((_, index) => !previous.includes(index));
   return undefined;
 }

@@ -3,7 +3,7 @@
 // towards a chosen result.
 import { climbTop, drawClimb, type Climb } from "../engine/climb.ts";
 import { borrow, broke, start, stop } from "../engine/game.ts";
-import { decideJudge } from "../engine/live-judge.ts";
+import { decideJudge, openJudge } from "../engine/live-judge.ts";
 import {
   drawTurn,
   mineLoads,
@@ -57,9 +57,10 @@ export function prepareStage(own: GameState, id: StageId, rng = Math.random) {
     for (const reel of state.spin?.nav ?? [0, 1, 2]) stop(state, reel);
     return true;
   };
-  // The win, the game that confirms it and the LIVE JUDGE.
-  for (const flag of [id === "sky" ? "judge" : "legend", "", ""] as const)
+  // The win, the game that confirms it and the lever to LIVE JUDGE.
+  for (const flag of [id === "sky" ? "judge" : "legend", ""] as const)
     if (!play(flag)) return undefined;
+  if (!openJudge(state)) return undefined;
   // DUAL DRIVE opens with the lever itself. The sevens line up first.
   if (id === "sky" && !decideJudge(state, rng, "blue")) return undefined;
   // DUAL BONUS follows the whole flight. Its first game is already paid.

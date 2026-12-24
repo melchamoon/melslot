@@ -283,7 +283,9 @@ for (const flag of ["judge", "cz"] as const) {
     await page.keyboard.press("b");
     if (bonus) expect((await read(page)).active).toEqual([cue]);
     await page.click("#lowerPanel");
-    await expect(page.locator(".spinning")).toHaveCount(3);
+    // The lever to LIVE JUDGE cuts the sound off without a spin.
+    if (bonus) await expect(page.locator("#judgeView")).toBeVisible();
+    else await expect(page.locator(".spinning")).toHaveCount(3);
     await stopped(page, [cue]);
   });
 }

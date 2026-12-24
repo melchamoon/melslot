@@ -53,7 +53,7 @@ for (const [kind, mode, tempo] of [
       await expect(
         page.locator("#awardArt[data-confirmed][data-kind=judge]"),
       ).toBeVisible();
-      await turn(page);
+      await lever(page);
       const judge = page.locator("#judgeView");
       await expect(judge).toHaveAttribute("data-step", "ready");
       expect(requests).toEqual([]);
@@ -159,7 +159,7 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
   await turn(page, "miss");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   expect(await songs(page)).toEqual(first);
-  await turn(page, "miss");
+  await lever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

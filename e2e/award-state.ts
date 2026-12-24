@@ -1,4 +1,5 @@
 import { initial } from "../src/engine/game.ts";
+import { openJudge } from "../src/engine/live-judge.ts";
 import type { Setting } from "../src/engine/types.ts";
 import { productionSetting } from "../src/engine/rules.ts";
 import { playGame } from "../test/support.ts";
@@ -22,7 +23,7 @@ export function liveJudgeAward(roll: number, setting?: Setting) {
 
 export function liveJudgeReady(roll: number, production = false) {
   const s = liveJudgeAward(roll, production ? productionSetting : undefined);
-  playGame(s, "miss", roll);
+  if (!openJudge(s)) throw Error("LIVE JUDGE did not open");
   // Set up a settled checkpoint with the same fields as the target build.
   if (production) s.forced = 0;
   return s;

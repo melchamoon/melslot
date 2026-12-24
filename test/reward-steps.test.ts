@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { isBonus } from "../src/engine/rules.ts";
-import { enterBonus } from "./support.ts";
+import { enterBonus, finishDriveJudge } from "./support.ts";
 import { payoutSteps, rewardStep } from "../src/reward-steps.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
 
@@ -25,6 +25,7 @@ function bonus(flag: Flag | JudgeKind, points = 0) {
   else assert.equal(play(s, flag), undefined);
   do assert.equal(play(s, "miss"), undefined);
   while (s.amount);
+  if (s.judge?.drive) finishDriveJudge(s);
   s.points = points;
   return s;
 }

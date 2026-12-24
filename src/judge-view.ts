@@ -2,8 +2,9 @@ import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, sameJudgeFrame, type JudgeFrame } from "./judge-frame.ts";
-import { judgeBeat, judgeLamp } from "./judge-beat.ts";
-import { judgeShots } from "./judge-shots.ts";
+import { judgeBeat } from "./judge-beat.ts";
+import { judgeShots, prepareShots } from "./judge-shots.ts";
+import { announcesJudge } from "./engine/live-judge.ts";
 import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
 import stage from "./judge-stage.svg?raw";
@@ -81,21 +82,15 @@ function drawSevens(frame: JudgeFrame) {
 }
 
 const panel = $("panel");
-let previous:
-  | {
-      game: GameState;
-      frame: JudgeFrame | undefined;
-      order: number[];
-    }
-  | undefined;
+let previous: { game: GameState; frame: JudgeFrame | undefined } | undefined;
 /** The sevens stay under the SKY stage until it has opened. */
 let leaving: ReturnType<typeof setTimeout> | undefined;
 const underSky = 340;
 
 export function showJudge(s: GameState, turning: boolean, landed: boolean) {
+  if (announcesJudge(s)) prepareShots();
   const frame = judgeFrame(s, turning, landed);
   const prior = previous?.frame;
-  const priorOrder = previous?.order ?? [];
   const local = previous?.game === s;
   const fresh =
     local &&
@@ -104,48 +99,36 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
     !layer.closest("[data-calm], [inert]");
   if (!fresh) layer.removeAttribute("data-motion");
   if (local && sameJudgeFrame(frame, prior)) return !!frame;
-  const order = s.spin?.stopped ?? [];
-  previous = { game: s, frame, order: frame ? [...order] : [] };
+  previous = { game: s, frame };
   clearTimeout(leaving);
   if (!frame && fresh && prior?.step === "seven" && s.amount) {
     leaving = setTimeout(draw, underSky);
     return false;
   }
-  draw(frame, fresh, order, local ? priorOrder : []);
+  draw(frame, fresh);
   return !!frame;
 }
 
-function draw(
-  frame?: JudgeFrame,
-  fresh = false,
-  order: readonly number[] = [],
-  priorOrder: readonly number[] = [],
-) {
+function draw(frame?: JudgeFrame, fresh = false) {
   layer.toggleAttribute("data-motion", !!frame && fresh);
   layer.hidden = !frame;
   judgeShots(shots, frame);
   showJudgeArt(layer, frame, fresh);
   if (frame) layer.dataset.step = frame.step;
   else delete layer.dataset.step;
-  const lamp = judgeLamp(frame, order, priorOrder);
-  if (lamp) layer.dataset.lamp = lamp;
-  else delete layer.dataset.lamp;
   const beat = judgeBeat(frame);
   if (beat) layer.dataset.cut = beat.cut;
   else delete layer.dataset.cut;
-  const { kind, stops } = frame ?? {};
-  if (kind) layer.dataset.kind = kind;
+  if (frame?.kind) layer.dataset.kind = frame.kind;
   else delete layer.dataset.kind;
-  if (stops != null) layer.dataset.stops = String(stops);
-  else delete layer.dataset.stops;
-  call.hidden = beat?.cut !== "unison";
+  call.hidden = beat?.cut !== "call";
   if (!frame) {
     sevens.replaceChildren();
     return;
   }
   if (frame.step === "ready") prepareMontage();
   title.dataset.face = frame.title;
-  if (beat?.cut === "poster") {
+  if (beat?.cut === "call") {
     const [live, judge] = frame.title.split(" ");
     const first = document.createElement("span");
     first.textContent = live;

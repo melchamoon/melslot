@@ -54,7 +54,7 @@ test("DUAL DRIVEで途中復旧し、合計の画面から専用ボーナスへ"
   await expect(card.locator(":scope > div > b")).toBeHidden();
   await expect(page.locator("#event")).toBeEmpty();
   await expect(flight).toBeHidden();
-  await spin(page, "miss");
+  await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

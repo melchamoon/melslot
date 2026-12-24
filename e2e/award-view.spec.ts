@@ -440,7 +440,7 @@ test("和楽器の突入は一枚絵と二段の見出しを保持する", async
     "セッション成功で上位ライブRUSH！？",
   );
 });
-test("虹色の確定画は3停止・BET・復元を経て次の有効レバーで消える", async ({
+test("虹色の確定画は3停止・MAX BET・復元を経て、LIVE JUDGEを開くレバーで消える", async ({
   page,
 }, info) => {
   // The explicit BET below must not be consumed as a replay lever.
@@ -468,12 +468,13 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   await page.click("#ok");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "open",
   );
+  // The next lever opens LIVE JUDGE, which takes no medals.
   await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "open",
   );
   await expect(notice).toBeVisible();
   await page.reload();
@@ -486,7 +487,8 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("hold-confirmed.png") });
   await page.click("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#judgeView")).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#awardArt")).toBeHidden();
 });
 
