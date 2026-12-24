@@ -47,6 +47,7 @@ npm run perf -- --reanalyze tmp/performance
 - 演出の開始時に `clientWidth` や `getBoundingClientRect()` を読まない。その場でレイアウトをやり直します。大きさは `ResizeObserver` で覚えておきます。
 - WebGL のコンテキストと Web Worker は、使い終わっても破棄せず次の演出で使い回す。作るときも終わらせるときも停止します。
 - 数MBのデータの展開は [Worker](/src/inflate.ts) で行う。
+- 曲は `decodeAudioData` に丸ごと渡さず、[`decode()`](/src/decode.ts) に渡す。Chrome は展開した音声（3分で約60MB）を一度に写す間、メインスレッドを止めます。`decode()` は約4秒ずつに切り、継ぎ目のない1曲にします。知らない形式は丸ごと展開するので、形式を変えたら[単体試験](/test/decode.test.ts)で切れることを確かめます。
 - `:has()` は、要素を1つ足したり消したりするだけで、`:has()` を使うすべての規則の対象をまとめて計算し直します。1つの規則でも書き方を誤ると全体が遅くなるので、次の3つを守ります。
   - 探す深さを決める。`main:has(#judgeView)` ではなく `main:has(> * > #judgeView)` と書きます。
   - 対象を `*`、`img`・`i` などのタグ名、`.cell` のように数の多い要素にしない。専用のクラスを付けて選びます。

@@ -1,4 +1,5 @@
 import recordings from "./bonus-tracks.json" with { type: "json" };
+import { decode } from "./decode.ts";
 import { inflate } from "./inflate.ts";
 
 export const bonusTracks = recordings;
@@ -50,7 +51,7 @@ const urls: Record<BonusMusic, () => string> = {
 
 let decoding: Promise<void> | undefined;
 async function decodeBonus(mode: BonusMusic, signal: AbortSignal) {
-  // decodeAudioData cannot be aborted. Wait for it before allocating the
+  // A decoder at work cannot be stopped. Wait for it before allocating the
   // next recording; the shared barrier itself retains no stereo buffer.
   if (decoding) await decoding;
   signal.throwIfAborted();
@@ -59,12 +60,13 @@ async function decodeBonus(mode: BonusMusic, signal: AbortSignal) {
   const response = await fetch(url, { signal });
   signal.throwIfAborted();
   if (!response.ok) throw Error("bonus track unavailable");
-  const bytes = await response.arrayBuffer();
+  const packed = await response.arrayBuffer();
   signal.throwIfAborted();
-  const recording = await readBonusRecording(bytes, mode);
+  const recording = await readBonusRecording(packed, mode);
   signal.throwIfAborted();
   const decoder = new OfflineAudioContext(2, 1, bonusRate);
-  const job = decoder.decodeAudioData(recording);
+  const bytes = new Uint8Array(recording);
+  const job = decode(decoder, bytes, undefined, signal);
   decoding = job.then(
     () => undefined,
     () => undefined,

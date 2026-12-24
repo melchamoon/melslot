@@ -54,6 +54,20 @@ function observeDownbeats(onStart: OnBufferStart) {
       });
     },
   });
+  // Chromium fills one buffer with the pieces of a song.
+  const missing = new WeakMap<AudioBuffer, number>();
+  const sound = AudioBuffer.prototype;
+  sound.copyToChannel = new Proxy(Reflect.get(sound, "copyToChannel"), {
+    apply(fn, buffer: AudioBuffer, args: [Float32Array, number, number]) {
+      Reflect.apply(fn, buffer, args);
+      const { length, numberOfChannels, duration } = buffer;
+      const all = length * numberOfChannels;
+      const left = (missing.get(buffer) ?? all) - args[0].length;
+      missing.set(buffer, left);
+      // The last frame of either channel may be rounded away.
+      if (left <= numberOfChannels) log.decoded.push(duration);
+    },
+  });
   onStart((source, [when = 0, offset = 0]) => {
     const now = source.context.currentTime;
     // The clock may pass the booked time before this call reads it.

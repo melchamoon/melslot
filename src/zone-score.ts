@@ -1,3 +1,4 @@
+import { decode } from "./decode.ts";
 import { inflate } from "./inflate.ts";
 
 // One performance combines a zone, its beat grid, the full stereo loop and
@@ -81,15 +82,11 @@ export function softenSeam(channel: Float32Array, rate: number, start = 0) {
 // the loop on output, including on devices whose hardware clock is 48 kHz.
 export async function readPart({ frames, start, encoded }: Section) {
   const decoder = new OfflineAudioContext(2, 1, scoreRate);
-  const raw = await decoder.decodeAudioData(encoded.slice().buffer);
   const first = scoreRate * padding;
-  if (raw.numberOfChannels !== 2 || raw.length < first + frames)
+  const audio = await decode(decoder, encoded, { first, frames });
+  if (audio.numberOfChannels !== 2 || audio.length !== frames)
     throw Error("short zone track");
-  const audio = decoder.createBuffer(2, frames, scoreRate);
-  for (let i = 0; i < 2; i++) {
-    const samples = audio.getChannelData(i);
-    raw.copyFromChannel(samples, i, first);
-    softenSeam(samples, scoreRate, start);
-  }
+  for (let i = 0; i < 2; i++)
+    softenSeam(audio.getChannelData(i), scoreRate, start);
   return audio;
 }

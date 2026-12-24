@@ -57,11 +57,19 @@ export async function delayedStage(page: Page, path: (typeof waits)[number]) {
       return request(input, options);
     };
     const tracks = OfflineAudioContext.prototype;
+    // Chromium makes room for the whole song, then decodes it in pieces.
+    const songs = new WeakSet<OfflineAudioContext>();
+    tracks.createBuffer = new Proxy(Reflect.get(tracks, "createBuffer"), {
+      apply(fn, ctx: OfflineAudioContext, args: [number, number, number]) {
+        if (args[1] / args[2] > 170) songs.add(ctx);
+        return Reflect.apply(fn, ctx, args);
+      },
+    });
     tracks.decodeAudioData = new Proxy(Reflect.get(tracks, "decodeAudioData"), {
       apply(fn, ctx: OfflineAudioContext, args: [ArrayBuffer]) {
         const loaded: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
         return loaded.then(async (buffer) => {
-          if (buffer.duration <= 170) return buffer;
+          if (buffer.duration <= 170 && !songs.has(ctx)) return buffer;
           record.decoding = true;
           if (hold)
             await new Promise<void>((resolve) => {

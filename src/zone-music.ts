@@ -25,6 +25,7 @@ import {
   readScore,
   softenSeam,
 } from "./zone-score.ts";
+import { decode } from "./decode.ts";
 import { asset } from "./files.ts";
 
 const loops = new Map<
@@ -42,28 +43,19 @@ export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
       if (!r.ok) throw Error("track");
       return r.arrayBuffer();
     })
-    .then((data) => ctx.decodeAudioData(data))
-    .then((buffer) => {
-      if (mode === "finale") return buffer;
+    .then(async (data) => {
+      const bytes = new Uint8Array(data);
+      if (mode === "finale") return decode(ctx, bytes);
       const duration = loopSeconds(mode);
       // Some decoders retain a small amount of MP3 padding.
-      if (Math.abs(buffer.duration - duration) > 0.08)
+      const frames = Math.round(duration * ctx.sampleRate);
+      const loop = await decode(ctx, bytes, { first: 0, frames });
+      if (Math.abs(loop.duration - duration) > 0.08)
         throw Error("loop duration");
-      const { sampleRate, numberOfChannels } = buffer;
-      const frames = Math.round(duration * sampleRate);
-      const loop =
-        frames < buffer.length
-          ? ctx.createBuffer(numberOfChannels, frames, sampleRate)
-          : buffer;
-      for (let i = 0; i < numberOfChannels; i++) {
-        if (loop !== buffer)
-          loop.copyToChannel(buffer.getChannelData(i).subarray(0, frames), i);
-        softenSeam(
-          loop.getChannelData(i),
-          sampleRate,
-          Math.round(openingOf(mode).again * sampleRate),
-        );
-      }
+      const { sampleRate, numberOfChannels } = loop;
+      const again = Math.round(openingOf(mode).again * sampleRate);
+      for (let i = 0; i < numberOfChannels; i++)
+        softenSeam(loop.getChannelData(i), sampleRate, again);
       return loop;
     })
     .then((buffer) => (entry.buffer = buffer))
