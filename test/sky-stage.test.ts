@@ -395,6 +395,62 @@ await test("月へ昇るゲームは、上乗せの音のあとに点火の音�
   }
 });
 
+await test("DUAL DRIVEのギターは、レバー・停止・演出の打ち切りのどれでも1コマで跳ばず、レバーで液晶を光らせない", () => {
+  for (const first of [true, false])
+    for (const heat of [0, 1, 2, 3, 4]) {
+      const { world, scene, run } = open(climbZone);
+      const flares: number[] = [];
+      let guitar = { y: 0, angle: 0 };
+      Object.assign(world, {
+        flare: (_: unknown, power: number) => flares.push(power),
+      });
+      Object.assign(world.art, {
+        get: (name: string) => ({ name, width: 800, height: 450 }),
+      });
+      Object.assign(world.painter, {
+        draw: (sprite: { name?: string }, { y = 0, angle = 0 }) => {
+          if (sprite.name === "ride") guitar = { y, angle };
+        },
+      });
+      const watch = (frames: number) => {
+        for (let i = 0; i < frames; i++) {
+          const before = guitar;
+          run(16);
+          scene.draw();
+          const { y, angle } = guitar;
+          assert(Math.abs(y - before.y) < 6, `${heat} ${y - before.y}`);
+          assert(Math.abs(angle - before.angle) < 0.012);
+        }
+      };
+      const view = (stops: number): ClimbView => ({
+        total: 0,
+        heat,
+        stops,
+        over: false,
+        stage: 3,
+        stay: 0,
+        left: 5,
+        extra: false,
+        turn: { ...idle, gains: [50, 50, 50], heat },
+      });
+      scene.rest(view(0));
+      scene.draw();
+      scene.lever(view(0), first);
+      watch(40);
+      assert.deepEqual(flares, []);
+      for (const stops of [1, 2, 3]) {
+        scene.stop(view(stops), stops - 1);
+        watch(15);
+      }
+      // The next lever cuts the rest of the show short.
+      world.clear();
+      world.still();
+      scene.rest(view(3));
+      scene.lever(view(0), false);
+      watch(40);
+    }
+});
+
 await test("STAR MINEの打ち上げは専用のレバー音で始まり、100枚以上の玉がある停止は強い発射音にする", () => {
   const { scene, pressed, run } = open();
   const gains = [[10, 20], [30, 100], [200], [150]];

@@ -89,6 +89,9 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
   let gone = false;
   let heat = 0;
   let thrust = 0;
+  /** What the guitar has risen by so far. It follows the thrust, so that no
+      boost and no cut ever moves the two from one frame to the next. */
+  let lift = 0;
   let speed = 0.5;
 
   const heightOf = ({ stage, stay }: ClimbView) => altitude(stage, stay);
@@ -105,7 +108,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
   /** Where the guitar flies, from its usual place. */
   function ride() {
     const { time } = world;
-    const bob = Math.sin(time * 2.1) * 8 - thrust * 15;
+    const bob = Math.sin(time * 2.1) * 8 - lift * 15;
     const back = backOut(span(time, entry, 0.75), 1.1);
     const away = time - exit;
     const dip = smooth(span(away, 0, 0.22));
@@ -120,7 +123,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
         46 * dip +
         1500 * go,
       y: home.y + shove.y + bob + mix(620, 0, back) + 30 * dip - 1050 * go,
-      angle: -0.05 - thrust * 0.03 - 0.16 * go,
+      angle: -0.05 - lift * 0.03 - 0.16 * go,
     };
   }
   function puffs(count: number) {
@@ -341,10 +344,8 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
         world.strike("power", undefined, { gain: 0.8, rate: chord });
       }
       world.at(at, () => {
-        world.flare(heatColour(heat, at), 0.1 + heat * 0.06);
         boost(0.6 + heat * 0.2);
         if (!first) return;
-        world.flare([1, 1, 1], 0.45, 0.12);
         world.shake(18);
         world.wave(home.x, home.y, 1.5);
         thrust = 2.2;
@@ -394,6 +395,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       speed += (0.55 + thrust * 2.4 + rush - speed) * Math.min(1, dt * 7);
       const leaping = warp.power();
       if (leaping) thrust = Math.max(thrust, 1.5 + leaping);
+      lift += (thrust - lift) * Math.min(1, dt * 8);
       if (leg) {
         const { from, to, start, burst, end, leap } = leg;
         const over = span(time, burst, end - burst);
