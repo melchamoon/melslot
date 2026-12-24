@@ -179,6 +179,17 @@ await test("「ボーナス確定」は最初のコマから全文字が定位�
   assert.deepEqual(bonusFixed.shakes, []);
 });
 
+await test("セッションの2段は1回の揺れで同時に着地する", () => {
+  const { session } = titles;
+  assert.equal(session.shakes.length, 1);
+  const [[landed]] = session.shakes;
+  const at = rehearse(session);
+  const placed = (t: number) =>
+    at(t).letters.filter(({ pose }) => Math.abs(pose.x ?? 0) < 3).length;
+  assert.equal(placed(landed - 0.08), 0);
+  assert.equal(placed(landed), "セッションチャレンジ".length);
+});
+
 await test("超が割り込むまで、超セッションは通常のセッションと同じ絵と揺れになる", () => {
   const [usual, rare] = [titles.session, titles.superSession];
   const [first, second] = [rehearse(usual), rehearse(rare)];

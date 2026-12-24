@@ -15,18 +15,15 @@ export type Heading = {
 };
 
 type Blow = readonly [ms: number, cue: Effect];
-const landings: readonly Blow[] = [
-  [310, "skyTomMid"],
-  [645, "skyTomLow"],
-];
+const landing: Blow = [310, "skyTomLow"];
 // The two rare wins share it, so the sound never tells which one it is.
 const hammer: readonly Blow[] = [
   [600, "jackpotHit"],
   [840, "jackpotHit"],
 ];
 const blows: Partial<Record<TitleName, readonly Blow[]>> = {
-  session: landings,
-  superSession: [...landings, [superMoment * 1000, "jackpotHit"]],
+  session: [landing],
+  superSession: [landing, [superMoment * 1000, "jackpotHit"]],
   // The drum strikes again after 583 ms, in the same recording.
   wagakki: [[387, "wagakkiTitle"]],
   rushFixed: hammer,

@@ -13,9 +13,9 @@ import {
 import { glancing, land, together } from "../motion.ts";
 import type { Metal, Motion, Scene, Stage } from "../stage.ts";
 
-// The two rows land on the first two beats, and 超 breaks in on the fourth.
+// The whole title lands on the first beat, and 超 breaks in on the fourth.
 const beat = 1 / 3;
-const [topLands, bottomLands] = [beat, 2 * beat];
+const landed = beat;
 /** The title is a session challenge like any other up to here. */
 export const superMoment = 4 * beat;
 const slammed = superMoment + 0.12;
@@ -53,14 +53,12 @@ function rows(stage: Stage) {
     {
       line: stage.line("セッション", { ...type, x: 1.7, y: -1.08 }),
       from: "left",
-      at: topLands,
       /** Alone, the row stands in the middle of the LCD. */
       aside: -2.15,
     },
     {
       line: stage.line("チャレンジ", { ...type, x: 2.3, y: -2.76 }),
       from: "right",
-      at: bottomLands,
       aside: -1.85,
     },
   ] as const;
@@ -73,30 +71,32 @@ const floating = (t: number, row: Row, i: number) =>
   Math.sin((t - 1.1) * 2.6 + i * 0.6 + (row.from === "right" ? 1.2 : 0));
 const arriving =
   (t: number, row: Row): Motion =>
-  (_, i) => {
-    const at = row.at - 0.1 + i * 0.025;
-    return together(
-      land(t, at, { from: row.from, distance: 14, lasts: 0.14, shock: 0.1 }),
+  (_, i) =>
+    together(
+      land(t, landed, {
+        from: row.from,
+        distance: 14,
+        lasts: 0.16,
+        shock: 0.14,
+      }),
       {
         x: row.aside,
         y: floating(t, row, i),
-        white: 0.5 * strike(t, at, 9),
+        white: 0.7 * strike(t, landed, 8),
       },
     );
-  };
 
 function challenge(stage: Stage) {
   const both = rows(stage);
   return (t: number) => {
-    const warmth =
-      0.1 * span(t, topLands, bottomLands) + 0.12 * strike(t, bottomLands, 4);
+    const warmth = 0.1 * span(t, 0, landed) + 0.2 * strike(t, landed, 4);
     stage.glow(0, -2, 7.5, "#2a9aff", warmth);
     for (const row of both)
       solid(stage, row.line, blueLetters, {
         motion: arriving(t, row),
         shadow: { color: "#10060a", alpha: 0.62 },
         halo: { color: "#2aa0ff", alpha: 0.24 },
-        sweep: glancing(t, 0.86, 1.7, {
+        sweep: glancing(t, 0.6, 1.7, {
           path: [-8, 8],
           width: 0.9,
           strength: 0.7,
@@ -107,24 +107,19 @@ function challenge(stage: Stage) {
       colors: ["#ffffff", "#8ae4ff"],
       gravity: -8,
     } as const;
-    burst(stage, t, topLands, {
-      ...sparks,
-      seed: 31,
-      count: 34,
-      x: -0.45,
-      y: -1.6,
-      box: [7, 0.4],
-      speed: [5, 15],
-    });
-    burst(stage, t, bottomLands, {
-      ...sparks,
-      seed: 32,
-      count: 40,
-      y: -3.2,
-      box: [8, 0.4],
-      speed: [5, 16],
-    });
-    rising(stage, t, bottomLands, { count: 26, color: [0.6, 0.88, 1] });
+    for (const [seed, y] of [
+      [31, -1.6],
+      [32, -3.2],
+    ])
+      burst(stage, t, landed, {
+        ...sparks,
+        seed,
+        count: 44,
+        y,
+        box: [8, 0.4],
+        speed: [6, 19],
+      });
+    rising(stage, t, landed, { count: 26, color: [0.6, 0.88, 1] });
   };
 }
 
@@ -241,11 +236,8 @@ function intrusion(stage: Stage) {
   };
 }
 
-const shakes = [
-  [topLands, 0.09, 12],
-  [bottomLands, 0.1, 12],
-] as const;
-/** セッションチャレンジ: one row flies in from each side. */
+const shakes = [[landed, 0.18, 10]] as const;
+/** セッションチャレンジ: a row from each side, and both land in one blow. */
 export const session: Scene = {
   letters: { dela: "セッションチャレンジ" },
   seconds: Infinity,

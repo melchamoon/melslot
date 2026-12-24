@@ -12,7 +12,6 @@ export function stopCabinetSamples(
     stopGainSound();
     // The blows of a title. The stages in the sky strike these through their
     // own mixer.
-    stopSample("skyTomMid");
     stopSample("skyTomLow");
     stopSample("skyBoom");
   }

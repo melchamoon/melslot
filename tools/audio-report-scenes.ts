@@ -260,12 +260,12 @@ export const cueScenes: Record<CabinetCue, Use> = {
   skyTomLow: [
     ["開始・場面転換"],
     ["セッション"],
-    "「セッションチャレンジ」の題字の2段目が着地する瞬間。",
+    "「セッションチャレンジ」の題字が着地する瞬間。",
   ],
   skyTomMid: [
     ["操作・停止", "開始・場面転換"],
-    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS", "セッション"],
-    "STAR MINEの玉を込めるゲームの各リール停止。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで枚数が増えていく拍。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
+    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
+    "STAR MINEの玉を込めるゲームの各リール停止。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで枚数が増えていく拍。",
   ],
   skyKick: [
     ["花火", "開始・場面転換"],

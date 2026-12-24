@@ -47,13 +47,10 @@ async function award(page: Page, flag: string) {
   return page.locator("#awardArt > .title-card");
 }
 
-const landings = [
-  ["skyTomMid", 310],
-  ["skyTomLow", 645],
-];
+const landing = ["skyTomLow", 310];
 for (const [flag, title, blows] of [
-  ["cz", "session", landings],
-  ["high", "superSession", [...landings, ["jackpotHit", 1333]]],
+  ["cz", "session", [landing]],
+  ["high", "superSession", [landing, ["jackpotHit", 1333]]],
   ["extra", "wagakki", [["wagakkiTitle", 387]]],
   ["judge", "bonusFixed", []],
 ] as const)

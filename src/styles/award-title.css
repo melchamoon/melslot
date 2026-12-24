@@ -21,7 +21,7 @@
   -webkit-text-stroke: 0.19em var(--ink, #101d5e);
 }
 .title-card[data-plays] > .award-caption {
-  animation: caption-in calc(var(--letters) * 22ms) var(--at, 800ms)
+  animation: caption-in calc(var(--letters) * 22ms) var(--at, 600ms)
     steps(var(--letters)) backwards;
 }
 @keyframes caption-in {
@@ -45,7 +45,7 @@
     --x: initial;
     --at: initial;
     animation:
-      caption-in calc(var(--letters) * 22ms) 800ms steps(var(--letters))
+      caption-in calc(var(--letters) * 22ms) 600ms steps(var(--letters))
         backwards,
       title-part-out 60ms var(--moment) forwards;
   }
