@@ -5,6 +5,7 @@ import { liveJudgeReady } from "./award-state.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { aimReel } from "./aim-reel.ts";
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 import { flightView } from "./sky-stage.ts";
@@ -225,7 +226,8 @@ export async function expectOfflineAward(page: Page) {
   await expect.poll(async () => (await counts()).jackpots).toBe(1);
   const award = page.locator("#awardArt");
   await expect(award).toHaveAttribute("data-kind", "legend");
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  // The reverse spin alone takes 4.63 of the 5 seconds an expect waits.
+  await finishReveal(page);
   await expect(award).toHaveAttribute("data-confirmed", "");
   await expect(award.locator("video")).toHaveCount(0);
   const sirens = async () =>
