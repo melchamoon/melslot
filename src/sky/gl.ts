@@ -86,11 +86,20 @@ function compile(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
-    throw Error(`sky program: ${gl.getProgramInfoLog(program)}`);
+  let checked = false;
+  function check() {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
+      throw Error(`sky program: ${gl.getProgramInfoLog(program)}`);
+    return true;
+  }
   const places = new Map<string, WebGLUniformLocation | null>();
   return {
-    use: () => gl.useProgram(program),
+    use() {
+      // Asking right after the link would wait for the compiler. The first
+      // picture comes much later, when the art and the fonts have arrived.
+      checked ||= check();
+      gl.useProgram(program);
+    },
     at(name: string) {
       if (!places.has(name))
         places.set(name, gl.getUniformLocation(program, name));
@@ -109,17 +118,8 @@ function indexQuads() {
   return list;
 }
 
-/** A clear painter leaves the page behind it in sight. */
-export function createPainter(canvas: HTMLCanvasElement, clear = false) {
-  const context = canvas.getContext("webgl2", {
-    alpha: clear,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    powerPreference: "high-performance",
-  });
-  if (!context) return undefined;
-  const gl = context;
+/** What a canvas keeps for the next stage that is shown on it. */
+function equip(gl: WebGL2RenderingContext) {
   // Half-float light keeps its headroom until the bloom. Without the
   // extension the same passes run on 8-bit targets with a lower threshold.
   const deep = !!(
@@ -148,7 +148,37 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indexQuads(), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
+  return {
+    ...{ deep, quads, bright, blurPass, finishing },
+    ...{ vao, empty, vertices, buffer },
+  };
+}
+const equipment = new WeakMap<HTMLCanvasElement, ReturnType<typeof equip>>();
 
+/** A clear painter leaves the page behind it in sight. */
+export function createPainter(canvas: HTMLCanvasElement, clear = false) {
+  const context = canvas.getContext("webgl2", {
+    alpha: clear,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: "high-performance",
+  });
+  if (!context) return undefined;
+  const gl = context;
+  const known = equipment.get(canvas);
+  const kit = known ?? equip(gl);
+  equipment.set(canvas, kit);
+  const { deep, quads, bright, blurPass, finishing } = kit;
+  const { vao, empty, vertices, buffer } = kit;
+  if (known) {
+    // The canvas still holds the last picture of the stage before.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.clearColor(0, 0, 0, clear ? 0 : 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+
+  let closed = false;
   let count = 0;
   let bound: Texture | undefined;
   let scene: Target | undefined;
@@ -191,8 +221,9 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     const w = Math.max(320, Math.round(width / 16) * 16);
     const h = (w / 16) * 9;
     if (scene?.width === w) return;
-    canvas.width = w;
-    canvas.height = h;
+    // Every new size waits for the graphics process, even an equal one.
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     if (scene) drop(scene);
     glow.flat().forEach(drop);
     scene = target(w, h);
@@ -206,8 +237,13 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
 
   function load(source: TexImageSource, width: number, height: number) {
     const handle = gl.createTexture();
-    textures.add(handle);
     const texture = { handle, width, height };
+    // A picture that arrives late must not stay behind in the next stage.
+    if (closed) {
+      gl.deleteTexture(handle);
+      return texture;
+    }
+    textures.add(handle);
     update(texture, source);
     const wide = gl.getExtension("EXT_texture_filter_anisotropic");
     if (wide)
@@ -215,6 +251,7 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     return texture;
   }
   function update(texture: Texture, source: TexImageSource) {
+    if (closed) return;
     flush();
     gl.bindTexture(gl.TEXTURE_2D, texture.handle);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -320,6 +357,9 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
 
   function screenPass(output: Target | undefined) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, output?.frame ?? null);
+    // The pass paints every pixel. A phone need not fetch the old ones first.
+    if (output)
+      gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
     gl.viewport(
       0,
       0,
@@ -389,14 +429,15 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     screenPass(undefined);
     gl.bindVertexArray(null);
   }
+  /** The context stays. Ending one stalls the page until all is drawn. */
   function dispose() {
+    closed = true;
     for (const handle of textures) gl.deleteTexture(handle);
     textures.clear();
     if (scene) drop(scene);
     glow.flat().forEach(drop);
     glow = [];
     scene = undefined;
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
   return {
     camera,
@@ -409,8 +450,9 @@ export function createPainter(canvas: HTMLCanvasElement, clear = false) {
     draw,
     end,
     dispose,
+    /** Nothing can be drawn any more, also because the stage was closed. */
     get lost() {
-      return gl.isContextLost();
+      return closed || gl.isContextLost();
     },
   };
 }

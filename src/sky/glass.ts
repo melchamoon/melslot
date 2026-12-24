@@ -12,6 +12,16 @@ const lag = 30;
 const smallest = 0.75 ** 3;
 /** The browser may take the picture away. Do not insist forever. */
 let losses = 0;
+/** Canvases between two stages, by whether the page behind stays in sight. */
+const resting = new Map<boolean, HTMLCanvasElement>();
+function takeCanvas(clear: boolean) {
+  const rested = resting.get(clear);
+  resting.delete(clear);
+  if (rested && !rested.getContext("webgl2")?.isContextLost()) return rested;
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  return canvas;
+}
 
 type Look = {
   words: Words;
@@ -24,11 +34,10 @@ type Look = {
 
 export function openGlass(
   layer: HTMLElement,
-  { words, clear, beat, lost }: Look,
+  { words, clear = false, beat, lost }: Look,
 ) {
   if (losses > 2) return undefined;
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
+  const canvas = takeCanvas(clear);
   const { playAt, strike, hush, mute } = sound;
   const world = createWorld(
     canvas,
@@ -43,21 +52,23 @@ export function openGlass(
   const wanted = () =>
     ({ auto: paced, high: 1, light: smallest })[drawing.quality];
   let quality = wanted();
+  // The layer fills its parent, and has no size while it is still hidden.
+  const room = layer.parentElement ?? layer;
   const resize = () => {
     quality = wanted();
     const scale = Math.min(2.5, devicePixelRatio) * quality;
-    world.painter.resize(Math.min(1280, layer.clientWidth * scale || 780));
+    world.painter.resize(Math.min(1280, room.clientWidth * scale || 780));
   };
   const size = new ResizeObserver(resize);
-  size.observe(layer);
-  let open = true;
+  size.observe(room);
   let clock = 0;
   let slow = 0;
-  canvas.addEventListener("webglcontextlost", () => {
-    if (!open) return;
+  const open = new AbortController();
+  const onLost = () => {
     losses++;
     lost();
-  });
+  };
+  canvas.addEventListener("webglcontextlost", onLost, { signal: open.signal });
   return {
     canvas,
     world,
@@ -74,9 +85,11 @@ export function openGlass(
       if (quality !== wanted()) resize();
     },
     close() {
-      open = false;
+      open.abort();
       size.disconnect();
       canvas.remove();
+      delete canvas.dataset.ready;
+      if (!world.painter.lost) resting.set(clear, canvas);
       world.dispose();
     },
   };
