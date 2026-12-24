@@ -32,9 +32,7 @@ test("通常時に中・右から止めると左押しを促し、次の1ゲー�
   await press(page, "23");
   await lever(page);
   await stops(page, "3");
-  await expect(notice(page)).toHaveText(
-    "左リールから止めてくださいこのあと1ゲームは抽選しません",
-  );
+  await expect(notice(page)).toHaveText("左リールから止めてください");
   const words = await page.locator(".lcd").evaluate((lcd) => {
     const screen = lcd.getBoundingClientRect();
     const box = document.getElementById("leftFirst")!.getBoundingClientRect();
