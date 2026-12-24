@@ -9,7 +9,6 @@
   position: relative;
 }
 .cell {
-  background: var(--reel-paper);
   height: calc(100% / 3);
   display: grid;
   place-items: center;
@@ -50,5 +49,5 @@
   }
 }
 .frame[data-reveal="align"] #reels {
-  --reel-paper: #dfe8fb;
+  --reel-backdrop: linear-gradient(#0c1732, #172744 50%, #0c1732);
 }

@@ -198,9 +198,9 @@ for (const [kind, landing, line] of [
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(view).toHaveAttribute("data-step", "align");
       await expect(page.locator(".lcd > .judge-blackout")).toHaveCount(0);
-      await expect(page.locator("#reels .cell").first()).toHaveCSS(
-        "background-color",
-        "rgb(223, 232, 251)",
+      await expect(page.locator("#reels .reel").first()).toHaveCSS(
+        "background-image",
+        /linear-gradient\(rgb\(12, 23, 50\)/,
       );
       await expect(
         page.locator(".frame[data-seven], #judgeView[data-kind]"),

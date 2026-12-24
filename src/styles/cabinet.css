@@ -201,7 +201,7 @@ header button svg {
   overflow: hidden;
 }
 #reels {
-  --reel-paper: #fbfaf4;
+  --reel-backdrop: linear-gradient(#121321, #212230 50%, #121321);
   position: relative;
   display: flex;
   gap: calc(var(--reel-gap) * 1cqw);
@@ -214,20 +214,6 @@ header button svg {
   overflow: hidden;
   cursor: pointer;
   touch-action: manipulation;
-}
-/* The shade of the drum. It stays in place while the strip turns. */
-.reel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, #0006, transparent 7% 93%, #0006),
-    linear-gradient(
-      #080a10b8,
-      #0c0f1738 17%,
-      transparent 42% 58%,
-      #0c0f1738 83%,
-      #080a10b8
-    );
+  /* One dark surface stays in place behind every transparent strip. */
+  background: var(--reel-backdrop);
 }
