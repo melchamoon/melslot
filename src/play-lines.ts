@@ -11,8 +11,10 @@ import { screenPlace } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
 import { parkCall, parkLine } from "./night-park.ts";
 import { invitation, rareInvite } from "./training-room.ts";
+import { shownOmen } from "./engine/pledge.ts";
 import { rareRole } from "./engine/rules.ts";
 import { inviting, storyBeat, talkPool } from "./talk-pool.ts";
+import { omenArt, omenLine } from "./omen-lines.ts";
 import { pledgeLine, vowArt } from "./pledge-lines.ts";
 import { practiceBeat, talkArt, talkBeat, validChoice } from "./talks.ts";
 
@@ -121,7 +123,11 @@ export function closingReply(s: GameState): GameState["reply"] {
     return undefined;
   const game = s.games + 1;
   // The song has its own caption between two games.
-  if (spin.talk && !spin.pledge && !talkPool(s)?.startsWith("song."))
+  if (
+    spin.talk &&
+    (!spin.pledge || spin.omen) &&
+    !talkPool(s)?.startsWith("song.")
+  )
     return { game, ...spin.talk, strong: talkStrong(s) };
   const { text, speaker, strong } = playLine(s);
   if ((speaker !== "M" && speaker !== "N") || !published.has(speaker + text))
@@ -171,18 +177,23 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
 
 // Pictures the rest of this conversation can show, for fetching ahead.
 export function comingArt(s: GameState) {
-  if (s.spin?.pledge || s.pledge) return vowArt;
+  const shown = shownOmen(s);
+  if (shown) return omenArt(shown);
+  const omen = s.spin?.omen ?? s.pledge?.omen;
+  if (!omen && (s.spin?.pledge || s.pledge)) return vowArt;
   const invite = invitation(s);
   const choice = invite ?? s.spin?.talk;
   const names = choice ? talkArt(choice) : [];
   if (parkDisplay(s)?.tone === "special") names.push("park");
   // Every stay in the training room can end on the raised sticks.
   if (screenPlace(s) === "training-room") names.push("count");
+  // The next lever may already need the first of them.
+  if (omen) names.push(...omenArt(omen));
   return names;
 }
 
 export function playLine(s: SceneView): Line {
-  const promise = pledgeLine(s);
+  const promise = omenLine(s) ?? pledgeLine(s);
   if (promise) return { ...line(), ...promise };
   if (s.mode === "finale" || s.mode === "legend" || s.spin?.nav || songEnded(s))
     return line();

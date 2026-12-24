@@ -22,7 +22,7 @@ test("PCは右側に10タブを常設し、全フラグをタイルに並べる�
       tiles.map((el) => el.getAttribute("data-draw")!.slice(5)),
     );
   expect(values.sort()).toEqual(Object.keys(flags).sort());
-  await expect(page.locator('[data-draw^="scene:"]')).toHaveCount(28);
+  await expect(page.locator('[data-draw^="scene:"]')).toHaveCount(34);
   await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
   for (const [width, height] of [
     [1366, 768],

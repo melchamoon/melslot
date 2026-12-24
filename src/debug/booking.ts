@@ -104,7 +104,9 @@ export function setupBooking(desk: Desk) {
     },
     take(tile: Tile, details: Draft | undefined = presetOf(tile)) {
       desk.leavePreview();
-      const moves = !staysInPlay(tile.flag);
+      const moves =
+        !staysInPlay(tile.flag) ||
+        (tile.flag === "omen" && current().mode !== "normal");
       if (moves) {
         desk.stopAuto();
         keep("遊技をリセットして予約しました");

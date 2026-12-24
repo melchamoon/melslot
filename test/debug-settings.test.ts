@@ -84,6 +84,13 @@ await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天�
     s.left = mode === "cz" ? 3 : 0;
     s.ceiling = mode === "cz" ? 250 : 850;
     s.since = activeCeiling(s) - 1;
+    // Normal play leads there over three games before the ceiling.
+    if (mode === "normal") {
+      s.since -= 3;
+      for (let n = 0; n < 3; n++) playGame(s, "miss", 0.99);
+      assert.equal(s.pledge?.award, "legend");
+      assert.equal(s.since, activeCeiling(s) - 1);
+    }
     assert(start(s, "", () => 0.99));
     assert.equal(s.spin?.role, "miss");
     assert.equal(s.spin?.event, "legend");
@@ -116,10 +123,9 @@ await test("設定7は通常時・CZで100G天井になり、小役確率が増�
     s.setting = 7;
     s.mode = mode;
     s.left = mode === "cz" ? 3 : 0;
-    s.since = 98;
+    s.since = mode === "cz" ? 98 : 96;
     assert.equal(activeCeiling(s), 100);
-    playGame(s, "", 0.99);
-    assert.equal(s.since, 99);
+    while (s.since < 99) playGame(s, "", 0.99);
     s = reload(s);
     playGame(s, "", 0.99);
     assert.equal(s.at, 1);

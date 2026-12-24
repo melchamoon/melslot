@@ -80,6 +80,11 @@ main:not([data-calm]) #pledgeOmen[data-enter] {
       transparent
     );
   }
+  /* The bubble stays in front, and nothing veils the picture. */
+  &[data-kind="line"] {
+    z-index: auto;
+    background: none;
+  }
   > i {
     position: absolute;
     bottom: -4cqw;

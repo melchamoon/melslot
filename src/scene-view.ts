@@ -2,7 +2,7 @@ import { maxStageGames } from "./engine/boost.ts";
 import { flightOver } from "./engine/legend.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
-import { pledgeWaiting } from "./engine/pledge.ts";
+import { isOmen, pledgeWaiting } from "./engine/pledge.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
 import {
   beforeReadout,
@@ -30,6 +30,7 @@ export function beforeSettlement(s: GameState): SceneHold {
     ...(cue ? { cue } : {}),
     ...(parkTurn ? { parkTurn } : {}),
     ...(s.pledge && s.spin?.event ? { pledge: true } : {}),
+    ...(s.pledge?.omen && s.spin?.event ? { omen: s.pledge.omen } : {}),
     ...(s.hold?.story ? { story: s.hold.story } : {}),
     ...(announcedVictory(s.hold) ? { guaranteed: true } : {}),
     ...(s.legend ? { legend: s.legend } : {}),
@@ -74,7 +75,8 @@ export function holdScene(s: GameState, before: SceneHold) {
     before.mode !== s.mode ||
     before.phase !== s.phase ||
     s.lastClip === "encore" ||
-    (s.mode === "normal" && chapter(before.cue) !== chapter(s.cue));
+    (s.mode === "normal" &&
+      chapter(before.cue) !== chapter(practiceDisplay(s)));
   if (change) s.scene = before;
 }
 
@@ -112,6 +114,7 @@ function heldStage(s: GameState, old: SceneHold): SceneStage {
   const practiceNext =
     !s.spin &&
     !s.verdict &&
+    !s.pledge &&
     old.mode === "normal" &&
     !old.cue &&
     s.mode === "normal" &&
@@ -176,11 +179,12 @@ export function restoreScene(s: GameState, old?: SceneHold) {
   if (
     old.pledge !== true ||
     old.mode !== "normal" ||
-    old.cue ||
+    (old.omen === undefined ? old.cue : !isOmen(old.omen)) ||
     !s.verdict?.won ||
     (s.verdict.kind !== "opening" && s.verdict.kind !== "legend")
   )
     delete old.pledge;
+  if (!old.pledge) delete old.omen;
   // A display hint may repeat a public ST story, never invent one.
   if (
     old.mode !== "rush" ||

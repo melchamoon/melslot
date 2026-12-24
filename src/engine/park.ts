@@ -43,12 +43,13 @@ export interface Park {
 // Only the current line is public. Never infer the destination or remaining
 // length from a displayed counter. Keep the last line through BET and reload.
 export function parkDisplay(
-  s: Pick<GameState, "mode" | "spin" | "scene" | "park">,
+  s: Pick<GameState, "mode" | "spin" | "scene" | "park" | "pledge">,
 ) {
   if (s.mode !== "normal") return null;
   // A direct award interrupts the visit. Keep the park behind the
   // suspense overlay without replaying the previous character's line.
-  const interrupted = s.spin ? interruptedPark(s) : s.scene?.parkTurn;
+  const interrupted =
+    s.spin || s.pledge?.parkTurn ? interruptedPark(s) : s.scene?.parkTurn;
   if (interrupted)
     return { quiet: true, tone: "normal" as const, line: 0, turn: interrupted };
   const p = s.spin ? s.spin.park : s.park;
@@ -63,7 +64,12 @@ export function parkDisplay(
   };
 }
 
-export function interruptedPark(s: Pick<GameState, "mode" | "park" | "spin">) {
+export function interruptedPark(
+  s: Pick<GameState, "mode" | "park" | "spin" | "pledge">,
+) {
+  if (s.pledge?.parkTurn) return s.pledge.parkTurn;
+  // A visit goes on as usual in the game that decides an omen.
+  if (s.spin?.omen) return undefined;
   const p = s.park;
   const event = s.spin?.pledge ?? s.spin?.event;
   if (!event || ["boost", "stamp", "prelude", "hold"].includes(event))
@@ -296,7 +302,7 @@ export function validatePark(s: GameState) {
     s.spin &&
     !s.spin.event &&
     !s.spin.idle &&
-    !s.spin.pledge &&
+    (!s.spin.pledge || s.spin.omen) &&
     !next
   )
     throw Error("missing park draw");

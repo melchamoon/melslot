@@ -1,16 +1,30 @@
+import type { Omen } from "../engine/pledge.ts";
 import type { Flag } from "../engine/types.ts";
 import { flags, isRole } from "../engine/rules.ts";
 import { challenges } from "../engine/practice.ts";
 
-// A small role and the color of a mark belong to the next lever of the game in
-// progress. Every other flag names a place, and pressing it goes there.
+// A small role, the color of a mark and an omen belong to the next lever of the
+// game in progress. Every other flag names a place, and pressing it goes there.
 const marks: readonly Flag[] = ["skillUp", "fullCombo", "excellent"];
 export const staysInPlay = (flag: Flag) =>
   isRole(flag) ||
+  // An omen begins on whatever stage of the normal play is on screen.
+  flag === "omen" ||
   flag === "common" ||
   flag === "redBell" ||
   flag === "blueBell" ||
   marks.includes(flag);
+
+export const omenNames: Record<Omen, string> = {
+  phone: "急な電話",
+  beat: "止まらないリズム",
+  sync: "せーので",
+  stick: "髪のスティック",
+  "chain-drum": "しりとり・ドラム",
+  "chain-song": "しりとり・リズム",
+  "chain-sound": "しりとり・音",
+  shortcut: "近道の先",
+};
 
 export const categories: Record<string, [string, Flag[]]> = {
   cherry: ["チェリー", ["cherry", "middleCherry"]],
@@ -19,6 +33,7 @@ export const categories: Record<string, [string, Flag[]]> = {
   roles: ["その他の役", ["replay", "melon", "miss"]],
   boost: ["高確", ["boost"]],
   park: ["夜の公園", ["park"]],
+  omen: ["直撃・天井の前兆", ["omen"]],
   practice: ["練習", ["practice8", "practice16", "retry16", "fail8", "fail16"]],
   hints: ["チャンスアップ", ["skillUp", "fullCombo", "excellent"]],
   song: ["楽曲", ["songDrum", "songGuitar", "songDuo", "prelude"]],

@@ -1,4 +1,4 @@
-import { pledgeTurn, pledgeWaiting } from "./engine/pledge.ts";
+import { pledgeTurn, pledgeWaiting, shownOmen } from "./engine/pledge.ts";
 import { showsMiddleCherry } from "./engine/reels.ts";
 import type { GameState } from "./engine/types.ts";
 import type { Beat } from "./talk-script.ts";
@@ -39,7 +39,7 @@ export const vowArt = turns.map(({ art }) => art);
 
 // Nobody reacts before the cherry is on the reels. A missed one is answered
 // at the third stop.
-function omen(s: GameState): Words | undefined {
+function answer(s: GameState): Words | undefined {
   const { spin } = s;
   if (!spin) return start;
   if (!showsMiddleCherry(s)) return undefined;
@@ -54,9 +54,9 @@ function omen(s: GameState): Words | undefined {
 }
 
 export function pledgeLine(s: GameState): Words | undefined {
-  if (s.spin?.pledge || pledgeWaiting(s)) return omen(s);
+  if ((s.spin?.pledge && !s.spin.omen) || pledgeWaiting(s)) return answer(s);
   const turn = turns[pledgeTurn(s) - 1];
-  if (!turn) return undefined;
+  if (!turn || shownOmen(s)) return undefined;
   const { art, beats } = turn;
   if (s.scene?.pledge) return { speaker: "", text: "", art };
   const beat = beats[Math.min(s.spin?.stopped.length ?? 3, beats.length - 1)];

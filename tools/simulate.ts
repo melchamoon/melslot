@@ -71,9 +71,10 @@ for (const setting of sample) {
     if (mode === "legend") length++;
     if ((mode === "normal" || mode === "cz") && s.spin.common) slope++;
     if (s.boost > 0) boosted++;
-    if ((mode === "normal" || mode === "cz") && s.since + 1 >= activeCeiling(s))
-      ceilings++;
-    else if (mode === "normal" && s.spin.event === "at") direct++;
+    // A middle cherry reaches its award by the same path, without an omen.
+    const omen = mode === "normal" && !!s.pledge?.omen && !!s.spin.event;
+    if ((omen || mode === "cz") && s.since + 1 >= activeCeiling(s)) ceilings++;
+    else if (omen) direct++;
     const returning = s.returning;
     for (const index of nav || [0, 1, 2]) stop(s, index);
     if (mode === "normal" || mode === "cz") {

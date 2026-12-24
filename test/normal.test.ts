@@ -82,7 +82,12 @@ await test("短縮天井は設定とAT終了条件から選択し、最終GのCZ
   for (let n = 0; n < 10; n++) spin(s, "miss");
   assert.equal(s.ceiling, 250);
   assert.equal(s.mode, "normal");
-  s.since = 249;
+  s.since = 246;
+  spin(s, "replay");
+  assert(s.replay);
+  for (let n = 0; n < 2; n++) spin(s, "miss");
+  assert.equal(s.mode, "normal");
+  assert.equal(s.since, 249);
   spin(s, "replay");
   assert.equal(s.mode, "bonus");
   assert(s.replay);

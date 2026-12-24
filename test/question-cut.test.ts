@@ -3,11 +3,11 @@ import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { questionCut } from "../src/question-cut.ts";
+import { omenVow } from "../src/omen-lines.ts";
 import { stories } from "../src/st-story.ts";
 
-await test("通常時は未公開の当選内容を問わず、同じ色・同じ問いを選ぶ", () => {
-  const base = questionCut(undefined);
-  for (const name of ["cz", "high", "legend", "judge"] as const) {
+await test("通常時は未公開の当選内容を問わず、同じ問いを選ぶ。前兆を経た当選は行き先によらず言い切る", () => {
+  for (const name of ["cz", "high", "judge", "at", "legend"] as const) {
     const game = initial();
     assert(start(game, name, () => 0.96));
     assert(stop(game, 2));
@@ -16,7 +16,14 @@ await test("通常時は未公開の当選内容を問わず、同じ色・同�
     assert(stop(game, 1));
     assert(game.verdict?.won);
     holdScene(game, prior);
-    assert.deepEqual(questionCut(game.scene), base);
+    const { omen } = game.scene!;
+    assert.equal(!!omen, name === "at" || name === "legend");
+    assert.deepEqual(
+      questionCut(game.scene),
+      omen
+        ? { motif: "vow", line: omenVow(omen) }
+        : { motif: "opening", line: "つながるか…!?" },
+    );
   }
 });
 

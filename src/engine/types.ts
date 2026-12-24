@@ -4,7 +4,7 @@ import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
 import type { Climb } from "./climb.ts";
 import type { Park } from "./park.ts";
-import type { Pledge } from "./pledge.ts";
+import type { Award, Omen, Pledge } from "./pledge.ts";
 import type { BoostPhase } from "./boost.ts";
 import type { TalkChoice } from "../talks.ts";
 import type { TalkHistory } from "../talk-draw.ts";
@@ -187,8 +187,10 @@ export interface Spin {
   signal?: SessionSignal;
   sessionOrigin?: SessionOrigin;
   common?: boolean;
-  // The award of a middle cherry in normal play. Paid three games later.
-  pledge?: Pledge["award"];
+  // An award won in normal play without a practice. Paid three games later.
+  pledge?: Award;
+  // How a direct win or the ceiling will lead there. A middle cherry has none.
+  omen?: Omen;
   value?: number;
   repeat?: boolean;
   cue?: Cue | null;
@@ -223,6 +225,7 @@ export interface SceneHold {
   parkTurn?: number;
   // The last picture of the promise, up to the reversal of the reels.
   pledge?: true;
+  omen?: Omen;
   story?: HoldStory;
   guaranteed?: true;
   hotQuestion?: boolean;
@@ -264,7 +267,7 @@ export interface GameState {
   // A live has ended since the last reset, so the next first game opens in
   // the park. Optional, so older saves stay valid.
   liveEnded?: true;
-  // The promise after a middle cherry. Optional, so older saves stay valid.
+  // The promise of a bonus already won. Optional, so older saves stay valid.
   pledge?: Pledge;
   boost: number;
   boostView: BoostPhase;

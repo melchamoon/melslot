@@ -79,9 +79,14 @@ await test("1・101・251・401・601Gで入園。旧規定Gは通常、特訓�
     else assert.notEqual(s.mode, "normal");
   }
   const s = initial();
-  s.since = 249;
+  s.since = 246;
   s.ceiling = 250;
   spin(s, "");
+  assert(s.pledge?.omen);
+  for (let n = 0; n < 3; n++) {
+    assert.equal(s.mode, "normal");
+    spin(s, "");
+  }
   assert.equal(s.mode, "bonus");
   assert.equal(s.park, null);
 });

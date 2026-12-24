@@ -1,16 +1,47 @@
-import type { GameState, Spin } from "./types.ts";
+import { boostPhase, maxStageGames } from "./boost.ts";
+import { parkDisplay } from "./park.ts";
+import { validCue } from "./practice.ts";
+import type { Cue, GameState, Random, Spin } from "./types.ts";
 
-// A middle cherry in normal play has already won. The two players promise
-// the live over the next three games, and the last of them pays the award.
-const pledgeGames = 3;
+// A win in normal play that no practice led to. The two players promise the
+// live over the next three games, and the last of them pays the award.
+export const pledgeGames = 3;
+export type Award = "at" | "legend";
+
+// Six ways from an ordinary game to the live, each drawn as often as the
+// others. The word chain has several sets of words.
+export const omens = [
+  ["phone"],
+  ["beat"],
+  ["sync"],
+  ["stick"],
+  ["chain-drum", "chain-song", "chain-sound"],
+  ["shortcut"],
+] as const;
+export type Omen = (typeof omens)[number][number];
+export function drawOmen(rng: Random): Omen {
+  const n = rng() * omens.length;
+  const words = omens[Math.floor(n)];
+  return words[Math.floor((n % 1) * words.length)];
+}
+export const isOmen = (value: unknown): value is Omen =>
+  omens.flat().some((omen) => omen === value);
+
 export interface Pledge {
   left: 1 | 2 | 3;
-  award: "at" | "legend";
+  award: Award;
+  // A direct win and the ceiling have an omen. A middle cherry has none: it
+  // has already told everything, and keeps the rainbow frame.
+  omen?: Omen;
+  // The screen that the omen started on, once its first lever is pulled.
+  cue?: Cue;
+  parkTurn?: number;
 }
 
-// The cherry has settled, and the lever that starts the promise is next.
+// The cherry has settled, and the lever that starts the promise is next. An
+// omen gives nothing away here, so its game settles like any other.
 export const pledgeWaiting = (s: Pick<GameState, "pledge" | "spin">) =>
-  !s.spin && s.pledge?.left === pledgeGames;
+  !s.spin && s.pledge?.left === pledgeGames && !s.pledge.omen;
 
 // 1 to 3 from the first lever until the reels announce the award, else 0.
 export function pledgeTurn(s: Pick<GameState, "pledge" | "spin" | "scene">) {
@@ -19,58 +50,105 @@ export function pledgeTurn(s: Pick<GameState, "pledge" | "spin" | "scene">) {
   return pledgeGames - s.pledge.left + (s.spin ? 1 : 0);
 }
 
+// The omen on screen, never the one that waits for its first lever.
+export const shownOmen = (s: Pick<GameState, "pledge" | "spin" | "scene">) =>
+  pledgeTurn(s) ? (s.scene?.omen ?? s.pledge?.omen) : undefined;
+
+// The first lever gives up the visit and the practice for good. Only their
+// screen stays, behind the words.
+function leaveStage(s: GameState): Pick<Pledge, "cue" | "parkTurn"> {
+  const cue = s.scene ? s.scene.cue : (s.cue ?? s.pledge?.cue);
+  const turn = parkDisplay(s)?.turn;
+  const room = boostPhase({ ...s, cue: cue ?? null }) === "stage";
+  s.cue = s.park = s.stamps = null;
+  s.boost = 0;
+  s.boostView = room ? "stage" : "";
+  if (turn !== undefined)
+    return { parkTurn: Math.min(turn + 1, maxStageGames) };
+  return cue ? { cue } : {};
+}
+
 // The outgoing stage stays on screen up to this lever.
-export function drawPledge(s: GameState, { left, award }: Pledge) {
-  s.boostView = "";
+export function drawPledge(s: GameState, { left, award, omen }: Pledge) {
+  if (omen && left === pledgeGames)
+    s.pledge = { left, award, omen, ...leaveStage(s) };
+  else if (!omen) s.boostView = "";
   delete s.boostTalk;
   delete s.boostRare;
   return left === 1 ? award : "";
+}
+
+// The last game of an omen, for a result requested from the local menu.
+export function finishOmen(s: GameState, award: Award, rng: Random) {
+  const omen = s.pledge?.omen ?? drawOmen(rng);
+  s.pledge = { ...leaveStage(s), left: 1, award, omen };
 }
 
 // Return whether the promise owns this game. The last one drops it and
 // settles like any other direct award.
 export function settlePledge(s: GameState, spin: Spin) {
   if (spin.pledge) {
+    s.pledge = {
+      left: pledgeGames,
+      award: spin.pledge,
+      ...(spin.omen ? { omen: spin.omen } : {}),
+    };
+    if (spin.omen) return false;
     s.cue = s.park = s.stamps = null;
     s.boost = 0;
-    s.pledge = { left: pledgeGames, award: spin.pledge };
     return true;
   }
   if (!s.pledge) return false;
-  const { left, award } = s.pledge;
+  const { left } = s.pledge;
   if (left === 1) {
     delete s.pledge;
     return false;
   }
-  s.pledge = { left: left === 3 ? 2 : 1, award };
+  s.pledge = { ...s.pledge, left: left === 3 ? 2 : 1 };
   return true;
 }
 
-const isAward = (value: unknown): value is Pledge["award"] =>
+const isAward = (value: unknown): value is Award =>
   value === "at" || value === "legend";
 
 export function restorePledge(s: GameState, saved: GameState) {
   const { pledge } = saved;
   const { spin } = s;
   if (
-    spin?.pledge !== undefined &&
+    (spin?.pledge !== undefined || spin?.omen !== undefined) &&
     (!isAward(spin.pledge) ||
+      (spin.omen === undefined
+        ? spin.role !== "middleCherry"
+        : !isOmen(spin.omen)) ||
       pledge ||
       spin.event ||
-      spin.role !== "middleCherry" ||
       s.mode !== "normal")
   )
     throw Error("invalid pledge draw");
   if (pledge === undefined) return;
-  const { left, award } = pledge;
+  const { left, award, omen, cue, parkTurn } = pledge;
+  // Until its first lever, an omen hides behind an ordinary visit or practice.
+  const hidden = omen !== undefined && left === pledgeGames && !spin;
   if (
     ![1, 2, 3].includes(left) ||
     !isAward(award) ||
+    (omen !== undefined && !isOmen(omen)) ||
     s.mode !== "normal" ||
-    s.cue ||
-    s.park ||
+    (!hidden && (s.cue || s.park)) ||
+    ((!omen || hidden) && (cue || parkTurn !== undefined)) ||
+    (cue && (!validCue(cue) || parkTurn !== undefined)) ||
+    (parkTurn !== undefined &&
+      (!Number.isInteger(parkTurn) ||
+        parkTurn < 2 ||
+        parkTurn > maxStageGames)) ||
     (spin && spin.event !== (left === 1 ? award : ""))
   )
     throw Error("invalid pledge");
-  s.pledge = { left, award };
+  s.pledge = {
+    left,
+    award,
+    ...(omen ? { omen } : {}),
+    ...(cue ? { cue } : {}),
+    ...(parkTurn === undefined ? {} : { parkTurn }),
+  };
 }

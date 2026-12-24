@@ -6,8 +6,11 @@ import { flags } from "../engine/rules.ts";
 import { rushGames } from "../engine/rush.ts";
 import type { Flag, GameState, HoldStory, Party } from "../engine/types.ts";
 import { moves } from "../engine/hold-story.ts";
+import { omens } from "../engine/pledge.ts";
+import { omenArt, omenVow } from "../omen-lines.ts";
 import { premiereIds, premieres } from "../premiere.ts";
-import type { Draft } from "./draw-fields.ts";
+import { shotFile } from "../cue-shot.ts";
+import { type Draft, omenNames } from "./draw-fields.ts";
 
 // These are drafts for the ordinary draw form. They never carry a second
 // reservation, a saved scene ID, or a command for the game engine to run.
@@ -103,11 +106,26 @@ function section(phase: keyof typeof rushGames, name: string): Group {
   };
 }
 
+// The first picture of each omen, and the calling card of the chain.
+const omenScenes = omens.map(([omen]): Highlight => ({
+  id: "omen-" + omen,
+  // Its conditions choose the words of a chain.
+  label: omenNames[omen].split("・")[0],
+  image: shotFile(omenArt(omen)[0] ?? "glance").replace(/\.jpg$/, ""),
+  flag: "omen",
+  details: { omen, award: "at" },
+  guide:
+    "通常時なら今のステージのまま、次のレバーから3ゲームの前兆。最後の第3停止で「" +
+    omenVow(omen) +
+    "」、次のレバーで告知します。",
+}));
+
 export function highlights(): Group[] {
   return [
     {
       name: "通常時",
       scenes: [
+        ...omenScenes,
         {
           id: "park-red",
           label: "夜の公園・赤いセリフ",
@@ -276,7 +294,8 @@ export function needsSceneReset(s: GameState) {
     s.stamps !== null ||
     s.returning ||
     s.live ||
-    s.since + 3 >= activeCeiling(s)
+    // A conversation of three games, and then the omen of the ceiling.
+    s.since + 6 >= activeCeiling(s)
   );
 }
 

@@ -188,8 +188,10 @@ test("押し順ナビと演出結果は無音。続けて話者を切り替え�
   await page.click("#menu");
   await page.click("#ok");
   await forceNext(page, "at");
+  // The two share the lines of the last game before the award.
   await page.click("#lowerPanel");
   for (const key of "132") await page.keyboard.press(key);
+  await played(page, 2);
   await forceNext(page, "common");
   await acceptAward(page);
   await expect(page.locator("#awardArt")).toHaveAttribute(
@@ -202,14 +204,14 @@ test("押し順ナビと演出結果は無音。続けて話者を切り替え�
   await expect(page.locator('#bonusOrder > [data-nav="1"].next')).toBeVisible();
   await expect(page.locator(".lyric")).toBeEmpty();
   for (const key of "123") await page.keyboard.press(key);
-  await played(page, 0);
+  await played(page, 2);
   await talk(page);
-  await played(page, 1);
+  await played(page, 3);
   await page.keyboard.press("1");
   await page.keyboard.press("3");
-  await played(page, 2);
+  await played(page, 4);
   await page.keyboard.press("2");
   await expect
     .poll(() => read(page))
-    .toEqual({ played: 2, active: 0, muted: true, overlap: false });
+    .toEqual({ played: 4, active: 0, muted: true, overlap: false });
 });

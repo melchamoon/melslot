@@ -31,7 +31,18 @@ const moments = [
   "vow-drum",
   "vow-guitar",
   "vow-duo",
+  "omen-phone",
+  "omen-call",
+  "omen-tap",
+  "omen-map",
+  "omen-curtain",
 ];
-export const isMoment = (art: string) => moments.includes(art);
+// The wings of the stage, drawn for the songs, already have a file.
+const stageWing = "cut-duo";
+export const isMoment = (art: string) =>
+  art === stageWing || moments.includes(art);
 export const shotFile = (art: string) =>
-  "assets/" + (isMoment(art) ? "cue-" : "talk-") + art + ".jpg";
+  "assets/" +
+  (art === stageWing ? "" : isMoment(art) ? "cue-" : "talk-") +
+  art +
+  ".jpg";

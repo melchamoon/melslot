@@ -115,7 +115,12 @@ export function startDebug(
   if (decided || (!s.judge && !s.hold && !s.rematch)) delete prefs.judge;
   delete prefs.inFlight;
   if (plan?.zone === "practice") applyPracticeDetails(s, force, plan.details);
-  else if (
+  else if (plan?.zone === "omen") {
+    if (s.pledge?.omen) {
+      s.pledge.award = plan.award;
+      if (plan.omen !== "auto") s.pledge.omen = plan.omen;
+    }
+  } else if (
     force &&
     details &&
     plan &&
@@ -152,6 +157,7 @@ function studioGames(flag: Flag, plan: Plan) {
 // These conditions describe the very next game, so that lever has to play it.
 export function startsAtLever(flag: Flag, plan: Plan) {
   if (flag === "boost") return studioGames(flag, plan) === undefined;
+  if (flag === "omen") return true;
   return plan?.zone === "cz" || plan?.zone === "park";
 }
 
@@ -196,7 +202,8 @@ function finishDebug(s: GameState, prefs: DebugPreferences) {
     !plan ||
     plan.zone === "practice" ||
     plan.zone === "cz" ||
-    plan.zone === "park"
+    plan.zone === "park" ||
+    plan.zone === "omen"
   )
     return;
   if (plan.zone === "judge") {

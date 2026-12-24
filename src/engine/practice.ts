@@ -73,8 +73,12 @@ export function practiceChange(
     ? next
     : null;
 }
-export function practiceDisplay(s: Pick<GameState, "mode" | "cue" | "spin">) {
-  return s.mode === "normal" ? (practiceChange(s) ?? s.cue) : null;
+export function practiceDisplay(
+  s: Pick<GameState, "mode" | "cue" | "spin" | "pledge">,
+) {
+  if (s.mode !== "normal") return null;
+  // An omen that began in a practice keeps its room and its song.
+  return practiceChange(s) ?? s.cue ?? s.pledge?.cue ?? null;
 }
 // The settled screen is a projection of the last practice spin. Preserve
 // the eighth white lamp without adding a mark to the draw a second time.

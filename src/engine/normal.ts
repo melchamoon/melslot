@@ -17,47 +17,50 @@ import {
   practiceCheckpointGame,
 } from "./practice.ts";
 import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
+import { pledgeGames } from "./pledge.ts";
+import { rareRole } from "./rules.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
+// direct はレア役1回が直撃につながる確率の分母。
 const normalRates = {
   1: {
     chanceBoost: 0.383,
     boost151: 0.5,
-    direct: 22429.5,
+    direct: 975,
     shorter: [0.008, 0.023, 0.012],
     high: 0.026,
   },
   2: {
     chanceBoost: 0.383,
     boost151: 0.5,
-    direct: 19006.5,
+    direct: 825,
     shorter: [0.008, 0.027, 0.012],
     high: 0.03,
   },
   3: {
     chanceBoost: 0.391,
     boost151: 0.5,
-    direct: 15454.1,
+    direct: 670,
     shorter: [0.012, 0.031, 0.016],
     high: 0.039,
   },
   4: {
     chanceBoost: 0.41,
     boost151: 0.547,
-    direct: 10809.3,
+    direct: 468,
     shorter: [0.02, 0.051, 0.023],
     high: 0.042,
   },
   5: {
     chanceBoost: 0.43,
     boost151: 0.586,
-    direct: 7809.6,
+    direct: 338,
     shorter: [0.027, 0.07, 0.031],
     high: 0.051,
   },
   6: {
     chanceBoost: 0.449,
     boost151: 0.625,
-    direct: 6263.7,
+    direct: 271,
     shorter: [0.035, 0.078, 0.047],
     high: 0.08,
   },
@@ -69,10 +72,17 @@ export function nextCeiling(setting: Setting, r: number) {
   if ((r -= c) < 0) return ceilings[2];
   return r < 0.074 ? ceilings[3] : ceilings[4];
 }
-export function direct(s: GameState, rng: Random) {
+// The practice ahead of the ceiling has to end before the omen begins. The
+// longest one takes 22 games: both halves with a song after each.
+const ceilingLead = 26;
+
+// Whether the next lever begins an omen. The last of its games is the one that
+// reaches the ceiling, so the ceiling itself never moves.
+export function direct(s: GameState, spin: Spin, rng: Random) {
   return (
-    s.since + 1 >= activeCeiling(s) ||
+    s.since + 1 >= activeCeiling(s) - pledgeGames ||
     (s.setting !== 0 &&
+      rareRole(spin.role) &&
       rng() < 1 / normalRates[standardSetting(s.setting)].direct)
   );
 }
@@ -111,7 +121,7 @@ export function normalDraw(
   const { role } = spin;
   const g = s.since + 1;
   const high = normalRates[standardSetting(s.setting)].high;
-  const nearCeiling = !s.cue && activeCeiling(s) - g === 22;
+  const nearCeiling = !s.cue && activeCeiling(s) - g === ceilingLead;
   if (
     !s.cue &&
     !nearCeiling &&

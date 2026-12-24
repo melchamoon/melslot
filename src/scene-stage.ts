@@ -26,6 +26,13 @@ export function nextSceneCut(
   if (s.mode === "rush" && s.hold?.pursuit) return undefined;
   const cue = practiceDisplay(s);
   const next = sceneStage(s, cue);
+  // An omen begins on the very screen it found, also on a held one.
+  if (
+    s.pledge?.omen &&
+    old.location === next.location &&
+    old.practice === next.practice
+  )
+    return undefined;
   // A result card can cover a stage that is already updating underneath.
   const same = held || old.mode === "finale" ? "return" : undefined;
   if (next.zone === "normal") {

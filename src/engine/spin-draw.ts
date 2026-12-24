@@ -1,5 +1,4 @@
 import { drawSection, sessionEntry } from "./session-run.ts";
-import { activeCeiling } from "./ceiling.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
 import { commonBellShare, drawRole } from "./draw-role.ts";
@@ -7,7 +6,13 @@ import { pointDraw, prologueSkill } from "./gifts.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { direct, nextCeiling, normalDraw } from "./normal.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
-import { drawPledge, pledgeTurn, type Pledge } from "./pledge.ts";
+import {
+  drawOmen,
+  drawPledge,
+  finishOmen,
+  pledgeGames,
+  pledgeTurn,
+} from "./pledge.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
@@ -29,6 +34,7 @@ import type {
   Role,
   RushDraw,
   Seven,
+  Spin,
 } from "./types.ts";
 import { rushDraw } from "./rush.ts";
 
@@ -91,7 +97,10 @@ export function prepareSpinDraw(
     requested === "redBell" ? "red" : requested === "blueBell" ? "blue" : "";
   const draw =
     requested === "redBell" || requested === "blueBell" ? "bell" : requested;
-  const allowed = !reserved || draw === "common" || isRole(draw);
+  const allowed =
+    draw === "omen"
+      ? s.mode === "normal"
+      : !reserved || draw === "common" || isRole(draw);
   const force: Flag | "" = debugBuild && allowed && isFlag(draw) ? draw : "";
   const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
   return {
@@ -140,19 +149,26 @@ export function drawSpin(
     role === "bell" &&
     (force === "common" || (!force && rng() < commonBellShare(s.setting)));
   const idle = !force && !czPreset && takePenalty(s, verdict);
-  let event: Outcome,
-    rush: RushDraw | null | undefined,
-    pledge: Pledge["award"] | undefined;
-  const ceilingOnly =
-    s.setting === 0 && (s.mode === "normal" || s.mode === "cz");
-  const ceilingDrive =
-    ceilingOnly && (!force || isRole(force)) && s.since + 1 >= activeCeiling(s);
+  let event: Outcome, rush: RushDraw | null | undefined, pledge: Spin["pledge"];
   if (s.mode !== "cz" && s.mode !== "extra") delete s.run;
   const section =
     (s.mode === "extra" || s.mode === "cz") &&
     (!force || isRole(force) || force === "common");
   // Only a requested result leaves the promise. A role plays within it.
-  if (force && !isRole(force) && force !== "common") delete s.pledge;
+  if (force && !isRole(force) && force !== "common") {
+    // The award itself always comes from the last game of an omen.
+    if (s.mode === "normal" && (force === "at" || force === "legend"))
+      finishOmen(s, force, rng);
+    else if (force === "omen")
+      s.pledge = {
+        ...s.pledge,
+        left: pledgeGames,
+        award: "at",
+        omen: drawOmen(rng),
+      };
+    else delete s.pledge;
+    if (s.pledge) role = "miss";
+  }
   if (idle) {
     event = "";
   } else if (section && sessionEntry(verdict)) {
@@ -171,6 +187,7 @@ export function drawSpin(
   } else if (force && !isRole(force)) {
     switch (force) {
       case "park":
+      case "omen":
         event = "";
         break;
       case "reverse":
@@ -185,26 +202,21 @@ export function drawSpin(
         : force === "park" && parkPreset?.tone === "red"
           ? "cherry"
           : "miss";
-  } else if (ceilingDrive) {
-    event = "legend";
-  } else if (role === "middleCherry" && s.mode === "normal" && !ceilingOnly) {
+  } else if (
+    role === "middleCherry" &&
+    s.mode === "normal" &&
+    s.setting !== 0
+  ) {
     pledge = rng() < 0.125 ? "legend" : "at";
     event = "";
   } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
-  } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
-  else event = "";
+  } else event = "";
   // 中段チェリーの行き先はパート抽選で記録済み。
   const upperPass = s.mode === "extra" && event === "pass";
   if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
-  if (
-    !section &&
-    !ceilingDrive &&
-    !s.pledge &&
-    event === "legend" &&
-    s.mode !== "extra"
-  )
+  if (!section && !s.pledge && event === "legend" && s.mode !== "extra")
     role = "premium";
   const answer =
     role === "bell" && !common ? drawAnswer(rng, guided) : undefined;
@@ -268,8 +280,14 @@ export function drawSpin(
     if (skill) s.spin.openingSkill = skill;
   }
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
-  if (s.mode === "normal" && !event && !pledge && !s.pledge)
+  if (s.mode === "normal" && !event && !pledge && !s.pledge) {
     normalDraw(s, s.spin, rng, origin ? parkPreset : undefined, skipParkGate);
+    // A song that has just been won leads to its own session.
+    if ((!force || isRole(force)) && !s.spin.event && direct(s, s.spin, rng)) {
+      s.spin.pledge = s.setting === 0 ? "legend" : "at";
+      s.spin.omen = drawOmen(rng);
+    }
+  }
   rollLegend(s, s.spin, rng);
   const consumption = bonusConsumption(s.spin);
   if (

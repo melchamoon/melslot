@@ -34,8 +34,8 @@ async function open(page: Page, options: Partial<GameState>) {
     },
     {
       ...initial({ place: "arcade", remaining: 40, pending: false }),
-      games: 832,
-      since: 827,
+      games: 828,
+      since: 823,
       ...options,
     },
   );
@@ -87,7 +87,7 @@ test("通常の会話を聞いていた側が、第3停止で練習に誘う。B
   page,
 }) => {
   await fixTalks(page, talkRolls("arcade.waiting"));
-  // A natural practice draw 22 games before the ceiling, on a turn with
+  // A natural practice draw 26 games before the ceiling, on a turn with
   // an ordinary exchange. The same setup one game earlier stays normal.
   await open(page, {});
   await page.keyboard.press("b");
@@ -120,7 +120,7 @@ test("通常の会話を聞いていた側が、第3停止で練習に誘う。B
     cue: pending!.cue,
     spin: null,
     totalIn: 3,
-    games: 833,
+    games: 829,
   });
   expect(await lines(page)).toBe(1);
   await page.keyboard.press("2");
@@ -131,7 +131,7 @@ test("通常の会話を聞いていた側が、第3停止で練習に誘う。B
   expect(await saved(page)).toMatchObject({
     bet: true,
     totalIn: 6,
-    games: 833,
+    games: 829,
   });
   expect(await lines(page)).toBe(1);
   await page.reload();
@@ -141,7 +141,7 @@ test("通常の会話を聞いていた側が、第3停止で練習に誘う。B
   await firstPractice(page);
   expect(await saved(page)).toMatchObject({
     totalIn: 6,
-    games: 833,
+    games: 829,
     spin: { stopped: [] },
   });
   expect(await lines(page)).toBe(0);

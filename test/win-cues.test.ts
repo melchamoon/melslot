@@ -59,8 +59,8 @@ await test("12個目のスタンプはリプレイ音に替わり、誘いは入
   for (const [setup, role, expected] of [
     [{ stamps: 10 }, "replay", [["replay"]]],
     [{ stamps: 11 }, "replay", [["stampCard"], ["invitation", 0.35]]],
-    [{ since: 827 }, "common", [["bell"], ["invitation", 0.35]]],
-    [{ since: 827 }, "miss", [["invitation", undefined]]],
+    [{ since: 823 }, "common", [["bell"], ["invitation", 0.35]]],
+    [{ since: 823 }, "miss", [["invitation", undefined]]],
     [{ boost: 14, boostView: "stage" }, "strong", [["strongSession"]]],
   ] as const) {
     const s: GameState = {

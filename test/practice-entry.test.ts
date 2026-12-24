@@ -40,10 +40,10 @@ await test("練習への誘いは規定G・特訓場・返事待ち・スタン�
   const asked = { boostTalk: "daily.key.palm", boostView: "first" } as const;
   for (const [setup, role, r, pool, turn, pay, cue] of [
     [{ since: 749 }, "miss", 0.6, "daily.night", 0, 0, ""],
-    [{ since: 827 }, "common", 0.98, "", 0, 15, "bell"],
+    [{ since: 823 }, "common", 0.98, "", 0, 15, "bell"],
     [room, "cherry", 0.2, "studio.rare", 0, 2, "cherry"],
     [room, "strong", 0.98, "studio.rare", 0, 1, "strongSession"],
-    [{ ...room, since: 827 }, "common", 0.98, "", 0, 15, "bell"],
+    [{ ...room, since: 823 }, "common", 0.98, "", 0, 15, "bell"],
     [{}, "strong", 0.98, "key", 0, 1, "strongSession"],
     [{ ...asked, boost: 14 }, "strong", 0.5, "key", 1, 1, "strongSession"],
     [

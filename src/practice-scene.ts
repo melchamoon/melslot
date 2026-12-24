@@ -15,7 +15,7 @@ import {
   practiceCheckpoint,
   songEnded,
 } from "./engine/practice.ts";
-import { pledgeWaiting } from "./engine/pledge.ts";
+import { pledgeWaiting, shownOmen } from "./engine/pledge.ts";
 import type { Cue, GameState, Hint } from "./engine/types.ts";
 
 const phrases = {
@@ -132,7 +132,7 @@ function notice(s: GameState, c: Cue) {
   if (s.resultNotice || pledgeWaiting(s) || !$("suspense").hidden)
     return undefined;
   // The next lever announces a new stamp card after the common failure.
-  if (songEnded(s)) return ["failed", "もう一歩…", ""];
+  if (songEnded(s)) return s.pledge ? undefined : ["failed", "もう一歩…", ""];
   return inPractice(c) && (!s.spin || practiceChange(s))
     ? review(c)
     : undefined;
@@ -158,8 +158,12 @@ function strike(c: Cue | null, stopped: boolean, calm: boolean) {
 export function displayPractice(
   cabinet: HTMLElement,
   s: GameState,
-  c: Cue | null,
+  shown: Cue | null,
 ) {
+  // Under an omen only the room stays: no lamps, no steps, and the pair that
+  // waits behind a song that has ended.
+  const left = !!shownOmen(s);
+  const c = left ? null : shown;
   const training = c && inPractice(c);
   const atEnd = practiceCheckpoint(s);
   const badge = c && !atEnd && notice(s, c);
@@ -176,7 +180,7 @@ export function displayPractice(
   );
   result.hidden = !badge;
   stageChallenge(
-    challengeFrame(c, s.spin?.stopped.length, songEnded(s)),
+    challengeFrame(shown, s.spin?.stopped.length, left || songEnded(s)),
     calm,
     !!training,
   );

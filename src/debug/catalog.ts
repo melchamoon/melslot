@@ -1,6 +1,7 @@
 import { challenges } from "../engine/practice.ts";
 import { moves } from "../engine/hold-story.ts";
 import type { Flag } from "../engine/types.ts";
+import { omens } from "../engine/pledge.ts";
 import { categories, type Draft, flagLabel } from "./draw-fields.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
@@ -43,6 +44,7 @@ const symbols: Partial<Record<Flag, number>> = {
 const images: Partial<Record<Flag, string>> = {
   boost: "assets/training-room",
   park: "assets/night-park",
+  omen: "assets/cue-glance",
   songDrum: "assets/challenge-drum",
   songGuitar: "assets/challenge-guitar",
   songDuo: "assets/challenge-duo",
@@ -67,6 +69,7 @@ const hues: Partial<Record<Flag, string>> = {
 const captions: Record<string, string> = {
   "flag:boost": "高確に入る",
   "flag:park": "公園に入る",
+  "flag:omen": "抽選",
   "flag:skillUp": "青",
   "flag:fullCombo": "緑",
   "flag:excellent": "赤",
@@ -74,6 +77,10 @@ const captions: Record<string, string> = {
   "flag:legend": "DUAL DRIVE",
   "scene:park-red": "赤いセリフ",
   "scene:park-duo": "二人の声",
+  "scene:omen-phone": "電話",
+  "scene:omen-beat": "リズム",
+  "scene:omen-stick": "髪",
+  "scene:omen-shortcut": "近道",
   "scene:training-room": "特訓場へ突入",
   "scene:training-miss": "見送り",
   "scene:training-key": "借りた鍵の会話",
@@ -150,6 +157,14 @@ export const pages: Record<DrawPage, Section[]> = {
       title: "夜の公園",
       columns: 3,
       tiles: [...flag("park"), ...scene("park-red", "park-duo")],
+    },
+    {
+      title: "直撃・天井の前兆",
+      columns: 4,
+      tiles: [
+        ...flag("omen"),
+        ...scene(...omens.map(([omen]) => "omen-" + omen)),
+      ],
     },
     {
       title: "練習",

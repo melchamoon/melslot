@@ -15,10 +15,12 @@ export function clearZone(s: GameState) {
 }
 
 // Opening payouts belong to AT.
-export function gameZone(s: Pick<GameState, "mode" | "cue" | "bonusType">) {
+export function gameZone(
+  s: Pick<GameState, "mode" | "cue" | "bonusType" | "pledge">,
+) {
   switch (s.mode) {
     case "normal":
-      return s.cue ? "chance" : "normal";
+      return s.cue || s.pledge?.cue ? "chance" : "normal";
     case "extra":
     case "cz":
       return "cz";

@@ -119,7 +119,9 @@ await test("CZ中と通常時の天井を越えたら次レバーでプロロー
   assert.equal(s.bonusType, "opening");
   assert.equal(s.at, 1);
   const normal = initial();
-  normal.since = 849;
+  normal.since = 846;
+  for (let i = 0; i < 3; i++) assert(!round(normal, "miss"));
+  assert.equal(normal.since, 849);
   assert.equal(round(normal, "miss")?.kind, "opening");
   assert.equal(normal.bonusType, "opening");
 });

@@ -136,7 +136,8 @@ await test("見送りの会話で昇格なし。規定Gと役の重複も1組で
   }
   const s = initial();
   s.since = 50;
-  const trials = [0.9, 0.2, 0.9, 0.9];
+  // The last one asks whether the rare role leads straight to the live.
+  const trials = [0.9, 0.2, 0.9, 0.9, 0.9];
   assert(
     start(s, "cherry", () => {
       assert(trials.length);

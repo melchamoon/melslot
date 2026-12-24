@@ -1,0 +1,104 @@
+/* The omen of a direct win or the ceiling. It keeps the stage it found, so
+   everything here is light over that picture and nothing darkens it. */
+
+/* A soft ring that opens from the hands and leaves the screen. */
+.omen-ripple {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  width: 90cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    #ffe08a00 30%,
+    #ffe39a8c 47%,
+    #ffb0cdb3 60%,
+    #ffb0cd00 76%
+  );
+  animation:
+    omen-ripple 720ms cubic-bezier(0.3, 0.5, 0.5, 1) both,
+    omen-ripple-light 720ms linear both;
+}
+@keyframes omen-ripple {
+  from {
+    scale: 0.25;
+  }
+  to {
+    scale: 1.5;
+  }
+}
+@keyframes omen-ripple-light {
+  from {
+    opacity: 0;
+  }
+  14%,
+  42% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The words said so far, each ending in the sound of the next. */
+#omenChain {
+  position: absolute;
+  z-index: 4;
+  right: 3cqw;
+  bottom: 14.6cqw;
+  left: 3cqw;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6cqw 2cqw;
+  justify-content: center;
+  pointer-events: none;
+  font: 850 5.2cqw / 1.15 var(--font-caption);
+  color: #fff;
+  &[hidden] {
+    display: none;
+  }
+  & > b {
+    -webkit-text-stroke: 1.25cqw #2a3a7c;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 0.4cqw 0.6cqw #14204f80);
+  }
+  & i {
+    font-style: normal;
+    color: #ffe95c;
+  }
+}
+main:not([data-calm]) #omenChain > b[data-enter] {
+  animation: omen-link 320ms cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes omen-link {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+  }
+}
+
+/* The last words are shorter than the cherry's, so they stand larger. */
+main[data-omen="vow"] #suspense[data-motif="vow"] {
+  font-size: 8.4cqw;
+}
+/* The vow pushes the last picture once more without ever letting go. */
+main[data-omen] #cueShot > img {
+  transition: transform 260ms ease-out;
+}
+main[data-omen="vow"] #cueShot {
+  --push: 1.12;
+}
+
+main[data-calm] :is(.omen-ripple, #omenChain) {
+  display: none;
+}
+main[inert] :is(.omen-ripple, #omenChain > b) {
+  animation-play-state: paused;
+}

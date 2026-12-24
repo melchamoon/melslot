@@ -36,11 +36,9 @@ for (const setting of [1, 6] as const) {
           do {
             assert(start(s, "", random));
             const p = parkDisplay(s);
-            // A direct AT or middle cherry replaces the park destination.
+            // A direct win or a middle cherry replaces the park destination.
             if (!s.spin?.park) {
-              assert(
-                s.spin!.pledge ?? ["at", "legend"].includes(s.spin!.event),
-              );
+              assert(s.spin!.pledge ?? s.pledge);
               continue entry;
             }
             assert(p);

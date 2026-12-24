@@ -109,6 +109,22 @@
 main[data-pledge="vow"] #cueShot[data-kind="vow-duo"] {
   --push: 1.12;
 }
+#cueShot[data-kind="omen-phone"] {
+  --focus: 48% 42%;
+}
+#cueShot[data-kind="omen-call"] {
+  --focus: 52% 36%;
+}
+#cueShot[data-kind="omen-tap"] {
+  --focus: 50% 70%;
+}
+#cueShot[data-kind="omen-map"] {
+  --focus: 47% 46%;
+}
+#cueShot[data-kind="omen-curtain"],
+#cueShot[data-kind="cut-duo"] {
+  --focus: 50% 38%;
+}
 
 /* An oval aperture from the meeting point. */
 #cueShot[data-kind="park"] {

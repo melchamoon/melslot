@@ -21,7 +21,8 @@
 
 場所のIDは[日常の場所](/docs/after-school.md#日常の滞在と会話)と共通。夜の公園、和楽器セッション、
 中段チェリーなどの専用告知は、この台本を使わない。
-通常時の中段チェリーの言葉は [pledge-lines.ts](/src/pledge-lines.ts) に置く。
+通常時の中段チェリーの言葉は [pledge-lines.ts](/src/pledge-lines.ts)、
+[直撃と天井の前兆](/docs/after-school.md#直撃と天井の前兆)の言葉は [omen-lines.ts](/src/omen-lines.ts) に置く。
 ライブRUSHも、ふだんの短い掛け合いは
 [st-voices.ts](/src/st-voices.ts) の言葉のまま、一部だけを `live` の5組に替える。
 夜の公園から練習に誘う返事は、[night-park.ts](/src/night-park.ts) の `calls` に掛け声と同じ順で置く。

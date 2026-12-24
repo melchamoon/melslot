@@ -2,6 +2,7 @@ import { $ } from "./dom.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { bonusNames } from "./engine/bonus-names.ts";
 import type { GameState } from "./engine/types.ts";
+import { shownOmen } from "./engine/pledge.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import { locations, screenPlace } from "./story.ts";
@@ -99,8 +100,11 @@ export function cabinetReadout(
     count.textContent =
       view.mode === "normal"
         ? cue
-          ? // A held scene keeps the cue from before its finished game.
-            practiceCount(cue, !!(view.spin || s.scene), view)
+          ? // A held scene keeps the cue from before its finished game. An
+            // omen has left the practice, so nothing counts down any more.
+            shownOmen(s)
+            ? ""
+            : practiceCount(cue, !!(view.spin || s.scene), view)
           : (s.scene?.readout
               ? view.since + 1
               : s.since + Number(!!view.spin)) + " G"

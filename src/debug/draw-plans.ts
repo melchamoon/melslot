@@ -3,9 +3,10 @@ import { livePointLimit } from "../engine/live-points.ts";
 import { climbGames } from "../engine/climb.ts";
 import { maxStageGames, stageLengths } from "../engine/boost.ts";
 import { parkGates } from "../engine/park.ts";
+import { omens } from "../engine/pledge.ts";
 import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
-import { Form, type MarkBlock } from "./draw-fields.ts";
+import { Form, type MarkBlock, omenNames } from "./draw-fields.ts";
 import { rushGames } from "../engine/rush.ts";
 import type { Flag, Hint } from "../engine/types.ts";
 import { sections, festivalSections } from "../engine/session-run.ts";
@@ -321,6 +322,18 @@ function build(flag: Flag, f: Form) {
     ]);
     return { zone: "park", preset: { gate, left, destination, tone } } as const;
   }
+  if (flag === "omen")
+    return {
+      zone: "omen",
+      omen: f.pick("omen", "前兆の案", [
+        auto,
+        ...omens.flat().map((omen) => [omen, omenNames[omen]] as const),
+      ]),
+      award: f.pick("award", "当選先", [
+        ["at", "通常ST"],
+        ["legend", "DUAL DRIVE"],
+      ]),
+    } as const;
   if (
     flag === "boost" ||
     flag === "prelude" ||
