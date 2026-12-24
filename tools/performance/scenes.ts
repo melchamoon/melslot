@@ -18,6 +18,8 @@ export interface Scene {
   levers: number;
   /** Plays right after loading, while the titles are still being prepared. */
   cold?: true;
+  /** Milliseconds from a lever to the first stop, which cuts some of them off. */
+  look?: number;
   seed: () => Seed;
 }
 export interface Seed {
@@ -68,6 +70,9 @@ function gifts() {
 const draw = (flag: Flag, details?: Draft) => () =>
   queue(game(), flag, details);
 
+/** Long enough for a title that the first stop would clear. */
+const titled = 3500;
+
 export const scenes: Scene[] = [
   {
     id: "startup",
@@ -96,12 +101,14 @@ export const scenes: Scene[] = [
     id: "training",
     label: "秘密の特訓場への突入",
     levers: 4,
+    look: titled,
     seed: draw("boost", { boostPhase: "second" }),
   },
   {
     id: "park",
     label: "夜の公園",
     levers: 4,
+    look: titled,
     seed: draw("park", {
       gate: "101",
       left: "3",
@@ -126,6 +133,7 @@ export const scenes: Scene[] = [
     id: "stamp",
     label: "楽曲失敗からスタンプカードの獲得",
     levers: 3,
+    look: titled,
     // The card only falls in after a song that was lost.
     seed: () =>
       game({ cue: { left: 1, track: "drum", prize: "", card: true } }),
@@ -134,18 +142,21 @@ export const scenes: Scene[] = [
     id: "practice",
     label: "練習開始と目盛り",
     levers: 4,
+    look: titled,
     seed: draw("practice8", { game: "1", prize: "cz", hint: "3" }),
   },
   {
     id: "song",
     label: "楽曲チャレンジから超セッション",
     levers: 6,
+    look: titled,
     seed: draw("songDuo", { songGame: "1", game: "8", prize: "high" }),
   },
   {
     id: "retry",
     label: "楽曲失敗からもう一回",
     levers: 4,
+    look: titled,
     seed: draw("songDrum", { songGame: "3", prize: "", route: "retry" }),
   },
   {
@@ -216,7 +227,8 @@ export const scenes: Scene[] = [
   {
     id: "drive-back",
     label: "DUAL DRIVE の締めの画面から復活",
-    levers: 3,
+    // One of them only hurries the total along.
+    levers: 4,
     seed: () => stage("climb", { climbLuck: "back" }),
   },
   {

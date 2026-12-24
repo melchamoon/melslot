@@ -240,9 +240,11 @@ export function markLoading() {
 /** Plays at the pace of a person who watches every scene. */
 export async function play({
   levers,
+  look,
   limit,
 }: {
   levers: number;
+  look: number;
   limit: number;
 }) {
   const panel = document.getElementById("lowerPanel");
@@ -265,7 +267,7 @@ export async function play({
       action === "stop"
         ? last === "stop"
           ? 450
-          : 1100
+          : look
         : action === "skip"
           ? 8000
           : 2400,
