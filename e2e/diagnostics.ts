@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, TestInfo } from "@playwright/test";
+import type { BrowserContext, Page, Request, TestInfo } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { freemem, loadavg, totalmem } from "node:os";
@@ -16,6 +16,7 @@ const probeTimeout = 3000;
 declare global {
   interface Window {
     e2eAudioContexts?: AudioContext[];
+    e2eMediaEvents?: unknown[][];
   }
 }
 
@@ -43,6 +44,42 @@ export function watchPage({
   const debug = console.debug.bind(console);
   const contexts: AudioContext[] = [];
   const time = (t: number) => Math.round(t * 100) / 100;
+  // A film can report that it plays while its picture stands still. What it
+  // waited for, and whether a seek ever ended, only shows in these events.
+  const events: unknown[][] = (window.e2eMediaEvents = []);
+  for (const type of [
+    "loadstart",
+    "loadeddata",
+    "canplaythrough",
+    "play",
+    "playing",
+    "pause",
+    "waiting",
+    "stalled",
+    "suspend",
+    "seeking",
+    "seeked",
+    "ratechange",
+    "ended",
+    "emptied",
+    "error",
+  ])
+    document.addEventListener(
+      type,
+      ({ target: m }) => {
+        if (!(m instanceof HTMLMediaElement)) return;
+        const name = m.getAttribute("src")?.split("/").pop()?.slice(0, 40);
+        events.push([
+          Math.round(now()),
+          type,
+          name,
+          time(m.currentTime),
+          m.readyState,
+        ]);
+        if (events.length > 120) events.shift();
+      },
+      true,
+    );
   every(() => {
     const media = [...document.querySelectorAll("audio, video")]
       .filter((m) => m instanceof HTMLMediaElement)
@@ -239,6 +276,18 @@ function pageState() {
       currentTime: m.currentTime,
       readyState: m.readyState,
       networkState: m.networkState,
+      seeking: m.seeking,
+      ended: m.ended,
+      rate: m.playbackRate,
+      duration: m.duration,
+      buffered: Array.from({ length: m.buffered.length }, (_, i) => [
+        m.buffered.start(i),
+        m.buffered.end(i),
+      ]),
+      frames:
+        m instanceof HTMLVideoElement
+          ? m.getVideoPlaybackQuality().totalVideoFrames
+          : undefined,
       error: m.error?.code,
     };
   });
@@ -281,6 +330,7 @@ function pageState() {
     body: data(document.body),
     audio,
     media,
+    mediaEvents: window.e2eMediaEvents,
     animations,
   };
 }
@@ -291,6 +341,13 @@ type PageLog = {
   console: { at: number; type: string; text: string }[];
   errors: { at: number; text: string }[];
   requests: { at: number; url: string; status: number | string; ms: number }[];
+  // Every exchange for a film, so one that never finishes shows as well.
+  films: {
+    at: number;
+    event: string;
+    url: string;
+    [detail: string]: unknown;
+  }[];
   crashed?: number;
   closed?: number;
 };
@@ -322,8 +379,29 @@ export function watchContext(context: BrowserContext) {
       console: [],
       errors: [],
       requests: [],
+      films: [],
     };
     pages.set(page, log);
+    const film = (event: string, request: Request, detail = {}) => {
+      const url = path(request.url());
+      if (url.endsWith(".mp4"))
+        bounded(log.films, { at: since(), event, url, ...detail });
+    };
+    page.on("request", (request) =>
+      film("request", request, { range: request.headers().range }),
+    );
+    page.on("response", (response) => {
+      const headers = response.headers();
+      film("response", response.request(), {
+        status: response.status(),
+        range: headers["content-range"],
+        length: headers["content-length"],
+      });
+    });
+    page.on("requestfinished", (request) => film("finished", request));
+    page.on("requestfailed", (request) =>
+      film("failed", request, { error: request.failure()?.errorText }),
+    );
     page.on("console", (message) => {
       const text = message.text();
       if (text.startsWith(heartbeat)) {

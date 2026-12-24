@@ -114,6 +114,10 @@ gh run download <ID> --pattern 'failure-diagnostics-*' --dir tmp/diagnostics
   - `loads` は試行中2秒ごとの1分平均負荷です。失敗時点の値だけでは、止まった時刻の負荷が分かりません。
   - `beat` はページ内の1秒ごとの心拍で、AudioContext と映像要素の状態を含みます。
     `sinceBeat` は最後の心拍からの時間で、大きければページが止まっています。そのときの最後の心拍が、止まる直前の状態です。
+  - `paused` が false なのに動画が進まないときは、`state` の `mediaEvents`（時刻・イベント・ファイル名・再生位置・`readyState`）と、
+    `media` の `seeking`・`buffered`・`frames`（描いたコマ数）、`films`（動画の通信）を見ます。
+    `seeking` の後に `seeked` がなければシーク、`waiting` のまま `films` に `finished` がなければ通信、
+    どちらでもなく `frames` が増えなければデコーダーで止まっています。
   - ページが応答しないとき、Linux では `browser` にこのワーカーのブラウザの全スレッドの状態（`wchan`）、
     0.5秒間の CPU 使用率、PulseAudio の応答（`pactl`）を残します。
   - ブラウザのプロセスやページが落ちたときは、`died` にブラウザのエラー出力と終了シグナル（`log`）、
