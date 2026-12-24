@@ -120,6 +120,8 @@ for (const award of ["judge", "legend"] as const)
       await press(page);
       await forceNext(page, "miss");
       await page.keyboard.press("Space");
+      // The card comes out only after the reverse spin.
+      await finishReveal(page);
       const card = page.locator("#awardArt[data-confirmed]");
       await expect(card.locator("strong")).toHaveText("ボーナス確定");
       await expect(card.locator("img")).toHaveAttribute(
