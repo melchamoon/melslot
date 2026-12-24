@@ -10,6 +10,7 @@ const productionServer = {
     `vite preview --host 127.0.0.1 --port ${productionPort} --strictPort --bypass-lock --outDir dist`,
   port: productionPort,
 };
+const quiet = { "media.volume_scale": "0.0" };
 
 export function e2eConfig(build: "local" | "both") {
   return defineConfig({
@@ -44,14 +45,15 @@ export function e2eConfig(build: "local" | "both") {
         name: "firefox",
         use: {
           browserName: "firefox",
-          launchOptions: {
-            firefoxUserPrefs: {
-              "media.volume_scale": "0.0",
-              // The software driver of the CI runners is on Firefox's
-              // blocklist for WebGL2. Chrome draws in software there too.
-              ...(process.env.CI ? { "webgl.force-enabled": true } : {}),
-            },
-          },
+          // The CI runners have no display and no GPU. Let WebGL2 draw in
+          // software there, as Chrome does: past the blocklist, and through
+          // EGL, which needs no X server.
+          launchOptions: process.env.CI
+            ? {
+                firefoxUserPrefs: { ...quiet, "webgl.force-enabled": true },
+                env: { ...process.env, MOZ_WEBGL_FORCE_EGL: "1" },
+              }
+            : { firefoxUserPrefs: quiet },
         },
       },
     ],

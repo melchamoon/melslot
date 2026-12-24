@@ -95,7 +95,7 @@ gh workflow run ci.yml --ref main -f browser=webkit
 
 Linux の Firefox と WebKit は、[ブラウザの設定](/tools/e2e-config.ts)で実際の利用環境に近づけています。
 
-- Firefox：CI の GPU ドライバーでは WebGL2 が使用禁止になるため、`webgl.force-enabled` で使えるようにします。
+- Firefox：GPU も画面もない CI では WebGL2 を作れません。使用禁止を `webgl.force-enabled` で外し、`MOZ_WEBGL_FORCE_EGL` で Mesa のソフトウェア描画を使います。
 - WebKit：動画のディスクバッファを使うと `finale.mp4` が数コマで止まるため、無効にします。Safari にこの仕組みはありません。
 
 ブラウザテストが失敗したときは Playwright がそのテストを1回だけ再試行します。

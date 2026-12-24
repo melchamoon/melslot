@@ -126,7 +126,9 @@ jobs:
         run: |
           npx playwright install --with-deps ${{ matrix.project }}
           # Web Audio needs a clock even when the master gain is muted.
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          # Firefox draws WebGL2 with Mesa's software driver.
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils \
+            libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=ci
           pactl set-default-sink ci
