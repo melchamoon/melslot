@@ -14,7 +14,6 @@ import { climbGames } from "../src/engine/climb.ts";
 import { flightOver } from "../src/engine/legend.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { trackNames } from "../src/tracks.ts";
 import { finishDriveJudge, snapshot } from "./support.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { partNames, parts, readScore } from "../src/zone-score.ts";
@@ -46,7 +45,7 @@ await test("遊技用の8曲は元のフレーム数でループし、曲と譜�
   );
 });
 
-await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボーナス確定の曲は1.1倍にする。試聴・課題曲・他のゾーンは既定音量", () => {
+await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボーナス確定の曲は1.1倍。STとチャンスゾーンは試写でも同じ「中」の音量にする", () => {
   const s = initial();
   assert.equal(loopGain(musicPlan(s).mode, true), 0.4);
   s.boost = 17;
@@ -55,16 +54,27 @@ await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボ�
   assert.equal(loopGain(musicPlan(s).mode, true), 0.63);
   assert.equal(parts.park.gain, 0.85);
   assert.equal(loopGain("park", true), 0.34);
-  for (const id of trackNames) {
+  const middle = [
+    ["rehearsal", 0.44],
+    ["session", 0.45],
+    ["festival", 0.35],
+    ["live", 0.39],
+    ["encore", 0.25],
+    ["stChance", 0.52],
+    ["songDrum", 0.59],
+    ["songGuitar", 0.55],
+    ["songDuo", 0.61],
+  ] as const;
+  for (const [id, gain] of middle)
+    for (const playing of [true, false])
+      assert.equal(loopGain(id, playing), gain, id);
+  for (const id of ["normal", "training", "judgeIntro", "finale"] as const)
     assert.equal(loopGain(id, false), 1);
-    if (id !== "normal" && id !== "training" && id !== "judgeIntro")
-      assert.equal(loopGain(id, true), 1);
-  }
+  assert.equal(loopGain("finale", true), 1);
   assert.equal(loopGain("judgeIntro", true), 1.1);
-  for (const id of partNames) {
-    assert.equal(loopGain(id, false), parts[id].gain);
-    if (id !== "park") assert.equal(loopGain(id, true), parts[id].gain);
-  }
+  assert.equal(loopGain("park", false), 0.85);
+  assert.equal(loopGain("starMine", true), 1);
+  assert.equal(loopGain("starMine", false), 1);
   assert.equal(loopGain("driveBonus", true), 0.39);
   assert.equal(loopGain("driveBonus", false), 0.39);
   for (const song of [
@@ -78,7 +88,7 @@ await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボ�
   }
 });
 
-await test("セリフの音は曲の大きい場面だけ2.5倍、さらに大きいアンコールは4倍にし、日常・公園・特訓場・STAR MINE・完走は元の大きさのまま", () => {
+await test("セリフの音はボーナスの曲で2.5倍、STとチャンスゾーンで1.4倍、アンコールで2.1倍にし、日常・公園・特訓場・STAR MINE・完走は元の大きさのまま", () => {
   for (const mode of [
     "normal",
     "park",
@@ -96,6 +106,9 @@ await test("セリフの音は曲の大きい場面だけ2.5倍、さらに大�
     "festival",
     "live",
     "stChance",
+  ] as const)
+    assert.equal(speechLift(mode), 1.4, mode);
+  for (const mode of [
     "judgeIntro",
     "originalBonus",
     "singleBonus",
@@ -104,7 +117,7 @@ await test("セリフの音は曲の大きい場面だけ2.5倍、さらに大�
     "driveBonus",
   ] as const)
     assert.equal(speechLift(mode), 2.5, mode);
-  assert.equal(speechLift("encore"), 4);
+  assert.equal(speechLift("encore"), 2.1);
 });
 
 await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは各ボーナスの曲", () => {

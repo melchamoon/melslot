@@ -105,7 +105,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   await expect.poll(async () => (await played(page)).length).toBe(1);
   await turn(page);
   await verifyLoop(page, 1881600);
-  await mix(page, 0.82);
+  await mix(page, 0.45);
   const once = await played(page);
   await turn(page, "high");
   await turn(page);
@@ -114,7 +114,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   expect(await played(page)).toEqual(once);
   await turn(page);
   await verifyLoop(page, 1638814);
-  await mix(page, 0.68);
+  await mix(page, 0.35);
   const wagakki = await played(page);
   await turn(page, "common");
   await turn(page, "replay");
@@ -164,7 +164,7 @@ test("プロローグからSTを経て赤7シングルへ。区間ごとの曲�
   await turn(page, "miss");
   await page.clock.fastForward(5250);
   await verifyLoop(page, 2716750);
-  await mix(page, 0.76);
+  await mix(page, 0.39);
   const at = await played(page);
   await forceDetails(page, "judge", { kind: "bonus" });
   await turn(page);
@@ -379,7 +379,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   expect(await played(page)).toEqual(resumed);
   await turn(page, "miss");
   await verifyLoop(page, 1451521);
-  await mix(page, 0.74);
+  await mix(page, 0.44);
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
 });
 
