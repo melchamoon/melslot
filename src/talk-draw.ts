@@ -1,6 +1,7 @@
 import { boostPhase } from "./engine/boost.ts";
 import type { GameState, Random, Role } from "./engine/types.ts";
 import { rareRole } from "./engine/rules.ts";
+import { suits } from "./talk-picture.ts";
 import { smallTalk, talkPool } from "./talk-pool.ts";
 import type { Talk, Tone } from "./talk-script.ts";
 import { type TalkChoice, talkPools, talks, validChoice } from "./talks.ts";
@@ -115,16 +116,17 @@ function remember(s: GameState, id?: string) {
   };
 }
 
+// The conversations of a scene that fit the picture on screen.
+function script(s: GameState, pool: string) {
+  return talkPools.get(pool)?.filter((talk) => suits(talk, s.daily)) ?? [];
+}
 function invite(s: GameState, rng: Random) {
   const { role } = s.spin!;
-  if (!rareRole(role))
-    return pickTalk(talkPools.get("invite")!, recent(s), rng).id;
-  if (rng() < keyRate)
-    return pickTalk(talkPools.get("key")!, recent(s), rng).id;
+  if (!rareRole(role)) return pickTalk(script(s, "invite"), recent(s), rng).id;
+  if (rng() < keyRate) return pickTalk(script(s, "key"), recent(s), rng).id;
   const tone = drawTone(role, rng());
-  const pool = talkPools.get("invite." + s.daily.place)!;
   return pickTalk(
-    pool.filter((talk) => talk.tone === tone),
+    script(s, "invite." + s.daily.place).filter((talk) => talk.tone === tone),
     recent(s),
     rng,
   ).id;
@@ -149,11 +151,11 @@ export function chooseTalk(s: GameState, rng: Random = display) {
     return;
   }
   const pool = talkPool(s);
-  const script = pool && talkPools.get(pool);
-  if (!script || (smallTalk(pool) && !speaks(s, rng))) return;
+  const open = pool ? script(s, pool) : [];
+  if (!pool || !open.length || (smallTalk(pool) && !speaks(s, rng))) return;
   // The short replies of a live keep their own words when this draw misses.
   if (pool === "live" && rng() >= liveRate) return;
-  spin.talk = pickTalk(script, recent(s), rng);
+  spin.talk = pickTalk(open, recent(s), rng);
   remember(s, spin.talk.id);
 }
 

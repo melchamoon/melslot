@@ -3,8 +3,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { brotliDecompressSync } from "node:zlib";
 import { shotFile } from "../src/cue-shot.ts";
-import { dailyLocations } from "../src/daily-stage.ts";
+import { dailyLocations, isDailyPlace } from "../src/daily-stage.ts";
 import { expressionFor } from "../src/expression.ts";
+import { isOutingArt, pictures } from "../src/outing.ts";
+import { suits } from "../src/talk-picture.ts";
 import type { Beat, Talk } from "../src/talk-script.ts";
 import { practiceBeat, talkPools, talks } from "../src/talks.ts";
 
@@ -82,6 +84,34 @@ await test("重み・枝・段階は抽選と停止操作で扱える値だけ",
     if (pool.startsWith("invite."))
       for (const tone of ["calm", "near", "hot"])
         assert(list.filter((talk) => talk.tone === tone).length >= 3, pool);
+});
+
+await test("絵の印は日常の会話だけに付き、その場所の絵を指す。どの絵にも選べる会話が15組以上ある", () => {
+  for (const { id, pool, pictures: marks } of talks.values()) {
+    if (!marks) continue;
+    const place = pool.replace(/^daily\./, "");
+    assert(isDailyPlace(place) && pool.startsWith("daily."), id);
+    assert(
+      marks.every((art) => isOutingArt(art, place)),
+      id,
+    );
+    assert.equal(new Set(marks).size, marks.length, id);
+    // A talk that fits every picture carries no mark.
+    assert(marks.length < pictures[place].length, id);
+  }
+  for (const place of Object.keys(pictures).filter(isDailyPlace))
+    for (const [art] of pictures[place]) {
+      const stay = {
+        place,
+        remaining: 40,
+        pending: false,
+        outing: { art, next: [], remaining: 12 },
+      };
+      const fit = talkPools
+        .get("daily." + place)!
+        .filter((talk) => suits(talk, stay));
+      assert(fit.length >= 15, place + " " + art + ": " + fit.length);
+    }
 });
 
 await test("練習へ進む時の第3停止は、第2停止を聞いた側が返す。よく続く会話には専用のひと言がある", () => {

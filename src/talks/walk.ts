@@ -1,49 +1,49 @@
 export const call = "このまま、練習しに行こう！";
 
 export const daily = `
-stairs #stairs | M 階段、下りる音もリズムだ！ | = | N 最後の段だけ違うね。
+stairs #stairs %bridge | M 階段、下りる音もリズムだ！ | = | N 最後の段だけ違うね。
 sunset | N 夕焼け、きれいだね。 | = | M ちょっと立ち止まろ。
 earworm #hum | M 今日のあの曲、耳に残ってる。 | = | N 私も口ずさんでた。
-stride #step | N 歩幅、同じになってるよ。 | = | M:joy ほんとだ、せーの！
+stride #step %town | N 歩幅、同じになってるよ。 | = | M:joy ほんとだ、せーの！
 long-road | M この道、いつもより長く感じる。 | = | N 話してたらすぐだよ。
 see-you #goodbye | N また明日ね。 | = | M うん！　気をつけて！
 white-line #step | M:joy@walk-line-1 白い線だけで帰るよ！ | N …… | M:panic@walk-line-2 ……切れてる。 | N:laugh 迂回路、こちらです。
 > bridge *0.6 | N:sly 足、置いとくね。 / M:joy 橋ができた！
 > shoes *0.35 | N:shy@walk-line-3 一歩だけ、どうぞ。
-shadow-long | M:joy 影、足ながーい！ | = | N:sly 本人は？ | M:doubt 聞かないで。
+shadow-long %town,bridge | M:joy 影、足ながーい！ | = | N:sly 本人は？ | M:doubt 聞かないで。
 shadow-hand | N:shy@walk-shadow 影だけ、手つないでる。 | = | M:joy ほんとだ！
 > only *0.35 | M:shy ……影だけ？
-pebble | M:focus この石、家まで蹴ってく。 | N …… | M:panic …… | N:laugh 溝に帰ったね。
+pebble %town | M:focus この石、家まで蹴ってく。 | N …… | M:panic …… | N:laugh 溝に帰ったね。
 > next *0.35 | N:smug はい、次の石。
 cat #cat | M:surprise 猫！ | N:focus しーっ…… | = | M:sad 目が合ったのに行っちゃった。
 > follow *0.5 | N:shy ……私のほうに来た。
 dinner | N どこかの家、カレーだ。 | = | M:joy うちもカレーがいい！
-signal | N 赤だよ。 | = | M:focus 足踏みで待つ！ | N:laugh 青になったよ。
-detour | M:sly こっち、近道！ | N …… | = | N:sigh さっきの角に戻ったね。
-slope | M:panic 坂、きつい…… | = | N 押してあげる。 | M:joy 楽ちん！　もう一回！
-pole | M:sly 次の電柱まで競走！ | N:focus …… | N:smug 着いたよ。 | M:doubt 返事してから走って！
-vending | N 自販機、あったかいのある。 | = | M 半分こ、する？ | N:shy ……する。
-moon | N もう月が出てる。 | = | M:joy ついてくるよ、あの月！
-bag-swap | M:joy かばん、交換しよ！ | N …… | = | N:panic 何これ、重い。
+landing %bridge | N 上で待ってるね。 | = | M:focus 足踏みで休憩中！ | N:laugh 一段も進んでないよ。
+detour %town,bridge | M:sly こっち、近道！ | N …… | = | N:sigh さっきの角に戻ったね。
+slope %town | M:panic 坂、きつい…… | = | N 押してあげる。 | M:joy 楽ちん！　もう一回！
+pole %town | M:sly 次の電柱まで競走！ | N:focus …… | N:smug 着いたよ。 | M:doubt 返事してから走って！
+vending %town,sunset | N 自販機、あったかいのある。 | = | M 半分こ、する？ | N:shy ……する。
+moon %town,sunset | N もう月が出てる。 | = | M:joy ついてくるよ、あの月！
+carry-guitar | M:joy ギター、持ってあげる！ | N …… | = | N:laugh 二歩で返ってきたね。
 leaf | N:laugh 頭に葉っぱ、ついてる。 | = | M:smug 新しい髪飾り！
-bridge | M:joy 橋の上、風が歌ってる！ | = | N:sly める、音程つられてるよ。
-corner #goodbye | N ここで曲がるね。 | M:sad …… | = | N:shy ……もう一つ先で曲がろうかな。
-backward | M:smug 後ろ歩きもできるよ！ | N:focus 三歩先、段差。 | = | M:joy ナギがいれば平気！
-manhole | M マンホールの上、いい音しそう。 | N:doubt 跳ばないよ。 | = | N:shy ……一回だけね。
+bridge %bridge | M:joy 橋の上、風が歌ってる！ | = | N:sly める、音程つられてるよ。
+corner #goodbye %town | N ここで曲がるね。 | M:sad …… | = | N:shy ……もう一つ先で曲がろうかな。
+backward %town | M:smug 後ろ歩きもできるよ！ | N:focus 三歩先、段差。 | = | M:joy ナギがいれば平気！
+manhole %town | M マンホールの上、いい音しそう。 | N:doubt 跳ばないよ。 | = | N:shy ……一回だけね。
 phone-map | N@walk-map 地図、逆さまに見てない？ | = | M:smug 世界のほうが逆さなの！
 star | M:joy 一番星、見つけた！ | = | N あれ、飛行機。 | M:sad じゃあ二番星さがす。
 laundry | N あの家、まだ干してるね。 | = | M:joy シャツが手を振ってる！
 dog | M:joy 犬がこっち見た！ | = | N:sly 仲間だと思ったのかな。
-cold | N:shy 手、冷えるね。 | = | M:joy ポケット、片方貸すよ！
-shoelace | N:focus 止まって。靴ひも。 | = | M:shy ナギ、いつも見つけるね。
+cold %town,sunset | N:shy 手、冷えるね。 | = | M:joy ポケット、片方貸すよ！
+shoelace %town,bridge | N:focus 止まって。靴ひも。 | = | M:shy ナギ、いつも見つけるね。
 silent | N …… | M …… | = | N:shy こういうの、いいね。
-song-end | M 曲が終わるまで歩こ。 | N いいよ。 | = | N:sly ……これ、終わらない曲でしょ。
-rain-drop | M:surprise 今、ぽつってきた！ | = | N:focus 走る？ | M:joy 濡れたら半分こ！
+song-end %town,bridge | M 曲が終わるまで歩こ。 | N いいよ。 | = | N:sly ……これ、終わらない曲でしょ。
+rain-drop | M:surprise 今、ぽつってきた！ | = | N:doubt この夕焼けで？ | M:joy 濡れたら半分こ！
 sigh | N:sigh ふう…… | M:surprise 幸せ逃げるよ！ | = | N:laugh 吸い直した。
 pudding | M:focus 帰ったらプリンがある。 | = | N 走る理由、できたね。
 quiz | N:sly ここで問題です。 | M:focus はい！ | N:focus 私は今、何が食べたい？ | M:smug 私と同じもの！
 cat-nagi #cat *0.3 | N:shy ……にゃあ。 | M:surprise ナギが猫語！？ | N:panic …… | N:shy ……忘れて。
-half-listen | N:shy はい、片耳どうぞ。 | = | M:joy ……これ、好き！ | N:smug 知ってた。
+half-listen %town | N:shy はい、片耳どうぞ。 | = | M:joy ……これ、好き！ | N:smug 知ってた。
 noisy | M:shy 私、うるさくない？ | N:sly うるさいよ。 | = | N:shy ……静かだと、ちょっと寂しいけど。
 `;
 

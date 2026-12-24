@@ -50,7 +50,9 @@ await test("規定Gの全12話で、絵は台本の段階だけに同期。見�
   for (const [n, talk] of invites.entries()) {
     const pick = fixTalkDraw((n + 0.5) / invites.length);
     for (const roll of [0.48, 0.98]) {
-      const s = { ...initial(), since: 50, games: 120 };
+      // On a holiday these talks come without their pictures.
+      const daily = { place: "night", remaining: 40, pending: false } as const;
+      const s = { ...initial(daily), since: 50, games: 120 };
       for (const turn of [0, 1]) {
         assert(start(s, "miss", () => roll));
         assert.equal(s.spin?.boostTalk ?? s.boostTalk, talk.id);

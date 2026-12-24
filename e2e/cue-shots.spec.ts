@@ -25,7 +25,9 @@ test.beforeEach(async ({ page }) => {
 
 async function load(page: Page, talk: string, values: Partial<GameState> = {}) {
   if (talk) await fixTalks(page, talkRolls("daily.invite." + talk));
-  const s = { ...initial(), since: 50, games: 1200, ...values };
+  // On a holiday the shared invitations come without their pictures.
+  const daily = { place: "night", remaining: 40, pending: false } as const;
+  const s = { ...initial(daily), since: 50, games: 1200, ...values };
   await page.evaluate(
     (state) =>
       window.testSave.setItem(
@@ -273,7 +275,7 @@ test("白線の途中の絵が欠けても最初の絵を保ち、靴の場面�
   page,
 }) => {
   await page.route("**/talk-walk-line-2.jpg", (route) => route.abort());
-  await fixTalks(page, talkRolls("walk.white-line", 0.999));
+  await fixTalks(page, talkRolls("walk.white-line", 0.999, "bridge"));
   await load(page, "", {
     since: 9,
     games: 9,

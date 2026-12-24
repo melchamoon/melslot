@@ -442,7 +442,7 @@ for (const [roll, ending, photo] of [
   test(`休日の自撮りは第2停止で撮り直し、${ending}の写真をBETと復元でも保つ`, async ({
     page,
   }) => {
-    await fixTalks(page, talkRolls("outing.selfie", roll));
+    await fixTalks(page, talkRolls("outing.selfie", roll, "bench"));
     await open(page, { daily: outing });
     await lever(page);
     const frame = page.locator(shot);
@@ -501,7 +501,7 @@ for (const [roll, ending, photo] of [
 }
 
 test("休日の寄りを途中で止めて戻し、同じ横移動を再開する", async ({ page }) => {
-  await fixTalks(page, talkRolls("outing.sunglasses"));
+  await fixTalks(page, talkRolls("outing.sunglasses", 0, "bench"));
   await open(page, { daily: outing });
   const deck = page.locator("#backdrop");
   const pan = await deck.evaluateHandle((el) => el.getAnimations()[0]);
@@ -566,7 +566,7 @@ test("次の写真が欠けても前の写真を残し、次のゲームで横�
     await promise;
     await route.abort();
   });
-  await fixTalks(page, talkRolls("outing.selfie"));
+  await fixTalks(page, talkRolls("outing.selfie", 0, "bench"));
   await open(page, { daily: outing });
   await lever(page);
   await expect(page.locator(shot)).toHaveAttribute(
@@ -604,7 +604,7 @@ test("次の写真が欠けても前の写真を残し、次のゲームで横�
 test("帽子の別オチでもメニューとタブ復帰で背景の位置を保つ", async ({
   page,
 }) => {
-  await fixTalks(page, talkRolls("outing.hat-shop", 0.99));
+  await fixTalks(page, talkRolls("outing.hat-shop", 0.99, "bench"));
   await open(page, { daily: outing });
   await lever(page);
   const deck = page.locator("#backdrop");

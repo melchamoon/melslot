@@ -85,7 +85,9 @@ await test("特訓場前の12組で最初の2Gは当落が異なっても各停�
   for (let n = 0; n < 12; n++) {
     const sequences = [];
     for (const draw of [0.98, 0.24]) {
-      const s = { ...initial(), games: 120 + n, since: 50 };
+      // On a holiday only the half without pictures is told.
+      const daily = { place: "night", remaining: 40, pending: false } as const;
+      const s = { ...initial(daily), games: 120 + n, since: 50 };
       const pick = fixTalkDraw((n + 0.5) / 12);
       const sequence = [];
       for (let g = 0; g < 2; g++) {

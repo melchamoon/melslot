@@ -3,7 +3,7 @@ export const call = "帰る前に、練習していこう！";
 export const daily = `
 where-to | M 今日どこ寄ってく？ | = | N 少し歩いてから決めよっか。
 closing | N もう下校の時間だね。
-stairs #stairs | M 階段、最後だけ音が違う！ | = | N よく聞いてるね。
+stairs #stairs %locker,passage | M 階段、最後だけ音が違う！ | = | N よく聞いてるね。
 breeze #wind | N 今日、風が気持ちいいね。 | = | M 遠回りしよっ！
 homework #homework | M 宿題、帰ったらやろ。 | = | N ふふ、忘れないでね。
 tomorrow #goodbye | N 明日もここで待ってるね。 | = | M:joy うん、また明日！
@@ -14,35 +14,35 @@ broom #broom | M:joy@night-broom ほうき、ギターに見えない？ | = | N
 duty | N 今日の掃除当番、誰だっけ。 | M:panic …… | N:doubt ……める？ | M:sly 今から風になるところ！
 > done *0.5 | M:smug 実は、もう終わらせた！
 > nagi *0.35 | N:shy ……あ、私だった。
-doodle | M:surprise 机に落書き、見つけた！ | N なんて書いてある？ | M 「ねむい」だって。 | N:laugh 仲間だね。
+doodle %locker | M:surprise 靴箱に落書き、見つけた！ | N なんて書いてある？ | M 「ねむい」だって。 | N:laugh 仲間だね。
 eraser | N 消しゴム、貸したままだよ。 | = | M:panic 小さくなって帰ってきます…
 bag #sticks | M:focus かばん、重い…… | = | N:doubt スティック何組入ってるの。 | M:smug 予備の予備まで！
-window | N 窓、閉めたっけ。 | M:smug 閉めたよ！ | = | N:sigh ……風、吹いてるけど。
-blackboard | M:joy 黒板、きれいに消せた！ | = | N:laugh 鼻、白いよ。
-shoes | M:panic 靴が片方ない！ | = | N:doubt もう片方、手に持ってる。 | M:shy ……あった。
+window %passage | N 窓、閉めたっけ。 | M:smug 閉めたよ！ | = | N:sigh ……風、吹いてるけど。
+blackboard %locker,passage | M:joy 黒板、きれいに消せた！ | = | N:laugh 鼻、白いよ。
+shoes %locker | M:panic 昨日、靴が片方なかったの！ | = | N:doubt ずっと手に持ってたよ。 | M:shy ……早く言ってよ。
 nap #sleep | N:sly 五時間目、船こいでたね。 | M:shy 見てたの？ | = | N:laugh 途中まで。私も寝ちゃった。
-umbrella | M:surprise 傘、置きっぱなしだ！ | = | N:sigh 三本とも、めるのだよ。
-seat | N その席、落ち着く？ | = | M:joy ナギの席、窓が近くていい！
+umbrella %locker | M:surprise 傘、置きっぱなしだ！ | = | N:sigh 三本とも、めるのだよ。
+railing %passage | N この手すり、落ち着くね。 | = | M:joy ひじ置き、ちょうどいい高さ！
 chalk | M:sly チョークって太鼓の…… | N:doubt だめ。 | = | M:sad まだ何も言ってない！
 clock | N 時計、五分進んでるね。 | M:joy 五分、得した！ | = | N:laugh 減ってると思うよ。
 crow | M カラスが鳴いたら帰ろっか。 | = | N …… | N:laugh 一羽も鳴かないね。
 candy | M:surprise ポケットから飴が出てきた！ | N いつの？ | M:panic …… | M:shy 思い出せない味がする。
 library | N:shy 図書室、もう一回寄っていい？ | = | M:sly さては続きが気になるんだ！ | N:shy ……あと三ページだけ。
-name | M 上履きの名前、薄くなった。 | = | N 書いてあげる。 | M:laugh 「める」が「ぬる」になった！
-wave | M:joy 校庭のみんなに手を振ろう！ | = | N:shy 全員こっち見たよ。
-echo #echo | M:joy 廊下、声が響くね！ | = | N:sly ……ね。 | M:laugh こだまの役、早い！
-slip | N:panic 床、つるつるだから…… | M:joy すいー！ | = | N:sigh 言おうとしたのに。
+name %locker | M 上履きの名前、薄くなった。 | = | N 書いてあげる。 | M:laugh 「める」が「ぬる」になった！
+wave %gate,passage | M:joy 校庭のみんなに手を振ろう！ | = | N:shy 全員こっち見たよ。
+echo #echo %passage | M:joy 廊下、声が響くね！ | = | N:sly ……ね。 | M:laugh こだまの役、早い！
+slip %locker | N:panic 床、つるつるだから…… | M:joy すいー！ | = | N:sigh 言おうとしたのに。
 memo | N 手に何か書いてある。 | M:focus 忘れちゃだめなこと！ | = | N:doubt 「わすれない」だけ？
 curtain #hide | M:sly@night-curtain カーテンに隠れるね。 | N …… | N:doubt 足、見えてる。 | M:panic 足だけ置いてきた！
-pencil | M:smug 鉛筆、回せるようになった！ | = | N:smug こう？ | M:sigh 先に極めてた……
-stripe | N 机に光の線ができてる。 | = | M:joy こっちが私の国ね！
-last-out | M:sly 最後に出る人が電気係！ | N:doubt …… | M:focus …… | N:laugh 同時に出よっか。
-plane | M:joy 紙飛行機、よく飛ぶ！ | = | N:doubt それ、今日のプリント。 | M:panic 戻ってきてー！
+snap %gate | M:smug 指、鳴らせるようになった！ | = | N:smug ……ぱちん。 | M:sigh 先に極めてた……
+stripe %locker | N 床に光の線ができてる。 | = | M:joy こっちが私の国ね！
+last-out %locker | M:sly 最後に出る人が電気係！ | N:doubt …… | M:focus …… | N:laugh 同時に出よっか。
+plane %passage | M:joy 紙飛行機、よく飛ぶ！ | = | N:doubt それ、今日のプリント。 | M:panic 戻ってきてー！
 sleeve | N 袖、めくれてるよ。 | = | M:shy ありがと。……反対もお願い！
-quiet | N 誰もいない教室、好きだな。 | = | M ……うん。 | N:laugh める、静かにできるんだ。
-fake-sleep #sleep | N:doubt める、寝ちゃった？ | M …… | N:sly おやつ、開けるね。 | M:panic@night-sleep ……起きてません。
-broom-nagi #broom *0.3 | N:focus ……ほうき、いい重さ。 | M:surprise ナギが構えた！ | = | N:shy ……見なかったことにして。
-third-step #stairs | N:sly この三段目、踏んでみて。 | M:focus ……鳴らない！ | = | N:laugh 鳴るのは、あっちの階段だけだね。
+quiet %passage | N 放課後の学校、静かで好きだな。 | = | M ……うん。 | N:laugh める、静かにできるんだ。
+fake-sleep #sleep | N:doubt@night-sleep める、寝ちゃった？ | M …… | N:sly おやつ、開けるね。 | M:panic ……起きてません。
+rail-nagi #broom *0.3 %passage | N:focus …… | M:surprise 手すりで、ギター弾いてる！ | = | N:shy ……見なかったことにして。
+third-step #stairs | N:sly 階段の三段目、さっき踏んだ？ | M:focus ……鳴らなかった！ | = | N:laugh 鳴るのは、あっちの階段だけだね。
 first-word | N 最初に話した日、覚えてる？ | M:joy 「消しゴム落ちたよ」！ | = | N:shy ……あれ、わざと落とした。
 `;
 

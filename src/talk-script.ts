@@ -2,7 +2,8 @@ import { type Expression, isExpression } from "./expression.ts";
 
 // One conversation per line. Blocks are the lever and the three stops, in
 // the order they are pressed:
-//   name ~tone #group *weight | lever | first | second | third
+//   name ~tone #group *weight %picture,picture | lever | first | second | third
+// The pictures are those of the place that the words fit. None means all.
 // A block is "M:mood@picture words", "=" to keep the previous block, or "-"
 // to clear the screen. Omitted blocks at the end are kept. "||" starts the
 // next game of an invitation, and "/" adds a short reaction by the partner.
@@ -35,6 +36,8 @@ export interface Talk {
   group: string;
   weight: number;
   tone: Tone;
+  // The pictures of its place this talk fits. Without them it fits them all.
+  pictures?: readonly string[];
   turns: Beat[][];
   endings: Ending[];
   practice: Beat[];
@@ -77,6 +80,10 @@ function weigh(tags: readonly string[]) {
   const tag = tags.find((word) => word.startsWith("*"));
   return tag ? Number(tag.slice(1)) : 1;
 }
+function pictures(tags: readonly string[]) {
+  const tag = tags.find((word) => word.startsWith("%"));
+  return tag ? { pictures: tag.slice(1).split(",") } : {};
+}
 function tone(tags: readonly string[]): Tone {
   return tags.includes("~hot")
     ? "hot"
@@ -116,6 +123,7 @@ export function readTalks(pool: string, prefix: string, script: string) {
       group: tags.find((word) => word.startsWith("#")) ?? id,
       weight: weigh(tags),
       tone: tone(tags),
+      ...pictures(tags),
       turns: source.split(" || ").map(turn),
       endings: [],
       practice: [],

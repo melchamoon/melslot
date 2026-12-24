@@ -242,7 +242,8 @@ await test("鍵は5組すべてが出て、履歴がある限り直前と同じ�
   let seed = 11;
   const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const seen: string[] = [];
-  const s = initial();
+  // On a holiday only the keys without pictures are told.
+  const s = initial({ place: "night", remaining: 40, pending: false });
   for (let i = 0; i < 200; i++) {
     s.since = 50;
     s.boost = 0;

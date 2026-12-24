@@ -1,46 +1,46 @@
 export const call = "食べたら、練習しに行こう！";
 
 export const daily = `
-table-beat #tap | M 机、トントン、タン！ | = | N 最後だけ、トン。
-straw-color | N ストローの色、選べるね。 | = | M 私はこっち！
-fries #share | M ポテト、一緒に食べよ。 | = | N じゃあ半分こね。
-seat | N ここの席、落ち着くね。 | = | M ずっと話せちゃう！
-last-beat #tap | M もう一回、最後の一拍！ | = | N ふふ、ぴったり。
-refill | N ドリンク、おかわりする？ | = | M ちょっとだけ！
+table-beat #tap %seat | M 机、トントン、タン！ | = | N 最後だけ、トン。
+straw-color %drinks | N ストローの色、選べるね。 | = | M 私はこっち！
+fries #share %seat,menu | M ポテト、一緒に食べよ。 | = | N じゃあ半分こね。
+seat %seat,menu | N ここの席、落ち着くね。 | = | M ずっと話せちゃう！
+last-beat #tap %seat | M もう一回、最後の一拍！ | = | N ふふ、ぴったり。
+refill %seat | N ドリンク、おかわりする？ | = | M ちょっとだけ！
 potato #potato | M:sly@potato-reach ナギ、ちょっとあっち見て！ | N:doubt ……。 | M:panic@potato-caught ……。 | N:sigh 普通に一個ちょうだいって言えば？
 > all *0.7 | N:sigh ……もう全部食べていいよ。 / M:joy やったー！
-menu | M:focus メニュー、全部おいしそう。 | N …… | N …… | N:laugh 店員さん、三回目だよ。
-mix | M:smug 飲み物、混ぜてみた！ | N:doubt 何色なの、それ。 | = | M:panic ……味も、その色。
-> good *0.35 | N:surprise ……あ、おいしい。
-pepper | M:surprise 辛っ！ | = | N 水、もう置いてあるよ。 | M:shy 読まれてた！
+menu #menu %menu | M:focus メニュー、全部おいしそう。 | N …… | N …… | N:laugh 店員さん、三回目だよ。
+mix %drinks | M:smug 飲み物、ぜんぶ混ぜてみよ！ | N:doubt 何色になるの、それ。 | = | M:panic ……味も、その色かも。
+> good *0.35 | M:joy おいしい色に決まってる！
+pepper %menu | M:smug いちばん辛いの、頼む！ | = | N 水、もう置いてあるよ。 | M:shy 読まれてた！
 kids-flag | M:joy@diner-flag 旗、立ってる！ | = | N:doubt それ、お子さま用だよ。 | M:smug 心は旗つき！
-pancake | N:focus …… | M:surprise ナギ、切るの上手！ | = | N:smug 均等、大事だから。
-nagi-cheek | M:laugh ほっぺ、クリームついてる。 | = | N:shy ……どっち？ | M:sly 両方！
+pour %drinks | N:focus …… | M:surprise ナギ、注ぐの上手！ | = | N:laugh 押してるだけだよ。
+nagi-cheek %menu | M:laugh ほっぺ、机のあとがついてる。 | = | N:shy ……どっち？ | M:sly 両方！
 glass-song | N:focus@diner-glass …… | M:surprise グラス、鳴らしてる！ | N:focus …… | N:shy ……見てた？
-quiet-spoon | M:panic スプーン落とした！ | = | N 今の、いい響きだったね。
-bill | N お会計、どうする？ | M:focus …… | = | M:panic 財布、昨日の上着だ。
-tomato #share | N トマト、いる？ | = | M ナギ、苦手だっけ？ | N:shy ……知らないふりして。
-window-seat | M:joy 窓の外、傘が踊ってる！ | = | N みんな、急いでるだけだよ。
-sleepy #sleep | N:shy おなかいっぱいだと眠いね。 | = | M:sly 肩、貸すよ。
-soup | M:joy 湯気で前が見えない！ | N …… | = | N:laugh 顔、近すぎるよ。
-button | M:sly このボタン、押していい？ | N 注文、決まった？ | = | M:panic まだ！　もう押した！
-napkin | N:focus …… | M 何折ってるの？ | N:smug 白鳥。 | M:surprise 飛びそう！
-ice | M:joy 氷だけで一曲できるよ！ | = | N:sigh 溶けたら静かになるね。
-corn | M:focus コーン、最後の一粒が…… | N …… | = | N:focus はい、スプーン。
-> rival *0.5 | N:sly その一粒、私もねらってる。
-pasta | N:panic 話しかけないで。巻いてる。 | = | M:joy がんばれ、その調子！
-seconds | M:sly デザートは別腹だよね！ | = | N:doubt 何個目の別腹？
-order-same | N 同じものにしようかな。 | = | M:joy じゃあ私、違うのにする！ | N 半分こ、狙ってるね。
+quiet-spoon %seat | M:panic スプーン落とした！ | = | N 今の、いい響きだったね。
+bill %seat | N お会計、どうする？ | M:focus …… | = | M:panic 財布、昨日の上着だ。
+tomato #share %menu | N これ、トマト入ってる？ | = | M ナギ、苦手だっけ？ | N:shy ……知らないふりして。
+window-seat %seat,menu | M:joy 窓の外、犬が踊ってる！ | = | N 散歩、急いでるだけだよ。
+sleepy #sleep %seat | N:shy おなかいっぱいだと眠いね。 | = | M:sly 肩、貸すよ。
+brim %drinks | M:focus まだ入る、まだ入る…… | N …… | = | N:laugh まだ氷しか入ってないよ。
+button %menu | M:sly このボタン、押していい？ | N 注文、決まった？ | = | M:panic まだ！　もう押した！
+napkin %menu | N:focus …… | M 何折ってるの？ | N:smug 白鳥。 | M:surprise 飛びそう！
+ice %seat,drinks | M:joy 氷だけで一曲できるよ！ | = | N:sigh 溶けたら静かになるね。
+last-dish #menu %menu | M:focus 最後の一品が、決まらない…… | N …… | = | N:focus はい、あみだくじ。
+> rival *0.5 | N:sly その一品、私もねらってる。
+choosing #menu %menu | M:panic 話しかけないで。選んでる。 | = | N:joy がんばれ、その調子。
+seconds %seat,menu | M:sly デザートは別腹だよね！ | = | N:doubt 何個目の別腹？
+order-same %menu,drinks | N 同じものにしようかな。 | = | M:joy じゃあ私、違うのにする！ | N 半分こ、狙ってるね。
 ketchup | M:joy@diner-ketchup ケチャップで顔描いた！ | N …… | = | N:laugh ……私でしょ、これ。
-late-food | M:sad 料理、まだかな…… | = | N さっき頼んだばかりだよ。
-straw-bag | N:focus ふっ。 | M:surprise 袋が飛んできた！ | N …… | N:sly 風、強いね。
-coat | N 上着、冷えるなら貸すよ。 | = | M:joy ホットココアもください！ | N:sigh そっちなんだ。
+late-food %seat | M:sad 料理、まだかな…… | = | N さっき頼んだばかりだよ。
+straw-bag %seat | N:focus ふっ。 | M:surprise 袋が飛んできた！ | N …… | N:sly 風、強いね。
+coat %seat,menu | N 上着、冷えるなら貸すよ。 | = | M:joy ホットココアもください！ | N:sigh そっちなんだ。
 birthday | M:joy 知らない人の誕生日だ！ | = | N:joy 一緒に拍手しよう。
-crumb | N 口のまわり、パンくず。 | = | M:smug あとで食べる分！
-last-one #potato | N 最後の一本、どうぞ。 | M ナギこそ、どうぞ。 | N …… | M:laugh 冷めちゃうよ！
+second-cup %drinks | N:doubt もう一つは、誰が飲むの？ | = | M:smug あとで来る私！
+after-you %drinks | N ボタン、お先にどうぞ。 | M ナギこそ、どうぞ。 | N …… | M:laugh 氷、溶けちゃうよ！
 hours | N もうこんな時間。 | = | M:surprise さっき来たのに！
 potato-turn #potato *0.3 | N@potato-point める、ちょっとあっち見て。 | M:joy えっ、どこどこ？ | M:surprise@potato-stolen ……あっ。 | N:smug ……こうやるんだよ。
-karaage #share | M 最後の唐揚げ、ナギどうぞ。 | N:shy いや、めるが食べて。 | MN:panic@diner-karaage ……あ。 | N:laugh 半分に切ろうか。
+karaage #share | M@diner-karaage 最後の唐揚げ、ナギどうぞ。 | N:shy いや、めるが食べて。 | MN:panic ……あ。 | N:laugh 半分に切ろうか。
 tired | M ナギ、今日ちょっと疲れてる？ | N:surprise …… | = | N:shy ……なんでわかるの。
 `;
 

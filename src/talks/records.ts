@@ -1,47 +1,47 @@
 export const call = "いい曲ばかりで、練習したくなる！";
 
 export const daily = `
-jacket | N このジャケット、気になる。 | = | M どんな音がするんだろ？
-by-picture | M 絵だけで選んでみようよ。 | = | N いいね、一枚ずつ。
-old-discs | N 古い盤もきれいに並んでる。 | = | M 大事にされてるね。
-for-nagi | M このアルバム、ナギ好きそう。 | = | N ふふ、分かってるね。
-back-cover | N 裏の絵もいいな。 | = | M 本みたいだね！
+jacket %jackets,crate | N このジャケット、気になる。 | = | M どんな音がするんだろ？
+by-picture %jackets,crate | M 絵だけで選んでみようよ。 | = | N いいね、一枚ずつ。
+old-discs %jackets,crate | N 古い盤もきれいに並んでる。 | = | M 大事にされてるね。
+for-nagi %jackets,crate | M このアルバム、ナギ好きそう。 | = | N ふふ、分かってるね。
+back-cover %jackets | N 裏の絵もいいな。 | = | M 本みたいだね！
 at-home | M 家でゆっくり聴きたいな。 | = | N 感想、聞かせてね。
 face-swap | M:sly@records-swap ナギ、似合う？ | N:smug める、似合う？ | M:doubt …… | N:laugh 声が逆だね。
 > back *0.6 | M:panic どっちが私！？
-sorted | N:focus 棚、一枚だけ順番が違う。 | = | M:surprise 気づくの、すごい！ | N:shy ……直しておいた。
-dig #sticks | M:joy 掘り出し物の箱だ！ | N …… | M:focus …… | N:laugh 頭まで入ってるよ。
+sorted %crate | N:focus 棚、一枚だけ順番が違う。 | = | M:surprise 気づくの、すごい！ | N:shy ……直しておいた。
+dig #sticks %crate | M:joy 掘り出し物の箱だ！ | N …… | M:focus …… | N:laugh 頭まで入ってるよ。
 listen-in | N:focus@records-listen …… | M ナギ、もう一時間経ったよ。 | N:focus …… | M:laugh だめだ、帰ってこない。
 > peek *0.5 | N:shy ……半分、聴く？
-round | M:joy 丸くて黒くて、おいしそう！ | = | N:doubt 海苔じゃないよ。
-needle | N 針を落とす瞬間、好き。 | M:focus …… | N …… | M:joy 来た！　ぷつぷつ！
+round %turntable | M:joy 丸くて黒くて、おいしそう！ | = | N:doubt 海苔じゃないよ。
+needle %turntable | N 針を落とす瞬間、好き。 | M:focus …… | N …… | M:joy 来た！　ぷつぷつ！
 > power *0.35 | N:shy ……電源、入れてない。
-hole | M 真ん中の穴、何のため？ | = | N のぞくためじゃないよ。
-spin-eye #dizzy | M:joy 回ってるの見てると…… | N …… | = | N:laugh 首も回ってるよ。
+hole %turntable | M 真ん中の穴、何のため？ | = | N のぞくためじゃないよ。
+spin-eye #dizzy %turntable | M:joy 回ってるの見てると…… | N …… | = | N:laugh 首も回ってるよ。
 owner-cat | N:shy 看板猫だ。 | M:joy どこ！？ | = | N:laugh 声で逃げた。
 cover-pose | M:smug@records-pose このポーズ、できるよ！ | N:doubt …… | = | N:sigh 後ろの棚、気をつけて。
-long-title | M:focus 題名が長くて読めない！ | = | N 息つぎ、三回いるね。
-sleeve-text | N 解説、小さい字だね。 | = | M:joy 読んで！　寝る前みたいに！
-two-same | M:surprise 同じのが二枚ある！ | N …… | = | N:shy ……おそろいにする？
+long-title %jackets,crate | M:focus 題名が長くて読めない！ | = | N 息つぎ、三回いるね。
+sleeve-text %jackets,crate | N 解説、小さい字だね。 | = | M:joy 読んで！　寝る前みたいに！
+two-same %crate | M:surprise 同じのが二枚ある！ | N …… | = | N:shy ……おそろいにする？
 genre | N どの棚が落ち着く？ | = | M:joy ナギが止まる棚！
-price-guess | M:sly これ、いくらだと思う？ | N:focus 八百円。 | = | M:surprise ぴったり！
+price-guess %jackets,crate | M:sly これ、いくらだと思う？ | N:focus 八百円。 | = | M:surprise ぴったり！
 wall | M:joy 壁、ぜんぶ顔だ！ | = | N 見られてるみたいだね。 | M:sly 手、振っとこ。
-smell-old | N 古い紙の匂い、いいね。 | = | M:laugh くしゅん！　……いいね！
-headphone-swap | M:joy お店のヘッドホン、ふかふか！ | = | N:sly 首のほうが、すねてるよ。
-bargain-bin | M:focus 百円の箱は宝の山！ | = | N:doubt 昨日も山だったね。
-a-side | N 裏面の一曲目が好き。 | = | M:joy ひっくり返す係、やる！
-bag-square | M:joy 四角い袋、背中にぴったり！ | = | N 亀みたい。 | M:smug 音の亀！
+smell-old %jackets,crate | N 古い紙の匂い、いいね。 | = | M:laugh くしゅん！　……いいね！
+headphone-swap | M:joy お店のヘッドホン、ふかふかそう！ | = | N:sly 首のほうが、すねてるよ。
+bargain-bin %crate | M:focus 百円の箱は宝の山！ | = | N:doubt 昨日も山だったね。
+a-side %turntable | N 裏面の一曲目が好き。 | = | M:joy ひっくり返す係、やる！
+needle-dance %turntable | M:joy この針、踊ってるみたい！ | = | N 傷のところで、跳ねてるね。 | M:smug ノリのいい傷だ！
 sing-along #hum | M:joy ふんふーん！ | N:shy …… | = | N:sly お店の人も歌ってる。
-memory | N これ、家にあったな。 | = | M:joy ちっちゃいナギも聴いてた？ | N:shy ……踊ってたらしい。
-tall-shelf | M:focus あと……ちょっと…… | N …… | N:smug はい、これ。 | M:shy 背伸びした分、返して！
-empty-sleeve | M:surprise 中身が入ってない！ | = | N 見本だよ。 | M:sad 音、逃げたかと思った。
+memory %jackets,crate | N これ、家にあったな。 | = | M:joy ちっちゃいナギも聴いてた？ | N:shy ……踊ってたらしい。
+deep-box %crate | M:focus 奥の一枚が、抜けない…… | N …… | N:smug はい、これ。 | M:shy がんばった分、返して！
+empty-sleeve %jackets | M:surprise 中身が入ってない！ | = | N 見本だよ。 | M:sad 音、逃げたかと思った。
 alphabet | M 「あの歌」って、どこの棚？ | = | N:doubt まず、誰の歌か教えて。
 recommend | N 店員さんのおすすめだって。 | = | M:sly 字がもう、ノリノリだね！
 drum-solo | M:joy この曲、太鼓が長いんだよ！ | = | N 十分ある……。 | M:joy 短いよ！
 last-song | N 閉店の曲、流れてきた。 | = | M:sad この曲も棚にあるかな。
 shelf-order | N:focus うちの棚、名前順にしたい。 | = | M:joy 私のは、色順だよ！ | N:panic ……今度、直しに行くね。
 hum-nagi #hum *0.3 | N:joy ふん、ふふーん。 | M:sly ナギ、声に出てるよ。 | N:panic …… | M:joy 止めないで！　続き！
-first-disc | N:shy この盤で、ギター始めたんだ。 | = | M:focus ……ありがとう、この盤。 | N:laugh なんで、めるがお礼言うの。
+first-disc %jackets,turntable | N:shy この盤で、ギター始めたんだ。 | = | M:focus ……ありがとう、この盤。 | N:laugh なんで、めるがお礼言うの。
 `;
 
 export const rare = `

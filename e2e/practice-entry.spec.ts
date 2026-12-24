@@ -9,7 +9,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { fixTalks, talkRolls } from "./talks.ts";
 
 const speech = ".lcd > .lyric";
-const invite = "これ取れたら、練習しよう！";
+const invite = "いっぱい遊んだし、練習しよう！";
 const training = "それ、合わせてみよう！";
 const park = "今から練習しよう！";
 const saved = (page: Page): Promise<GameState> =>

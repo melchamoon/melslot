@@ -25,7 +25,9 @@ function park(tone: ParkTone, line: number) {
   return s;
 }
 function invitation(n: number) {
-  const s = { ...initial(), games: 120, since: 50 };
+  // On a holiday the shared invitations come without their pictures.
+  const daily = { place: "night", remaining: 40, pending: false } as const;
+  const s = { ...initial(daily), games: 120, since: 50 };
   const pick = fixTalkDraw((n + 0.5) / 12);
   expect(start(s, "miss", () => 0.98)).toBe(true);
   pick.restore();

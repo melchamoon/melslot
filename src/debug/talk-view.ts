@@ -2,6 +2,7 @@ import { asset } from "../files.ts";
 import { $ } from "../dom.ts";
 import { shotFile } from "../cue-shot.ts";
 import { expressionFor } from "../expression.ts";
+import { pictures as places } from "../outing.ts";
 import type { Beat, Talk } from "../talk-script.ts";
 import { practiceBeat, type TalkChoice, talks } from "../talks.ts";
 import type { DebugPreferences } from "./preferences.ts";
@@ -51,6 +52,16 @@ function words({ speaker, text, mood, art, aside }: Beat) {
     (art ? ` ［${art}］` : "")
   );
 }
+// The pictures of its place that a conversation is limited to.
+const labels: ReadonlyMap<string, string> = new Map(
+  Object.values(places)
+    .flat()
+    .map(([id, label]) => [id, label]),
+);
+const scenes = (talk: Talk) =>
+  talk.pictures
+    ? "　絵：" + talk.pictures.map((id) => labels.get(id) ?? id).join("・")
+    : "";
 const stops = ["レバー", "第1停止", "第2停止", "第3停止"];
 const found = 60;
 
@@ -126,7 +137,7 @@ export function setupTalks(
     { ending, focus }: { ending?: string; focus?: boolean } = {},
   ) {
     shown = talk;
-    $("talkId").textContent = talk.id;
+    $("talkId").textContent = talk.id + scenes(talk);
     const [usual, ...routes] = talkRoutes(talk);
     const choices = [
       usual,

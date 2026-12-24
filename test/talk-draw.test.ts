@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { enterDaily, isDailyPlace } from "../src/daily-stage.ts";
 import { startDebug } from "../src/debug/draw.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import {
   inviteDetails,
   placeTalk,
   routeTurns,
+  startTalk,
   talkGroups,
   talkRoutes,
 } from "../src/debug/talk-stage.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { practiceDisplay } from "../src/engine/practice.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { pictures } from "../src/outing.ts";
 import {
   closingReply,
   comingArt,
@@ -28,7 +31,13 @@ import {
 import { screenPlace } from "../src/story.ts";
 import { chooseTalk, pickTalk, talkRates } from "../src/talk-draw.ts";
 import { talkPool } from "../src/talk-pool.ts";
-import { practiceBeat, talkBeat, talkPools, talks } from "../src/talks.ts";
+import {
+  practiceBeat,
+  talkArt,
+  talkBeat,
+  talkPools,
+  talks,
+} from "../src/talks.ts";
 import { talkIds } from "../src/training-room.ts";
 import { fixTalkDraw, malformed, snapshot } from "./support.ts";
 
@@ -244,11 +253,11 @@ await test("履歴は出した会話だけを残し、場所を離れても同�
   const rng = sequence(7);
   const seen: string[] = [];
   for (let i = 0; i < 400; i++) {
-    s.daily = {
-      place: i % 80 < 40 ? "diner" : "store",
-      remaining: 40,
-      pending: false,
-    };
+    const place = i % 80 < 40 ? "diner" : "store";
+    // The picture turns every 12 games on average, as it does in play.
+    const [art] = pictures[place][Math.floor(i / 12) % 3];
+    const outing = { art, next: [], remaining: 12 };
+    s.daily = { place, remaining: 40, pending: false, outing };
     s.since = 10;
     s.boost = 0;
     s.boostView = "";
@@ -275,6 +284,99 @@ await test("履歴は出した会話だけを残し、場所を離れても同�
   }
   assert.equal(s.talks?.recent.at(-1), seen.at(-1));
   assert.deepEqual(reload(s).talks, s.talks);
+});
+
+await test("日常の会話は表示中の絵に合うものだけを選び、合う会話はすべて出る", () => {
+  const rng = sequence(11);
+  const told = new Set<string>();
+  for (const place of Object.keys(pictures).filter(isDailyPlace))
+    for (const [art] of pictures[place]) {
+      const pool = talkPools.get("daily." + place)!;
+      const fit = pool.filter((talk) => talk.pictures?.includes(art) ?? true);
+      const seen = new Set<string>();
+      const s = daily({
+        daily: {
+          place,
+          remaining: 40,
+          pending: false,
+          outing: { art, next: [], remaining: 12 },
+        },
+      });
+      assert(start(s, "miss", () => 0.98));
+      s.talks = { recent: [], last: 0 };
+      for (let i = 0; i < 600; i++) {
+        s.games += 20;
+        s.spin!.forced = false;
+        chooseTalk(s, rng);
+        seen.add(s.spin!.talk!.id);
+      }
+      assert.deepEqual([...seen].sort(), fit.map(({ id }) => id).sort());
+      for (const id of seen) told.add(id);
+    }
+  // Every conversation of the ten places has a picture to be told over.
+  for (const { id, pool } of talks.values())
+    assert.equal(told.has(id), pool.startsWith("daily."), id);
+});
+
+await test("私服で過ごす休日のおでかけでは、ジャージ姿の絵が付いた共通の誘いと鍵の会話を選ばない", () => {
+  const rng = sequence(5);
+  for (const [place, role, pool, count] of [
+    ["outing", "miss", "invite", 6],
+    ["night", "miss", "invite", 12],
+    ["outing", "cherry", "key", 3],
+    ["night", "cherry", "key", 5],
+  ] as const) {
+    const s = {
+      ...initial({ place, remaining: 40, pending: false }),
+      since: 50,
+      games: 50,
+    };
+    assert(start(s, role, () => 0.98));
+    const seen = new Set<string>();
+    for (let i = 0; i < 4000; i++) {
+      s.spin!.forced = false;
+      chooseTalk(s, rng);
+      const { id, pool: from } = talks.get(s.spin!.boostTalk!)!;
+      if (from !== pool) continue;
+      seen.add(id);
+      if (place === "outing") assert.deepEqual(talkArt({ id }), [], id);
+    }
+    assert.equal(seen.size, count, place + " " + pool);
+  }
+});
+
+await test("デバッグの会話は合う絵で流す。表示中の絵が合えば保ち、予約後に絵を替えたら流さない", () => {
+  for (const talk of talks.values()) {
+    if (!talk.pictures) continue;
+    const { id, pool, pictures: marks } = talk;
+    const place = pool.slice("daily.".length);
+    assert(isDailyPlace(place));
+    for (const [art] of pictures[place]) {
+      const own = enterDaily(place, art);
+      const s = initial();
+      placeTalk(s, id, own);
+      const shown = s.daily.outing!.art;
+      assert.equal(s.daily.place, place);
+      assert(marks.includes(shown), id);
+      if (marks.includes(art)) assert.deepEqual(s.daily, own);
+      const moved = structuredClone(s);
+      moved.daily = own;
+      assert.equal(
+        startTalk(moved, { id }, () => 0.98),
+        marks.includes(art),
+        id,
+      );
+      assert(
+        startTalk(s, { id }, () => 0.98),
+        id,
+      );
+      assert.equal(s.daily.outing!.art, shown);
+    }
+  }
+  // An invitation that shows the jerseys leaves the holiday first.
+  const s = initial(enterDaily("outing"));
+  placeTalk(s, "daily.invite.hands", enterDaily("outing"));
+  assert.equal(s.daily.place, "night");
 });
 
 await test("候補が足りないときは古い履歴から戻し、台本の外からは選ばない", () => {

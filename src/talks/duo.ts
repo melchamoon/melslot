@@ -1,49 +1,49 @@
 export const call = "そろそろ、練習に行こう！";
 
 export const daily = `
-sit | M 好きなとこ座って！ | = | N:doubt ……どこに？
+sit %room-window | M 好きなとこ座って！ | = | N:doubt ……どこに？
 poster | N ポスター、また増えた？ | = | M 壁、まだ空いてるから！
-listen | M ここのドラム聴いて！ | = | N:sigh そこだけもう五回目。
+listen %bed | M ここのドラム聴いて！ | = | N:sigh そこだけもう五回目。
 sticks #sticks | N スティック、何本あるの？ | = | M 数えたことない！
-cushion | M そのクッション、貸して？ | = | N 私も使いたいんだけど。
-newcomer #plush | N あ、この子…… | = | M うちの新入り！
+cushion %bed | M そのクッション、貸して？ | = | N 私も使いたいんだけど。
+newcomer #plush %bed | N あ、この子…… | = | M うちの新入り！
 audience #plush | M:smug@duo-audience 特等席、ぜんぶ埋まった！ | N …… | N:doubt 私たちの席は？ | M:panic ……立ち見！
 > floor *0.6 | M:sly うさぎの膝、空いてるよ。
-drawer | N:panic 引き出し、閉まらないよ。 | = | M:smug 閉まったら奇跡なの！
+thick-album %album | N:panic このアルバム、もう閉じないよ。 | = | M:smug 閉まったら奇跡なの！
 tidy | M:smug 昨日、片づけたんだよ！ | N …… | = | N:doubt どの昨日？
 snack-box | M:sly おやつの隠し場所、教えないよ。 | = | N 枕の下でしょ。 | M:panic なんで！？
 > moved *0.35 | M:smug 残念、引っ越しました！
-bed | N:shy ベッド、ふかふかだね。 | = | M:joy 寝ていいよ！ | N:doubt 靴下が三足出てきた。
-photo-wall #photo | N この写真、私寝てる。 | = | M:joy お気に入り！
-window-cat | M:joy 窓の外、猫いる！ | N どこ？ | = | N:laugh 植木鉢だよ。
-pad #tap | M:joy 練習パッド、叩いてみて！ | N:focus ……とん。 | = | M:joy 才能の音がした！
+bed %bed | M:joy ベッド、ふかふかだよ！ | = | N:shy 私は座布団で…… | N:doubt 靴下が三足出てきた。
+photo-wall #photo %album | N この写真、私寝てる。 | = | M:joy お気に入り！
+window-cat %room-window | M:joy 窓の外、猫いる！ | N どこ？ | = | N:laugh 植木鉢だよ。
+pad #tap %bed | M:joy 練習パッド、叩いてみて！ | N:focus ……とん。 | = | M:joy 才能の音がした！
 quilt #hide | M:sly@duo-quilt 布団に隠れたらわかる？ | N …… | N ツインテール、出てる。 | M:laugh しまい忘れた！
 headphone | N 首、ずっとヘッドホンだね。 | = | M:joy もう体の一部！
-plant | N 植木、元気だね。 | M:joy 毎朝話しかけてるの！ | = | N:sly それで眠れないんだ、この子。
-comic #comic | N:focus …… | M ねえナギ、聞いてる？ | N:focus ……うん。 | M:laugh 漫画、逆さまだよ！
-> last-page *0.5 | N:sad ……最終巻、どこ？
-tea | M:joy お茶いれてきた！ | = | N:shy ありがと。……カップ、くま柄だ。
+plant %bed,room-window | N 植木、元気だね。 | M:joy 毎朝話しかけてるの！ | = | N:sly それで眠れないんだ、この子。
+same-page #photo %album | N:focus …… | M ねえナギ、聞いてる？ | N:focus ……うん。 | M:laugh さっきから、同じページ！
+> that-day *0.5 | N:shy ……この日、楽しかったね。
+juice %bed | M:joy はい、ナギのジュース！ | = | N:shy ありがと。……くまのシールだ。
 alarm | M:panic 目覚まし、五個あるの！ | N 全部鳴る？ | = | M:shy 全部止めて寝てる。
-socks | N:doubt 靴下、左右違うよ。 | = | M:smug 今日はドラとシンバル！
-corner | M:joy この角、落ち着くでしょ。 | N:shy ……うん。 | = | M:sly 五分で寝るよ、みんな。
+socks %bed,room-window | N:doubt 靴下、左右違うよ。 | = | M:smug 今日はドラとシンバル！
+corner %bed,album | M:joy この角、落ち着くでしょ。 | N:shy ……うん。 | = | M:sly 五分で寝るよ、みんな。
 lamp | N この明かり、いい色だね。 | = | M:joy 夜はお月さま係なの！
-dust | N:sly 棚の上、拭いていい？ | M:panic そこは歴史が…… | = | N:laugh 歴史、くしゃみ出る。
+dust %room-window | N:sly 棚の上、拭いていい？ | M:panic そこは歴史が…… | = | N:laugh 歴史、くしゃみ出る。
 order | N:focus@duo-order くま、うさぎ、くま…… | = | M:surprise 並べ方、曲になってる！
 > right *0.5 | M:laugh ナギのほうが並べたがり！
-letter | N この箱、開けてもいい？ | = | M:shy だめ！　……来年ならいい。
-spare | M:joy ナギ用のスリッパ買った！ | N:shy …… | = | N:shy ぴったりだ。
+letter %bed | N この箱、開けてもいい？ | = | M:shy だめ！　……来年ならいい。
+spare %bed,room-window | M:joy ナギ用のスリッパ買った！ | N:shy …… | = | N:shy ぴったりだ。
 humidifier | M:joy 雲が出る機械！ | = | N 加湿器だね。 | M:sad 夢がない！
 desk | N 机、使ってる？ | M:smug もちろん！ | = | N:doubt 荷物置きに？
-rain | N 雨の音、よく聞こえるね。 | = | M:joy 屋根が叩いてくれてるの！
+birdsong | N 鳥の声、よく聞こえるね。 | = | M:joy 屋根の上で歌ってるの！
 spider | M:panic ナギ！　黒いのいた！ | N:focus …… | = | N:laugh ヘッドホンの耳あてだよ。
 mirror | M:smug@duo-mirror かっこいい顔の練習中！ | N …… | = | N:laugh 眉毛だけ頑張ってる。
-swap | N:shy パーカー、あったかい？ | = | M:joy ナギの匂いがする！ | N:shy ……返して。
-lost | M:panic スマホがない！ | N:focus 鳴らすね。 | = | N:sigh 手の中で鳴ってる。
+swap | N:shy パーカー、いつ返してくれる？ | = | M:joy ナギの匂いがするうちは、だめ！ | N:shy ……早く返して。
+lost %bed | M:panic スマホがない！ | N:focus 鳴らすね。 | = | N:sigh 手の中で鳴ってる。
 stay | N そろそろ帰ろうかな。 | = | M:sad …… | N:shy ……あと一曲だけね。
-dig-out #pick | M:surprise ベッドの下、宝の山だ！ | = | N:focus@duo-picks …… | N:sigh ぜんぶ、私のなくしたピック。
-comic-mel #comic *0.3 | M:sad …… | N:surprise 漫画で泣いてる？ | M:sad …… | M:panic 続き、買い忘れてた！
-family #plush | N:shy ……家族、増えたね。 | = | M:joy 紹介するね！ | N:shy ……よろしく。
-wallpaper #photo | N:surprise 待ち受け、この前の写真だ。 | = | M:smug いちばん変な顔のやつ！ | N:shy ……私のも、それ。
+dig-out #pick | M:surprise@duo-picks ベッドの下、宝の山だ！ | = | N:focus …… | N:sigh ぜんぶ、私のなくしたピック。
+comic-mel *0.3 | M:sad …… | N:surprise 急に静かになったね。 | M:sad …… | M:panic 漫画の続き、買い忘れてた！
+family #plush %bed | N:shy ……家族、増えたね。 | = | M:joy 紹介するね！ | N:shy ……よろしく。
+wallpaper #photo %bed | N:surprise 待ち受け、この前の写真だ。 | = | M:smug いちばん変な顔のやつ！ | N:shy ……私のも、それ。
 first-visit | N 初めて来た日も、散らかってたね。 | = | M:smug 歓迎の飾りつけだよ！
 `;
 

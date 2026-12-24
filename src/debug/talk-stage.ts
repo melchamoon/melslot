@@ -3,6 +3,7 @@ import { placeRush } from "../engine/entry.ts";
 import { broke, start } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { Flag, GameState, Random } from "../engine/types.ts";
+import { suits, talkPicture } from "../talk-picture.ts";
 import { talkPool } from "../talk-pool.ts";
 import type { Talk } from "../talk-script.ts";
 import { talks, validChoice } from "../talks.ts";
@@ -131,9 +132,11 @@ function sameOuting(stay: DailyStage, pool: string) {
 
 // Put a freshly reset cabinet one lever before a conversation.
 export function placeTalk(s: GameState, id: string, previous = s.daily) {
-  const pool = talks.get(id)?.pool ?? "";
+  const talk = talks.get(id);
+  if (!talk) return;
+  const { pool } = talk;
   const place = pool.slice(pool.indexOf(".") + 1);
-  if (sameOuting(previous, pool)) {
+  if (sameOuting(previous, pool) && suits(talk, previous)) {
     // At a place boundary the next ordinary lever would leave immediately.
     // Give only the rehearsal a new stay and keep the queued picture.
     s.daily = previous.pending
@@ -142,7 +145,10 @@ export function placeTalk(s: GameState, id: string, previous = s.daily) {
           outing: structuredClone(previous.outing),
         }
       : structuredClone(previous);
-  } else if (isDailyPlace(place)) s.daily = enterDaily(place);
+  } else if (isDailyPlace(place))
+    // Turn to a picture that the words were written for.
+    s.daily = enterDaily(place, talkPicture(talk, place));
+  else if (!suits(talk, s.daily)) s.daily = enterDaily("night");
   if (pool.startsWith("studio")) {
     s.boost = 10;
     s.boostView = "stage";
@@ -180,7 +186,9 @@ export function startTalk(
   rng: Random,
 ) {
   const talk = talks.get(choice.id);
-  if (!talk || !validChoice(choice) || broke(s)) return false;
+  // The picture may have been changed by hand after the reservation.
+  if (!talk || !validChoice(choice) || broke(s) || !suits(talk, s.daily))
+    return false;
   const { pool } = talk;
   const practice =
     choice.practice && talkRoutes(talk).some(([route]) => route === "practice");

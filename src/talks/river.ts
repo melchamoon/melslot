@@ -4,45 +4,45 @@ export const daily = `
 hum-wind #wind | M 風で鼻歌、聞こえない？ | = | N ちゃんと聞こえてるよ。
 wide-sky | N 空、広いね。 | = | M 深呼吸したくなる！
 grass-wave | M 草が一斉に揺れた！ | = | N 波みたいだね。
-stay-here | N もう少しここにいようか。 | = | M うん、のんびりしよ。
+stay-here %grass,water | N もう少しここにいようか。 | = | M うん、のんびりしよ。
 walk-over | M 向こうまで歩いてみる？ | = | N ゆっくり行こう。
 wind-sound #wind | N 風の音、好きだな。 | = | M なんだか曲みたい。
 pigeons | M:joy@river-pigeons 初の野外ライブ、満員だよ！ | N:doubt …… | N:doubt 全員、ハトだね。 | M:smug 首でノッてる！
 > encore *0.6 | N:surprise ……今、拍手した？ / M:laugh 飛んでった！
 > front-row *0.35 | M:doubt@river-cat ……最前列、ちがうよ？
-skip-stone | M:focus 見てて、水切り！ | N …… | M:sad どぼん。 | N:laugh いい低音。
+skip-stone %water | M:focus 見てて、水切り！ | N …… | M:sad どぼん。 | N:laugh いい低音。
 > nagi *0.5 | N:smug ……四回。
-clover | N:focus …… | M 何か探してる？ | N:focus …… | N:shy ……四つ葉、はい。
+clover %grass | N:focus …… | M 何か探してる？ | N:focus …… | N:shy ……四つ葉、はい。
 > hundred *0.35 | N:sigh ……三つ葉、百本目。
-roll-down #roll | M:joy 土手、転がってくる！ | = | N:sigh 上着、草まみれ。
+roll-down #roll %grass,path | M:joy 土手、転がってくる！ | = | N:sigh 上着、草まみれ。
 fish | M:surprise 魚、跳ねた！ | N どこ？ | = | M:joy もう一回お願いします！
-boat | N 笹舟、どっちが速いかな。 | M:focus …… | N:focus …… | M:laugh 仲良く引っかかった！
+boat %water | N 笹舟、どっちが速いかな。 | M:focus …… | N:focus …… | M:laugh 仲良く引っかかった！
 duck | M:joy カモの行列だ！ | = | N:laugh いちばん後ろ、めるみたい。
 lie-down #sleep | N@river-sky 寝ころぶと、空しかないね。 | M ……うん。 | = | N:laugh 寝た。
 echo-river #echo | M:joy やっほー！ | N …… | = | N 山じゃないからね。
 > answer *0.35 | N:shy ……やっほー。
 bridge-train | M:joy 電車だ！　ごとん、ごとん！ | = | N 三連符だね。
-dandelion | M:focus ふーっ！ | = | N:doubt@river-dandelion ぜんぶ私に来た。 | M:laugh 春の人だ！
+dandelion %grass | M:focus ふーっ！ | = | N:doubt@river-dandelion ぜんぶ私に来た。 | M:laugh 春の人だ！
 kite | M:surprise 凧、高い！ | N …… | = | N:shy ……やってみたいな。
-shoes-off | M:joy 裸足、気持ちいい！ | N:doubt 冷たくない？ | = | M:panic 冷たーい！
+shoes-off %water | M:joy 裸足、気持ちいい！ | N:doubt 冷たくない？ | = | M:panic 冷たーい！
 bug | N:panic@river-bug …… | M:surprise ナギ、固まってる！ | = | N:panic 肩。肩のバッタ、取って。
 cloud-shape | M あの雲、くまだ！ | = | N 私には餃子に見える。
-stick-float #sticks | M:panic スティックが流されてく！ | N:focus …… | = | N:smug はい、間に合った。
-reed | M:joy 草笛、鳴るかな！ | M:focus ぷすー…… | = | N:smug ぴー。
-sunset-water | N 水の上、金色だね。 | = | M ナギの髪も光ってる！
-runner | M:joy 走ってる人を応援しよ！ | = | N:laugh 手を振り返してくれた。
+stick-float #sticks %water | M:panic スティックが流されてく！ | N:focus …… | = | N:smug はい、間に合った。
+reed %grass | M:joy 草笛、鳴るかな！ | M:focus ぷすー…… | = | N:smug ぴー。
+sunset-water | N 水の上、きらきらだね。 | = | M ナギの髪も光ってる！
+runner %grass,path | M:joy 走ってる人を応援しよ！ | = | N:laugh 手を振り返してくれた。
 river-end | M この川、どこまで行くの？ | = | N 海かな。 | M:joy 先に行って待ってて、川！
-picnic #share | N サンドイッチ、作ってきた。 | M:surprise ナギの手作り！ | = | N:shy ……形は見ないで。
-hat-gone | M:panic 帽子が！ | N:focus …… | = | N:laugh 犬が拾ってくれた。
+picnic #share | N 今度、サンドイッチ作ってくるね。 | M:surprise ナギの手作り！ | = | N:shy ……形は、目をつぶって。
+shoes-float %water | M:panic 靴が流される！ | N:focus …… | = | N:laugh まだ、岸にあるよ。
 count-step | N 向こう岸まで何歩かな。 | = | M:sly 泳いだら？ | N:doubt 歩で聞いたよ。
-cap-bottle | M:joy 石、太鼓みたいに積めた！ | = | N:focus 触らないで。芸術だから。
-nose | M:smug 雨の匂いがする！ | N:doubt 晴れてるよ。 | = | N:surprise ……降ってきた。
-ice-water | N 水筒、飲む？ | = | M:joy ぷはー！　生き返る！
+cap-bottle %water | M:joy 石、太鼓みたいに積めた！ | = | N:focus 触らないで。芸術だから。
+nose | M:smug 雨の匂いがする！ | N:doubt 晴れてるよ。 | = | N:surprise ……あ、雲が来た。
+ice-water %grass | N 水筒、飲む？ | = | M:joy ぷはー！　生き返る！
 gulls | M:sly 鳥に話しかけてみる。 | N うん。 | = | M:smug 「パンある？」だって。
-glove-hole | M:joy 土手の上、王様気分！ | = | N:sly では王様、お茶を。
-evening | N そろそろ冷えるね。 | M …… | = | M:shy あと、あの雲が通るまで。
-flat-stone | M:smug 最高に平らな石、見つけた！ | = | N:doubt それ、おせんべい。 | M:joy いただきます！
-roll-nagi #roll *0.3 | N:focus ……私も、転がってみる。 | M:surprise ナギが！？ | = | N:panic ……空が、三つある。
+glove-hole %path | M:joy 土手の上、王様気分！ | = | N:sly では王様、お茶を。
+evening %grass,water | N そろそろ冷えるね。 | M …… | = | M:shy あと、あの雲が通るまで。
+flat-stone %water | M:smug 最高に平らな石、見つけた！ | = | N:doubt それ、おせんべい。 | M:joy いただきます！
+roll-nagi #roll *0.3 %grass,path | N:focus ……私も、転がってみる。 | M:surprise ナギが！？ | = | N:panic ……空が、三つある。
 same-answer #ice | M:focus 今、何味の気分？　せーの！ | MN:joy バニラ！ | = | N:laugh また、そろったね。
 someday | N:focus 小さい所でいいから、立ちたいね。 | M:focus うん。二人で。 | = | N:shy ……緊張したら、手、貸して。
 `;

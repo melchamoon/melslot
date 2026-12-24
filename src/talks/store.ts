@@ -1,49 +1,49 @@
-export const call = "これ食べたら、練習しよう！";
+export const call = "寄り道はここまで。練習しよう！";
 
 export const daily = `
-which-ice #ice | M アイス、どっちにしよ？ | = | N 私はいつもの。
+which-ice #ice %front | M アイス、どっちにしよ？ | = | N 私はいつもの。
 dark-out | N 外、すっかり暗いね。 | = | M お店だけ明るい！
-new-flavor #ice | M 新しい味、出てるかな。 | = | N ちょっと見てみよう。
-melting #ice | N 溶けないうちに食べよ。 | = | M うん、ここで休憩！
-one-bite #share | M 一口交換しない？ | = | N いいよ、どうぞ。
-hot-drink | N あったかい飲み物もあるね。 | = | M 次はそれにしよっ！
-same-ice #ice | M:focus …… | N:focus …… | MN:surprise@store-same これ！ | N:shy ……声まで、そろった。
+new-flavor #ice %front | M 新しい味、出てるかな。 | = | N ちょっと見てみよう。
+while-hot %awning | N 冷めないうちに飲もう。 | = | M うん、ここで休憩！
+one-bite #share %awning | M 一口交換しない？ | = | N いいよ、どうぞ。
+hot-drink %front | N あったかい飲み物もあるね。 | = | M 次はそれにしよっ！
+same-ice #ice %front | M:focus …… | N:focus …… | MN:surprise@store-same これ！ | N:shy ……声まで、そろった。
 > last *0.6 | M:panic 一本しかない！
-bag-hold | M 袋、片方持って！ | = | N ブランコじゃないよ。 | M:joy ……ちょっとだけ！
+bag-hold %bikes | M 袋、片方持って！ | = | N ブランコじゃないよ。 | M:joy ……ちょっとだけ！
 > swing *0.5 | N:shy ……せーの。
-brain-freeze #ice | M:panic きーんって来た！ | = | N 急いで食べるから。 | N:panic@store-freeze ……来た。
-stick-win | M:focus 棒に何か書いてある…… | N …… | = | M:sad ……私の歯形だった。
-rice-ball | N おにぎり、開け方きれいだね。 | = | M:smug 海苔の職人なの！
-steam-bun | M:joy 肉まん、あったかーい！ | N:shy …… | = | N:shy 半分、いい？
-receipt-long | M:surprise レシート、長い！ | = | N:doubt 何をそんなに買ったの。
+brain-freeze #ice | N:panic@store-freeze ……きーんって来た。 | = | M:surprise 急いで食べるから！ | N:shy ……おいしくて、つい。
+constellation %awning | M:focus 星、つなぐと何かに見える…… | N …… | = | M:joy ナギの寝ぐせ座！
+bottle-cap #cap %awning | N ふた、いい音で開けるね。 | = | M:smug しゅわ職人なの！
+steam-bun %front | M:joy 肉まん、ひとつ買お！ | N:shy …… | = | N:shy 半分、いい？
+receipt-long %bikes | M:surprise レシート、長い！ | = | N:doubt 何をそんなに買ったの。
 moth | M 虫も明るい所が好きだね。 | = | N:laugh ここに一匹、緑のが。
-magnet #basket | N:doubt 一個だけって言ったよね。 | M:panic …… | = | M:shy かごが勝手に……
-wet-umbrella | N 傘立て、いっぱいだね。 | = | M:joy 傘たちの集会だ！
-choco | N:focus …… | M ナギ、そっち限定だよ。 | N:focus …… | N:smug 三つ、確保した。
-chair-curb | M:joy この段差、特等席！ | = | N お尻、冷えるよ。
-coffee | M:smug 今日は大人の苦いやつ！ | M:panic …… | = | N はい、お砂糖。
+magnet #basket %bikes | N:doubt 一個だけって言ったよね。 | M:panic …… | = | M:shy かごが勝手に……
+bike-meeting #bike %bikes | N 自転車、並んでるね。 | = | M:joy 自転車たちの集会だ！
+choco %front | N:focus …… | M ナギ、そっち限定だよ。 | N:focus …… | N:smug 三つ、確保する。
+chair-curb %awning | M:joy 星がよく見える特等席！ | = | N 座ると、お尻冷えるよ。
+coffee %awning | M:smug 今日は大人の苦いやつ！ | M:panic …… | = | N はい、お砂糖。
 > both *0.35 | N:panic ……私のも、苦い。
-microwave | M:focus 温め中って、どきどきする。 | N …… | = | M:joy 鳴った！
+microwave %front | M:focus 温め中って、どきどきする。 | N …… | = | M:joy 鳴った！
 > ready *0.5 | N:laugh 電話だよ、それ。
-sauce | N 開け口、こっちだよ。 | M:smug 知ってる！ | = | M:panic ……飛んだ。
+cap-fly #cap %awning | N それ、振ってなかった？ | M:smug 平気！ | = | M:panic ……飛んだ。
 door-chime | M:joy 入るとき、鳴るの好き！ | = | N 三回目だよ、入るの。
-night-sky | N 看板の上、星が見える。 | = | M:joy アイスの棒で指そ！
-magazine | M:sly 占い、読んであげる！ | N うん。 | = | M:joy 「隣の人を大事に」だって！
-gum | M:focus ……ぷくー。 | N:surprise 大きい。 | = | M:panic@store-gum 顔が消えた！
-walking-eat | N 歩きながらは、こぼすよ。 | = | M:smug こぼす前に食べる！
-sale-sticker | M:joy 値引きのシール、発見！ | = | N:focus 二つ買おう。
-bread | N:shy くまの形のパンだ。 | M:sad 食べられない…… | N:sly いただきます。 | M:panic ナギー！
+night-sky %awning | N 看板の上、星が見える。 | = | M:joy ボトルで指して、つなご！
+magazine | M:sly 今日の占い、覚えてるよ！ | N うん。 | = | M:joy 「隣の人を大事に」だって！
+gum | M:focus@store-gum ……ぷくー。 | N:surprise 大きい。 | = | M:panic 顔が消えた！
+walking-eat %bikes | N 歩きながらは、開けないよ。 | = | M:smug 匂いをかぐだけ！
+sale-sticker %front | M:joy 値引きのシール、発見！ | = | N:focus 二つ買おう。
+bread %bikes | N:shy くまの形のパン、買ったよ。 | M:sad 食べられない…… | N:sly じゃあ、私が食べるね。 | M:panic ナギー！
 soft-serve #ice | M:joy@store-softserve ソフトクリーム、のっぽ！ | N 傾いてる。 | = | M:panic 支えて支えて！
-bike | N 自転車、いっぱい来たね。 | = | M:sly おいしい時間なんだよ！
-gloves-ice #ice | N:doubt 寒いのにアイス？ | = | M:smug 寒いと溶けないの！
-straw-short | M:sad ストローが沈んだ！ | = | N 釣り、始める？
-water | N 水だけ買ってきた。 | M …… | = | N:sly ……あと、めるのプリン。
-bag-back | M:joy 買い物袋、楽器みたいな音！ | = | N:sigh 卵、入ってるよ。
-turn-to-go | N 食べたら帰ろうか。 | = | M:sly ゆっくり食べよっと！
-oden | N:focus 大根、たまご、ちくわ…… | M:joy おでんの歌だ！ | = | N:shy ……注文だよ。
-magnet-nagi #basket *0.3 | M:doubt ナギ、かご山盛りだよ。 | N:panic …… | = | N:shy ……ぜんぶ、限定だったの。
-saucer #cat | N:focus この小さいお皿、ちょうどいいかも。 | = | M:sly ……あの子用？ | N:shy ……さあね。
-alone #ice | M:shy 一人だと、アイス選べないんだ。 | = | N:sly 二人でも選べてないよ。
+bike #bike %bikes | N 自転車、いっぱい来たね。 | = | M:sly おいしい時間なんだよ！
+gloves-ice #ice %front | N:doubt 寒いのにアイス？ | = | M:smug 寒いと溶けないの！
+can-star %awning | M:joy ナギの缶に、星が映ってる！ | = | N:sly 飲んだら、光るかもね。
+water %bikes | N 水だけ買ってきた。 | M …… | = | N:sly ……あと、めるのプリン。
+bag-back %bikes | M:joy 買い物袋、楽器みたいな音！ | = | N:sigh 卵、入ってるよ。
+turn-to-go %front,bikes | N 食べたら帰ろうか。 | = | M:sly ゆっくり食べよっと！
+oden %front | N:focus 大根、たまご、ちくわ…… | M:joy おでんの歌だ！ | = | N:shy ……何頼むか、決めてるの。
+magnet-nagi #basket *0.3 %bikes | M:doubt この袋、ほとんどナギのだよ。 | N:panic …… | = | N:shy ……ぜんぶ、限定だったの。
+saucer #cat %front | N:focus この小さいお皿、ちょうどいいかも。 | = | M:sly ……あの子用？ | N:shy ……さあね。
+alone #ice %front | M:shy 一人だと、アイス選べないんだ。 | = | N:sly 二人でも選べてないよ。
 `;
 
 export const rare = `

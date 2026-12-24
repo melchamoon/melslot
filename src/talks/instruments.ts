@@ -1,47 +1,47 @@
 export const call = "楽器を見たら、練習したくなる！";
 
 export const daily = `
-light-stick | M このスティック、軽い！ | = | N 振った感じはどう？
-picks #pick | N ピック、色がいっぱい。 | = | M 同じ形でも違うんだね。
-red-drum | M このドラム、いい色！ | = | N よく見つけたね。
-strings | N 弦、そろそろ替えようかな。 | = | M 一緒に選ぼ！
-grip | M グリップ、手になじむね。 | = | N 長く使えそうだね。
+light-stick %wall,sticks | M このスティック、軽い！ | = | N 振った感じはどう？
+picks #pick %wall | N ピック、色がいっぱい。 | = | M 同じ形でも違うんだね。
+red-drum %wall,strings | M このドラム、いい色！ | = | N よく見つけたね。
+strings %strings | N 弦、そろそろ替えようかな。 | = | M 一緒に選ぼ！
+grip %wall,sticks | M グリップ、手になじむね。 | = | N 長く使えそうだね。
 looking | N 見るだけでも楽しい。 | = | M つい長居しちゃうね！
 price | N:smug@instruments-pose …… | M:joy 似合う！　すごく似合う！ | N:panic@instruments-price ……。 | N:shy そっと、戻そう。
 > dream *0.6 | N:focus ……いつか、迎えに来る。 / M:joy その日、ついてく！
 > coins *0.35 | M:focus@instruments-coins あと、いくら？ / N:shy ……ほぼ全部。
-cowbell | M:surprise この四角いの、なに！？ | = | N カウベルだよ。 | M:joy 牛、来るかな！
+cowbell %wall,strings | M:surprise この四角いの、なに！？ | = | N カウベルだよ。 | M:joy 牛、来るかな！
 > moo *0.5 | N:sly ……もー。 / M:laugh ナギが来た！
-tuner | N:focus …… | M ナギ、息してる？ | N:focus …… | N:joy 合った。
+tuner %strings | N:focus …… | M ナギ、息してる？ | N:focus …… | N:joy 決めた。
 > sneeze *0.35 | N:panic ……くしゃみ、出そう。
 sample-song | M:sly 試し弾き、あれ弾いて！ | N:shy お店では静かに。 | = | N:sly ……ちょっとだけ。
-cymbal #cymbal | M:sly 一回だけ、しゃーんって…… | N:doubt 一回で済む？ | = | M:shy ……済みません。
+cymbal #cymbal %wall | M:sly 一回だけ、しゃーんって…… | N:doubt 一回で済む？ | = | M:shy ……済みません。
 case | N このケース、丈夫そう。 | = | M:joy 私、入れそう！ | N:sigh 入らないで。
-tiny | M:joy 小さいギターだ！ | = | N ウクレレだね。 | M:sly ギターの赤ちゃん！
+tiny %wall,strings | M:joy 小さいギターだ！ | = | N ウクレレだね。 | M:sly ギターの赤ちゃん！
 rack | N 壁一面、ギターだ。 | M …… | N …… | M:laugh ナギ、まばたきして！
 smell | N:shy 木のいい匂いがする。 | = | M:joy ナギ、森の顔してる！
-shaker | M:joy しゃかしゃか！ | = | N:doubt それ、値札が鳴ってる。
+rattle #sticks %wall | M:joy スティック、からころ鳴る！ | = | N:doubt 鳴らすの、買ってからね。
 tambourine | N:focus@instruments-tambourine …… | M:surprise ナギがタンバリン！ | N:focus …… | N:smug 意外と奥が深い。
-strap | N ストラップ、長さどう？ | = | M:joy もっと下！　もっと！ | N:laugh 膝で弾くことになる。
-pedal | M:joy ペダル踏んでいい？ | = | N 足、もう乗ってるよ。
-capo | M 洗濯ばさみ、売ってるよ！ | = | N カポだよ。 | M:sly 靴下も留められる？
-gloves | M:smug 手袋、かっこいい！ | N …… | = | N:doubt 値札、振り回してるよ。
+strap %wall,sticks | N ストラップ、長さ迷うな。 | = | M:joy ぐーんと下！　もっと！ | N:laugh 膝で弾くことになる。
+pedal %wall | M:joy ペダル踏んでいい？ | = | N 足、もう乗ってるよ。
+capo %wall,strings | M 洗濯ばさみ、売ってるよ！ | = | N カポだよ。 | M:sly 靴下も留められる？
+gloves %strings | M:smug 手袋、かっこいい！ | N …… | = | N:doubt 値札、ポケットから出てるよ。
 staff | N:shy 店員さん、詳しいね。 | = | M:joy ナギ、一時間しゃべってたよ！
 bargain | M:surprise 半額の箱だ！ | = | N:focus どいて。 | M:surprise ナギが速い！
 whisper-amp | N この音、柔らかいね。 | = | M うん。毛布みたい。
-sheet | M おたまじゃくしがいっぱい！ | = | N:sly 泳ぎだしたら、教えてね。
-metronome | M:focus …… | N 何見てるの？ | M:focus …… | M:panic 目が、左右に……！
-bongo #tap | M:joy ぽこぽこ、いい音！ | N:focus ……ぽこ。 | = | M:joy 参加した！
-polish | N:focus 磨き布、どれにしよう。 | = | M:sly くま柄あるよ。 | N:shy ……それ。
+sheet %wall,strings | M おたまじゃくしがいっぱい！ | = | N:sly 泳ぎだしたら、教えてね。
+metronome %wall,strings | M:focus …… | N 何見てるの？ | M:focus …… | M:panic 目が、左右に……！
+straight #sticks %sticks | M:focus 曲がってないか、確認中…… | = | N:laugh 片目で、寝ちゃわないでね。
+polish %wall | N:focus 磨き布、どれにしよう。 | = | M:sly くま柄あるよ。 | N:shy ……それ。
 stand | M:joy@instruments-stool 椅子、くるくる回る！ | N …… | = | N:sigh 高さ、変わってるよ。
 left-hand | N 左利き用もあるんだ。 | = | M:joy 鏡の国のギター！
 earplug | M:joy 耳せん買った！ | N 大事だね。 | M:surprise え？　なに？ | N:laugh 外してから話して。
 case-stamp | N ケースに貼るの、探してる。 | = | M:joy ナギの顔のがいい！ | N:shy 売ってないよ。
-string-gift | M:shy はい、弦。前に見てたやつ。 | N:surprise …… | = | N:shy ……切れないように弾く。
-stick-pair #sticks | M:focus この二本、親友だよ。 | = | N:doubt どうしてわかるの？ | M:smug 転がる速さが同じ！
+string-gift %strings | M:shy はい、弦。前に見てたやつ。 | N:surprise …… | = | N:shy ……切れないように弾く。
+stick-pair #sticks %wall | M:focus この二本、親友だよ。 | = | N:doubt どうしてわかるの？ | M:smug 転がる速さが同じ！
 closing-shop | N そろそろ閉店だって。 | = | M:sad まだ半分も見てない！
-talking-drum | M:focus この太鼓、話しかけてくる。 | N …… | = | N:sly 「買って」って？
-cymbal-nagi #cymbal *0.3 | N:focus ……一回だけ。 | M:surprise ナギがシンバル！？ | N:focus …… | N:shy ……思ったより、響いた。
+talking-drum %strings | M:focus この太鼓、話しかけてくる。 | N …… | = | N:sly 「買って」って？
+cymbal-nagi #cymbal *0.3 %wall | N:focus ……一回だけ。 | M:surprise ナギがシンバル！？ | N:focus …… | N:shy ……思ったより、響いた。
 `;
 
 export const rare = `
