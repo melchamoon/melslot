@@ -47,8 +47,9 @@
 .lcd:not([data-st-level]) #stStory::before {
   display: none;
 }
+/* Weaker than the pause below, whose selector is the shorter one. */
 main:not([data-calm])
-  :is(.lcd[data-st-level] > #stStory, .st-rim-panel[data-st-level])::before {
+  :where(.lcd[data-st-level] > #stStory, .st-rim-panel[data-st-level])::before {
   animation: st-iris 1150ms ease-in-out alternate infinite;
 }
 main[data-covered] :is(#stStory, .st-rim-panel)::before {

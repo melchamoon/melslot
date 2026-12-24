@@ -128,6 +128,35 @@ test("筐体のランプは320pxからPCまで液晶や操作部を遮らない�
   expect((await page.evaluate(readLamps)).left.play).toBe("running");
 });
 
+test("STの液晶のふちの光は、メニューを開いている間は止まる", async ({
+  page,
+}) => {
+  const s: GameState = {
+    ...initial(),
+    games: 80,
+    mode: "rush",
+    phase: "main",
+    left: 17,
+  };
+  play(s, "hold");
+  expect(start(s, "miss", () => 0.92)).toBe(true);
+  await restore(page, s);
+  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+  const rim = () =>
+    page.locator("#stStory").evaluate((story) => {
+      const { animationName, animationPlayState } = getComputedStyle(
+        story,
+        "::before",
+      );
+      return [animationName, animationPlayState];
+    });
+  expect(await rim()).toEqual(["st-iris", "running"]);
+  await page.click("#menu");
+  await expect.poll(rim).toEqual(["st-iris", "paused"]);
+  await page.click("#ok");
+  await expect.poll(rim).toEqual(["st-iris", "running"]);
+});
+
 // The light of a scene or an order lies under the answer to a paid role.
 function jewels() {
   return Array.from(document.querySelectorAll(".diamonds i"), (node) => {
