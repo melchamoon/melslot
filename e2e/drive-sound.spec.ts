@@ -142,18 +142,14 @@ test("暗転後のロゴと同時にサイレン、上乗せ中は停止音の�
   await lever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect.poll(() => strikes(page)).toContain("title");
-  for (const [index, drum] of [
-    [0, "tomMid"],
-    [2, "tomMid"],
-    [1, "tomLow"],
-  ] as const) {
+  for (const index of [0, 2, 1]) {
     const before = (await strikes(page)).length;
     await stopReel(page, index);
-    await expect.poll(async () => (await strikes(page))[before]).toBe(drum);
+    await expect.poll(async () => (await strikes(page))[before]).toBe("stop");
   }
   // Neither the reels nor the bell of the cabinet add anything to it.
   expect(await cabinet(page)).toEqual([]);
-  await expect.poll(() => strikes(page)).toContain("large");
+  await expect.poll(() => strikes(page)).toContain("rise");
   const show = await strikes(page);
   await page.click("#menu");
   await page.click("#ok");
@@ -244,7 +240,7 @@ test("合計は確定音を一度だけ鳴らし、復元では繰り返さな�
   const glass = page.locator("#driveNotes canvas");
   for (const [flag, value, cue] of [
     ["common", 0, ""],
-    ["cherry", 30, "small"],
+    ["cherry", 30, "pay"],
     ["strong", 100, "large"],
     ["middleCherry", 500, "rainbow"],
   ] as const) {
@@ -418,7 +414,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await forceNext(page, "replay");
       await lever(page);
       await finish(page);
-      await expect.poll(() => strikes(page)).toContain("tomLow");
+      await expect.poll(() => strikes(page)).toContain("stop");
       await sound(page);
     },
   );

@@ -140,7 +140,7 @@ for (const award of ["judge", "legend"] as const)
     },
   );
 
-test("取りこぼしたときは第3停止で絵を見せ、次のレバーで虹の音と前兆が始まる", async ({
+test("取りこぼしたときは第3停止で絵を見せ、次のレバーで前兆が始まる", async ({
   page,
 }) => {
   await open(page);
@@ -165,7 +165,7 @@ test("取りこぼしたときは第3停止で絵を見せ、次のレバーで�
   await lever(page);
   await expect(omen).toBeHidden();
   await expect(page.locator("#pledge")).toBeVisible();
-  expect(await keys(page)).toContain("rainbowCut");
+  expect(await keys(page)).not.toContain("rainbowCut");
 });
 
 test("練習中に引いても、次のレバーまで練習の画面とゲーム数を保つ", async ({

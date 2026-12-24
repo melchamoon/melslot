@@ -210,11 +210,6 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["練習"],
     "練習で緑のマスが新しく点灯したとき（3段階の2段目）。",
   ],
-  excellent: [
-    ["予告・カットイン"],
-    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEを打ち上げるゲームのレバー。STAR MINEとDUAL DRIVEの赤・虹の予告のレバー。",
-  ],
   rise: [
     ["開始・場面転換"],
     ["セッション", "ST"],
@@ -230,11 +225,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["ST"],
     "STの必殺技の第1停止で通常カットが出たとき。",
   ],
-  hotCut: [
-    ["予告・カットイン", "開始・場面転換"],
-    ["ST", "DUAL DRIVE・DUAL BONUS"],
-    "STの必殺技の第1停止の赤カット。「DUAL DRIVE」の題字に雷が落ち始める瞬間。",
-  ],
+  hotCut: [["予告・カットイン"], ["ST"], "STの必殺技の第1停止の赤カット。"],
   mechanism: [
     ["成功・確定"],
     ["LIVE JUDGE・7揃い"],
@@ -249,7 +240,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
       "SKY BONUS",
       "DUAL DRIVE・DUAL BONUS",
     ],
-    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEの月への到着と500枚以上の上乗せ、DUAL BONUSの300枚以上の上乗せ。「ボーナス確定」などの題字を打ち込む2回、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
+    "7 が揃った瞬間。STAR MINEとDUAL DRIVEの復活。DUAL DRIVEの月への到着と、DUAL BONUSの300枚以上の上乗せ。「ボーナス確定」などの題字を打ち込む2回、「超」がセッションチャレンジの題字に乱入する瞬間、「DUAL DRIVE」の2語が激突する瞬間。",
   ],
   driveBlackout: [
     ["開始・場面転換", "成功・確定"],
@@ -264,47 +255,47 @@ export const cueScenes: Record<CabinetCue, Use> = {
   overlayResultRainbowA: [
     ["予告・カットイン", "上乗せ・獲得"],
     ["ST", "SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STの復活技の技名表示。STAR MINEで200枚の玉と250枚以上の締めの大玉が出たとき。DUAL DRIVEとDUAL BONUSの300枚以上の上乗せと、月に着いた瞬間。",
+    "STの復活技の技名表示。STAR MINEで200枚の玉と250枚以上の締めの大玉が出たとき。DUAL DRIVEで月に着いた瞬間と、DUAL BONUSの300枚以上の上乗せ。",
   ],
   skyTomLow: [
-    ["操作・停止", "開始・場面転換"],
-    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS", "セッション"],
-    "STAR MINEを打ち上げるゲームの各リール停止。DUAL DRIVEの第3停止と、DUAL BONUSで枚数が増えるゲームの第1停止。「セッションチャレンジ」の題字の2段目が着地する瞬間と、「和楽器セッション」の題字に重なる太鼓の2打。",
+    ["開始・場面転換"],
+    ["セッション"],
+    "「セッションチャレンジ」の題字の2段目が着地する瞬間。",
   ],
   skyTomMid: [
     ["操作・停止", "開始・場面転換"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS", "セッション"],
-    "STAR MINEの玉を込めるゲームの各リール停止。DUAL DRIVEの第1・第2停止と、DUAL BONUSで枚数が増えるゲームの第2停止。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
+    "STAR MINEの玉を込めるゲームの各リール停止。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで枚数が増えていく拍。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
   ],
   skyKick: [
     ["花火", "上乗せ・獲得"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの花火玉が筒に入った瞬間。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで枚数が増えるゲームの第3停止。",
+    "STAR MINEの花火玉が筒に入った瞬間。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで100枚以上増えるゲームの第3停止。",
   ],
   skyCrash: [
     ["開始・場面転換", "上乗せ・獲得"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEとDUAL DRIVEの開始と復活のレバー、打ち上げを飛ばして合計を出すレバー。DUAL DRIVEの上昇と、DUAL DRIVE・DUAL BONUSの大きな上乗せの数字が当たった瞬間。",
+    "STAR MINEとDUAL DRIVEの開始と復活のレバー。DUAL DRIVEで月へ飛び出す瞬間と着いた瞬間、DUAL BONUSの100枚以上の数字が当たった瞬間。",
   ],
   skyClap: [
     ["上乗せ・獲得"],
     ["DUAL DRIVE・DUAL BONUS"],
-    "DUAL DRIVEとDUAL BONUSの上乗せの数字が当たった瞬間。",
+    "DUAL BONUSの100枚以上の上乗せの数字が当たった瞬間。",
   ],
   skyPower: [
-    ["花火", "開始・場面転換"],
-    ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEを打ち上げるゲームのレバー。DUAL DRIVEの開始、上昇、ギターが画面の外へ飛び去るとき。DUAL BONUSで枚数が増えていく拍。",
+    ["開始・場面転換", "上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの開始と復活のレバー、月へ飛び出す瞬間と着いた瞬間、ギターが画面の外へ飛び去るとき。DUAL BONUSで枚数が増えていく拍。",
   ],
   skyRiser: [
     ["予告・カットイン"],
     ["DUAL DRIVE・DUAL BONUS"],
-    "DUAL DRIVEで大気圏や月へ上がる直前と、DUAL BONUSの300枚以上の数字が決まる直前。",
+    "DUAL DRIVEで月に着く直前と、DUAL BONUSの300枚以上の数字が決まる直前。",
   ],
   skyBoom: [
     ["上乗せ・獲得", "花火", "開始・場面転換"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間。DUAL DRIVEの上昇と、DUAL DRIVE・DUAL BONUSの大きな上乗せの数字が当たった瞬間。「DUAL DRIVE」の題字が飛び去る瞬間。",
+    "STAR MINEの100枚以上の花火と締めの大玉が開いた瞬間。DUAL DRIVEで月へ飛び出す瞬間と着いた瞬間、DUAL BONUSの100枚以上の数字が当たった瞬間。「DUAL DRIVE」の題字が飛び去る瞬間。",
   ],
   skyBurst: [
     ["花火"],
@@ -315,7 +306,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   skySoar: [
     ["花火", "開始・場面転換"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの締めの大玉が上がるとき。DUAL DRIVEで上昇を始めるときと、ギターが画面の外へ飛び去るとき。",
+    "STAR MINEの締めの大玉が上がるとき。DUAL DRIVEで月へ飛び出す瞬間と、ギターが画面の外へ飛び去るとき。",
   ],
   skyCrackle: [
     ["花火"],
@@ -325,7 +316,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   skyChime: [
     ["予告・カットイン", "花火", "上乗せ・獲得"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの100枚未満の花火玉が筒に入った瞬間と、緑の予告のレバー。DUAL DRIVEの緑の予告のレバー、各停止の上乗せ、大気圏に着いた瞬間。DUAL BONUSの枚数が払い出しの表示に届いたとき。",
+    "STAR MINEの100枚未満の花火玉が筒に入った瞬間。DUAL DRIVEの第1・第2停止の上乗せ。DUAL BONUSの100枚以上の上乗せが払い出しの表示に届いたとき。",
   ],
   practiceRed: [
     ["予告・カットイン"],
@@ -412,8 +403,8 @@ export const cueScenes: Record<CabinetCue, Use> = {
   judgeStop3: [["操作・停止"], ["LIVE JUDGE・7揃い"], "LIVE JUDGEの第3停止。"],
   rainbowCut: [
     ["予告・カットイン"],
-    ["ST", "通常・夜の公園"],
-    "STの復活技の第1停止で虹カットが出たとき。通常時の中段チェリーの次のレバーから、虹枠が出る3ゲームのレバーでも鳴る。",
+    ["ST"],
+    "STの復活技の第1停止で虹カットが出たとき。",
   ],
   victory: [
     ["成功・確定"],
@@ -449,6 +440,126 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["予告・カットイン"],
     ["ST"],
     "STのチャージ3G目、枠が赤になるレバー。",
+  ],
+  wagakkiTitle: [
+    ["開始・場面転換"],
+    ["セッション"],
+    "「和楽器セッション」の題字に重なる和太鼓と三味線。",
+  ],
+  skyVolley: [
+    ["花火", "操作・停止"],
+    ["SKY BONUS"],
+    "STAR MINEを打ち上げるゲームのレバー。",
+  ],
+  skyShot: [
+    ["花火", "操作・停止"],
+    ["SKY BONUS"],
+    "STAR MINEを打ち上げるゲームのリール停止。その筒が100枚未満の玉だけのとき。",
+  ],
+  skyShotLarge: [
+    ["花火", "操作・停止"],
+    ["SKY BONUS"],
+    "STAR MINEを打ち上げるゲームのリール停止。その筒に100枚以上の玉があるとき。",
+  ],
+  skyGreen: [
+    ["予告・カットイン"],
+    ["SKY BONUS"],
+    "STAR MINEの緑の予告のレバー。",
+  ],
+  skyRed: [
+    ["予告・カットイン"],
+    ["SKY BONUS"],
+    "STAR MINEの赤の予告のレバー。",
+  ],
+  skyRainbow: [
+    ["予告・カットイン"],
+    ["SKY BONUS"],
+    "STAR MINEの虹の予告のレバー。",
+  ],
+  skySkip: [
+    ["上乗せ・獲得", "操作・停止"],
+    ["SKY BONUS"],
+    "STAR MINEの打ち上げを飛ばして合計を出すレバー。",
+  ],
+  driveGreen: [
+    ["予告・カットイン"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの緑の予告のレバー。",
+  ],
+  driveRed: [
+    ["予告・カットイン"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの赤の予告のレバー。",
+  ],
+  driveRainbow: [
+    ["予告・カットイン"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの虹の予告のレバー。",
+  ],
+  driveGain: [
+    ["上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの第3停止で100枚未満を上乗せしたとき。",
+  ],
+  driveSlam: [
+    ["上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの第3停止で100枚以上を上乗せしたとき。鳴り始めから0.31秒後の打点で数字が落ちる。",
+  ],
+  driveRise: [
+    ["開始・場面転換"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEで大気圏より下の場面へ昇るとき。鳴り始めから0.66秒後の打点で次の場面に出る。",
+  ],
+  driveSpace: [
+    ["開始・場面転換"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEで大気圏へ昇るとき。鳴り始めから0.88秒後の打点で次の場面に出る。",
+  ],
+  driveSkip: [
+    ["上乗せ・獲得", "操作・停止"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの途中の演出を飛ばして合計を出すレバー。",
+  ],
+  payChargeOne: [
+    ["操作・停止", "上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL BONUSで枚数が増えるゲームの第1停止。",
+  ],
+  payChargeTwo: [
+    ["操作・停止", "上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL BONUSで枚数が増えるゲームの第2停止。100枚以上増えるときは少し大きく鳴る。",
+  ],
+  payGain: [
+    ["上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL BONUSの第3停止で50枚未満を上乗せしたとき。",
+  ],
+  payGainRich: [
+    ["上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL BONUSの第3停止で50枚を上乗せしたとき。",
+  ],
+  beatLever: [
+    ["予告・カットイン"],
+    ["通常・夜の公園"],
+    "直撃と天井の前兆「止まらないリズム」のレバー。",
+  ],
+  beatOne: [
+    ["予告・カットイン"],
+    ["通常・夜の公園"],
+    "直撃と天井の前兆「止まらないリズム」の1ゲーム目の各停止。",
+  ],
+  beatTwo: [
+    ["予告・カットイン"],
+    ["通常・夜の公園"],
+    "直撃と天井の前兆「止まらないリズム」の2ゲーム目の各停止。",
+  ],
+  beatThree: [
+    ["予告・カットイン"],
+    ["通常・夜の公園"],
+    "直撃と天井の前兆「止まらないリズム」の3ゲーム目の第1・第2停止。",
   ],
   confirmation: [
     ["上乗せ・獲得"],

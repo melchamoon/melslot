@@ -182,10 +182,11 @@ export function createNotes(world: World, desk: Desk) {
     /** The first and the second stop of a game that adds medals. */
     charge(reel: number, stops: number, amount: number) {
       const rich = stops > 1 && amount >= 100;
-      const heard = world.strike(stops > 1 ? "tomMid" : "tomLow", () =>
-        gather(reel, rich ? gold : silver),
+      const heard = world.strike(
+        stops > 1 ? "chargeTwo" : "chargeOne",
+        () => gather(reel, rich ? gold : silver),
+        { gain: rich ? 1.3 : 1 },
       );
-      if (rich) world.strike("clap", undefined, { gain: 0.6 });
       orb = {
         from: charge(),
         to: stops,
@@ -201,9 +202,9 @@ export function createNotes(world: World, desk: Desk) {
       desk.hold(amount);
       const tier = awardAmountTier(amount);
       if (tier === "small") {
-        const heard = world.strike("small", () => small(amount));
-        world.strike("kick");
-        if (amount >= 50) world.strike("clap", undefined, { gain: 0.7 });
+        const heard = world.strike(amount >= 50 ? "payRich" : "pay", () =>
+          small(amount),
+        );
         falls = false;
         steps = [{ at: heard, value: amount }];
         orb.burst = heard;

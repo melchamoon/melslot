@@ -54,14 +54,7 @@ const landings = [
 for (const [flag, title, blows] of [
   ["cz", "session", landings],
   ["high", "superSession", [...landings, ["jackpotHit", 1333]]],
-  [
-    "extra",
-    "wagakki",
-    [
-      ["skyTomLow", 387],
-      ["skyTomLow", 970],
-    ],
-  ],
+  ["extra", "wagakki", [["wagakkiTitle", 387]]],
   [
     "judge",
     "bonusFixed",
@@ -273,7 +266,6 @@ test("DUAL DRIVEの題字は打撃ごとに音を重ね、1G目を待たせず�
   await expect(entry).toHaveCount(1);
   expect(await heard(page, struck)).toEqual([
     ["sirenHigh", 0],
-    ["hotCut", 90],
     ["jackpotHit", 930],
     ["episodeHit", 1540],
     ["skyBoom", 2590],

@@ -25,6 +25,7 @@ export function openBench(words: Words) {
   let frames = 0;
   const booked: number[] = [];
   const cues: SkyCue[] = [];
+  const pressed: SkyCue[] = [];
   performance.now = () => now;
   const canvas = Object.create(null);
   canvas.getContext = () => blank;
@@ -35,7 +36,10 @@ export function openBench(words: Words) {
       cues.push(cue);
     },
     // The device needs a moment to sound the strike under the finger.
-    strike: () => now + 60,
+    strike: (cue: SkyCue) => {
+      pressed.push(cue);
+      return now + 60;
+    },
     hush() {},
     mute() {},
     held: () => held,
@@ -51,6 +55,8 @@ export function openBench(words: Words) {
     booked,
     /** Their names, in the same order. */
     cues,
+    /** What sounded at once instead, in order. */
+    pressed,
     hold: (value: boolean) => (held = value),
     /** Pictures are drawn now and then, just to see that they can be. */
     frame: (step: (dt: number) => void, draw: () => void) => {

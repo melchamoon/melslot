@@ -54,12 +54,8 @@ export function leverReveal(
   ) {
     const onset = performance.now();
     if (accent) playAccent(accent, s);
-    // Every lever of a middle cherry's promise answers with the rainbow. An
-    // omen promises nothing yet, so its levers sound like any other.
-    const rainbow = !!s.pledge && !s.pledge.omen;
-    if (rainbow) playSample("rainbowCut");
     if (s.spin?.nav) playSample("navLever");
-    else if (!accent && !rainbow && !rareNavigation(s) && !storyCue(s)) lever();
+    else if (!accent && !rareNavigation(s) && !storyCue(s)) lever();
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);

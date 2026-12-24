@@ -101,8 +101,10 @@ SKY BONUS では当たる時刻を先に決め、音と絵の両方をその時�
 - [`world.land(時刻, 音, 絵)`](/src/sky/world.ts) は、打点が聞こえる時刻と数字が当たる時刻をそろえる
 - `world.strike(音, 絵)` は停止ボタンの音をすぐに鳴らし、打点が聞こえる時刻まで絵を待たせる
 - `world.grid(時刻, 拍)` は、流れている曲の拍に合う次の時刻を返す
-- 打点の位置は [sound.ts](/src/sky/sound.ts) の `hit` に秒で書く
+- 打点の位置は [sound.ts](/src/sky/sound.ts) の `hit` に、音が鳴り始めてからの秒数で書く
   - 省略すると、録音の最大音量の半分に初めて達した位置を使う
+
+打ち上げるゲームの停止音は、止めたリールの筒に100枚以上の玉があるかどうかで2種類に分かれます。
 
 曲は専用の「STAR MINE」で、払い出しから「空へ解き放て」に替わります。
 曲は [zone-score.ts](/src/zone-score.ts)、打音は [sound-inputs.ts](/tools/sound-inputs.ts) で管理し、どちらも[非公開の音源](/docs/testing.md#非公開音源の準備)のパックに入れます。

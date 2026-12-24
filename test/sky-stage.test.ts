@@ -27,7 +27,8 @@ import { dice } from "./support.ts";
 
 /** One stage with its own clock. */
 function open(zone: Zone = mineZone) {
-  const { world, booked, cues, hold, frame: tick } = openBench(zone.words);
+  const bench = openBench(zone.words);
+  const { world, booked, cues, pressed, hold, frame: tick } = bench;
   const hud = createHud(world);
   const { scene, card } = zone.assemble(world, hud);
   const closing = createClosing(world, hud, card);
@@ -56,6 +57,7 @@ function open(zone: Zone = mineZone) {
     closing,
     booked,
     cues,
+    pressed,
     run,
     hold,
     finish() {
@@ -95,7 +97,7 @@ await test("予約した音の打点と、数字が当たる瞬間のずれは�
   // A strike under the finger shows its number when it is heard, not before.
   const pressed = performance.now();
   let shown = 0;
-  world.strike("tomLow", () => (shown = world.momentOf(world.time)));
+  world.strike("stop", () => (shown = world.momentOf(world.time)));
   run(200);
   assert(Math.abs(shown - pressed - 60) < 17, `${shown - pressed}ms`);
 });
@@ -242,9 +244,11 @@ const idle = {
   returns: false,
   stock: 0,
 };
-await test("300枚以上を加えて上昇するゲームは、枚数が決まってから上昇し、レバーで飛ばしても合計は合う", () => {
-  const gains = [50, 50, 300];
-  for (const lever of [0, 300, 1200]) {
+await test("100枚以上を加えて上昇するゲームは、枚数が決まってから上昇し、レバーで飛ばしても合計は合う", () => {
+  for (const [last, lever] of [100, 300].flatMap((n) =>
+    [0, 300, 1200].map((ms) => [n, ms]),
+  )) {
+    const gains = [50, 50, last];
     const bench = open(climbZone);
     const { world, hud, scene, cues, run } = bench;
     const view = (stops: number): ClimbView => ({
@@ -266,20 +270,79 @@ await test("300枚以上を加えて上昇するゲームは、枚数が決ま�
     }
     if (!lever) {
       run(900);
-      assert(cues.includes("rainbow"), "the number lands");
-      const landed = cues.length;
+      assert.equal(cues.filter((cue) => cue === "slam").length, 1);
+      assert(!cues.includes("rise"), "the number lands");
       bench.finish();
-      assert(cues.slice(landed).includes("power"), "then they climb");
+      assert.equal(cues.at(-1), "rise", "then they climb");
     } else {
       run(lever);
       world.clear();
       world.still();
-      hud.set(400);
+      hud.set(100 + last);
       scene.rest(view(3));
       bench.finish();
     }
-    assert.equal(hud.goal, 400, String(lever));
+    assert.equal(hud.goal, 100 + last, last + "枚 " + lever);
   }
+});
+
+await test("DUAL DRIVEの停止音はどの結果でも同じで、指を離すまで第3停止の結果を鳴らさない", () => {
+  const outcomes = [
+    { gains: [0, 0, 0], ends: true },
+    { gains: [0, 0, 50] },
+    { gains: [0, 0, 100] },
+    { gains: [0, 0, 50], rise: true },
+    { gains: [0, 0, 300], rise: true },
+  ];
+  for (const outcome of outcomes) {
+    const { scene, cues, pressed, hold, run } = open(climbZone);
+    const view = (stops: number): ClimbView => ({
+      total: 0,
+      heat: 0,
+      stops,
+      over: false,
+      stage: 3,
+      stay: 0,
+      left: 0,
+      extra: true,
+      turn: { ...idle, ...outcome },
+    });
+    scene.rest(view(0));
+    scene.lever(view(0), false);
+    hold(true);
+    for (const stops of [1, 2, 3]) {
+      run(600);
+      scene.stop(view(stops), stops - 1);
+    }
+    run(900);
+    assert.deepEqual(pressed, ["stop", "stop", "stop"]);
+    assert.deepEqual(cues, []);
+    hold(false);
+    run(900);
+    assert(cues.length + pressed.length > 3, "the answer sounds");
+  }
+});
+
+await test("STAR MINEの打ち上げは専用のレバー音で始まり、100枚以上の玉がある停止は強い発射音にする", () => {
+  const { scene, pressed, run } = open();
+  const gains = [[10, 20], [30, 100], [200], [150]];
+  const a = { ...openSky(), left: 1, stock: gains.slice(0, 3) };
+  const turn = { gains, heat: 4, returns: false };
+  const view = (stops: number): MineView => ({
+    a,
+    turn,
+    total: 0,
+    heat: turn.heat,
+    stops,
+    over: stops === 3,
+  });
+  scene.rest(view(0));
+  scene.lever(view(0), false);
+  for (const stops of [1, 2, 3]) {
+    run(300);
+    scene.stop(view(stops), stops - 1);
+  }
+  assert.deepEqual(pressed, ["volley", "shot", "shotLarge", "shotLarge"]);
 });
 
 await test("月へは4拍かけて飛び、上昇では枚数が増えない。途中のレバーでも合計は合う", () => {
@@ -313,7 +376,7 @@ await test("月へは4拍かけて飛び、上昇では枚数が増えない。�
     scene.stop(view(2), 1);
     run(700);
     scene.stop(view(3, climbTop), 2);
-    run(lever || 1200);
+    run(lever || 2100);
     if (!lever) {
       assert.equal(hud.goal, 130, "the medals do not wait for the moon");
       const from = performance.now();

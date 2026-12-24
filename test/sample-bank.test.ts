@@ -21,6 +21,7 @@ import {
   attackOffset,
   momentCues,
   rewardCues,
+  zoneCues,
   readStrike,
   strikeFrames,
   prefixSize,
@@ -51,7 +52,6 @@ const checksums = {
   cherry: "b7f1fd80f1557d5d97a8bfaed6d5274486f2d8b1c0fcac34402a564d0891135a",
   skillUp: "5b67d936e2839673e6293544621a4a9f65074f116b057cf399bb9d9299fd941b",
   fullCombo: "487ddae151921f4e0a2aaa28911c92234a1ae121c9347ef40b800292d7954c7c",
-  excellent: "36873a7e96fec169204043bc4e11d4f425fa40d3b1381117974aae261058e255",
   freeze: "51965bf163520d8c0ff1a9ff39113338491305ea8351a1868b6a71d2e727eabc",
   reveal: "71981adcb934a01d57fc6c5d28342747997ba38a922cea0753135f6a3c828939",
   power: "10a01ad2e1b9aec2380e69aef3f42770bc4738be21ecd373913bdba4023d7649",
@@ -165,6 +165,39 @@ const checksums = {
     "75602afe0e49d2f161f585d521362cfb9b958762e04c184f3f99d80565f3b54b",
   confirmation:
     "6ead773dff4fdaf4257919decd1bebc5b84193aaf6d342355cc1188d2b11674b",
+  wagakkiTitle:
+    "4f617bc89b31cb8eddf161df08db5bde01717311573aeb3506fe96f93315185e",
+  skyVolley: "4355dee7aa134008d45148e2315a83e6a83beba9154aff5e6ea5e46d1e0229b9",
+  skyShot: "d63e28a96a397aa9c688bb2ea7788440ec60ab524259fd467ec13e11b84256b3",
+  skyShotLarge:
+    "1afad8e0186f2824891d4f18460563c115a254537aac07ab03ab1b7eaeff67bc",
+  skyGreen: "563def3aa23e873d0551d576be4ad7cc3b7ddcccdea6a69328485448f7c4ae51",
+  skyRed: "fea305f64a68de1ae8fdd78dffc9495b632a2f5fb25289ae92715e8c4e583a40",
+  skyRainbow:
+    "35f9a3378f61abcc68515819480e2f4ff760462f9e0ebafa7adf0cb2de627d83",
+  skySkip: "5766d649aadfaa89905d03e2b4cc4e156a62fd4c7149a7fa3c75deb484818c40",
+  driveGreen:
+    "a48c677bbce1171b831937dfa1db98d99e84253c9a60a31d3483246b4d66b38e",
+  driveRed: "accc43d1cc8fe43efea4807c32c60281afc896a45cf370b0111605ef63ffb7b2",
+  driveRainbow:
+    "5252d86c51f5db013e64bdf80ab76413b32b33fa4d2b78a02137c80ab7d79461",
+  driveGain: "18fd2244ccdac08a9f5f08f05d9ee432cd0c10dddb91014005244859a4d192c7",
+  driveSlam: "7c398399f2deedabfafebfd165f1fed0080c97fc85871896e2e9cee62794b063",
+  driveRise: "2d23ef95c08a86d84c379dd999589e4007425a361a9eccfaf0e74f80641fcc0f",
+  driveSpace:
+    "91ac7f5864cfb44aa2254a1e6ac09ee207748463d91daeee6297764296fc698a",
+  driveSkip: "7027d6f707031239db1145b147234a95606129f83cac28cd149fb163d164610b",
+  payChargeOne:
+    "8b89a68882725ef13fb6da5e0934179324b9c577c06fd476071433f2e710473b",
+  payChargeTwo:
+    "6f37f62e06031f7dc8a53b12f023be249e733818a0c3fdb504a7ac44cd7f584a",
+  payGain: "fd2093cb9e2e96e24ec586b8e244409147cddc7ecf4ec12c6d33cdf66f3fbb52",
+  payGainRich:
+    "69702a6c329111de2d7b20a94a245fe74e88e053344f4e2fcf6068a7382fa440",
+  beatLever: "17abba9df6748a57d19ad6fdc9219c23a9c2f23719e0342255530d733d2b3e79",
+  beatOne: "3cd94ce271a130c9c1c74565d8eb1c67922ac4b15adae654cd80a19d49369e1f",
+  beatTwo: "ad30d305343fbb4d8b1e021029746bd8bf548d31bbaff9a33efdb475db64dda4",
+  beatThree: "7abd33a7e517c3b82bc431365b3b153c3891bf024d3ca63c614cad63432d0e6b",
 };
 
 const wav = [
@@ -224,9 +257,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ95音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ116音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 93);
+  assert.equal(bank.size, 116);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -273,7 +306,6 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
     jackpot: 14,
     rise: 12,
     stEntry: 18,
-    excellent: 14,
     buildUp: 9,
     hotCut: 12,
     mechanism: 10,
@@ -294,7 +326,8 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
   }
   for (const key of [
     ...momentCues,
-    ...rewardCues.filter((id) => id !== "excellent"),
+    ...rewardCues,
+    ...zoneCues,
     "power",
     "normalCut",
     "giftMiss",
@@ -471,6 +504,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "tremor.wav",
     "replay-win.mp3",
     "practice-start.mp3",
+    "practice-red.mp3",
   ]);
   for (const [index, [, name, original]] of rows.entries()) {
     const group = index < musicCount ? "bgm" : "se";
@@ -516,7 +550,7 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
 await test("入賞・練習・自作の音はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
-    [0.5, 0.5, 0.5, 0.5, 0.5, 0.21],
+    [0.5, 0.5, 0.5, 0.5, 0.5],
   );
   for (const sampleRate of [22050, 44100, 48000]) {
     const data = new Float32Array(sampleRate / 5);
@@ -532,6 +566,7 @@ await test("入賞・練習・自作の音はモノラルの弱い立ち上が�
     for (const key of [
       ...rewardCues,
       ...momentCues,
+      ...zoneCues,
       "bet",
       "finaleAward",
     ] as const)
@@ -558,7 +593,7 @@ await test("入賞・練習・自作の音はモノラルの弱い立ち上が�
     data[sampleRate * 0.15] = 0.8;
     assert.equal(attackOffset("bell", audio), 0);
     data[0] = 0.35;
-    assert.equal(attackOffset("excellent", audio), 0);
+    assert.equal(attackOffset("melon", audio), 0);
   }
 });
 

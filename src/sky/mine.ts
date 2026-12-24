@@ -21,6 +21,10 @@ const calls = {
   light: "全部打ち上げろ！",
   saved: "復活！",
 };
+/** What the lever sounds like from green on. */
+const heats = ["mineGreen", "mineRed", "mineRainbow"] as const;
+/** The shells leave the tubes this long after the lever has lit the fuse. */
+const fuse = 0.28;
 export type MineView = View & {
   a: Readonly<SkyAmount>;
   turn: Readonly<SkyTurn>;
@@ -379,11 +383,9 @@ export function createMine(world: World, hud: Hud): Scene<MineView> {
       );
       // The name of the stage already carries these words.
       called = firing && !hud.naming ? world.time : -9;
-      if (firing) {
-        world.strike("power");
-        world.strike("excellent");
-        world.shake(14);
-      } else if (heat >= 2) world.strike(heat >= 3 ? "excellent" : "chime");
+      if (firing)
+        world.at(world.strike("volley") + fuse, () => world.shake(14));
+      else if (heat >= 2) world.strike(heats[heat - 2]);
       world.flare(heatColour(heat, world.time), 0.1 + heat * 0.06);
       if (!first) return;
       world.strike("title");
@@ -428,11 +430,12 @@ export function createMine(world: World, hud: Hud): Scene<MineView> {
         world.stay(landed + (value >= 100 ? 0.6 : 0.12));
         return;
       }
-      world.strike("tomLow", () => {
+      const shells = turn.gains[stops - 1];
+      const loud = shells.some((value) => value >= 100);
+      world.strike(loud ? "shotLarge" : "shot", () => {
         kicks[reel] = world.time;
         world.shake(9);
       });
-      const shells = turn.gains[stops - 1];
       const from = Math.max(world.time + 0.4, free);
       const { at, step } = world.grid(from, 0.5);
       let next = at;

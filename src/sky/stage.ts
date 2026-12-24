@@ -332,7 +332,7 @@ export function settleSky() {
   if (!world.busy && closing.open) return false;
   settle();
   world.flare([1, 1, 1], 0.42, 0.12);
-  world.strike("crash");
+  world.strike(seen?.zone.id === "climb" ? "climbSkip" : "mineSkip");
   world.wave(640, 420, 1);
   return true;
 }

@@ -1,13 +1,8 @@
-import { playAt, strike } from "./sky/sound.ts";
+import { strike } from "./sky/sound.ts";
 
-// The rhythm that the two can no longer hold back. Every game and the second
-// stop add one more drum of the stage to the press, and all of them grow.
-const kit = ["kick", "clap", "tomLow", "tomMid"] as const;
+// The rhythm that the two can no longer hold back. One chord swells under
+// every press, and it grows with each game.
+const swells = ["beatOne", "beatTwo", "beatThree"] as const;
 
-export function strikeBeat(turn: number, stops: number) {
-  const gain = 0.4 + 0.15 * turn;
-  for (const cue of kit.slice(0, turn + Number(stops > 1)))
-    strike(cue, { gain });
-  // The lever beats like a heart, twice.
-  if (!stops) playAt("kick", performance.now() + 190, { gain: gain * 0.7 });
-}
+export const strikeBeat = (turn: number, stops: number) =>
+  void strike(stops ? swells[turn - 1] : "beatLever");

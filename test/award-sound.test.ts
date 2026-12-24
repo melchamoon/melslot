@@ -7,14 +7,7 @@ await test("先バレ・一発告知・セッションは汎用の2音にも置�
     assert.deepEqual(chimeNotes(cue), []);
     assert.equal(accents.has(cue), false);
   }
-  for (const id of [
-    "bell",
-    "cherry",
-    "melon",
-    "skillUp",
-    "fullCombo",
-    "excellent",
-  ])
+  for (const id of ["bell", "cherry", "melon", "skillUp", "fullCombo"])
     assert.deepEqual(chimeNotes(id), []);
   assert.deepEqual(chimeNotes("on"), [660, 880]);
   assert.ok(accents.has("encore"));

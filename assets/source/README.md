@@ -59,10 +59,10 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 104 点
+## 効果音 128 点
 
-`assets/source/se/` のうち 93 点を `assets/cabinet.sfx` の 93 音に収めます。
-旧確定音と未採用の 11 点はパックへ収録せず、そのまま保管します。
+`assets/source/se/` のうち 116 点を `assets/cabinet.sfx` の 116 音に収めます。
+旧確定音と未採用の 12 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -85,7 +85,7 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | ----------------- | --------------------------------- | -------------------- |
 | `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着              |
 | `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）       |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カットほか    |
+| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カット        |
 | `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）       |
 | `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始      |
 | `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）       |
@@ -94,21 +94,21 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ### 従来の効果音
 
-| 現在のファイル名          | 元のファイル名           | 用途                               |
-| ------------------------- | ------------------------ | ---------------------------------- |
-| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止                         |
-| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定                       |
-| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | セッション柄揃い                   |
-| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始                       |
-| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転                    |
-| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック                       |
-| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始                       |
-| `dialogue.mp3`            | `get.mp3`                | セリフの表示                       |
-| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了                       |
-| `session-accent.mp3`      | `power_up2.mp3`          | 弱セッション目の入賞               |
-| `failure.mp3`             | `しょげる.mp3`           | 失敗画面                           |
-| `practice-red.mp3`        | `hanatsu (1).mp3`        | STAR MINE の打ち上げと赤・虹の予告 |
-| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）                   |
+| 現在のファイル名          | 元のファイル名           | 用途                 |
+| ------------------------- | ------------------------ | -------------------- |
+| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止           |
+| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定         |
+| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | セッション柄揃い     |
+| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始         |
+| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転      |
+| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック         |
+| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始         |
+| `dialogue.mp3`            | `get.mp3`                | セリフの表示         |
+| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了         |
+| `session-accent.mp3`      | `power_up2.mp3`          | 弱セッション目の入賞 |
+| `failure.mp3`             | `しょげる.mp3`           | 失敗画面             |
+| `practice-red.mp3`        | `hanatsu (1).mp3`        | 未採用（保管）       |
+| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）     |
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
@@ -170,80 +170,106 @@ DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-d
 
 ### STAR MINE の打音
 
-| 現在のファイル名    | 元のファイル名       | 用途                                              |
-| ------------------- | -------------------- | ------------------------------------------------- |
-| `sky-tom-low.flac`  | `sky-tom-low.flac`   | 打ち上げるゲームのリール停止、セッションの見出し  |
-| `sky-tom-mid.flac`  | `sky-tom-mid.flac`   | 玉を込めるゲームのリール停止、セッションの見出し  |
-| `sky-kick.flac`     | `sky-kick.flac`      | 玉が筒に入る音                                    |
-| `sky-crash.flac`    | `sky-crash.flac`     | 開始・復活・合計の決定                            |
-| `sky-clap.flac`     | `sky-clap.flac`      | 合計の決定                                        |
-| `sky-power.flac`    | `sky-power.flac`     | 打ち上げるゲームのレバー（ギター）                |
-| `sky-riser.flac`    | `sky-riser.flac`     | 450枚以上の合計が決まる前の上昇音                 |
-| `sky-boom.flac`     | `sky-boom.flac`      | 大きな花火の爆発と合計の決定、DUAL DRIVE の見出し |
-| `sky-burst.flac`    | `sky-burst.flac`     | 100枚未満の花火の爆発                             |
-| `sky-whistle.flac`  | `sky-whistle.flac`   | 花火が上がる笛                                    |
-| `sky-soar.flac`     | `sky-soar.flac`      | 締めの大玉が上がる笛                              |
-| `sky-crackle.flac`  | `sky-crackle.flac`   | 大きな花火のあとに散る火花                        |
-| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音と、緑の予告の音         |
+| 現在のファイル名    | 元のファイル名       | 用途                                                                          |
+| ------------------- | -------------------- | ----------------------------------------------------------------------------- |
+| `sky-tom-low.flac`  | `sky-tom-low.flac`   | セッションの見出し                                                            |
+| `sky-tom-mid.flac`  | `sky-tom-mid.flac`   | 玉を込めるゲームのリール停止、DUAL DRIVE で月へ加速する拍、セッションの見出し |
+| `sky-kick.flac`     | `sky-kick.flac`      | 玉が筒に入る音、DUAL DRIVE で月へ加速する拍                                   |
+| `sky-crash.flac`    | `sky-crash.flac`     | 開始・復活のレバー、DUAL DRIVE の月への移動                                   |
+| `sky-clap.flac`     | `sky-clap.flac`      | DUAL BONUS の100枚以上の上乗せ                                                |
+| `sky-power.flac`    | `sky-power.flac`     | DUAL DRIVE の開始・復活のレバー、月への移動、退場（ギター）                   |
+| `sky-riser.flac`    | `sky-riser.flac`     | DUAL DRIVE で月に着く前と、DUAL BONUS の300枚以上の数字が決まる前の上昇音     |
+| `sky-boom.flac`     | `sky-boom.flac`      | 大きな花火の爆発、DUAL DRIVE の月への移動と見出し                             |
+| `sky-burst.flac`    | `sky-burst.flac`     | 100枚未満の花火の爆発                                                         |
+| `sky-whistle.flac`  | `sky-whistle.flac`   | 花火が上がる笛                                                                |
+| `sky-soar.flac`     | `sky-soar.flac`      | 締めの大玉が上がる笛、DUAL DRIVE の月への移動と退場                           |
+| `sky-crackle.flac`  | `sky-crackle.flac`   | 大きな花火のあとに散る火花                                                    |
+| `session-chime.mp3` | `free_sound1063.mp3` | 100枚未満の玉が筒に入る音、DUAL DRIVE の第1・第2停止の上乗せ                  |
 
 FLAC の12点は、Gemini で生成した太鼓・シンバル・花火・ギターの録音から1打ずつ切り出しました。
 太鼓・爆発の音は、2つの録音を重ねて作りました。
 `session-chime.mp3` はキラキラ効果音工房の「キュイン4」です。
-DUAL DRIVE と DUAL BONUS の上乗せでも、この表の打音を使います。
+DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打音を使います。
 
 ### 通常・超・和楽器セッションの巻き戻し
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 40 点
+### 自作の効果音 64 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
 ドラムは8連打（0.513秒）、ギターと二人はスネアからタムへ下りる2拍（0.699秒と0.645秒）のフィルです。フィルが終わる拍は、効果音では打たずに課題曲に任せます。
 ギターのフィルは、課題曲の前奏に重ねて鳴らします。
+`wagakki-title.mp3` の和太鼓は、`sky-tom-low.flac` と `sky-tom-mid.flac` の録音の音程を下げ、合成した胴鳴りと三味線に重ねたものです。
+`sky-heat-rainbow.mp3`、`drive-rise.mp3`、`drive-space.mp3`、`drive-slam.mp3` の余韻には、`sky-crash.flac` の録音を小さく重ねています。
 `training-fill.mp3` は2拍（約0.83秒）のタムのフィルです。特訓場の専用曲は、この2拍が終わる拍から始まります。
 ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は一律で50にします。パックにはVBR（V0）のMP3を収めます。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
 
-| 現在のファイル名          | 元のファイル名     | 用途                                       |
-| ------------------------- | ------------------ | ------------------------------------------ |
-| `bell-pay.mp3`            | `bell_a.wav`       | ベル入賞                                   |
-| `melon-pay.mp3`           | `suika_a.wav`      | スイカ入賞                                 |
-| `cherry-pay.mp3`          | `cherry_a.wav`     | 通常チェリー入賞                           |
-| `practice-step-blue.mp3`  | `prac_blue.wav`    | 練習の青                                   |
-| `practice-step-green.mp3` | `prac_green.wav`   | 練習の緑                                   |
-| `cut-in-normal.mp3`       | `cut_a.wav`        | ST の通常カット                            |
-| `chest-empty.mp3`         | `miss_a.wav`       | 宝箱が空のとき                             |
-| `order-nav.mp3`           | `navi_a.wav`       | 押し順ナビ出現時のレバーオン               |
-| `practice-step-red.mp3`   | `prac_red.wav`     | 練習の赤                                   |
-| `bet.mp3`                 | `bet_a.wav`        | MAX BET                                    |
-| `replay-win.mp3`          | `replay_a.wav`     | 未採用（保管）                             |
-| `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                 |
-| `strong-session.mp3`      | `sesstrong_a.wav`  | 強セッション目の入賞                       |
-| `middle-cherry.mp3`       | `chudan_a.wav`     | 中段チェリーの入賞                         |
-| `gauge-max.mp3`           | `gaugemax_a.wav`   | ST の中段チェリーで必殺ゲージMAX           |
-| `practice-invite.mp3`     | `invite_a.wav`     | 練習への誘い                               |
-| `stamp-card.mp3`          | `stamp_a.wav`      | スタンプカードの獲得と満了                 |
-| `practice-start.mp3`      | `pstart_a.wav`     | 未採用（保管）                             |
-| `practice-retry.mp3`      | `next_a.wav`       | 「もう一回！」の題字                       |
-| `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面             |
-| `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                           |
-| `hot-dialogue.mp3`        | `talkred_a.wav`    | 赤文字のセリフ                             |
-| `session-stop-one.mp3`    | `cz_stop1.wav`     | セッションの第1停止                        |
-| `session-stop-two.mp3`    | `cz_stop2.wav`     | セッションの第2停止                        |
-| `session-stop-three.mp3`  | `cz_stop3.wav`     | セッションの第3停止                        |
-| `part-clear.mp3`          | `part_b.wav`       | セッションのパート突破                     |
-| `judge-start.mp3`         | `judge_a.wav`      | LIVE JUDGE の開始                          |
-| `judge-stop-one.mp3`      | `judge_stop1.wav`  | LIVE JUDGE の第1停止                       |
-| `judge-stop-two.mp3`      | `judge_stop2.wav`  | LIVE JUDGE の第2停止、ST チャージの第3停止 |
-| `judge-stop-three.mp3`    | `judge_stop3.wav`  | LIVE JUDGE の第3停止                       |
-| `rainbow-cut.mp3`         | `rainbow_a.wav`    | ST の復活技の虹カット                      |
-| `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                               |
-| `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の題字                      |
-| `finale-award.mp3`        | `award_a.wav`      | グランドフィナーレの締め                   |
-| `song-entry-drum.mp3`     | `drum-trim.wav`    | ドラムの楽曲チャレンジの開始               |
-| `song-entry-guitar.mp3`   | `guitar-fl2.wav`   | ギターの楽曲チャレンジの開始               |
-| `song-entry-duo.mp3`      | `duo-tom.wav`      | 二人の楽曲チャレンジの開始                 |
-| `training-fill.mp3`       | `train_c.wav`      | 特訓場への突入                             |
-| `charge-green.mp3`        | `chargec1.wav`     | ST チャージの枠が緑になるレバー            |
-| `charge-red.mp3`          | `chargec3.wav`     | ST チャージの枠が赤になるレバー            |
+| 現在のファイル名          | 元のファイル名     | 用途                                        |
+| ------------------------- | ------------------ | ------------------------------------------- |
+| `bell-pay.mp3`            | `bell_a.wav`       | ベル入賞                                    |
+| `melon-pay.mp3`           | `suika_a.wav`      | スイカ入賞                                  |
+| `cherry-pay.mp3`          | `cherry_a.wav`     | 通常チェリー入賞                            |
+| `practice-step-blue.mp3`  | `prac_blue.wav`    | 練習の青                                    |
+| `practice-step-green.mp3` | `prac_green.wav`   | 練習の緑                                    |
+| `cut-in-normal.mp3`       | `cut_a.wav`        | ST の通常カット                             |
+| `chest-empty.mp3`         | `miss_a.wav`       | 宝箱が空のとき                              |
+| `order-nav.mp3`           | `navi_a.wav`       | 押し順ナビ出現時のレバーオン                |
+| `practice-step-red.mp3`   | `prac_red.wav`     | 練習の赤                                    |
+| `bet.mp3`                 | `bet_a.wav`        | MAX BET                                     |
+| `replay-win.mp3`          | `replay_a.wav`     | 未採用（保管）                              |
+| `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                  |
+| `strong-session.mp3`      | `sesstrong_a.wav`  | 強セッション目の入賞                        |
+| `middle-cherry.mp3`       | `chudan_a.wav`     | 中段チェリーの入賞                          |
+| `gauge-max.mp3`           | `gaugemax_a.wav`   | ST の中段チェリーで必殺ゲージMAX            |
+| `practice-invite.mp3`     | `invite_a.wav`     | 練習への誘い                                |
+| `stamp-card.mp3`          | `stamp_a.wav`      | スタンプカードの獲得と満了                  |
+| `practice-start.mp3`      | `pstart_a.wav`     | 未採用（保管）                              |
+| `practice-retry.mp3`      | `next_a.wav`       | 「もう一回！」の題字                        |
+| `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面              |
+| `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                            |
+| `hot-dialogue.mp3`        | `talkred_a.wav`    | 赤文字のセリフ                              |
+| `session-stop-one.mp3`    | `cz_stop1.wav`     | セッションの第1停止                         |
+| `session-stop-two.mp3`    | `cz_stop2.wav`     | セッションの第2停止                         |
+| `session-stop-three.mp3`  | `cz_stop3.wav`     | セッションの第3停止                         |
+| `part-clear.mp3`          | `part_b.wav`       | セッションのパート突破                      |
+| `judge-start.mp3`         | `judge_a.wav`      | LIVE JUDGE の開始                           |
+| `judge-stop-one.mp3`      | `judge_stop1.wav`  | LIVE JUDGE の第1停止                        |
+| `judge-stop-two.mp3`      | `judge_stop2.wav`  | LIVE JUDGE の第2停止、ST チャージの第3停止  |
+| `judge-stop-three.mp3`    | `judge_stop3.wav`  | LIVE JUDGE の第3停止                        |
+| `rainbow-cut.mp3`         | `rainbow_a.wav`    | ST の復活技の虹カット                       |
+| `victory.mp3`             | `vwin_a.wav`       | ST の V 確定                                |
+| `bonus-start.mp3`         | `bonusstart_a.wav` | 「BONUS START」の題字                       |
+| `finale-award.mp3`        | `award_a.wav`      | グランドフィナーレの締め                    |
+| `song-entry-drum.mp3`     | `drum-trim.wav`    | ドラムの楽曲チャレンジの開始                |
+| `song-entry-guitar.mp3`   | `guitar-fl2.wav`   | ギターの楽曲チャレンジの開始                |
+| `song-entry-duo.mp3`      | `duo-tom.wav`      | 二人の楽曲チャレンジの開始                  |
+| `training-fill.mp3`       | `train_c.wav`      | 特訓場への突入                              |
+| `charge-green.mp3`        | `chargec1.wav`     | ST チャージの枠が緑になるレバー             |
+| `charge-red.mp3`          | `chargec3.wav`     | ST チャージの枠が赤になるレバー             |
+| `wagakki-title.mp3`       | `t-wagakki_a0.wav` | 「和楽器セッション」の題字                  |
+| `sky-volley.mp3`          | `sky-fire_a0.wav`  | STAR MINE の打ち上げのレバー                |
+| `sky-shot-small.mp3`      | `sky-shell_a0.wav` | STAR MINE の打ち上げの停止（100枚未満の玉） |
+| `sky-shot-large.mp3`      | `sky-shell_a1.wav` | STAR MINE の打ち上げの停止（100枚以上の玉） |
+| `sky-heat-green.mp3`      | `sky-heat_c0.wav`  | STAR MINE の緑の予告                        |
+| `sky-heat-red.mp3`        | `sky-heat_c1.wav`  | STAR MINE の赤の予告                        |
+| `sky-heat-rainbow.mp3`    | `sky-heat_c2.wav`  | STAR MINE の虹の予告                        |
+| `sky-skip.mp3`            | `sky-next_c0.wav`  | STAR MINE の演出を飛ばすレバー              |
+| `drive-heat-green.mp3`    | `dd-heat_c0.wav`   | DUAL DRIVE の緑の予告                       |
+| `drive-heat-red.mp3`      | `dd-heat_c1.wav`   | DUAL DRIVE の赤の予告                       |
+| `drive-heat-rainbow.mp3`  | `dd-heat_c2.wav`   | DUAL DRIVE の虹の予告                       |
+| `drive-gain.mp3`          | `dd-third_c0.wav`  | DUAL DRIVE の第3停止の上乗せ（100枚未満）   |
+| `drive-slam.mp3`          | `dd-third_c1.wav`  | DUAL DRIVE の第3停止の上乗せ（100枚以上）   |
+| `drive-rise.mp3`          | `dd-rise_c0.wav`   | DUAL DRIVE で次の場面へ昇る音               |
+| `drive-space.mp3`         | `dd-rise_c1.wav`   | DUAL DRIVE で大気圏へ昇る音                 |
+| `drive-skip.mp3`          | `sky-next_c1.wav`  | DUAL DRIVE の演出を飛ばすレバー             |
+| `pay-charge-one.mp3`      | `db-pay_a0.wav`    | DUAL BONUS の上乗せの第1停止                |
+| `pay-charge-two.mp3`      | `db-pay_a1.wav`    | DUAL BONUS の上乗せの第2停止                |
+| `pay-gain-small.mp3`      | `db-pay_a2.wav`    | DUAL BONUS の上乗せ（50枚未満）             |
+| `pay-gain-large.mp3`      | `db-pay_a3.wav`    | DUAL BONUS の上乗せ（50枚）                 |
+| `omen-beat-lever.mp3`     | `o-beat_d0.wav`    | 前兆「止まらないリズム」のレバー            |
+| `omen-beat-one.mp3`       | `o-beat_d1.wav`    | 前兆「止まらないリズム」の1ゲーム目の停止   |
+| `omen-beat-two.mp3`       | `o-beat_d2.wav`    | 前兆「止まらないリズム」の2ゲーム目の停止   |
+| `omen-beat-three.mp3`     | `o-beat_d3.wav`    | 前兆「止まらないリズム」の3ゲーム目の停止   |

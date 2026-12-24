@@ -45,6 +45,8 @@ const foil = (value: number): Finish => finishes[awardAmountTier(value)];
 /** Semitones into the key of the song. */
 const tune = (steps: number) => 2 ** (steps / 12);
 const chord = tune(6);
+/** What the lever sounds like from green on. */
+const heats = ["climbGreen", "climbRed", "climbRainbow"] as const;
 const home = { x: 540, y: 404, width: 800 };
 /** Where the guitar burns, from its middle. */
 const nozzle = { x: -318, y: 214 };
@@ -163,12 +165,15 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
   function add(value: number, reel: number, step: number) {
     const tier = awardAmountTier(value);
     const small = tier === "small";
-    const at = world.strike("chime", undefined, {
-      gain: 0.7,
-      rate: tune([2, 5, 9][step - 1]),
-    });
+    const last = step === 3;
+    const at = last
+      ? world.strike("gain")
+      : world.strike("chime", undefined, {
+          gain: 0.7,
+          rate: tune([2, 5][step - 1]),
+        });
     if (!small) world.strike(tier === "large" ? "rainbow" : "large");
-    else if (value >= 50) world.strike("small");
+    else if (value >= 50 && !last) world.strike("small");
     const x = 900 + reel * 62;
     // Even a quick hand never covers the number before.
     const y = 660 - step * 112;
@@ -187,15 +192,16 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       world.wave(big.x, big.y, 1);
     });
   }
-  /** The great number of a third stop falls onto the beat. */
-  function slam(value: number, at: number) {
+  /** The great number of a third stop falls onto the music. A run of notes
+      leads up to it from 100 medals on. */
+  function slam(value: number) {
     const tier = awardAmountTier(value);
     const loud = tier === "large";
-    const cue = loud ? "rainbow" : tier === "medium" ? "large" : "small";
-    world.land(at, "clap");
-    world.land(at, "crash", undefined, { gain: loud ? 1 : 0.7 });
-    world.land(at, "boom", undefined, { gain: loud ? 0.9 : 0.55 });
-    world.land(at, cue, () => {
+    const long = tier !== "small";
+    const { at } = long
+      ? world.grid(world.time + 0.32, 0.5)
+      : world.grid(world.time + 0.16, 1);
+    world.land(at, long ? "slam" : "gain", () => {
       boost(loud ? 2 : 1.3);
       world.flare([1, 0.94, 0.78], loud ? 0.5 : 0.28, 0.12);
       world.wave(big.x, big.y, loud ? 1.8 : 1.1);
@@ -211,6 +217,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       finish: foil(value),
       bend: 40,
     });
+    return at;
   }
   /** Off to the moon, a gear higher on every beat. */
   function shoot(leap: number, burst: number, step: number) {
@@ -240,9 +247,10 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
   }
   /** Through the ceiling and out into the next stage. */
   function rise(next: ClimbView) {
-    const { at, step } = world.grid(world.time + 0.24, 1);
     const { stage } = next;
     const top = isTop(stage);
+    // The run of notes up to the ceiling needs its time.
+    const { at, step } = world.grid(world.time + (top ? 0.24 : 0.36), 1);
     // Space keeps them waiting in silence. The moon is a journey of its own.
     const high = stage > 4;
     const leap = top && !world.calm ? at : undefined;
@@ -259,19 +267,18 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
     if (leap) shoot(leap, burst, step);
     else {
       boost(1.7);
-      world.strike("soar", undefined, { gain: 0.9 });
+      if (top) world.strike("soar", undefined, { gain: 0.9 });
     }
-    if (high) {
-      world.silence(at, burst);
+    if (high) world.silence(at, burst);
+    if (top) {
       world.land(burst, "riser", undefined, { rate: tune(-4) });
+      world.land(burst, "crash");
+      world.land(burst, "boom");
+      world.land(burst, "power", undefined, { gain: 0.8, rate: chord });
+      world.land(burst, "jackpot");
     }
-    world.land(burst, "crash");
-    world.land(burst, "boom");
-    world.land(burst, "power", undefined, { gain: 0.8, rate: chord });
     // Three ranks: the sky, space and the moon.
-    if (top) world.land(burst, "jackpot");
-    else if (high) world.land(burst, "chime", undefined, { rate: tune(2) });
-    world.land(burst, top ? "rainbow" : "large", () => {
+    world.land(burst, top ? "rainbow" : high ? "space" : "rise", () => {
       thrust = 2.4;
       world.flare([1, 1, 1], 0.6, 0.14);
       world.wave(home.x, home.y, 1.7);
@@ -336,7 +343,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       call.leave();
       const { time } = world;
       let at = time;
-      if (heat >= 2) at = world.strike(heat >= 3 ? "excellent" : "chime");
+      if (heat >= 2) at = world.strike(heats[heat - 2]);
       if (first) {
         at = world.strike("title");
         world.strike("crash");
@@ -359,39 +366,28 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       const { gains, ends, rise: rises } = turn;
       const value = gains[stops - 1];
       const extra = !gains[0];
+      // The press itself never tells what the stop will bring.
       if (stops < 3) {
-        world.strike(
-          "tomMid",
-          () => {
-            goal = heightOf(next);
-            // Without a promise the engine only roars louder.
-            if (!value) boost(0.5 + stops * 0.4);
-          },
-          { rate: 0.9 + stops * 0.1 },
-        );
+        world.strike("stop", () => {
+          goal = heightOf(next);
+          // Without a promise the engine only roars louder.
+          if (!value) boost(0.5 + stops * 0.4);
+        });
         if (value) add(value, reel, stops);
-        if (extra)
-          world.strike("power", undefined, {
-            gain: 0.3 + stops * 0.15,
-            rate: chord,
-          });
         return;
       }
-      const struck = world.strike("tomLow", () => boost(0.8));
+      const struck = world.strike("stop", () => boost(0.8));
       world.answer(struck + 0.08, () => {
         if (ends) return depart();
-        const beat = world.grid(world.time + 0.16, 1).at;
         if (rises) {
-          if (awardAmountTier(value) === "large") {
+          if (value >= 100)
             // A great number has the picture to itself before they climb.
-            slam(value, beat);
-            return world.at(beat + 0.9, () => rise(next));
-          }
+            return world.at(slam(value) + 0.9, () => rise(next));
           add(value, reel, 3);
           return rise(next);
         }
         goal = heightOf(next);
-        if (extra || value >= 100) slam(value, beat);
+        if (extra || value >= 100) slam(value);
         else add(value, reel, 3);
       });
     },

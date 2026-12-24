@@ -11,7 +11,6 @@ const struck = driveEntryDuration - driveStrike;
 
 /** What sounds at the blows of the title, milliseconds after the strike. */
 export const driveBlows = [
-  [90, "hotCut"],
   [930, "jackpotHit"],
   [1540, "episodeHit"],
   [2590, "skyBoom"],

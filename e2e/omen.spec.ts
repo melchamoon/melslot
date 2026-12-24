@@ -117,7 +117,7 @@ test("電話の案は絵を3枚つなぎ、復元しても演出を鳴らし直�
   await expect(page.locator("main")).not.toHaveAttribute("data-omen");
 });
 
-test("リズムの案はレバーと停止のたびに波紋を広げ、太鼓を1つずつ重ねる", async ({
+test("リズムの案はレバーと停止のたびに波紋を広げ、ゲームごとに強くなる和音を1つ鳴らす", async ({
   page,
 }) => {
   await open(page, waiting("beat"));
@@ -145,27 +145,20 @@ test("リズムの案はレバーと停止のたびに波紋を広げ、太鼓�
   };
   await lever(page);
   await expect(rings).toHaveAttribute("data-rings", "1");
-  expect(await since()).toEqual(["kick", "kick"]);
-  for (const [i, set] of [
-    ["kick"],
-    ["kick", "clap"],
-    ["kick", "clap"],
-  ].entries()) {
-    await press(page, String(i + 1));
-    await expect(rings).toHaveAttribute("data-rings", String(i + 2));
-    expect(await since()).toEqual(set);
+  expect(await since()).toEqual(["beatLever"]);
+  for (const reel of [1, 2, 3]) {
+    await press(page, String(reel));
+    await expect(rings).toHaveAttribute("data-rings", String(reel + 1));
+    expect(await since()).toEqual(["beatOne"]);
   }
   await lever(page);
-  expect(await since()).toEqual(["kick", "clap", "kick"]);
+  expect(await since()).toEqual(["beatLever"]);
   await press(page);
-  await since();
+  expect(await since()).toEqual(["beatTwo", "beatTwo", "beatTwo"]);
   await lever(page);
-  expect(await since()).toEqual(["kick", "clap", "tomLow", "kick"]);
+  expect(await since()).toEqual(["beatLever"]);
   await press(page, "12");
-  expect(await since()).toEqual([
-    ...["kick", "clap", "tomLow"],
-    ...["kick", "clap", "tomLow", "tomMid"],
-  ]);
+  expect(await since()).toEqual(["beatThree", "beatThree"]);
   await press(page, "3");
   await expect(page.locator(vow)).toHaveText("鳴らしに行こう！");
   // The cheer stands alone over the vow.

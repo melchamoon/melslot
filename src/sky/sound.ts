@@ -7,14 +7,15 @@ type Take = {
   from: Cue;
   /** Replaces the level that the bank keeps for the cue. */
   gain?: number;
-  /** Seconds from the start of the recording to the attack. Left out, the
-      first loud moment counts. A riser is still when its strike follows. */
+  /** Seconds from the first sound of the recording to the attack. Left out,
+      the first loud moment counts. A riser is still when its strike follows. */
   hit?: number;
   rate?: number;
 };
 
 export const takes = {
-  tomLow: { from: "skyTomLow" },
+  // The same press as everywhere else on the cabinet.
+  stop: { from: "reelStop", hit: 0 },
   tomMid: { from: "skyTomMid" },
   kick: { from: "skyKick" },
   crash: { from: "skyCrash" },
@@ -34,8 +35,34 @@ export const takes = {
   finale: { from: "confirmation" },
   jackpot: { from: "jackpotHit", gain: 0.2, hit: 0.004 },
   chime: { from: "skyChime", hit: 0.025 },
-  excellent: { from: "excellent", gain: 0.4, hit: 0.025 },
   title: { from: "bonusTitle", gain: 0.2, hit: 0.004 },
+  // STAR MINE.
+  volley: { from: "skyVolley", hit: 0 },
+  shot: { from: "skyShot", hit: 0 },
+  shotLarge: { from: "skyShotLarge", hit: 0 },
+  mineGreen: { from: "skyGreen", hit: 0 },
+  mineRed: { from: "skyRed", hit: 0 },
+  mineRainbow: { from: "skyRainbow", hit: 0 },
+  mineSkip: { from: "skySkip", hit: 0 },
+  // DUAL DRIVE. A run of notes leads up to the last three attacks.
+  climbGreen: { from: "driveGreen", hit: 0 },
+  climbRed: { from: "driveRed", hit: 0 },
+  climbRainbow: { from: "driveRainbow", hit: 0 },
+  climbSkip: { from: "driveSkip", hit: 0 },
+  gain: { from: "driveGain", hit: 0 },
+  slam: { from: "driveSlam", hit: 0.31 },
+  rise: { from: "driveRise", hit: 0.66 },
+  space: { from: "driveSpace", hit: 0.88 },
+  // DUAL BONUS.
+  chargeOne: { from: "payChargeOne", hit: 0 },
+  chargeTwo: { from: "payChargeTwo", hit: 0 },
+  pay: { from: "payGain", hit: 0 },
+  payRich: { from: "payGainRich", hit: 0 },
+  // The omen that beats time.
+  beatLever: { from: "beatLever", hit: 0 },
+  beatOne: { from: "beatOne", hit: 0 },
+  beatTwo: { from: "beatTwo", hit: 0 },
+  beatThree: { from: "beatThree", hit: 0 },
 } as const satisfies Record<string, Take>;
 export type SkyCue = keyof typeof takes;
 
@@ -76,8 +103,8 @@ function start(cue: SkyCue, when: number | undefined, tone: Tone) {
   const sample = bus && cabinetSample(take.from);
   if (!bus || !sample) return performance.now();
   const { context, output } = bus;
-  const { buffer, level } = sample;
-  const hit = take.hit ?? attack(buffer);
+  const { buffer, level, offset: head = 0 } = sample;
+  const hit = take.hit === undefined ? attack(buffer) : head + take.hit;
   const rate = (take.rate ?? 1) * (tone.rate ?? 1);
   // A strike under the finger skips the silence ahead of its attack.
   const lead = when === undefined ? Math.min(hit, 0.004) : hit / rate;
@@ -92,7 +119,13 @@ function start(cue: SkyCue, when: number | undefined, tone: Tone) {
   source.buffer = buffer;
   source.playbackRate.value = rate;
   const volume = context.createGain();
-  volume.gain.value = (take.gain ?? level) * (tone.gain ?? 1);
+  const loudness = (take.gain ?? level) * (tone.gain ?? 1);
+  volume.gain.value = loudness;
+  if (late) {
+    // It joins in the middle of a sound, so it must not click.
+    volume.gain.setValueAtTime(0, context.currentTime);
+    volume.gain.linearRampToValueAtTime(loudness, context.currentTime + 0.008);
+  }
   let tail: AudioNode = source.connect(volume);
   if (tone.pan) {
     const pan = context.createStereoPanner();

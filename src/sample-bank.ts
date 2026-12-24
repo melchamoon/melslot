@@ -5,7 +5,6 @@ export const rewardCues = [
   "cherry",
   "skillUp",
   "fullCombo",
-  "excellent",
 ] as const;
 export const stageCues = [
   "buildUp",
@@ -43,6 +42,34 @@ export const momentCues = [
   "duoEntry",
   "chargeGreen",
   "chargeRed",
+  "wagakkiTitle",
+] as const;
+// Made for the stages in the sky and for the omen that beats time. They play
+// through the mixer of the stage.
+export const zoneCues = [
+  "skyVolley",
+  "skyShot",
+  "skyShotLarge",
+  "skyGreen",
+  "skyRed",
+  "skyRainbow",
+  "skySkip",
+  "driveGreen",
+  "driveRed",
+  "driveRainbow",
+  "driveGain",
+  "driveSlam",
+  "driveRise",
+  "driveSpace",
+  "driveSkip",
+  "payChargeOne",
+  "payChargeTwo",
+  "payGain",
+  "payGainRich",
+  "beatLever",
+  "beatOne",
+  "beatTwo",
+  "beatThree",
 ] as const;
 export const packedCues = [
   "freeze",
@@ -110,6 +137,7 @@ export const packedCues = [
   "finaleAward",
   // The total of SKY BONUS and DUAL DRIVE.
   "confirmation",
+  ...zoneCues,
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
@@ -275,7 +303,13 @@ export function attackOffset(
     "sampleRate" | "numberOfChannels" | "getChannelData"
   >,
 ) {
-  const soft = [...rewardCues, ...momentCues, "bet", "finaleAward"];
+  const soft = [
+    ...rewardCues,
+    ...momentCues,
+    ...zoneCues,
+    "bet",
+    "finaleAward",
+  ];
   const threshold =
     key === "session" ? 0.05 : soft.some((id) => key === id) ? 0.005 : 0;
   if (!threshold) return undefined;

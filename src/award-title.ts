@@ -1,4 +1,4 @@
-import { playSample, type Effect } from "./audio.ts";
+import { playSample, stopSample, type Effect } from "./audio.ts";
 import { holdTitle, titleCard } from "./title-card.ts";
 import { superMoment } from "./titles/scenes/session.ts";
 import type { TitleName } from "./titles/titles.ts";
@@ -19,6 +19,7 @@ const landings: readonly Blow[] = [
   [310, "skyTomMid"],
   [645, "skyTomLow"],
 ];
+// All of the sure wins share it, so the sound never tells which one it is.
 const hammer: readonly Blow[] = [
   [600, "jackpotHit"],
   [840, "jackpotHit"],
@@ -26,10 +27,8 @@ const hammer: readonly Blow[] = [
 const blows: Partial<Record<TitleName, readonly Blow[]>> = {
   session: landings,
   superSession: [...landings, [superMoment * 1000, "jackpotHit"]],
-  wagakki: [
-    [387, "skyTomLow"],
-    [970, "skyTomLow"],
-  ],
+  // The drum strikes again after 583 ms, in the same recording.
+  wagakki: [[387, "wagakkiTitle"]],
   bonusFixed: hammer,
   rushFixed: hammer,
   driveFixed: hammer,
@@ -89,7 +88,10 @@ export function awardTitle(
       turn();
     }, moment);
   }
-  const hush = () => timers.forEach(clearTimeout);
+  const hush = () => {
+    timers.forEach(clearTimeout);
+    stopSample("wagakkiTitle", 0.09);
+  };
   return {
     /** Silences the blows that are still to come. */
     hush,
