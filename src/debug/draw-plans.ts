@@ -320,7 +320,20 @@ function build(flag: Flag, f: Form) {
       ["red", "赤文字（レア小役）"],
       ["special", "特別"],
     ]);
-    return { zone: "park", preset: { gate, left, destination, tone } } as const;
+    // The entrance has a title and a sound of its own. The line can wait for
+    // the game after it, as long as the visit has one.
+    const later =
+      (tone === "red" || tone === "special") &&
+      left > 1 &&
+      f.pick("line", "セリフが出るG", [
+        ["entry", "公園に入るG"],
+        ["next", "公園に入った次のG"],
+      ]) === "next";
+    return {
+      zone: "park",
+      preset: { gate, left, destination, tone },
+      later,
+    } as const;
   }
   if (flag === "omen")
     return {

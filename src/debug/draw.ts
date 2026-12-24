@@ -49,6 +49,21 @@ function markForced(s: GameState) {
   s.forced++;
 }
 
+// A visit whose line waits for the second game. The first lever only enters the
+// park, and the rest of the conditions stay reserved for the next one.
+function parkEntrance(plan: Plan, details?: Draft) {
+  if (plan?.zone !== "park" || !plan.later) return undefined;
+  const { preset } = plan;
+  return {
+    preset: { ...preset, tone: "normal" as const },
+    rest: describe("park", {
+      ...details,
+      left: String(preset.left - 1),
+      line: "entry",
+    }).data,
+  };
+}
+
 // A queued plan and the in-flight override are separate: choosing the next
 // draw while the reels are moving must never modify the current one.
 export function startDebug(
@@ -83,6 +98,7 @@ export function startDebug(
   const luck = blue ? prefs.skyLuck : undefined;
   const turn = s.amount?.turn ?? null;
   const plan = force && details ? describe(force, details).plan : undefined;
+  const entrance = parkEntrance(plan, details);
   const { climbLuck } = prefs;
   const flying = !s.judge && !force ? s.legend?.climb : undefined;
   const missing = !!flying && !!climbLuck && skipClimb(s, climbLuck);
@@ -102,7 +118,7 @@ export function startDebug(
       s,
       role,
       rng,
-      plan?.zone === "park" ? plan.preset : undefined,
+      entrance?.preset ?? (plan?.zone === "park" ? plan.preset : undefined),
       prefs.skipParkGate,
     )
   )
@@ -129,7 +145,8 @@ export function startDebug(
   ) {
     prefs.inFlight = { flag: force, details };
   }
-  if (!waiting) {
+  if (entrance) prefs.details = entrance.rest;
+  else if (!waiting) {
     prefs.force = "";
     delete prefs.details;
   }

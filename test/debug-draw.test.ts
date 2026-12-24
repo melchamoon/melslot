@@ -98,6 +98,39 @@ await test("高確の第3停止のあとを練習へにすると、どの開始�
   assert.equal(data.boostEnd, undefined);
 });
 
+await test("公園のセリフを次のGに回すと、1G目は入るだけ。滞在の長さとゲーム数はそのまま続く", () => {
+  for (const tone of ["red", "special"])
+    for (const left of ["2", "17", "25", "32"]) {
+      const prefs = queued("park", {
+        gate: "101",
+        left,
+        destination: "cz",
+        tone,
+        line: "next",
+      });
+      const s = initial();
+      assert(startDebug(s, prefs, () => 0.98));
+      const first = s.spin!.park!;
+      const { since } = s;
+      assert.equal(first.tone, "normal");
+      assert.equal(first.rare, undefined);
+      assert.equal(prefs.force, "park");
+      for (const reel of [0, 1, 2]) assert(stopDebug(s, prefs, reel));
+      assert(startDebug(s, prefs, () => 0.98));
+      const { park, role } = s.spin!;
+      assert.equal(prefs.force, "");
+      assert.equal(park?.tone, tone);
+      assert.equal(role, tone === "red" ? "cherry" : "miss");
+      assert.equal(park.total, first.total);
+      assert.equal(park.left, first.left - 1);
+      assert.deepEqual(park.cue, first.cue);
+      assert.equal(s.since, since + 1);
+    }
+  // The last game has no other one to leave the line to.
+  const last = describe("park", { left: "1", tone: "red", line: "next" });
+  assert.equal(last.data.line, undefined);
+  assert.equal(last.plan?.zone === "park" && last.plan.later, false);
+});
 await test("詳細CZのレバーで指定Gと成立役を確定。通常突入の選択も可能", () => {
   const s = initial();
   const config = queued("high", {

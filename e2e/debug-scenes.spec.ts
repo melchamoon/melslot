@@ -158,6 +158,7 @@ test("回転中に別の見どころを押すとリセットして予約し、�
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
+  await observeTakes(page);
   await pressScene(page, "park-red");
   await openDebug(page);
   await expect(page.locator('[data-draw="scene:park-red"]')).toHaveAttribute(
@@ -166,10 +167,23 @@ test("回転中に別の見どころを押すとリセットして予約し、�
   );
   await expect(page.locator("#undoRow")).toBeVisible();
   await page.reload();
+  await readyTakes(page);
+  await pull(page);
+  // The entrance and the red line have a lever each, and so do their sounds.
+  const cues = async () =>
+    (await playLog(page))
+      .map(({ key }) => key)
+      .filter((key) => key === "nightPark" || key === "hotDialogue");
+  await expect(
+    page.locator("main[data-location=night-park] .lyric[data-park=normal]"),
+  ).toBeVisible();
+  await expect.poll(cues).toEqual(["nightPark"]);
+  await stop(page);
   await pull(page);
   await expect(
     page.locator("main[data-location=night-park] .lyric[data-park=red]"),
   ).toBeVisible();
+  await expect.poll(cues).toEqual(["nightPark", "hotDialogue"]);
   await stop(page, "1");
   await page.reload();
   const before = await saved(page);
@@ -178,9 +192,9 @@ test("回転中に別の見どころを押すとリセットして予約し、�
     await expect(page.locator(".spinning")).toHaveCount(0);
     const { s, debug } = await saved(page);
     expect(s).toMatchObject({
-      games: 0,
-      coins: 497,
-      forced: 1,
+      games: 1,
+      coins: 494,
+      forced: 2,
       mode: "normal",
       spin: null,
       cue: null,

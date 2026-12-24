@@ -312,6 +312,15 @@ export function validatePark(s: GameState) {
 // Retain the outgoing zone for counting the entry and interrupted bonus.
 export function enterParkPreview(s: GameState, preset?: ParkPreset) {
   const origin = sessionOrigin(s);
+  // The next game of a preview goes on with the visit it has already opened.
+  const { park } = s;
+  if (
+    park &&
+    !park.hidden &&
+    park.gate === preset?.gate &&
+    park.left === preset.left
+  )
+    return origin;
   s.mode = "normal";
   s.since = preset
     ? preset.gate - 1 + previewLength(preset.left) - preset.left

@@ -131,9 +131,15 @@ export function highlights(): Group[] {
           label: "夜の公園・赤いセリフ",
           image: "assets/night-park",
           flag: "park",
-          details: { gate: "101", left: "1", destination: "cz", tone: "red" },
+          details: {
+            gate: "101",
+            left: "2",
+            destination: "cz",
+            tone: "red",
+            line: "next",
+          },
           guide:
-            "次のレバーで公園最後のゲームにチェリーが成立し、赤いセリフが出ます。3本止め、次のレバーで練習へ。",
+            "次のレバーで公園に入り、その次のレバーでチェリーが成立して赤いセリフが出ます。3本止め、次のレバーで練習へ。",
         },
         {
           id: "park-duo",
@@ -142,12 +148,13 @@ export function highlights(): Group[] {
           flag: "park",
           details: {
             gate: "251",
-            left: "1",
+            left: "2",
             destination: "high",
             tone: "special",
+            line: "next",
           },
           guide:
-            "次のレバーで二人が同時に話します。3本止め、次のレバーで練習へ。",
+            "次のレバーで公園に入り、その次のレバーで二人が同時に話します。3本止め、次のレバーで練習へ。",
         },
         {
           id: "training-room",

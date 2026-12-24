@@ -17,8 +17,10 @@ import { boostPhase } from "../src/engine/boost.ts";
 import { initial } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { parkDisplay } from "../src/engine/park.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
+import { nextSceneCut, sceneStage } from "../src/scene-stage.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 
 const choices = highlights().flatMap((section) => section.scenes);
@@ -54,6 +56,8 @@ function queued(id: string) {
   assert.deepEqual(save.debug, prefs);
   return save;
 }
+// These enter the park first and keep their line for the lever after it.
+const twoGames = ["park-red", "park-duo"];
 await test("全候補が通常の詳細欄に収まり、予約・回転中・精算後に再読込しても1Gだけ消費する", () => {
   assert.equal(new Set(choices.map((c) => c.id)).size, choices.length);
   for (const { id, image, flag } of choices) {
@@ -64,8 +68,9 @@ await test("全候補が通常の詳細欄に収まり、予約・回転中・�
     assert(stopDebug(s, debug, 2));
     assert(needsSceneReset(s));
     const mid = restore(s, debug);
-    assert.equal(mid.debug.force, "");
-    assert.equal(mid.debug.details, undefined);
+    assert.equal(mid.debug.force, twoGames.includes(id) ? "park" : "");
+    assert.deepEqual(mid.debug, debug);
+    assert.equal(!!mid.debug.details, twoGames.includes(id));
     assert.equal(mid.s.coins, 497);
     finish(mid.s, mid.debug);
     const result = restore(mid.s, mid.debug);
@@ -75,15 +80,29 @@ await test("全候補が通常の詳細欄に収まり、予約・回転中・�
     assert.equal(result.s.totalIn, 3);
   }
 });
-await test("公園は最終G、特訓場は二人の会話を経て入場。3曲は2ビート目から最後の結果まで遊べる", () => {
+await test("公園は入った次の最終G、特訓場は二人の会話を経て入場。3曲は2ビート目から最後の結果まで遊べる", () => {
   for (const [id, tone] of [
     ["park-red", "red"],
     ["park-duo", "special"],
   ]) {
-    const { s, debug } = queued(id);
+    const first = queued(id);
+    assert(startDebug(first.s, first.debug, miss));
+    assert.equal(first.s.spin?.role, "miss");
+    assert.equal(parkDisplay(first.s)?.tone, "normal");
+    const { since } = first.s;
+    finish(first.s, first.debug);
+    // The reservation of the second lever survives a reload between the two.
+    const { s, debug } = restore(first.s, first.debug);
+    assert.equal(s.park?.left, 1);
+    const old = sceneStage(s);
     assert(startDebug(s, debug, miss));
-    assert.equal(s.spin?.park?.tone, tone);
+    assert.equal(debug.force, "");
+    assert.equal(debug.details, undefined);
+    assert.equal(parkDisplay(s)?.tone, tone);
     assert.equal(s.spin?.park?.left, 1);
+    assert.equal(s.since, since + 1);
+    // Neither the entrance nor its sound plays again under the line.
+    assert.equal(nextSceneCut(s, old, false, false), undefined);
     finish(s, debug);
     assert.equal(s.cue?.left, 8);
   }
