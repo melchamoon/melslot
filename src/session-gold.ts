@@ -16,5 +16,9 @@ export function playSessionGold(award: HTMLElement) {
     dot.style.animationDuration = 760 + t * 650 + "ms";
     gold.append(dot);
   }
+  let falling = gold.childElementCount;
+  gold.onanimationend = () => {
+    if (!--falling) gold.remove();
+  };
   award.append(gold);
 }

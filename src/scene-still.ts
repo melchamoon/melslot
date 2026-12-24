@@ -104,7 +104,15 @@ function freezeLetters(source: HTMLElement, photo: HTMLElement) {
   photo.append(letters);
 }
 
+// Words of a picture are copied. Its shapes would only leave empty boxes, and
+// one picture can hold hundreds of them.
+const wordless = (source: Element) =>
+  source instanceof SVGElement &&
+  !source.closest("text") &&
+  !source.querySelector("text");
+
 function freeze(source: Element): HTMLElement | undefined {
+  if (wordless(source) && !(source instanceof SVGSVGElement)) return undefined;
   const style = getComputedStyle(source);
   if (style.display === "none" || style.visibility === "hidden")
     return undefined;
@@ -140,10 +148,7 @@ function freeze(source: Element): HTMLElement | undefined {
   if (photo instanceof HTMLImageElement && source instanceof HTMLImageElement)
     photo.src = source.src;
   copyPaint(photo, style);
-  // Shapes leave nothing to see in a copy made of boxes, unlike words. One
-  // picture can hold hundreds of them.
-  if (source instanceof SVGSVGElement && !source.querySelector("text"))
-    return photo;
+  if (wordless(source)) return photo;
   // Result pictures and their shading occupy ::before. Omitting that
   // surface would uncover the previous scene during the exit dissolve.
   const lighting = source.matches("#backdrop, #failure, #awardArt");
