@@ -2,7 +2,7 @@
   "originalBonus": {
     "title": "最高のスリルを抱きしめて",
     "bpm": 155,
-    "duration": 180.819542,
+    "duration": 177.606531,
     "archive": "bonus.encore",
     "gain": 0.69
   },
@@ -16,14 +16,14 @@
   "singleBonus": {
     "title": "明日を照らそう",
     "bpm": 120,
-    "duration": 181.550958,
+    "duration": 178.573061,
     "archive": "bonus-single.encore",
     "gain": 0.69
   },
   "blueBonus": {
     "title": "空へ解き放て",
     "bpm": 155,
-    "duration": 182.047292,
+    "duration": 179.2,
     "archive": "bonus-blue.encore",
     "gain": 0.69
   },

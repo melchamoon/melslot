@@ -20,27 +20,27 @@ const variants = [
     archive: "bonus.encore",
     title: "最高のスリルを抱きしめて",
     bpm: 155,
-    duration: 180.819542,
-    size: 4347439,
-    hash: "779ceec63a21e8aec953b9da456008b94310cb76d2a05d0744468d9a9e20227a",
+    duration: 177.606531,
+    size: 4262557,
+    hash: "6a8327dff6df6e770a4b4bd647403493403e063670ff4ddb78dbb17198ce98c9",
   },
   {
     mode: "singleBonus",
     archive: "bonus-single.encore",
     title: "明日を照らそう",
     bpm: 120,
-    duration: 181.550958,
-    size: 4364993,
-    hash: "d196dfb8d8c96efa1afc5e159d247cae1416efc278465aad176c885c99bd6e2d",
+    duration: 178.573061,
+    size: 4285753,
+    hash: "87bdded6337580ed8d183b685c203b5db973d1117e3d6e8cfd7825172a696865",
   },
   {
     mode: "blueBonus",
     archive: "bonus-blue.encore",
     title: "空へ解き放て",
     bpm: 155,
-    duration: 182.047292,
-    size: 4376905,
-    hash: "ad2a981054fac9d9f98f4ed3ded230ad9fa2a39db7f834076a2905f4b35f8beb",
+    duration: 179.2,
+    size: 4300800,
+    hash: "dce985ff89ed7cae761f692ea064ea7b2ccbc3a25d8af112b2dd1f32a60178b4",
   },
   {
     mode: "driveBonus",
@@ -74,7 +74,7 @@ await test("5曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テン
   assert.equal(bonusRate, 44100);
   assert.equal(bonusTracks.originalBonus.bpm, 155);
   assert.equal(bonusTracks.originalBonus.title, "最高のスリルを抱きしめて");
-  assert.equal(bonusTracks.originalBonus.duration, 180.819542);
+  assert.equal(bonusTracks.originalBonus.duration, 177.606531);
   assert.equal(Object.keys(bonusTracks).length, variants.length);
   for (const { mode, title, bpm, duration, size, hash, archive } of variants) {
     assert.ok(isBonusMusic(mode));

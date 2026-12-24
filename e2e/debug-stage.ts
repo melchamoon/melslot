@@ -61,7 +61,7 @@ export async function delayedStage(page: Page, path: (typeof waits)[number]) {
       apply(fn, ctx: OfflineAudioContext, args: [ArrayBuffer]) {
         const loaded: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
         return loaded.then(async (buffer) => {
-          if (buffer.duration <= 180) return buffer;
+          if (buffer.duration <= 100) return buffer;
           record.decoding = true;
           if (hold)
             await new Promise<void>((resolve) => {
@@ -85,7 +85,7 @@ export async function delayedStage(page: Page, path: (typeof waits)[number]) {
     const sources = AudioBufferSourceNode.prototype;
     sources.start = new Proxy(Reflect.get(sources, "start"), {
       apply(fn, node: AudioBufferSourceNode, args: number[]) {
-        if (node.loop && node.loopEnd > 180) {
+        if (node.loop && node.loopEnd > 100) {
           const film =
             document.querySelector<HTMLVideoElement>(".lcd > video")!;
           const latency =

@@ -439,9 +439,12 @@ function playLoop(
   const { from, downbeat, again } = openingOf(mode);
   const now = current + Math.max(0, from - position);
   const offset = Math.max(from, position);
-  // STAR MINE and the challenges open on a beat of their own instead of
-  // fading in. The drums under the guitar's fill strike 3 ms after the lever.
-  const booked = mode === "starMine" || now > current ? 0.01 : 0.12;
+  // STAR MINE, the bonus songs and the challenges open on a beat of their
+  // own instead of fading in. DUAL DRIVE keeps its fade. The drums under the
+  // guitar's fill strike 3 ms after the lever.
+  const opens =
+    mode === "starMine" || (isBonusMusic(mode) && mode !== "driveBonus");
+  const booked = opens || now > current ? 0.01 : 0.12;
   const attack = downbeat ? 0.003 : booked;
   fadeLoop();
   channel = ctx.createGain();
