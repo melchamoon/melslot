@@ -331,13 +331,13 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
   const shots = page.locator("#backdrop .prologue-scene");
   const art = shots.last();
   const lcd = page.locator(".lcd");
-  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveAttribute("data-cut", "cheers");
   await expect(art).toHaveCSS("animation-name", "karaoke-pan, none");
   await expect(art).toHaveCSS("animation-duration", "12s, 0.7s");
   await expect(page.locator("#backdrop video")).toHaveCount(0);
   await page.evaluate(async () => {
     await Promise.all(
-      ["tambourine", "ice-cream"].map((cut) => {
+      ["sing", "leave"].map((cut) => {
         const image = new Image();
         image.src = "./assets/prologue-" + cut + ".jpg";
         return image.decode();
@@ -345,11 +345,11 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
     );
   });
   await page.clock.runFor(11_999);
-  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveAttribute("data-cut", "cheers");
   await page.click("#menu");
   await expect(art).toHaveCSS("animation-play-state", "paused");
   await page.clock.runFor(5000);
-  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveAttribute("data-cut", "cheers");
   // The close event resumes the cut timer after the button's click.
   const closeMenu = () =>
     page.locator("#ok").evaluate(
@@ -363,9 +363,9 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
     );
   await closeMenu();
   for (const [cut, time] of [
-    ["tambourine", 1],
-    ["ice-cream", 12_000],
-    ["sing", 12_000],
+    ["sing", 1],
+    ["leave", 12_000],
+    ["cheers", 12_000],
   ] as const) {
     await page.clock.runFor(time);
     await expect(art).toHaveAttribute("data-cut", cut);
@@ -425,10 +425,10 @@ test("連続で当選したプロローグもBONUS STARTから1枚目を12秒表
   };
 
   await startPrologue();
-  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveAttribute("data-cut", "cheers");
   await page.evaluate(async () => {
     await Promise.all(
-      ["tambourine", "ice-cream"].map((cut) => {
+      ["sing", "leave"].map((cut) => {
         const image = new Image();
         image.src = "./assets/prologue-" + cut + ".jpg";
         return image.decode();
@@ -436,15 +436,15 @@ test("連続で当選したプロローグもBONUS STARTから1枚目を12秒表
     );
   });
   await page.clock.runFor(18_000);
-  await expect(art).toHaveAttribute("data-cut", "tambourine");
+  await expect(art).toHaveAttribute("data-cut", "sing");
   await stopAll();
 
   await startPrologue();
-  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveAttribute("data-cut", "cheers");
   await page.clock.runFor(11_999);
-  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveAttribute("data-cut", "cheers");
   await page.clock.runFor(1);
-  await expect(art).toHaveAttribute("data-cut", "tambourine");
+  await expect(art).toHaveAttribute("data-cut", "sing");
   await page.clock.runFor(12_000);
-  await expect(art).toHaveAttribute("data-cut", "ice-cream");
+  await expect(art).toHaveAttribute("data-cut", "leave");
 });

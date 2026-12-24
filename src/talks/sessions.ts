@@ -39,6 +39,9 @@ final-riff | N:focus この音を、最後に置く。 | = | M:focus 私が受�
 
 export const opening = `
 turn | M 次、ナギの番ね！ | = | N その前にひと口！
+toast | M:joy ライブ決定に、かんぱーい！ | = | N:laugh かんぱい。もう三回目だよ。
+sash | N:doubt そのたすき、いつ作ったの？ | = | M:smug 決まる前から、あった！
+last-one | N 本番前に、声からさないでね。 | = | M:shy あと一曲！　あと一曲だけ！
 live-soon | N ライブ、楽しみだね。 | = | M うん。早く二人で立ちたいね。
 lyrics | N める、いま歌詞飛んだ？ | = | M へへ、ハミングで乗り切る！
 chorus | M サビ、いっしょに歌お！ | = | N いいよ。私が下を歌うね。

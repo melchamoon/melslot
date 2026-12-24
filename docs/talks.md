@@ -16,7 +16,7 @@
 | 秘密の特訓場（通常・レア小役）         | `studio`・`studio.rare`       | 37・16            |
 | 練習・楽曲チャレンジ                   | `practice.*`・`song.*`        | 32・18            |
 | セッション・超セッション・熱い役の返事 | `session`・`unison`・`breaks` | 13・7・10         |
-| プロローグBONUS                        | `opening`                     | 21                |
+| プロローグBONUS                        | `opening`                     | 24                |
 | ライブRUSHの掛け合いの差し替え         | `live`                        | 5                 |
 
 場所のIDは[日常の場所](/docs/after-school.md#日常の滞在と会話)と共通。夜の公園、和楽器セッション、
