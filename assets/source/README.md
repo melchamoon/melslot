@@ -73,10 +73,10 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 130 点
+## 効果音 136 点
 
 `assets/source/se/` のうち 117 点を `assets/cabinet.sfx` の 117 音に収めます。
-旧確定音と未採用の 13 点はパックへ収録せず、そのまま保管します。
+旧確定音と未採用の 19 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -95,34 +95,40 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ### PSV08
 
-| 現在のファイル名  | 元のファイル名                    | 用途                 |
-| ----------------- | --------------------------------- | -------------------- |
-| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着              |
-| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）       |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カット        |
-| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）       |
-| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始      |
-| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）       |
-| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転           |
-| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い、当選の見出し |
+| 現在のファイル名  | 元のファイル名                    | 用途                         |
+| ----------------- | --------------------------------- | ---------------------------- |
+| `build-up.wav`    | `PSV08_001_上昇音.wav`            | 使用場面なし（パックに収録） |
+| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）               |
+| `hot-impact.wav`  | `PSV08_003_激熱インパクト.wav`    | 未採用（保管）               |
+| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カット                |
+| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）               |
+| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始              |
+| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）               |
+| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転                   |
+| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い、当選の見出し         |
 
 ### 従来の効果音
 
-| 現在のファイル名          | 元のファイル名           | 用途                 |
-| ------------------------- | ------------------------ | -------------------- |
-| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止           |
-| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定         |
-| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | セッション柄揃い     |
-| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始         |
-| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転      |
-| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック         |
-| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始         |
-| `dialogue.mp3`            | `get.mp3`                | セリフの表示         |
-| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了         |
-| `session-accent.mp3`      | `power_up2.mp3`          | 弱セッション目の入賞 |
-| `failure.mp3`             | `しょげる.mp3`           | 失敗画面             |
-| `practice-red.mp3`        | `hanatsu (1).mp3`        | 未採用（保管）       |
-| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）     |
+| 現在のファイル名          | 元のファイル名               | 用途                 |
+| ------------------------- | ---------------------------- | -------------------- |
+| `bet-press.wav`           | `PSV09_001_BET音.wav`        | 未採用（保管）       |
+| `reel-start.wav`          | `PSV09_002_リール始動音.wav` | 未採用（保管）       |
+| `reel-stop.wav`           | `PSV09_003_停止音.wav`       | リール停止           |
+| `replay-chime.wav`        | `PSV09_004_リプレイ.wav`     | 未採用（保管）       |
+| `bell-chime.wav`          | `PSV09_005_ベル.wav`         | 未採用（保管）       |
+| `jackpot.wav`             | `PSV09_006_大当り.wav`       | ボーナス確定         |
+| `chance-notice.wav`       | `PSV09_007_チャンス.wav`     | 未採用（保管）       |
+| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav`     | セッション柄揃い     |
+| `st-entry.wav`            | `PSV09_009_ST.wav`           | 各 ST の開始         |
+| `drive-blackout.wav`      | `freeze01_2.wav`             | DUAL DRIVE 暗転      |
+| `reel-lock.wav`           | `freeze01_1.wav`             | リールロック         |
+| `reel-reverse.wav`        | `sakibare_01.wav`            | 逆回転の開始         |
+| `dialogue.mp3`            | `get.mp3`                    | セリフの表示         |
+| `bonus-result.mp3`        | `j_22.mp3`                   | ボーナス終了         |
+| `session-accent.mp3`      | `power_up2.mp3`              | 弱セッション目の入賞 |
+| `failure.mp3`             | `しょげる.mp3`               | 失敗画面             |
+| `practice-red.mp3`        | `hanatsu (1).mp3`            | 未採用（保管）       |
+| `bonus-notice-unused.mp3` | `j_24.mp3`                   | 旧確定音（保管）     |
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
