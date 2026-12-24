@@ -262,6 +262,7 @@ CI の Chrome では上の試験も通ります。
 見た目を確かめるだけなら `e2e/` に使い捨ての試験を置かず、[場面の撮影](/tools/scene-shot.ts)を使います。
 手順を書いた TypeScript を作業場所の外に置き、`npm run shot -- <手順.ts> --out <出力先>` で実行します。
 開発サーバーを空きポートで起動して Chrome で開き、撮った PNG のパスを出力します。
+`--browser firefox` か `--browser webkit` を付けると、同じ場面をそのブラウザで撮って見比べられます。
 
 ```ts
 export default async (t) => {

@@ -37,7 +37,9 @@ export interface Shot {
   mark(name: string): void;
 }
 
-const usage = "usage: npm run shot -- <scenario.ts> [--out dir] [--video]";
+const usage =
+  "usage: npm run shot -- <scenario.ts> [--out dir] [--video] " +
+  "[--browser chrome|firefox|webkit]";
 const args = process.argv.slice(2);
 const scenario = args.find((a) => !a.startsWith("--"));
 if (!scenario) throw Error(usage);
@@ -48,6 +50,12 @@ const out = resolve(
 );
 mkdirSync(out, { recursive: true });
 const video = flag("--video");
+const browserIndex = args.indexOf("--browser");
+const wanted = browserIndex >= 0 ? args[browserIndex + 1] : "chrome";
+const browserName = (["chrome", "firefox", "webkit"] as const).find(
+  (name) => name === wanted,
+);
+if (!browserName) throw Error(usage);
 
 const server = await createServer({
   logLevel: "error",
@@ -58,7 +66,7 @@ const address = server.httpServer?.address();
 if (!address || typeof address === "string") throw Error("No server port");
 const { port } = address;
 const url = `http://127.0.0.1:${port}/`;
-const browser = await openCamera();
+const browser = await openCamera(true, browserName);
 const viewport = { width: 390, height: 844 };
 const context = await browser.newContext({
   viewport,
