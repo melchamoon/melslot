@@ -489,12 +489,15 @@ for (const flag of ["strong", "replay"] as const) {
               .filter((el) => {
                 const range = document.createRange();
                 range.selectNodeContents(el);
-                const r = range.getBoundingClientRect();
+                const words = range.getBoundingClientRect();
+                // The height of the words is that of the font, which reaches
+                // past the ink and differs between browsers.
+                const line = el.getBoundingClientRect();
                 return (
-                  r.left < lcd.left ||
-                  r.right > lcd.right ||
-                  r.top < lcd.top ||
-                  r.bottom > lcd.bottom
+                  words.left < lcd.left ||
+                  words.right > lcd.right ||
+                  line.top < lcd.top ||
+                  line.bottom > lcd.bottom
                 );
               })
               .map((el) => el.textContent);

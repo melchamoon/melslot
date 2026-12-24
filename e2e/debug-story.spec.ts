@@ -406,14 +406,24 @@ for (const [move, line, gold] of [
     expect(
       await shout.evaluate((el) => {
         const box = el.getBoundingClientRect();
+        // Only Firefox counts the stroke in the client rect of a letter.
         return Array.from(el.querySelectorAll("text")).every((c) => {
-          const rect = c.getBoundingClientRect();
-          return (
-            rect.left >= box.left &&
-            rect.right <= box.right &&
-            rect.top >= box.top &&
-            rect.bottom <= box.bottom
-          );
+          const { x, y, width, height } = c.getBBox();
+          const matrix = c.getScreenCTM()!;
+          return [
+            [x, y],
+            [x + width, y],
+            [x, y + height],
+            [x + width, y + height],
+          ].every(([px, py]) => {
+            const corner = new DOMPoint(px, py).matrixTransform(matrix);
+            return (
+              corner.x >= box.left &&
+              corner.x <= box.right &&
+              corner.y >= box.top &&
+              corner.y <= box.bottom
+            );
+          });
         });
       }),
     ).toBe(true);

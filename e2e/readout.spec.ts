@@ -149,6 +149,8 @@ function collisions(lcd: HTMLElement) {
     return [{ name, el, rect: el.getBoundingClientRect() }];
   });
   const issues: string[] = [];
+  // Firefox can place two touching edges a hair apart.
+  const touch = 0.01;
   for (const [i, { name, el, rect: a }] of visible.entries()) {
     if (
       a.left < frame.left - 1 ||
@@ -167,7 +169,12 @@ function collisions(lcd: HTMLElement) {
     )
       issues.push(name + " outside header");
     for (const { name: other, rect: b } of visible.slice(i + 1)) {
-      if (a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y)
+      if (
+        a.x < b.right - touch &&
+        a.right > b.x + touch &&
+        a.y < b.bottom - touch &&
+        a.bottom > b.y + touch
+      )
         issues.push(name + " overlaps " + other);
     }
   }
@@ -545,14 +552,23 @@ test("全役VとW点灯はボーナス・STで同じ意匠になり、隣の図�
     const overlaps = await row.evaluate((node) => {
       const frame = node.closest(".lcd")!.getBoundingClientRect();
       const meter = document.querySelector("#points")!.getBoundingClientRect();
+      // Only Firefox counts the stroke in the client rect of a shape.
+      const outline = (el: Element) => {
+        if (!(el instanceof SVGGraphicsElement))
+          return el.getBoundingClientRect();
+        const box = el.getBBox();
+        const matrix = el.getScreenCTM()!;
+        const from = new DOMPoint(box.x, box.y).matrixTransform(matrix);
+        const to = new DOMPoint(
+          box.x + box.width,
+          box.y + box.height,
+        ).matrixTransform(matrix);
+        return { left: from.x, right: to.x, bottom: to.y };
+      };
       const lamps = [...node.children];
       return lamps.slice(0, -1).map((lamp, i) => {
-        const shield = lamp
-          .querySelector(".gift-shield path")!
-          .getBoundingClientRect();
-        const next = lamps[i + 1]
-          .querySelector("img, .gift-face g")!
-          .getBoundingClientRect();
+        const shield = outline(lamp.querySelector(".gift-shield path")!);
+        const next = outline(lamps[i + 1].querySelector("img, .gift-face g")!);
         return (
           shield.bottom > frame.bottom ||
           shield.right > meter.left ||

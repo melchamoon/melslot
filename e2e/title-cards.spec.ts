@@ -157,17 +157,26 @@ function written() {
   words.style.transform = "none";
   const letters = [];
   const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const text = walker.currentNode;
+  const texts: Text[] = [];
+  while (walker.nextNode())
+    if (walker.currentNode instanceof Text) texts.push(walker.currentNode);
+  for (const text of texts) {
     const size = parseFloat(getComputedStyle(text.parentElement!).fontSize);
-    for (let i = 0; i < text.textContent!.length; i++) {
-      const range = document.createRange();
-      range.setStart(text, i);
-      range.setEnd(text, i + 1);
-      const { left, width } = range.getBoundingClientRect();
-      const box = { left: left - lcd.left, width, size };
-      letters.push(box);
+    // WebKit widens the box of a range to whole pixels, so give each letter a
+    // box of its own.
+    const boxes = Array.from(text.data, (letter) => {
+      const box = document.createElement("i");
+      box.style.cssText = "display: inline-block; font-style: inherit";
+      box.textContent = letter;
+      return box;
+    });
+    text.replaceWith(...boxes);
+    for (const box of boxes) {
+      const { left, width } = box.getBoundingClientRect();
+      letters.push({ left: left - lcd.left, width, size });
     }
+    boxes[0].before(text);
+    for (const box of boxes) box.remove();
   }
   const foot = document.createElement("i");
   foot.style.display = "inline-block";

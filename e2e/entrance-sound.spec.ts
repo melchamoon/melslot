@@ -133,8 +133,10 @@ for (const [track, cue] of [
     expect(entrance).toHaveLength(1);
     const { from, downbeat, again } = openingOf(songTracks[track]);
     // The guitar's recording already runs under the fill, so it may join late.
+    // How late depends on how coarsely the browser moves its audio clock. The
+    // beat it lands on, below, does not.
     expect(song.offset).toBeGreaterThanOrEqual(from);
-    expect(song.offset).toBeLessThan(from + 0.02);
+    expect(song.offset).toBeLessThan(from + 0.1);
     expect(song.again).toBe(again);
     const landing = song.at - song.offset + downbeat;
     expect(landing - entrance[0].at).toBeCloseTo(pickups[songTracks[track]], 3);

@@ -200,6 +200,15 @@ CI ではこの計測結果の表示・保存を省きます。
 
 `src/titles/` を変えたら、GPU のある手元の環境で描いた文字を調べる試験を実行し、動きは[演出の撮影](/docs/testing.md#演出を撮って確かめる)で確かめます。
 
+## 位置と寸法をブラウザ間で比べる
+
+Firefox と WebKit は、同じ見た目でも Chrome と違う値を返すことがあります。
+
+- WebKit の `Range.getBoundingClientRect` は整数に広げた枠を返します。1文字ずつの位置は、文字を `inline-block` の要素に入れて測ります。
+- 文字の `Range` の高さは書体の行の高さで、ブラウザごとに違います。はみ出しの上下は要素の枠で調べます。
+- Firefox の SVG の `getBoundingClientRect` は線の太さを含みます。形だけを比べるときは `getBBox` を `getScreenCTM` で変換します。
+- 変形した要素の枠は小数第2位で食い違うので、`toEqual` ではなく `toBeCloseTo` で比べます。
+
 ## ゾーンを予約して検査する
 
 デバッグメニューで ST やボーナスを押すと、当選までの1Gを飛ばして移動します。
@@ -240,8 +249,6 @@ CI ではこの計測結果の表示・保存を省きます。
 | `light-guide-render.spec.ts` | macOS の手元の Chrome | 顔の線の量が 3.502 になり `toBeLessThan(3.5)` を外れる（5件） |
 | `guide-lamps.spec.ts`        | macOS の手元の Chrome | 同じ理由で外れる（3件）                                       |
 | `layout.spec.ts`             | macOS の手元の Chrome | メニューの2文字が同梱書体になく、端末の書体で描かれる（1件）  |
-| `debug-panel.spec.ts`        | WebKit                | 条件の画面を閉じたあと、開いたボタンに焦点が戻らない（2件）   |
-| `readout.spec.ts`            | Firefox               | ポイントの数字とギフトの絵の領域が重なる（3件）               |
 
 CI の Chrome では上の試験も通ります。
 
