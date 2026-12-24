@@ -170,7 +170,8 @@ export function prepareStill(
       !picture.closest("[data-calm]") &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const changed = picture.src !== photo.src;
-    const lens = getComputedStyle(picture).transform;
+    // Reading the lens lays out the whole page, so only read it to use it.
+    const lens = changed ? "" : getComputedStyle(picture).transform;
     if (
       animate &&
       !flashCut &&
@@ -190,7 +191,7 @@ export function prepareStill(
             : (priorSize ?? "cover");
       } else {
         before.style.backgroundImage = 'url("' + picture.src + '")';
-        before.style.transform = lens;
+        before.style.transform = getComputedStyle(picture).transform;
       }
       picture.after(before);
       old = before;

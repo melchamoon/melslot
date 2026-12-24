@@ -140,6 +140,10 @@ function freeze(source: Element): HTMLElement | undefined {
   if (photo instanceof HTMLImageElement && source instanceof HTMLImageElement)
     photo.src = source.src;
   copyPaint(photo, style);
+  // Shapes leave nothing to see in a copy made of boxes, unlike words. One
+  // picture can hold hundreds of them.
+  if (source instanceof SVGSVGElement && !source.querySelector("text"))
+    return photo;
   // Result pictures and their shading occupy ::before. Omitting that
   // surface would uncover the previous scene during the exit dissolve.
   const lighting = source.matches("#backdrop, #failure, #awardArt");
