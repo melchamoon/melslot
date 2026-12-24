@@ -1,9 +1,10 @@
 .PHONY: run audio-report introduction-movie
 
-# 依存関係と非公開音源をそろえてから開発サーバーを起動する
+# 依存関係と非公開音源をそろえてから開発サーバーを起動する。
+# 起動中に private-assets.sha が変わったら、サーバーが音源を復元する
 run: node_modules/.package-lock.json
 	python3 tools/private-assets.py
-	npm run dev
+	MELSLOT_AUDIO_PIN="$$(cat private-assets.sha)" npm run dev
 
 introduction-movie: node_modules/.package-lock.json
 	node tools/introduction/run.ts

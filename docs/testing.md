@@ -15,7 +15,7 @@ npm run e2e -- e2e/award-view.spec.ts e2e/drive-sound.spec.ts --project=chrome
 ## 非公開音源の準備
 
 アクセス権がある場合は、ゲーム本体の main の作業ツリーと同じ親ディレクトリに `melslot-private-assets` を clone します。
-`make run` と `make audio-report` は実行のたびに音源を復元します。それ以外の方法で起動・ビルドする場合は、
+`make run` と `make audio-report` は実行のたびに音源を復元します。`make run` は起動中に `private-assets.sha` が変わったときも復元します。それ以外の方法で起動・ビルドする場合は、
 本体の各 worktree で、初回と `private-assets.sha` の変更時に次のコマンドを実行します。
 
 ```sh

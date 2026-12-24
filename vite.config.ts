@@ -1,6 +1,7 @@
 import { cpSync, existsSync } from "node:fs";
 import { relative } from "node:path";
 import { defineConfig, resolveConfig, type Plugin } from "vite";
+import { liveAudio } from "./tools/live-audio.ts";
 import { publishable } from "./tools/public-files.ts";
 
 // A custom fs.deny replaces Vite's list. Keep its full, version-specific
@@ -50,7 +51,7 @@ export default defineConfig(async ({ command, mode }) => ({
     },
   },
   build: { copyPublicDir: false },
-  plugins: [copyPublic],
+  plugins: [copyPublic, liveAudio()],
   define: {
     SLOT_LOCAL_DEBUG:
       process.env.VERCEL !== "1" &&
