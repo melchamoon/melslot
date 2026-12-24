@@ -77,14 +77,20 @@ float outline(vec2 p) {
 float broad(vec2 p) {
   return texture(uFar, p / 1.6 + 0.5).g;
 }
-float slab(vec3 p) {
-  float a = outline(p.xy) - uSlab.x;
-  float b = max(p.z - uSlab.y, uSlab.z - p.z);
-  vec2 corner = max(vec2(a, b) + uSlab.w, 0.0);
+/** How far a point lies outside the walls and outside the front and back. */
+vec2 sides(vec3 p) {
+  return vec2(outline(p.xy) - uSlab.x, max(p.z - uSlab.y, uSlab.z - p.z));
+}
+float slab(vec3 p, vec2 beyond) {
+  float a = beyond.x, b = beyond.y;
+  vec2 corner = max(beyond + uSlab.w, 0.0);
   float soft = length(corner) + min(max(a, b) + uSlab.w, 0.0) - uSlab.w;
   float cut = max(max(a, b), (a + b + uSlab.w) * 0.70710678);
   float metal = mix(soft, cut, uChamfer);
   return uCut.w > 0.0 ? max(metal, dot(p.xy, uCut.xy) - uCut.z) : metal;
+}
+float slab(vec3 p) {
+  return slab(p, sides(p));
 }
 vec3 normalAt(vec3 p, float e) {
   vec2 k = vec2(1, -1) * e;
@@ -137,15 +143,22 @@ void main() {
   if (leave < max(enter, 0.0)) discard;
 
   // March to the surface. The closest miss in pixels gives a soft edge.
+  // The ray nears the walls only as fast as it moves sideways, and the front
+  // only as fast as it moves inwards. That allows far longer steps than the
+  // distance does, up to where the soft edge begins.
+  vec2 pace = 1.0 / max(vec2(length(ray.xy), abs(ray.z)), 1e-4);
   float t = max(enter, 0.0), miss = 1e3, closest = t;
   for (int i = 0; i < 64 && t <= leave; i++) {
-    float gap = slab(uEye + ray * t), pixel = uPixel * t;
+    vec3 p = uEye + ray * t;
+    vec2 beyond = sides(p);
+    float gap = slab(p, beyond), pixel = uPixel * t;
     if (gap / pixel < miss) {
       miss = gap / pixel;
       closest = t;
     }
     if (miss < 0.3) break;
-    t += max(gap, pixel * 0.25);
+    vec2 clear = (beyond - pixel * 1.3) * pace;
+    t += max(max(gap, pixel * 0.25), max(clear.x, clear.y));
   }
   float cover = miss < 0.3 ? 1.0 : clamp(1.15 - miss, 0.0, 1.0);
   if (cover <= 0.004) discard;
@@ -153,7 +166,11 @@ void main() {
   vec3 p = uEye + ray * closest;
   float pixel = uPixel * closest;
   // Over coarse pixels a narrow probe makes the thin bevels glitter.
-  vec3 n = normalAt(p, max(0.0045, pixel * 1.6 - 0.0055));
+  float probe = max(0.0045, pixel * 1.6 - 0.0055);
+  float wall = outline(p.xy) - uSlab.x + uSlab.w;
+  // The flat front between the bevels needs no probing.
+  bool front = uCut.w == 0.0 && wall < -3.0 * probe && p.z > uSlab.y - probe;
+  vec3 n = front ? vec3(0, 0, 1) : normalAt(p, probe);
   float side = 1.0 - smoothstep(0.10, 0.5, abs(n.z));
   if (side > 0.0 && uCut.w == 0.0) {
     vec2 e = vec2(0.012, 0.0);
@@ -180,7 +197,7 @@ void main() {
   light = mix(0.55, light, uPolish.x);
   float depth = clamp((p.z - uSlab.z) / max(uSlab.y - uSlab.z, 0.01), 0.0, 1.0);
   light *= mix(1.0, 0.30 + 0.62 * depth, side);
-  float rim = abs(outline(p.xy) - uSlab.x + uSlab.w + 0.004);
+  float rim = abs(wall + 0.004);
   light += uPolish.w * face * (1.0 - smoothstep(pixel * 0.6, pixel * 0.6 + 0.012, rim));
   float away = (dot(at, vec2(0.94, 0.34)) - uSweep.x) / uSweep.y;
   float passing = exp(-away * away) * uSweep.z;
