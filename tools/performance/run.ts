@@ -20,6 +20,7 @@ import {
 } from "./capture.ts";
 import { markdown, type Report } from "./report.ts";
 import { scenes, type Scene } from "./scenes.ts";
+import { restoreLines } from "./source-lines.ts";
 
 // Plays scenes at the pace of the phone and reports where frames are lost.
 // See docs/performance.md.
@@ -91,6 +92,10 @@ async function measure(out: string): Promise<Report> {
       try {
         const { rate } = machine.cpu;
         const timing = await recordTiming(browser, scene, { url, rate });
+        await restoreLines(timing.events, async (path) => {
+          const map = (await server.transformRequest(path))?.map;
+          return map && "version" in map ? JSON.stringify(map) : undefined;
+        });
         const layers = values.layers
           ? await recordLayers(browser, scene, { url, pictures: out })
           : undefined;

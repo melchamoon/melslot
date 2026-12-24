@@ -9,6 +9,7 @@ import {
 import { calibrate, phone, phoneTime } from "../tools/performance/device.ts";
 import { assembly } from "../tools/performance/layers.ts";
 import { scenes } from "../tools/performance/scenes.ts";
+import { restoreLines } from "../tools/performance/source-lines.ts";
 import {
   causes,
   parts,
@@ -140,6 +141,31 @@ await test("処理の原因に、実行していたゲームの関数名を付�
       ["レイアウト ← " + source, 3],
       [source, 2],
     ],
+  );
+});
+
+await test("関数の行を、型を除く前のコードの行に戻す", async () => {
+  const frame = (url: string) => ({ url, lineNumber: 0, columnNumber: 0 });
+  const nodes = ["/src/view.ts?t=1", "/a.js"].map((path) => ({
+    callFrame: frame("http://127.0.0.1" + path),
+  }));
+  const chunk = event("ProfileChunk", 0, undefined, {
+    data: { cpuProfile: { nodes } },
+  });
+  await restoreLines([chunk], (path) =>
+    Promise.resolve(
+      // The first line of the output came from the fifth line.
+      JSON.stringify({
+        version: 3,
+        sources: [path],
+        names: [],
+        mappings: "AAIA",
+      }),
+    ),
+  );
+  assert.deepEqual(
+    nodes.map(({ callFrame }) => callFrame.lineNumber),
+    [4, 0],
   );
 });
 
