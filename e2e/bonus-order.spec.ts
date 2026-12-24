@@ -237,6 +237,67 @@ test("押し間違いと再読込でも残った数字を振り直さず、次�
   await expect(page.locator("#pay")).toHaveText("1");
 });
 
+// What each cell shows: "lit" with its own lamp, or the part of its light left.
+const reelLight = (page: Page) =>
+  page.locator("#reels > .reel").evaluateAll((reels) =>
+    reels.map((reel) => {
+      const part = (el: Element) =>
+        Number(
+          /brightness\(([\d.]+)\)/.exec(getComputedStyle(el).filter)?.[1] ?? 1,
+        );
+      const found: Record<string, unknown> = {};
+      for (const cell of reel.querySelectorAll<HTMLElement>(".cell")) {
+        const { backgroundImage, filter } = getComputedStyle(cell);
+        const lamp = backgroundImage !== "none" && filter === "none";
+        const light = part(cell) * part(cell.parentElement!);
+        found[cell.dataset.symbol!] = lamp ? "lamp" : light;
+      }
+      return found;
+    }),
+  );
+
+for (const [seven, id, draw] of [
+  ["red", "0", 0.58],
+  ["blue", "3", 0.4],
+] as const) {
+  test(`狙う7（${seven}）だけを灯し、ほかの図柄は3本とも止まるまで半分の明るさに保つ`, async ({
+    page,
+  }) => {
+    const s = initial();
+    enterBonus(s, "bonus");
+    play(s, "common");
+    expect(start(s, "bell", () => draw)).toBe(true);
+    const order = s.spin!.nav!;
+    expect(s.spin!.answer!.seven).toBe(seven);
+    await resume(page, s);
+    const check = async () => {
+      for (const [i, cells] of (await reelLight(page)).entries())
+        for (const [symbol, light] of Object.entries(cells))
+          expect([i, symbol, light]).toEqual([
+            i,
+            symbol,
+            i === order[0] && symbol === id ? "lamp" : 0.5,
+          ]);
+    };
+    await check();
+    await page.keyboard.press(String(order[0] + 1));
+    await check();
+    await page.reload();
+    await expect(page.locator(".stops button:enabled")).toHaveCount(2);
+    await check();
+    await page.keyboard.press(String(order[1] + 1));
+    await check();
+    await page.keyboard.press(String(order[2] + 1));
+    await expect(page.locator(".reel[data-aim]")).toHaveCount(0);
+    // A bell without the navigation leaves the reels in their usual light.
+    await forceNext(page, "common");
+    await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const cells of await reelLight(page))
+      expect(new Set(Object.values(cells))).toEqual(new Set([1]));
+  });
+}
+
 test("ボーナス中の押し順ベルはナビを出し、共通ベルでは出さない", async ({
   page,
 }) => {

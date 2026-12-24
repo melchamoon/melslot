@@ -37,6 +37,48 @@
     transform: translateY(0);
   }
 }
+/* The seven to aim at stays sharp and in full light, with a lamp of its own
+   colour behind it. Every other symbol on the three reels is at half light. */
+.reel[data-aim="rest"] .strip {
+  filter: brightness(0.5);
+}
+.reel[data-aim="rest"].spinning .strip {
+  filter: blur(0.17cqw) brightness(0.5);
+}
+.reel:is([data-aim="red"], [data-aim="blue"]) {
+  & .strip {
+    filter: none;
+  }
+  & .cell {
+    filter: brightness(0.5);
+  }
+  &.spinning .cell {
+    filter: blur(0.17cqw) brightness(0.5);
+  }
+  &[data-aim="red"] .cell[data-symbol="0"],
+  &[data-aim="blue"] .cell[data-symbol="3"] {
+    z-index: 1;
+    overflow: visible;
+    filter: none;
+    background: radial-gradient(
+      ellipse,
+      var(--core),
+      var(--lamp) 62%,
+      transparent 104%
+    );
+    box-shadow: 0 0 2.2cqw 0.5cqw var(--halo);
+  }
+}
+.reel[data-aim="red"] {
+  --core: #ffd9a8;
+  --lamp: #c21a12;
+  --halo: #ff3a2a8c;
+}
+.reel[data-aim="blue"] {
+  --core: #d6f4ff;
+  --lamp: #1157c4;
+  --halo: #1f8dff8c;
+}
 .frame[data-reveal="release"] .reel {
   animation: lampReturn 0.13s ease-out;
 }

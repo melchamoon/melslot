@@ -157,6 +157,13 @@ export function resetReelEffects(reel: HTMLElement) {
     .find((animation) => animation.id === "reel-landing")
     ?.cancel();
 }
+// The game that asks for a seven dims every other symbol from the lever until
+// the last stop. The light never changes while a reel can still be stopped.
+function aimLight(s: GameState, i: number) {
+  const { nav, answer } = s.spin ?? {};
+  if (!nav || !answer) return undefined;
+  return nav[0] === i ? answer.seven : "rest";
+}
 export function drawReel(
   s: GameState,
   el: Reel,
@@ -173,6 +180,9 @@ export function drawReel(
     landing?: ReelStop;
   },
 ) {
+  const aim = aimLight(s, i);
+  if (aim) el.dataset.aim = aim;
+  else delete el.dataset.aim;
   const pos = s.positions[i];
   const id = running ? "spin:" + pos : String(pos);
   if (el.dataset.id !== id) {
