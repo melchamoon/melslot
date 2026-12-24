@@ -243,9 +243,9 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面                 |
 | `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                               |
 | `hot-dialogue.mp3`        | `talkred_a.wav`    | 赤文字のセリフ                                 |
-| `session-stop-one.mp3`    | `cz_stop1.wav`     | セッションの第1停止                            |
-| `session-stop-two.mp3`    | `cz_stop2.wav`     | セッションの第2停止                            |
-| `session-stop-three.mp3`  | `cz_stop3.wav`     | セッションの第3停止                            |
+| `session-stop-one.mp3`    | `cz-stop_a0.wav`   | セッションの第1停止                            |
+| `session-stop-two.mp3`    | `cz-stop_a1.wav`   | セッションの第2停止                            |
+| `session-stop-three.mp3`  | `cz-stop_a2.wav`   | セッションの第3停止                            |
 | `part-clear.mp3`          | `part_b.wav`       | セッションのパート突破                         |
 | `judge-start.mp3`         | `judge_a.wav`      | LIVE JUDGE の開始                              |
 | `judge-stop-one.mp3`      | `judge_stop1.wav`  | LIVE JUDGE の第1停止                           |
