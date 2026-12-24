@@ -38,7 +38,9 @@ for (const hasSave of [false, true]) {
       release();
     }
 
-    await expect(loading).toBeHidden();
+    // The scripts only start to load here. How long they take depends on the
+    // machine, so wait like the fixture does, without a limit of its own.
+    await loading.waitFor({ state: "hidden" });
     await expect(cabinet).toBeVisible();
     await expect(cabinet.locator("#games")).toHaveText(String(state.games));
     await expect(cabinet.locator("#coins")).toHaveText(String(state.coins));
