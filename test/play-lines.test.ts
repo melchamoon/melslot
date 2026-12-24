@@ -9,8 +9,9 @@ import {
   rareNavigation,
 } from "../src/play-lines.ts";
 import { storyBeat } from "../src/talk-pool.ts";
-import { talkBeat } from "../src/talks.ts";
+import { talkBeat, talks } from "../src/talks.ts";
 import { screenPlace } from "../src/story.ts";
+import { practiceCue } from "../src/debug/practice.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import {
@@ -334,6 +335,19 @@ await test("練習の返事は強い役だけ赤く、精算後も赤のまま�
   assert(closingWords(s).text);
   assert.equal(third(s, 2).text, "");
   assert.equal(s.reply, undefined);
+});
+
+await test("練習中のレア役は、画面にいる奏者と楽器に合う台本から選ぶ", () => {
+  for (const [game, pool] of [
+    [3, "practice.lesson"],
+    [12, "practice.guitarLesson"],
+  ] as const)
+    for (const role of ["cherry", "melon", "chance", "strong"] as const) {
+      const cue = practiceCue({ game, songGame: 0, route: "skip" });
+      const s = draw({ cue }, role);
+      assert.equal(talks.get(s.spin!.talk!.id)?.pool, pool);
+      assert.deepEqual(playLine(restored(s)), playLine(s));
+    }
 });
 
 await test("別ゲームや台本にないセリフは復元せず、保存済みの精算値は維持する", (t) => {

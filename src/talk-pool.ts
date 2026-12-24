@@ -45,7 +45,6 @@ export function storyBeat(s: GameState) {
 const beatPools: Partial<
   Record<NonNullable<ReturnType<typeof storyBeat>>, string>
 > = {
-  lesson: "practice.lesson",
   training: "studio.rare",
   opening: "opening",
   // A V trigger has its own calls (…Peak), so none of these ever follows one.
@@ -86,6 +85,11 @@ export function talkPool(s: GameState): string | undefined {
     (spin.role === "strong" || spin.role === "middleCherry")
   )
     return undefined;
+  // Each half of the practice shows one of the two and their instrument.
+  if (beat === "lesson")
+    return cue?.course?.target === 16
+      ? "practice.guitarLesson"
+      : "practice.lesson";
   if (beat) return beatPools[beat];
   if (lotteryRole(spin) !== "miss" || s.mode !== "normal") return undefined;
   if (cue)

@@ -50,3 +50,14 @@ corner | N:focus 曲がり角、うまく曲がれたね。 | = | M うん。次
 light-touch | M:surprise 力、抜いたら響いた！ | = | N それ、その感じ。
 together | N:joy 気づいたら、私も弾いてた。 | = | M:joy 練習なのに合奏になってる！
 `;
+
+export const guitarLesson = `
+half-step | N:focus ここ、半音上げて……届いた。 | = | M:joy 今の、鳥肌立った！
+ring | M:surprise 最後の音、まだ伸びてる！ | = | N:smug アンプも、ごきげんみたい。
+own-hands | M:surprise ナギ、今手元見てなかった！ | = | N:shy ……ほんとだ。指が覚えてた。
+one-breath | N:surprise 止まらずに弾けた。 | = | M:joy 息、止めて聴いてた！
+window-pane | M:joy 教室の窓まで鳴ってた！ | = | N:sly じゃあ、もうひと鳴らし。
+own-tone | N:joy この音、ずっと探してた。 | = | M:joy 見つけた瞬間、聴いちゃった！
+sway | M:laugh ナギ、肩が揺れてるよ！ | = | N:shy 止まらない。放っておいて。
+sing-along | M:joy 今の、もう口ずさめるよ！ | = | N:joy じゃあ、歌ってて。合わせる。
+`;

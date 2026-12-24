@@ -98,6 +98,7 @@ function practiceGame(pool: string): PracticeDetails | undefined {
     "practice.drumLast": 8,
     "practice.handoff": 10,
     "practice.guitar": 12,
+    "practice.guitarLesson": 12,
     "practice.guitarLast": 16,
   }[pool];
   return game
@@ -108,6 +109,7 @@ function practiceGame(pool: string): PracticeDetails | undefined {
 const roles: Partial<Record<string, Flag>> = {
   "studio.rare": "cherry",
   "practice.lesson": "cherry",
+  "practice.guitarLesson": "cherry",
   opening: "cherry",
   live: "replay",
 };
