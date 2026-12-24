@@ -37,7 +37,7 @@ await test("停電や物音には緊張、合図に決意、達成に笑顔。�
       captions.curtain[2],
     ],
     ["joy", "ぴったり重なった！", "今なら、ふたりでつながる！"],
-    ["talk", "足音、いいリズムだね。", "スティック、何本あるの？"],
+    ["talk", "虫の声、いいリズムだね。", "スティック、何本あるの？"],
   ])
     for (const line of lines) assert.equal(expressionFor(line), mood, line);
 });

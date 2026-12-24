@@ -7,9 +7,9 @@ type Park = NonNullable<ReturnType<typeof parkDisplay>>;
 // possible even when both players call out together.
 const words = {
   normal: [
-    ["M", "足音、いいリズムだね。"],
+    ["M", "虫の声、いいリズムだね。"],
     ["N", "弦、張り替えたんだ。"],
-    ["M", "ベンチでひと休みしよ。"],
+    ["M", "もうちょっと、ひと休みしよ。"],
     ["N", "家まで一曲ぶんかな。"],
     ["M", "つい膝、叩いちゃうな。"],
     ["N", "街灯がピックみたい。"],
