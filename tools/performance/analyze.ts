@@ -1,5 +1,6 @@
 import { phone, phoneTime, quantile, refresh } from "./device.ts";
 import type { Machine, Recording, Sampled } from "./capture.ts";
+import type { Drawing } from "./page.ts";
 import type { Scene } from "./scenes.ts";
 import {
   causes,
@@ -124,15 +125,10 @@ export function judge({ longest, costs }: Measured): {
   return { verdict: reasons.length ? "tight" : "smooth", reasons };
 }
 
-const cost = (frames: readonly number[], typical = 0.5, high = 0.9): Cost =>
+const cost = (frames: readonly number[]): Cost =>
   frames.length
-    ? { typical: quantile(frames, typical), high: quantile(frames, high) }
+    ? { typical: quantile(frames, 0.5), high: quantile(frames, 0.9) }
     : { typical: 0, high: 0 };
-/**
- * Other virtual machines share the graphics chip and only ever make a drawing
- * look slower. The quicker drawings repeat best from one run to the next.
- */
-const quick = 0.25;
 
 export function analyze(
   scene: Scene,
@@ -165,29 +161,18 @@ export function analyze(
 
   const stretches = presses.map((press, i): Stretch => {
     const same = painted?.[i];
-    const screens = same?.action === press.action ? same.screens : undefined;
+    const { screens, drawn } = same?.action === press.action ? same : {};
     const assembling = ((screens?.typical ?? 0) * pixels * pixel) / 1e6;
-    const drawings = timing.gpu.map(({ at, ms, ...canvas }) => ({
-      ...canvas,
-      from: press.from + (at - press.at) * 1000,
-      to: press.from + (at - press.at) * 1000,
-      ms: phoneTime(ms, machine.gpu) ?? 0,
-    }));
-    const drawn = perFrame(drawings, starts.main, press).filter(Boolean);
-    // The first few pictures of a scene also wait for shaders and uploads.
-    const steady = drawn.length < 5 ? [0] : drawn;
-    const chip = cost(
-      machine.gpu.length ? steady.map((ms) => ms + assembling) : [],
-      quick,
-      0.5,
-    );
     const mainFrames = perFrame(mainWork, starts.main, press);
     const costs = {
       main: cost(mainFrames),
       compositor: cost(perFrame(compositor, starts.compositor, press)),
       display: cost(perFrame(display, starts.display, press)),
       process: cost(perFrame(process, starts.display, press)),
-      chip,
+      chip: {
+        typical: (drawn?.typical ?? 0) + assembling,
+        high: (drawn?.high ?? 0) + assembling,
+      },
     };
     const inside = mainWork.filter(
       ({ from }) => from >= press.from && from < press.to,
@@ -208,7 +193,7 @@ export function analyze(
           causes: causes(mainParts, profile, task).slice(0, 6),
         })),
       busy: causes(mainParts, profile, press).slice(0, 8),
-      canvas: heaviest(drawings, press),
+      canvas: drawn?.canvas,
       screens,
       ...judge({ longest, costs }),
     };
@@ -236,38 +221,41 @@ function lostFrames(
   return stops + all * (1 - (rateOf(costs) * refresh) / 1000);
 }
 
-function heaviest(
-  drawings: readonly {
-    from: number;
-    ms: number;
-    place: string;
-    width: number;
-    height: number;
-  }[],
-  { from, to }: Span,
-) {
-  const inside = drawings.filter((one) => one.from >= from && one.from < to);
+/** What the canvases take for one picture on the phone. */
+function chipTime(moments: readonly Drawing[][]) {
+  const drawn = moments.filter((canvases) => canvases.length);
+  if (!drawn.length) return undefined;
   const canvases = new Map<string, number[]>();
-  for (const { place, width, height, ms } of inside) {
+  for (const { place, width, height, effort } of drawn.flat()) {
     const name = `${place} ${width}×${height}`;
-    canvases.set(name, [...(canvases.get(name) ?? []), ms]);
+    canvases.set(name, [...(canvases.get(name) ?? []), phoneTime(effort)]);
   }
-  return [...canvases]
-    .map(([name, all]) => ({ name, ms: quantile(all, quick) }))
-    .toSorted((a, b) => b.ms - a.ms)[0];
+  const [canvas] = [...canvases]
+    .map(([name, all]) => ({ name, ms: quantile(all, 0.5) }))
+    .toSorted((a, b) => b.ms - a.ms);
+  const totals = drawn.map((all) =>
+    all.reduce((sum, { effort }) => sum + phoneTime(effort), 0),
+  );
+  return { ...cost(totals), canvas };
 }
 
 export interface LayerPress {
   action: string;
   screens?: { typical: number; most: number; extra: [string, number][] };
+  drawn?: Cost & { canvas: { name: string; ms: number } };
 }
-/** Sorts what the compositor painted by the press it followed. */
-export function layersByPress({ presses, frames }: Sampled): LayerPress[] {
+/** Sorts what the compositor and the canvases painted by the press before. */
+export function layersByPress({
+  presses,
+  frames,
+  drawings,
+}: Sampled): LayerPress[] {
   return presses.slice(0, -1).map(({ action, at }, i) => {
-    const inside = frames.filter(
-      (one) => one.at >= at && one.at < presses[i + 1].at,
-    );
-    if (!inside.length) return { action };
+    const during = (one: { at: number }) =>
+      one.at >= at && one.at < presses[i + 1].at;
+    const inside = frames.filter(during);
+    const drawn = chipTime(drawings.map((all) => all.filter(during)));
+    if (!inside.length) return { action, drawn };
     const most = inside.toSorted((a, b) => b.screens - a.screens)[0];
     const typical = quantile(
       inside.map(({ screens }) => screens),
@@ -276,6 +264,7 @@ export function layersByPress({ presses, frames }: Sampled): LayerPress[] {
     return {
       action,
       screens: { typical, most: most.screens, extra: most.extra },
+      drawn,
     };
   });
 }

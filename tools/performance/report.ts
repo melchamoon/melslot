@@ -7,7 +7,7 @@ import {
   type Verdict,
 } from "./analyze.ts";
 import type { Machine } from "./capture.ts";
-import { phone, phoneTime } from "./device.ts";
+import { phone } from "./device.ts";
 import { scenes as known } from "./scenes.ts";
 
 export interface Report {
@@ -164,15 +164,14 @@ function details({ label, stretches, animations }: SceneResult) {
   return `<details><summary>${label}</summary>\n\n${lines.join("\n\n")}\n\n</details>`;
 }
 
-function conditions({ browser, renderer, gpu, refresh, cpu }: Machine) {
+function conditions({ browser, gpu, refresh, cpu }: Machine) {
   const { viewport, scale, name, cpuScore } = phone;
-  const time = phoneTime(2, gpu);
   return [
     `- 想定する端末：${name}（画面 ${viewport.width}×${viewport.height}、画素の比 ${scale}）`,
     `- CPU：この機械の ${Math.round(cpu.own)} 点を ${cpu.rate} 倍遅くして ${Math.round(cpu.reached)} 点（目標 ${cpuScore} 点）`,
-    time === undefined
-      ? `- GPU：${renderer}。時間を測れないため、GPU の判定はしていない`
-      : `- GPU：${renderer}。ここでの2ms を端末の ${ms(time)} とみなす（推定）`,
+    gpu.timed
+      ? `- GPU：${gpu.renderer}。同じ時間でできる計算の量から、端末の時間に直す（推定）`
+      : `- GPU：${gpu.renderer}。時間を測れないため、GPU の判定はしていない`,
     `- この機械の画面の更新の間隔：中央値 ${ms(refresh[0])}、遅いほうの5% ${ms(refresh[1])}`,
     `- Chrome ${browser}、画質の設定は「高画質」`,
   ].join("\n");
@@ -188,7 +187,7 @@ export function markdown(reports: readonly Report[]) {
     "# 性能の計測結果",
     [
       "段階ごとの時間は、端末での1コマあたりの代表値のうち、最も重い区間の値です。16.7ms を超えると 60fps を保てません。",
-      "代表値は中央値です。GPU だけは、同じ機械を使うほかの処理の影響を除くため、軽いほうから25%の値にしています。",
+      "代表値は中央値です。GPU は、描いた画面を抜き出して繰り返し描き直した時間と、画面の合成の見積もりの合計です。",
       "GPU プロセスの時間はランナー専用のドライバの分を含むので、判定に使いません。",
     ].join("\n"),
     overview(scenes),

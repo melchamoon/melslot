@@ -45,21 +45,6 @@ await test("CPU は点数が目標に近づくまで減速の倍率を測り直�
   assert(rate > 4 && rate < 5);
 });
 
-await test("GPU の時間は、同じ時間がかかった基準の仕事量から端末の時間に直す", () => {
-  const curve = [
-    { work: 1e8, ms: 1 },
-    { work: 4e8, ms: 2 },
-    // Noise: more work that seemed to take less time.
-    { work: 8e8, ms: 1.5 },
-    { work: 2e9, ms: 4 },
-  ];
-  const one = phoneTime(1, curve);
-  assert(one);
-  const times = (ms: number) => Math.round((phoneTime(ms, curve) ?? 0) / one);
-  assert.deepEqual([0, 1, 2, 3, 8].map(times), [0, 1, 4, 12, 52]);
-  assert.equal(phoneTime(1, []), undefined);
-});
-
 await test("処理の時間を最も内側の種類へ分け、CPU を使った時間だけを数える", () => {
   const events: TraceEvent[] = [
     { ...event("RunTask", 0, 100_000), tdur: 60_000 },
@@ -98,6 +83,7 @@ await test("GPU の応答待ちは、CPU を使わなくても止まった時間
 
 await test("処理の原因に、実行していたゲームの関数名を付ける", () => {
   const events: TraceEvent[] = [
+    event("thread_name", 0, undefined, { name: "CrRendererMain" }),
     event("Profile", 0, undefined, { data: { startTime: 0 } }),
     event("ProfileChunk", 0, undefined, {
       data: {
@@ -265,7 +251,7 @@ await test("止まる・コマ落ち・余裕がない・滑らかを数値で�
   assert.equal(Math.round(rateOf(costs)), 60);
 });
 
-await test("合成の塗りを、その前に押した操作の区間へ分ける", () => {
+await test("合成の塗りと GPU の描画を、その前に押した操作の区間へ分ける", () => {
   const frame = (at: number, screens: number) => ({
     at,
     screens,
@@ -276,12 +262,36 @@ await test("合成の塗りを、その前に押した操作の区間へ分け�
     action,
     at: i * 100,
   }));
+  const drawing = (at: number, effort: number, place = "skyView") => ({
+    at,
+    effort,
+    place,
+    width: 885,
+    height: 498,
+  });
   const found = layersByPress({
     presses,
     frames: [frame(10, 2), frame(50, 4), frame(60, 3), frame(250, 9)],
+    drawings: [
+      [],
+      [drawing(20, 2e8), drawing(21, 6e8, "title")],
+      [drawing(70, 2e8), drawing(71, 6e8, "title")],
+      [drawing(150, 2e8)],
+    ],
   });
+  const drawn = (typical: number, high: number, name: string, ms: number) => ({
+    typical,
+    high,
+    canvas: { name: name + " 885×498", ms },
+  });
+  const [small, large] = [phoneTime(2e8), phoneTime(6e8)];
+  // Canvases of the same moment add up. Moments without any do not count.
   assert.deepEqual(found, [
-    { action: "start", screens: { typical: 3, most: 4, extra: [] } },
-    { action: "stop" },
+    {
+      action: "start",
+      screens: { typical: 3, most: 4, extra: [] },
+      drawn: drawn(small + large, small + large, "title", large),
+    },
+    { action: "stop", drawn: drawn(small, small, "skyView", small) },
   ]);
 });

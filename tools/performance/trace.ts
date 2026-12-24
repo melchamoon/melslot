@@ -49,12 +49,13 @@ export function pageProcess(events: readonly TraceEvent[]) {
   if (!mark) throw Error("操作の印がトレースにありません");
   return mark.pid;
 }
-export function threadEvents(
+function belongsTo(
   events: readonly TraceEvent[],
   thread: ThreadName,
   page: number,
 ) {
   const inPage = thread === "main" || thread === "compositor";
+  const key = ({ pid, tid }: TraceEvent) => `${pid}:${tid}`;
   const ids = new Set(
     events
       .filter(
@@ -63,10 +64,18 @@ export function threadEvents(
           field(args, "name") === threads[thread] &&
           (!inPage || pid === page),
       )
-      .map(({ pid, tid }) => `${pid}:${tid}`),
+      .map(key),
   );
+  return (event: TraceEvent) => ids.has(key(event));
+}
+export function threadEvents(
+  events: readonly TraceEvent[],
+  thread: ThreadName,
+  page: number,
+) {
+  const belongs = belongsTo(events, thread, page);
   return events
-    .filter(({ ph, pid, tid }) => ph === "X" && ids.has(`${pid}:${tid}`))
+    .filter((event) => event.ph === "X" && belongs(event))
     .toSorted((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0));
 }
 
@@ -85,9 +94,11 @@ const kinds: [RegExp, string][] = [
   [/^DecompressionStream/, "圧縮データの展開"],
   [waiting, "GPU の応答待ち"],
   [
-    /^(FunctionCall|FireAnimationFrame|TimerFire|EventDispatch|EvaluateScript|RunMicrotasks|v8\.(run|callFunction|compile.*))$/,
+    /^(FunctionCall|FireAnimationFrame|TimerFire|EventDispatch|EvaluateScript)$/,
     script,
   ],
+  [/^(RunMicrotasks|BlinkScheduler_PerformMicrotaskCheckpoint)$/, script],
+  [/^v8\.(run|callFunction|evaluateModule|compile.*)$/, script],
 ];
 /** Tasks without a kind of their own are named after what posted them. */
 const origins: Record<string, string> = {
@@ -146,7 +157,7 @@ interface Sample {
   /** The nearest function of the game that was running. */
   source: string;
 }
-/** Every sample of the script profiler, named by the code of this project. */
+/** What the main thread ran at every sample, named by the code of this project. */
 export function samples(events: readonly TraceEvent[], page: number): Sample[] {
   interface Profile {
     at: number;
@@ -154,10 +165,13 @@ export function samples(events: readonly TraceEvent[], page: number): Sample[] {
   }
   const profiles = new Map<string, Profile>();
   const found: Sample[] = [];
-  for (const { name, pid, args, ...event } of events) {
+  const onMain = belongsTo(events, "main", page);
+  for (const event of events) {
+    const { name, pid, args } = event;
     if (pid !== page || !name.startsWith("Profile")) continue;
     const id = String(field(event, "id") ?? field(event, "id2", "local"));
-    if (name === "Profile") {
+    // Every worker has a profile of its own.
+    if (name === "Profile" && onMain(event)) {
       const at = Number(field(args, "data", "startTime"));
       profiles.set(id, { at, names: new Map() });
     }

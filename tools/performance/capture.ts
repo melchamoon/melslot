@@ -3,16 +3,16 @@ import { join } from "node:path";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { sealRecord } from "../../src/save-codec.ts";
 import { key } from "../../src/storage.ts";
-import { calibrate, phone, type GpuPoint } from "./device.ts";
+import { calibrate, phone } from "./device.ts";
 import {
   benchmark,
+  describeGpu,
   markLoading,
-  measureGpu,
   measureRefresh,
   play,
   repeatable,
-  watchGpu,
-  type GpuFrame,
+  replayDrawings,
+  type Drawing,
 } from "./page.ts";
 import { assemblies, type Assembly } from "./layers.ts";
 import type { Scene } from "./scenes.ts";
@@ -20,15 +20,14 @@ import type { TraceEvent } from "./trace.ts";
 
 export interface Machine {
   browser: string;
-  renderer: string;
-  gpu: GpuPoint[];
+  /** The graphics chip, and whether its time can be measured. */
+  gpu: { renderer: string; timed: boolean };
   /** Milliseconds between refreshes: the middle and the slow end. */
   refresh: number[];
   cpu: { own: number; reached: number; rate: number };
 }
 export interface Recording {
   events: TraceEvent[];
-  gpu: GpuFrame[];
   finished: boolean;
   errors: string[];
 }
@@ -68,7 +67,7 @@ async function slowDown(page: Page, rate: number) {
 
 export async function measureMachine(browser: Browser): Promise<Machine> {
   const page = await openPage(browser);
-  const { renderer, curve } = await page.evaluate(measureGpu);
+  const gpu = await page.evaluate(describeGpu);
   const steps = await page.evaluate(measureRefresh);
   const session = await page.context().newCDPSession(page);
   const cpu = await calibrate(async (rate) => {
@@ -78,8 +77,7 @@ export async function measureMachine(browser: Browser): Promise<Machine> {
   await page.context().close();
   return {
     browser: browser.version(),
-    renderer,
-    gpu: curve,
+    gpu,
     refresh: steps,
     cpu,
   };
@@ -150,6 +148,7 @@ async function openScene(browser: Browser, scene: Scene, url: string) {
     key,
     sealRecord(JSON.stringify(save), "save", true),
   ] as const);
+  if (scene.cold) await page.addInitScript(markLoading);
   const load = async () => {
     await page.goto(url);
     await page.locator("#startupLoading").waitFor({ state: "detached" });
@@ -168,9 +167,7 @@ export async function recordTiming(
   { url, rate }: { url: string; rate: number },
 ): Promise<Recording> {
   const { page, errors, load, start } = await openScene(browser, scene, url);
-  await page.addInitScript(watchGpu);
-  if (scene.cold) await page.addInitScript(markLoading);
-  else {
+  if (!scene.cold) {
     await load();
     await page.waitForTimeout(idle);
   }
@@ -180,26 +177,32 @@ export async function recordTiming(
     if (scene.cold) await load();
     ({ finished } = await start());
   });
-  const gpu = await page.evaluate(() => window.gpuFrames ?? []);
   await page.context().close();
-  return { events, gpu, finished, errors };
+  return { events, finished, errors };
 }
 
 export interface Sampled {
   /** When each press was made, on the clock of the page. */
   presses: { action: string; at: number }[];
   frames: (Assembly & { at: number })[];
+  /** All canvases at one moment. */
+  drawings: Drawing[][];
 }
-/** Plays a scene again to see what the compositor puts together. */
+/**
+ * Plays a scene again to see what the compositor puts together and what the
+ * graphics chip draws. Both would disturb the timing.
+ */
 export async function recordLayers(
   browser: Browser,
   scene: Scene,
   { url, pictures }: { url: string; pictures: string },
 ): Promise<Sampled> {
   const { page, load, start } = await openScene(browser, scene, url);
+  await page.addInitScript(replayDrawings);
   await load();
   await page.waitForTimeout(idle);
   const frames: Sampled["frames"] = [];
+  const drawings: Sampled["drawings"] = [];
   const state = { playing: true };
   // One moment of layers takes megabytes, so look at one now and then.
   const watch = async () => {
@@ -217,6 +220,7 @@ export async function recordLayers(
         scale: "css",
       });
       await writeFile(join(pictures, `${scene.id}-${at}.jpg`), picture);
+      drawings.push(await page.evaluate(() => window.timeDrawings!()));
     }
   };
   await Promise.all([start().finally(() => (state.playing = false)), watch()]);
@@ -230,5 +234,5 @@ export async function recordLayers(
       })),
   );
   await page.context().close();
-  return { presses, frames };
+  return { presses, frames, drawings };
 }

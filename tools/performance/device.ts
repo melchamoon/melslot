@@ -15,30 +15,9 @@ const m1Rate = 5.1e11;
 /** One refresh of a 60 Hz screen in ms. */
 export const refresh = 1000 / 60;
 
-/** How long this machine takes for known amounts of work in every refresh. */
-export interface GpuPoint {
-  /** Multiply-adds. */
-  work: number;
-  ms: number;
-}
-/**
- * Translates a time measured here into the time of the phone. A chip slows its
- * clock down under a light load, so a single factor would not do: this looks
- * up how much of the reference work takes the same time here.
- */
-export function phoneTime(ms: number, curve: readonly GpuPoint[]) {
-  const points = [{ work: 0, ms: 0 }];
-  // Noise can make more work look faster. Keep the curve rising.
-  for (const point of curve.toSorted((a, b) => a.work - b.work))
-    if (point.ms > points.at(-1)!.ms) points.push(point);
-  if (points.length < 2) return undefined;
-  const above = points.findIndex((point) => point.ms >= ms);
-  const right = above < 0 ? points.length - 1 : Math.max(1, above);
-  const [low, high] = [points[right - 1], points[right]];
-  const share = (ms - low.ms) / (high.ms - low.ms);
-  const work = low.work + share * (high.work - low.work);
-  return (work / (m1Rate / phone.gpuShare)) * 1000;
-}
+/** Milliseconds the phone takes for that many multiply-adds. */
+export const phoneTime = (effort: number) =>
+  (effort / (m1Rate / phone.gpuShare)) * 1000;
 
 export const median = (values: readonly number[]) => quantile(values, 0.5);
 export function quantile(values: readonly number[], share: number) {
