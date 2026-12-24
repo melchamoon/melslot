@@ -230,7 +230,9 @@ await test("止まる・コマ落ち・余裕がない・滑らかを数値で�
   assert.equal(verdict(40), "tight");
   assert.equal(verdict(10, { chip: { typical: 10, high: 20 } }), "tight");
   assert.equal(verdict(60), "drop");
-  assert.equal(verdict(10, { process: { typical: 20, high: 30 } }), "drop");
+  assert.equal(verdict(10, { display: { typical: 20, high: 30 } }), "drop");
+  // The driver of the runner says nothing about the phone.
+  assert.equal(verdict(10, { process: { typical: 20, high: 30 } }), "smooth");
   assert.equal(verdict(150), "stop");
   const slow = { ...costs, chip: { typical: 25, high: 30 } };
   assert.equal(rateOf(slow), 40);

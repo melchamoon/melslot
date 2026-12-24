@@ -9,8 +9,8 @@ on:
       runner:
         type: choice
         description: Only macOS runners have a graphics chip
-        options: [macos-26, macos-15, ubuntu-24.04]
-        default: macos-26
+        options: [macos-15, macos-26, ubuntu-24.04]
+        default: macos-15
       browser:
         type: choice
         description: Browser build to launch

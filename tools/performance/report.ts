@@ -43,7 +43,9 @@ function overview(scenes: readonly SceneResult[]) {
       "落ちるコマ",
       "最低 fps",
       "最長の停止",
-      ...steps.map((stage) => stages[stage]),
+      ...steps.map(
+        (stage) => stages[stage] + (stage === "process" ? "（参考）" : ""),
+      ),
       "合成の塗り",
     ],
     scenes.map(({ id, label, stretches }) => {
@@ -184,7 +186,11 @@ export function markdown(reports: readonly Report[]) {
   const failures = reports.flatMap((report) => report.failures);
   const blocks = [
     "# 性能の計測結果",
-    "段階ごとの時間は、端末での1コマあたりの中央値のうち最も重い区間の値です。16.7ms を超えると 60fps を保てません。",
+    [
+      "段階ごとの時間は、端末での1コマあたりの代表値のうち、最も重い区間の値です。16.7ms を超えると 60fps を保てません。",
+      "代表値は中央値です。GPU だけは、同じ機械を使うほかの処理の影響を除くため、軽いほうから25%の値にしています。",
+      "GPU プロセスの時間はランナー専用のドライバの分を含むので、判定に使いません。",
+    ].join("\n"),
     overview(scenes),
     "## コマ落ちする箇所",
     ranking(scenes),
