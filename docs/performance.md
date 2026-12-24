@@ -18,7 +18,23 @@ npm run perf -- --reanalyze tmp/performance
 ```
 
 場面は [scenes.ts](/tools/performance/scenes.ts) にあり、`npm run perf -- --list` で一覧を出せます。
-演出を追加したら、その演出が1ゲーム目から始まる場面を加えてください。
+
+## 演出を追加したとき
+
+デバッグメニューに演出を加えると、[単体試験](/test/performance-coverage.test.ts)が計測の漏れとして知らせ、CI の `check` が失敗します。
+次のどちらかで解消します。
+
+- 場面を足す：[scenes.ts](/tools/performance/scenes.ts) に、その演出が最初のレバーで始まる場面を1件加えます。どの演出を測るかは場面の予約から読み取るので、ほかの登録は要りません。
+- 代わりの場面を書く：ほかの場面と負荷が変わらないなら、[coverage.ts](/tools/performance/coverage.ts) の `substitutes` に、代わりになる場面と、何が違うだけなのかを書きます。新しい描画処理・素材・粒の量があるものは場面を足します。
+
+照合するのは、デバッグメニューの演出の一覧（[catalog.ts](/src/debug/catalog.ts)）と、上乗せの結果（[stages.ts](/src/debug/stages.ts)）です。
+次の変更は漏れとして出ないので、自分で場面を見直します。
+
+- 既存の演出の中身や詳細条件の選択肢だけを変えたとき
+- 日常の場所、会話、試写だけに加えたとき
+- デバッグメニューに載せていない演出
+
+この試験は漏れを見つけるだけで、重さは測りません。場面を足したら `-f scenes=<ID>` で計測します。
 
 ## 値の読み方
 

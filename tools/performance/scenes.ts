@@ -110,6 +110,27 @@ export const scenes: Scene[] = [
     }),
   },
   {
+    id: "omen",
+    label: "直撃・天井の予告から当選",
+    levers: 5,
+    // The one with a ripple of light on every beat.
+    seed: draw("omen", { omen: "beat", award: "at" }),
+  },
+  {
+    id: "pledge",
+    label: "中段チェリーの虹枠から当選",
+    levers: 5,
+    seed: draw("middleCherry"),
+  },
+  {
+    id: "stamp",
+    label: "楽曲失敗からスタンプカードの獲得",
+    levers: 3,
+    // The card only falls in after a song that was lost.
+    seed: () =>
+      game({ cue: { left: 1, track: "drum", prize: "", card: true } }),
+  },
+  {
     id: "practice",
     label: "練習開始と目盛り",
     levers: 4,
@@ -193,10 +214,17 @@ export const scenes: Scene[] = [
     seed: () => stage("climb", { climbLuck: "moon" }),
   },
   {
+    id: "drive-back",
+    label: "DUAL DRIVE の締めの画面から復活",
+    levers: 3,
+    seed: () => stage("climb", { climbLuck: "back" }),
+  },
+  {
     id: "pay",
     label: "DUAL BONUS の上乗せ",
     levers: 4,
-    seed: () => stage("pay", { payNote: 300 }),
+    // The number that grows for the longest time.
+    seed: () => stage("pay", { payNote: 500 }),
   },
   {
     id: "finale",
