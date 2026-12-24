@@ -11,6 +11,14 @@ on:
         description: Only macOS runners have a graphics chip
         options: [macos-26, macos-15, ubuntu-24.04]
         default: macos-26
+      browser:
+        type: choice
+        description: Browser build to launch
+        options: [chrome, headless-shell]
+        default: chrome
+      flags:
+        description: More flags for the browser
+        default: ""
       recordings:
         type: boolean
         description: Keep the recordings for another analysis
@@ -26,7 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        # Few macOS runners are free at a time, and a waiting job is cancelled.
+        shard: ${{ fromJSON(inputs.scenes == '' && '[1, 2, 3]' || '[1]') }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 45
     steps:
@@ -52,9 +61,13 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
+      - if: inputs.browser == 'headless-shell'
+        run: npx playwright install --only-shell chromium
       - env:
           SCENES: ${{ inputs.scenes }}
-          SHARD: ${{ matrix.shard }}/5
+          SHARD: ${{ matrix.shard }}/${{ inputs.scenes == '' && 3 || 1 }}
+          PERF_BROWSER: ${{ inputs.browser }}
+          PERF_FLAGS: ${{ inputs.flags }}
           RECORDINGS: ${{ inputs.recordings && '--recordings' || '--no-recordings' }}
         run: >-
           npm run perf -- --scenes "$SCENES" --shard "$SHARD" "$RECORDINGS"

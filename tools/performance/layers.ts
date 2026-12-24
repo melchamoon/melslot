@@ -61,13 +61,20 @@ export function assembly(snapshot: unknown): Assembly | undefined {
   };
 }
 
-export function assemblies(events: readonly TraceEvent[], page: number) {
+/** Reads every frame of a trace that holds a mark named "clock". */
+export function assemblies(events: readonly TraceEvent[]) {
+  const mark = events.find(
+    ({ name, cat }) => name === "clock" && cat?.includes("blink.user_timing"),
+  );
+  if (!mark) return [];
+  const start = Number(field(mark.args, "data", "startTime"));
   return events
     .filter(
-      ({ name, pid }) => name === "LayerTreeHostImpl:snapshot" && pid === page,
+      ({ name, pid }) =>
+        name === "LayerTreeHostImpl:snapshot" && pid === mark.pid,
     )
     .flatMap(({ ts, args }) => {
       const one = assembly(field(args, "snapshot"));
-      return one ? [{ ...one, at: ts }] : [];
+      return one ? [{ ...one, at: start + (ts - mark.ts) / 1000 }] : [];
     });
 }

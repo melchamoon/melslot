@@ -15,9 +15,9 @@ export interface Span {
   from: number;
   to: number;
 }
-export interface Task extends Span {
-  /** Milliseconds by what the thread was doing, longest first. */
-  causes: [string, number][];
+export interface Work extends Span {
+  /** Milliseconds. */
+  ms: number;
 }
 
 export function field(value: unknown, ...path: string[]): unknown {
@@ -70,19 +70,7 @@ export function threadEvents(
     .toSorted((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0));
 }
 
-/** Tasks that do not sit inside another one. */
-export function outermost(events: readonly TraceEvent[]) {
-  const tasks: TraceEvent[] = [];
-  let end = -Infinity;
-  for (const event of events) {
-    const { ts, dur = 0 } = event;
-    if (ts < end) continue;
-    tasks.push(event);
-    end = ts + dur;
-  }
-  return tasks;
-}
-
+const waiting = /WaitFor(Cmd|GetOffset|TokenInRange)/;
 const script = "JavaScript";
 const other = "ブラウザの内部処理";
 const kinds: [RegExp, string][] = [
@@ -95,44 +83,61 @@ const kinds: [RegExp, string][] = [
   [/GC|CppHeap/, "メモリの回収"],
   [/^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/, "画像の展開"],
   [/^DecompressionStream/, "圧縮データの展開"],
-  [/WaitFor(Cmd|GetOffset|TokenInRange)/, "GPU の応答待ち"],
+  [waiting, "GPU の応答待ち"],
   [
     /^(FunctionCall|FireAnimationFrame|TimerFire|EventDispatch|EvaluateScript|RunMicrotasks|v8\.(run|callFunction|compile.*))$/,
     script,
   ],
 ];
-const kindOf = (name: string) => kinds.find(([match]) => match.test(name))?.[1];
-
-interface Slice extends Span {
-  kind: string;
+/** Tasks without a kind of their own are named after what posted them. */
+const origins: Record<string, string> = {
+  DidTerminateWorkerThread: "Web Worker の終了",
+  DecodeOnBackgroundThread: "展開した音声の受け取り",
+};
+function kindOf({ name, args }: TraceEvent) {
+  const kind = kinds.find(([match]) => match.test(name))?.[1];
+  return kind ?? origins[text(field(args, "src_func"))];
 }
-/** Cuts a stretch of a thread into the innermost known kinds of work. */
-export function slices(events: readonly TraceEvent[], { from, to }: Span) {
-  const found: Slice[] = [];
-  const open: { end: number; kind: string }[] = [];
-  let at = from;
-  const spend = (until: number) => {
-    while (at < until) {
-      const top = open.at(-1);
-      if (!top) {
-        at = until;
-        return;
-      }
-      const end = Math.min(until, top.end);
-      if (end > at) found.push({ from: at, to: end, kind: top.kind });
-      at = Math.max(at, end);
-      if (top.end <= at) open.pop();
-    }
-  };
-  for (const { name, ts, dur = 0 } of events) {
-    if (ts + dur <= from) continue;
-    if (ts >= to) break;
-    spend(Math.max(from, ts));
-    while (open.length && open.at(-1)!.end <= ts) open.pop();
-    const kind = kindOf(name) ?? open.at(-1)?.kind ?? other;
-    open.push({ end: Math.min(to, ts + dur), kind });
+
+interface Part extends Span {
+  kind: string;
+  /** Microseconds spent in this event itself. */
+  own: number;
+}
+/**
+ * Splits work into its innermost events. The clock of the thread leaves out
+ * the time a shared machine gives to others, but also the waits for the
+ * graphics chip, which stop the page all the same.
+ */
+export function parts(events: readonly TraceEvent[]) {
+  const found: Part[] = [];
+  const open: { part: Part; waits: boolean }[] = [];
+  for (const event of events) {
+    const { ts, dur = 0, tdur = dur } = event;
+    while (open.length && open.at(-1)!.part.to <= ts) open.pop();
+    const above = open.at(-1);
+    const waits = waiting.test(event.name) || !!above?.waits;
+    const part: Part = {
+      from: ts,
+      to: ts + dur,
+      kind: kindOf(event) ?? above?.part.kind ?? other,
+      own: waits ? dur : tdur,
+    };
+    if (above) above.part.own -= above.waits ? dur : tdur;
+    found.push(part);
+    open.push({ part, waits });
   }
-  spend(to);
+  return found;
+}
+
+/** Tasks that do not sit inside another one, with the time they cost. */
+export function work(events: readonly TraceEvent[]): Work[] {
+  const found: Work[] = [];
+  for (const { from, to, own } of parts(events)) {
+    const last = found.at(-1);
+    if (last && from < last.to) last.ms += own / 1000;
+    else found.push({ from, to, ms: own / 1000 });
+  }
   return found;
 }
 
@@ -183,69 +188,81 @@ export function samples(events: readonly TraceEvent[], page: number): Sample[] {
   return found.toSorted((a, b) => a.at - b.at);
 }
 
-/** What a stretch of the main thread was spent on, longest first. */
+/** What the tasks that began in a stretch were spent on, longest first. */
 export function causes(
-  events: readonly TraceEvent[],
+  all: readonly Part[],
   profile: readonly Sample[],
-  span: Span,
+  { from, to }: Span,
 ): [string, number][] {
-  const totals = new Map<string, number>();
-  const add = (name: string, time: number) =>
-    totals.set(name, (totals.get(name) ?? 0) + time / 1000);
-  const inside = profile.filter(({ at }) => at >= span.from && at <= span.to);
-  for (const { from, to, kind } of slices(events, span)) {
-    const running = inside.filter(({ at }) => at >= from && at <= to);
-    if (kind === other) {
-      add(kind, to - from);
-      continue;
+  const inside = all.filter((part) => part.from >= from && part.from < to);
+  const named = new Map<Part, string[]>();
+  const open: Part[] = [];
+  let next = 0;
+  const attribute = (until: number) => {
+    for (; next < running.length && running[next].at < until; next++) {
+      while (open.length && open.at(-1)!.to <= running[next].at) open.pop();
+      const part = open.at(-1);
+      if (part)
+        named.set(part, [...(named.get(part) ?? []), running[next].source]);
     }
+  };
+  const running = profile.filter(({ at }) => at >= from);
+  for (const part of inside) {
+    attribute(part.from);
+    while (open.length && open.at(-1)!.to <= part.from) open.pop();
+    open.push(part);
+  }
+  attribute(Math.max(to, ...open.map((part) => part.to)));
+
+  const totals = new Map<string, number>();
+  for (const part of inside) {
+    const { kind, own } = part;
     // Code of the game that waits for a layout or the graphics chip is named
     // with it: that call is what can be changed.
-    const each = (to - from) / Math.max(1, running.length);
-    if (!running.length) add(kind, to - from);
-    for (const { source } of running)
-      add(kind === script ? source || kind : join(kind, source), each);
+    const sources = kind === other ? [""] : (named.get(part) ?? [""]);
+    for (const source of sources) {
+      const name =
+        !source || source === kind
+          ? kind
+          : kind === script
+            ? source
+            : `${kind} ← ${source}`;
+      totals.set(name, (totals.get(name) ?? 0) + own / 1000 / sources.length);
+    }
   }
   return [...totals]
     .filter(([, ms]) => ms >= 0.5)
     .toSorted((a, b) => b[1] - a[1]);
 }
-const join = (kind: string, source: string) =>
-  source && source !== kind ? `${kind} ← ${source}` : kind;
 
-/** The busiest window of a thread, as a share of the time it had. */
-export function peakLoad(
-  tasks: readonly { from: number; ms: number }[],
+/** Adds the work up between the moments that begin a frame. */
+export function perFrame(
+  tasks: readonly Work[],
+  beginnings: readonly number[],
   { from, to }: Span,
-  width: number,
 ) {
-  let most = 0;
-  let start = 0;
-  let busy = 0;
-  const inside = tasks.filter((task) => task.from >= from && task.from < to);
-  for (const [i, task] of inside.entries()) {
-    busy += task.ms;
-    while (inside[start].from <= task.from - width * 1000)
-      busy -= inside[start++].ms;
-    // One long task spills past the window; the time it took is still its own.
-    const own = i === start ? Math.max(width, task.ms) : width;
-    most = Math.max(most, busy / own);
+  const starts = beginnings.filter((at) => at >= from && at < to);
+  const totals = starts.map(() => 0);
+  let i = -1;
+  for (const task of tasks) {
+    while (i + 1 < starts.length && starts[i + 1] <= task.from) i++;
+    if (i >= 0 && task.from < to) totals[i] += task.ms;
   }
-  return most;
+  return totals;
 }
 
-/** Refreshes whose picture was complete, late in part, or missing. */
-export function frames(events: readonly TraceEvent[], page: number) {
-  const drawn: number[] = [];
-  const late: number[] = [];
-  const missing: number[] = [];
-  for (const { name, pid, ph, ts, args } of events) {
-    if (pid !== page || ph !== "I") continue;
-    if (name === "DrawFrame") drawn.push(ts);
-    if (name === "DroppedFrame")
-      (field(args, "hasPartialUpdate") ? late : missing).push(ts);
-  }
-  return { drawn, late, missing };
+/** When each thread began the frames of the page. */
+export function frameStarts(events: readonly TraceEvent[], page: number) {
+  const when = (name: string, any = false) =>
+    events
+      .filter((event) => event.name === name && (any || event.pid === page))
+      .map(({ ts }) => ts)
+      .toSorted((a, b) => a - b);
+  return {
+    main: when("BeginMainThreadFrame"),
+    compositor: when("DrawFrame"),
+    display: when("Display::DrawAndSwap", true),
+  };
 }
 
 /** Animations that the compositor cannot run without the main thread. */

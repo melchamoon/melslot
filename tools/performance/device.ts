@@ -11,7 +11,7 @@ export const phone = {
   pixel: 0.2,
 };
 /** Multiply-adds per second an Apple M1 sustains in the reference shader. */
-const m1Rate = 1.2e12;
+const m1Rate = 5.1e11;
 /** One refresh of a 60 Hz screen in ms. */
 export const refresh = 1000 / 60;
 

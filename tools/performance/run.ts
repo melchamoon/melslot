@@ -14,7 +14,8 @@ import {
   type Machine,
   measureMachine,
   openBrowser,
-  record,
+  recordLayers,
+  recordTiming,
   type Recording,
 } from "./capture.ts";
 import { markdown, type Report } from "./report.ts";
@@ -89,13 +90,9 @@ async function measure(out: string): Promise<Report> {
       const started = Date.now();
       try {
         const { rate } = machine.cpu;
-        const timing = await record(browser, scene, { url, rate });
+        const timing = await recordTiming(browser, scene, { url, rate });
         const layers = values.layers
-          ? await record(browser, scene, {
-              url,
-              rate: 1,
-              layers: { pictures: out },
-            })
+          ? await recordLayers(browser, scene, { url, pictures: out })
           : undefined;
         const painted = layers && layersByPress(layers);
         const kept: Kept = { id: scene.id, machine, timing, painted };

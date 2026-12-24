@@ -1,6 +1,13 @@
-import type { SceneResult, Stretch, Verdict } from "./analyze.ts";
+import {
+  rateOf,
+  type SceneResult,
+  stages,
+  steps,
+  type Stretch,
+  type Verdict,
+} from "./analyze.ts";
 import type { Machine } from "./capture.ts";
-import { phone, phoneTime, refresh } from "./device.ts";
+import { phone, phoneTime } from "./device.ts";
 import { scenes as known } from "./scenes.ts";
 
 export interface Report {
@@ -16,18 +23,13 @@ const marks: Record<Verdict, string> = {
   smooth: "🟢 滑らか",
 };
 const order: Verdict[] = ["stop", "drop", "tight", "smooth"];
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 const ms = (value: number) => `${value.toFixed(value < 10 ? 1 : 0)}ms`;
 const row = (cells: readonly string[]) => `| ${cells.join(" | ")} |`;
 function table(head: readonly string[], rows: readonly string[][]) {
   return [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
 }
-const share = (parts: readonly [string, number][]) =>
-  parts.map(([name, time]) => `${name} ${ms(time)}`).join("、");
-
-const worst = (stretches: readonly Stretch[]) =>
-  order.find((verdict) => stretches.some((one) => one.verdict === verdict)) ??
-  "smooth";
+const share = (causes: readonly [string, number][]) =>
+  causes.map(([name, time]) => `${name} ${ms(time)}`).join("、");
 const most = (
   stretches: readonly Stretch[],
   value: (one: Stretch) => number | undefined,
@@ -38,82 +40,138 @@ function overview(scenes: readonly SceneResult[]) {
     [
       "場面",
       "判定",
-      "間に合わない更新",
+      "落ちるコマ",
+      "最低 fps",
       "最長の停止",
-      "GPU 1コマ",
+      ...steps.map((stage) => stages[stage]),
       "合成の塗り",
-      "合成",
-      "表示",
-      "GPU プロセス",
     ],
     scenes.map(({ id, label, stretches }) => {
-      const gpu = most(stretches, (one) => one.gpu?.high);
+      const worst = order.find((verdict) =>
+        stretches.some((one) => one.verdict === verdict),
+      );
+      const lost = stretches.reduce((sum, one) => sum + one.lost, 0);
+      const seconds = stretches.reduce((sum, one) => sum + one.seconds, 0);
       const screens = most(stretches, (one) => one.screens?.typical);
       return [
         `${label}（\`${id}\`）`,
-        marks[worst(stretches)],
-        percent(most(stretches, (one) => one.missed)),
+        marks[worst ?? "smooth"],
+        `${Math.round((lost / (seconds * 60)) * 100)}%`,
+        String(
+          Math.round(Math.min(...stretches.map(({ costs }) => rateOf(costs)))),
+        ),
         ms(most(stretches, (one) => one.longest)),
-        gpu ? ms(gpu) : "—",
+        ...steps.map((stage) =>
+          ms(most(stretches, (one) => one.costs[stage].typical)),
+        ),
         screens ? `${screens.toFixed(1)}画面` : "—",
-        percent(most(stretches, (one) => one.load.compositor)),
-        percent(most(stretches, (one) => one.load.display)),
-        percent(most(stretches, (one) => one.load.gpu)),
       ];
     }),
   );
 }
 
+/** Where the most frames are lost, whichever scene it is in. */
+function ranking(scenes: readonly SceneResult[]) {
+  const all = scenes
+    .flatMap(({ label, stretches }) =>
+      stretches.map((one) => ({ scene: label, one })),
+    )
+    .filter(({ one }) => one.verdict === "stop" || one.verdict === "drop")
+    .toSorted((a, b) => b.one.lost - a.one.lost)
+    .slice(0, 30);
+  if (!all.length) return "なし";
+  return table(
+    ["場面", "区間", "落ちるコマ", "fps", "理由", "長い処理の内訳"],
+    all.map(({ scene, one }) => [
+      scene,
+      one.label,
+      String(Math.round(one.lost)),
+      String(Math.round(rateOf(one.costs))),
+      one.reasons.join("、"),
+      one.tasks.length
+        ? `${ms(one.tasks[0].ms)}：${share(one.tasks[0].causes.slice(0, 3))}`
+        : one.canvas && one.costs.chip.typical > one.costs.main.typical
+          ? `${one.canvas.name} の描画 ${ms(one.canvas.ms)}`
+          : share(one.busy.slice(0, 3)),
+    ]),
+  );
+}
+
+/** Adds up what the long tasks of every scene were spent on. */
+function culprits(scenes: readonly SceneResult[]) {
+  const totals = new Map<string, { time: number; places: Set<string> }>();
+  for (const { label, stretches } of scenes)
+    for (const { tasks } of stretches)
+      for (const { causes } of tasks)
+        for (const [name, time] of causes) {
+          const entry = totals.get(name) ?? { time: 0, places: new Set() };
+          entry.time += time;
+          entry.places.add(label);
+          totals.set(name, entry);
+        }
+  return table(
+    ["長い処理の原因", "合計", "場面の数"],
+    [...totals]
+      .toSorted((a, b) => b[1].time - a[1].time)
+      .slice(0, 20)
+      .map(([name, { time, places }]) => [name, ms(time), String(places.size)]),
+  );
+}
+
 function details({ label, stretches, animations }: SceneResult) {
-  const found = stretches
-    .filter(({ verdict }) => verdict !== "smooth")
-    .toSorted(
-      (a, b) =>
-        order.indexOf(a.verdict) - order.indexOf(b.verdict) ||
-        b.longest - a.longest,
+  const lines = [
+    table(
+      ["区間", "秒", "判定", "fps", "最長の停止", "1コマの時間", "合成の塗り"],
+      stretches.map((one) => [
+        one.label,
+        one.seconds.toFixed(1),
+        marks[one.verdict],
+        String(Math.round(rateOf(one.costs))),
+        ms(one.longest),
+        steps.map((stage) => ms(one.costs[stage].typical)).join(" / "),
+        one.screens ? `${one.screens.typical.toFixed(1)}画面` : "—",
+      ]),
+    ),
+  ];
+  const painted = stretches
+    .flatMap(({ screens }) => (screens ? [screens] : []))
+    .toSorted((a, b) => b.most - a.most)[0];
+  const notes = [
+    ...stretches.flatMap((one) =>
+      one.tasks.map(
+        (task) => `- ${one.label} ${ms(task.ms)}：${share(task.causes)}`,
+      ),
+    ),
+  ];
+  if (painted)
+    notes.push(
+      `- 合成の塗りが最大の${painted.most.toFixed(1)}画面になるとき：${painted.extra
+        .map(([kind, area]) => `${kind} が${area.toFixed(1)}画面`)
+        .join("、")}`,
     );
-  if (!found.length) return "";
-  const lines = [`### ${label}`];
-  for (const one of found) {
-    lines.push(
-      `- **${one.label}** ${marks[one.verdict]}：${one.reasons.join("、")}`,
-    );
-    for (const { from, to, causes } of one.tasks)
-      lines.push(`  - ${ms((to - from) / 1000)}の処理：${share(causes)}`);
-    if (!one.tasks.length && one.missed >= 0.1)
-      lines.push(`  - 最も忙しい0.2秒：${share(one.busiest)}`);
-    if (one.gpu && one.gpu.high > refresh * 0.6)
-      lines.push(
-        `  - GPU：立体の描画 ${ms(one.gpu.drawing)}（${one.gpu.place || "なし"}）、合成 ${ms(one.gpu.high - one.gpu.drawing)}`,
-      );
-    if (one.screens && one.screens.most >= 6)
-      lines.push(
-        `  - 合成の塗り：最大${one.screens.most.toFixed(1)}画面分（${one.screens.extra.map(([kind, area]) => `${kind} が${area.toFixed(1)}画面`).join("、")}）`,
-      );
-  }
   if (animations.length)
-    lines.push(
+    notes.push(
       `- 合成スレッドに載らないアニメーション：${animations
-        .slice(0, 6)
         .map(
           ({ name, properties }) =>
             name + (properties.length ? ` [${properties.join(", ")}]` : ""),
         )
         .join("、")}`,
     );
-  return lines.join("\n");
+  if (notes.length) lines.push(notes.join("\n"));
+  return `<details><summary>${label}</summary>\n\n${lines.join("\n\n")}\n\n</details>`;
 }
 
-function conditions({ browser, renderer, gpu, refresh: steps, cpu }: Machine) {
+function conditions({ browser, renderer, gpu, refresh, cpu }: Machine) {
   const { viewport, scale, name, cpuScore } = phone;
-  const middle = phoneTime(2, gpu);
+  const time = phoneTime(2, gpu);
   return [
     `- 想定する端末：${name}（画面 ${viewport.width}×${viewport.height}、画素の比 ${scale}）`,
     `- CPU：この機械の ${Math.round(cpu.own)} 点を ${cpu.rate} 倍遅くして ${Math.round(cpu.reached)} 点（目標 ${cpuScore} 点）`,
-    middle === undefined
+    time === undefined
       ? `- GPU：${renderer}。時間を測れないため、GPU の判定はしていない`
-      : `- GPU：${renderer}。ここでの2ms を端末の ${ms(middle)} とみなす（推定）`,
-    `- 画面の更新の間隔：中央値 ${ms(steps[0])}、遅いほうの5% ${ms(steps[1])}`,
+      : `- GPU：${renderer}。ここでの2ms を端末の ${ms(time)} とみなす（推定）`,
+    `- この機械の画面の更新の間隔：中央値 ${ms(refresh[0])}、遅いほうの5% ${ms(refresh[1])}`,
     `- Chrome ${browser}、画質の設定は「高画質」`,
   ].join("\n");
 }
@@ -124,14 +182,20 @@ export function markdown(reports: readonly Report[]) {
     .flatMap((report) => report.scenes)
     .toSorted((a, b) => places.indexOf(a.id) - places.indexOf(b.id));
   const failures = reports.flatMap((report) => report.failures);
-  const parts = ["# 性能の計測結果", overview(scenes)];
-  const found = scenes.map(details).filter(Boolean);
-  parts.push("## コマ落ちする箇所", ...(found.length ? found : ["なし"]));
+  const blocks = [
+    "# 性能の計測結果",
+    "段階ごとの時間は、端末での1コマあたりの中央値のうち最も重い区間の値です。16.7ms を超えると 60fps を保てません。",
+    overview(scenes),
+    "## コマ落ちする箇所",
+    ranking(scenes),
+    "## 長い処理の原因",
+    culprits(scenes),
+  ];
   const incomplete = scenes.filter(
     ({ finished, errors }) => !finished || errors.length,
   );
   if (failures.length || incomplete.length)
-    parts.push(
+    blocks.push(
       "## 計測できなかったもの",
       [
         ...failures.map(({ id, message }) => `- \`${id}\`：${message}`),
@@ -141,9 +205,13 @@ export function markdown(reports: readonly Report[]) {
         ),
       ].join("\n"),
     );
-  parts.push(
+  const machines = new Set(reports.map(({ machine }) => conditions(machine)));
+  blocks.push(
+    "## 場面ごとの詳細",
+    `「1コマの時間」は ${steps.map((stage) => stages[stage]).join(" / ")} の順です。`,
+    ...scenes.map(details),
     "## 計測の条件",
-    ...reports.map(({ machine }) => conditions(machine)),
+    ...machines,
   );
-  return parts.join("\n\n") + "\n";
+  return blocks.join("\n\n") + "\n";
 }

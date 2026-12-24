@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { judge, labels } from "../tools/performance/analyze.ts";
+import {
+  judge,
+  labels,
+  layersByPress,
+  rateOf,
+} from "../tools/performance/analyze.ts";
 import { calibrate, phone, phoneTime } from "../tools/performance/device.ts";
 import { assembly } from "../tools/performance/layers.ts";
 import { scenes } from "../tools/performance/scenes.ts";
 import {
   causes,
-  frames,
-  outermost,
-  peakLoad,
+  parts,
+  perFrame,
   samples,
-  slices,
   type TraceEvent,
+  work,
 } from "../tools/performance/trace.ts";
 
 const event = (name: string, ts: number, dur?: number, args = {}) =>
@@ -50,41 +54,45 @@ await test("GPU の時間は、同じ時間がかかった基準の仕事量か�
   ];
   const one = phoneTime(1, curve);
   assert(one);
-  assert.equal(phoneTime(2, curve), one * 4);
-  assert.equal(phoneTime(3, curve), one * 12);
-  assert.equal(phoneTime(0, curve), 0);
-  assert(phoneTime(8, curve)! > one * 20);
+  const times = (ms: number) => Math.round((phoneTime(ms, curve) ?? 0) / one);
+  assert.deepEqual([0, 1, 2, 3, 8].map(times), [0, 1, 4, 12, 52]);
   assert.equal(phoneTime(1, []), undefined);
 });
 
-await test("処理の時間を最も内側の種類へ分け、範囲の外は数えない", () => {
-  const events = [
-    event("RunTask", 0, 100),
-    event("FunctionCall", 10, 60),
-    event("Layout", 20, 30),
-    event("Unknown", 25, 5),
-    event("Paint", 80, 40),
+await test("処理の時間を最も内側の種類へ分け、CPU を使った時間だけを数える", () => {
+  const events: TraceEvent[] = [
+    { ...event("RunTask", 0, 100_000), tdur: 60_000 },
+    { ...event("FunctionCall", 10_000, 60_000), tdur: 30_000 },
+    // The machine gave its time to others in the middle of this layout.
+    { ...event("Layout", 20_000, 30_000), tdur: 5_000 },
+    event("RunTask", 200_000, 10_000),
   ];
   assert.deepEqual(
-    slices(events, { from: 15, to: 90 }).map(({ from, to, kind }) => [
-      from,
-      to,
-      kind,
-    ]),
+    parts(events).map(({ kind, own }) => [kind, own]),
     [
-      [15, 20, "JavaScript"],
-      [20, 25, "レイアウト"],
-      [25, 30, "レイアウト"],
-      [30, 50, "レイアウト"],
-      [50, 70, "JavaScript"],
-      [70, 80, "ブラウザの内部処理"],
-      [80, 90, "描画の準備"],
+      ["ブラウザの内部処理", 30_000],
+      ["JavaScript", 25_000],
+      ["レイアウト", 5_000],
+      ["ブラウザの内部処理", 10_000],
     ],
   );
-  assert.deepEqual(
-    outermost(events).map(({ name }) => name),
-    ["RunTask"],
-  );
+  assert.deepEqual(work(events), [
+    { from: 0, to: 100_000, ms: 60 },
+    { from: 200_000, to: 210_000, ms: 10 },
+  ]);
+});
+
+await test("GPU の応答待ちは、CPU を使わなくても止まった時間として数える", () => {
+  const events: TraceEvent[] = [
+    { ...event("FunctionCall", 0, 50_000), tdur: 10_000 },
+    { ...event("ImplementationBase::WaitForCmd", 5_000, 40_000), tdur: 1_000 },
+    { ...event("CommandBufferHelper::Finish", 6_000, 38_000), tdur: 900 },
+  ];
+  assert.equal(work(events)[0].ms, 49);
+  assert.deepEqual(causes(parts(events), [], { from: 0, to: 50_000 }), [
+    ["GPU の応答待ち", 40],
+    ["JavaScript", 9],
+  ]);
 });
 
 await test("処理の原因に、実行していたゲームの関数名を付ける", () => {
@@ -124,7 +132,7 @@ await test("処理の原因に、実行していたゲームの関数名を付�
   const source = "fit (src/view.ts:12)";
   assert.deepEqual(
     causes(
-      [event("FunctionCall", 1000, 5000), event("Layout", 3000, 3000)],
+      parts([event("FunctionCall", 1000, 5000), event("Layout", 3000, 3000)]),
       profile,
       { from: 1000, to: 6000 },
     ),
@@ -135,28 +143,20 @@ await test("処理の原因に、実行していたゲームの関数名を付�
   );
 });
 
-await test("負荷は最も忙しい区間で数え、長い1処理は処理の時間で割る", () => {
-  const span = { from: 0, to: 1e6 };
-  const even = Array.from({ length: 10 }, (_, i) => ({
-    from: i * 1e5,
-    ms: 50,
-  }));
-  assert.equal(peakLoad(even, span, 200), 0.5);
-  assert.equal(peakLoad([{ from: 0, ms: 400 }], span, 200), 1);
-  assert.equal(peakLoad([], span, 200), 0);
-});
-
-await test("遅れた更新と、画面に出なかった更新を分ける", () => {
-  const found = frames(
-    [
-      event("DrawFrame", 1),
-      event("DroppedFrame", 2, undefined, { hasPartialUpdate: true }),
-      event("DrawFrame", 3),
-      event("DroppedFrame", 4, undefined, { hasPartialUpdate: false }),
-    ],
-    1,
+await test("処理の時間を、コマの始まりごとに足す", () => {
+  const task = (from: number, ms: number) => ({ from, to: from, ms });
+  const tasks = [
+    task(0, 9),
+    task(10, 1),
+    task(15, 2),
+    task(40, 4),
+    task(99, 8),
+  ];
+  assert.deepEqual(
+    perFrame(tasks, [5, 10, 20, 30, 95], { from: 10, to: 90 }),
+    [3, 0, 4],
   );
-  assert.deepEqual(found, { drawn: [1, 3], late: [2], missing: [4] });
+  assert.deepEqual(perFrame(tasks, [], { from: 0, to: 90 }), []);
 });
 
 await test("合成の塗りは、途中の描画先と効果の分も画面の枚数で数える", () => {
@@ -216,13 +216,44 @@ await test("区間の名前はゲーム数と停止順で付ける", () => {
 });
 
 await test("止まる・コマ落ち・余裕がない・滑らかを数値で分ける", () => {
-  const idle = { main: 0.2, compositor: 0.1, display: 0.1, gpu: 0.1 };
-  const calm = { missed: 0, longest: 10, load: idle, gpu: undefined };
-  const gpu = { typical: 5, high: 20, drawing: 15, place: "" };
-  assert.equal(judge(calm).verdict, "smooth");
-  assert.equal(judge({ ...calm, longest: 60 }).verdict, "tight");
-  assert.equal(judge({ ...calm, missed: 0.2 }).verdict, "drop");
-  assert.equal(judge({ ...calm, gpu }).verdict, "drop");
-  assert.equal(judge({ ...calm, load: { ...idle, gpu: 1.2 } }).verdict, "drop");
-  assert.equal(judge({ ...calm, longest: 150 }).verdict, "stop");
+  const calm = { typical: 5, high: 8 };
+  const costs = {
+    main: calm,
+    compositor: calm,
+    display: calm,
+    process: calm,
+    chip: calm,
+  };
+  const verdict = (longest: number, more = {}) =>
+    judge({ longest, costs: { ...costs, ...more } }).verdict;
+  assert.equal(verdict(10), "smooth");
+  assert.equal(verdict(40), "tight");
+  assert.equal(verdict(10, { chip: { typical: 10, high: 20 } }), "tight");
+  assert.equal(verdict(60), "drop");
+  assert.equal(verdict(10, { process: { typical: 20, high: 30 } }), "drop");
+  assert.equal(verdict(150), "stop");
+  const slow = { ...costs, chip: { typical: 25, high: 30 } };
+  assert.equal(rateOf(slow), 40);
+  assert.equal(Math.round(rateOf(costs)), 60);
+});
+
+await test("合成の塗りを、その前に押した操作の区間へ分ける", () => {
+  const frame = (at: number, screens: number) => ({
+    at,
+    screens,
+    passes: 1,
+    extra: [],
+  });
+  const presses = ["start", "stop", "end"].map((action, i) => ({
+    action,
+    at: i * 100,
+  }));
+  const found = layersByPress({
+    presses,
+    frames: [frame(10, 2), frame(50, 4), frame(60, 3), frame(250, 9)],
+  });
+  assert.deepEqual(found, [
+    { action: "start", screens: { typical: 3, most: 4, extra: [] } },
+    { action: "stop" },
+  ]);
 });

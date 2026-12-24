@@ -14,6 +14,7 @@ import {
   watchGpu,
   type GpuFrame,
 } from "./page.ts";
+import { assemblies, type Assembly } from "./layers.ts";
 import type { Scene } from "./scenes.ts";
 import type { TraceEvent } from "./trace.ts";
 
@@ -34,18 +35,20 @@ export interface Recording {
 
 const { viewport, scale } = phone;
 
+const { PERF_BROWSER, PERF_FLAGS = "" } = process.env;
 export function openBrowser() {
   return chromium.launch({
-    channel: process.env.CHROME_PATH ? undefined : "chrome",
-    executablePath: process.env.CHROME_PATH,
+    channel: PERF_BROWSER === "headless-shell" ? undefined : "chrome",
     headless: true,
     args: [
       "--mute-audio",
       "--disable-audio-output",
       "--autoplay-policy=no-user-gesture-required",
+      "--enable-gpu",
       "--ignore-gpu-blocklist",
       // Without this the compositor assembles the page at a scale of 1.
       `--force-device-scale-factor=${scale}`,
+      ...PERF_FLAGS.split(/\s+/).filter(Boolean),
     ],
   });
 }
@@ -102,15 +105,16 @@ const contents = [
 
 async function traced(
   browser: Browser,
-  categories: string[],
-  run: () => Promise<void>,
+  includedCategories: string[],
+  run: () => Promise<unknown>,
 ) {
   const session = await browser.newBrowserCDPSession();
   await session.send("Tracing.start", {
     transferMode: "ReturnAsStream",
     traceConfig: {
       recordMode: "recordAsMuchAsPossible",
-      includedCategories: categories,
+      traceBufferSizeInKb: 600000,
+      includedCategories,
       excludedCategories: ["*"],
     },
   });
@@ -121,86 +125,110 @@ async function traced(
   await session.send("Tracing.end");
   const { stream } = await complete;
   if (!stream) throw Error("トレースを受け取れませんでした");
-  const parts: string[] = [];
+  const received: string[] = [];
   for (let eof = false; !eof;) {
     const chunk = await session.send("IO.read", { handle: stream });
-    parts.push(chunk.data);
+    received.push(chunk.data);
     ({ eof } = chunk);
   }
   await session.detach();
   const { traceEvents }: { traceEvents: TraceEvent[] } = JSON.parse(
-    parts.join(""),
+    received.join(""),
   );
   return traceEvents;
 }
 
-async function takePictures(
-  page: Page,
-  name: string,
-  state: { playing: boolean },
-) {
-  const start = Date.now();
-  while (state.playing) {
-    const picture = await page.screenshot({
-      type: "jpeg",
-      quality: 60,
-      scale: "css",
-    });
-    const at = String(Date.now() - start).padStart(6, "0");
-    await writeFile(`${name}-${at}.jpg`, picture);
-    await page.waitForTimeout(900);
-  }
-}
-
-interface Options {
-  url: string;
-  /** Slowdown of the main thread. */
-  rate: number;
-  /** Records the layers and pictures of the screen instead of the timing. */
-  layers?: { pictures: string };
-}
-export async function record(
-  browser: Browser,
-  scene: Scene,
-  { url, rate, layers }: Options,
-): Promise<Recording> {
+/** Prepares a page that already holds the save of the scene. */
+async function openScene(browser: Browser, scene: Scene, url: string) {
   const page = await openPage(browser);
   const errors: string[] = [];
   page.on("pageerror", ({ message }) => errors.push(message));
   await page.addInitScript(repeatable, 7);
-  if (!layers) await page.addInitScript(watchGpu);
-  if (scene.cold) await page.addInitScript(markLoading);
   const { s, debug } = scene.seed();
   const save = { s, debug, sound: true, levels: {}, quality: "high" };
   await page.addInitScript(([name, data]) => localStorage.setItem(name, data), [
     key,
     sealRecord(JSON.stringify(save), "save", true),
   ] as const);
-  const open = async () => {
+  const load = async () => {
     await page.goto(url);
     await page.locator("#startupLoading").waitFor({ state: "detached" });
   };
-  if (!scene.cold) {
-    await open();
-    // The titles are prepared in the idle time after loading.
-    await page.waitForTimeout(6000);
+  const start = () =>
+    page.evaluate(play, { levers: scene.levers, limit: 100000 });
+  return { page, errors, load, start };
+}
+/** The titles are prepared in the idle time after loading. */
+const idle = 6000;
+
+/** Plays a scene with the main thread slowed down to the phone. */
+export async function recordTiming(
+  browser: Browser,
+  scene: Scene,
+  { url, rate }: { url: string; rate: number },
+): Promise<Recording> {
+  const { page, errors, load, start } = await openScene(browser, scene, url);
+  await page.addInitScript(watchGpu);
+  if (scene.cold) await page.addInitScript(markLoading);
+  else {
+    await load();
+    await page.waitForTimeout(idle);
   }
   await slowDown(page, rate);
   let finished = false;
-  const events = await traced(browser, layers ? contents : timing, async () => {
-    if (scene.cold) await open();
-    const playing = page.evaluate(play, {
-      levers: scene.levers,
-      limit: 100000,
-    });
-    const state = { playing: true };
-    const [result] = await Promise.all([
-      playing.finally(() => (state.playing = false)),
-      layers && takePictures(page, join(layers.pictures, scene.id), state),
-    ]);
-    ({ finished } = result);
+  const events = await traced(browser, timing, async () => {
+    if (scene.cold) await load();
+    ({ finished } = await start());
   });
   const gpu = await page.evaluate(() => window.gpuFrames ?? []);
   await page.context().close();
   return { events, gpu, finished, errors };
+}
+
+export interface Sampled {
+  /** When each press was made, on the clock of the page. */
+  presses: { action: string; at: number }[];
+  frames: (Assembly & { at: number })[];
+}
+/** Plays a scene again to see what the compositor puts together. */
+export async function recordLayers(
+  browser: Browser,
+  scene: Scene,
+  { url, pictures }: { url: string; pictures: string },
+): Promise<Sampled> {
+  const { page, load, start } = await openScene(browser, scene, url);
+  await load();
+  await page.waitForTimeout(idle);
+  const frames: Sampled["frames"] = [];
+  const state = { playing: true };
+  // One moment of layers takes megabytes, so look at one now and then.
+  const watch = async () => {
+    while (state.playing) {
+      const events = await traced(browser, contents, async () => {
+        await page.evaluate(() => performance.mark("clock"));
+        await page.waitForTimeout(120);
+      });
+      const found = assemblies(events);
+      frames.push(...found);
+      const at = String(Math.round(found.at(-1)?.at ?? 0)).padStart(6, "0");
+      const picture = await page.screenshot({
+        type: "jpeg",
+        quality: 60,
+        scale: "css",
+      });
+      await writeFile(join(pictures, `${scene.id}-${at}.jpg`), picture);
+    }
+  };
+  await Promise.all([start().finally(() => (state.playing = false)), watch()]);
+  const presses = await page.evaluate(() =>
+    performance
+      .getEntriesByType("mark")
+      .filter(({ name }) => name.startsWith("input:"))
+      .map(({ name, startTime }) => ({
+        action: name.slice("input:".length),
+        at: startTime,
+      })),
+  );
+  await page.context().close();
+  return { presses, frames };
 }
