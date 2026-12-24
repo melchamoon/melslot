@@ -94,6 +94,21 @@ export function loopGain(mode: Music, playing: boolean) {
   return mode === "normal" || mode === "park" ? level * 0.4 : level;
 }
 
+// The lines are balanced against these quiet songs. The others are about
+// 10 dB louder and would bury a line, so it rises with them.
+const quiet: readonly Music[] = [
+  "normal",
+  "park",
+  "training",
+  "starMine",
+  "finale",
+];
+export function speechLift(mode: Music) {
+  if (quiet.includes(mode)) return 1;
+  // The encore is another 4 dB louder.
+  return mode === "encore" ? 4 : 2.5;
+}
+
 function livePart(
   s: Pick<GameState, "mode" | "legend" | "phase">,
 ): Part | undefined {

@@ -7,7 +7,7 @@ import { showDrive } from "./drive.ts";
 import { bonusSkills, finalGifts, showGifts } from "./gift-view.ts";
 import { altScenery } from "./scenery.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
-import { playSample, stopSample } from "./audio.ts";
+import { playSpeech, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
 import { sceneMusic } from "./zone-music.ts";
 import { showRecap } from "./tour-view.ts";
@@ -120,7 +120,7 @@ function showExchange(
     // The invitation has a sound of its own on the same third stop.
   } else if (changed && !s.practiceNext) {
     stopSample(strong ? "dialogue" : "hotDialogue");
-    playSample(strong ? "hotDialogue" : "dialogue");
+    playSpeech(strong ? "hotDialogue" : "dialogue", sceneMusic(s).mode);
   }
 }
 let stage: SceneStage | undefined;

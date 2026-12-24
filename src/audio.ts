@@ -29,6 +29,7 @@ import {
   bonusSong,
   musicPlan,
   sceneMusic,
+  speechLift,
 } from "./zone-music.ts";
 import { isPart, loopStart, skyPickup } from "./zone-score.ts";
 import type { GameState } from "./engine/types.ts";
@@ -176,6 +177,11 @@ export const cabinetSample = sampleOf;
 export type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
 export function playSample(key: Effect | "seven", after?: number) {
   if (effectsOn()) playCue(key, fx, after);
+}
+/** Raises a line above the song of its scene, unless the music is off. */
+export function playSpeech(key: "dialogue" | "hotDialogue", mode: Music) {
+  const lift = levels.music ? speechLift(mode) : 1;
+  if (effectsOn()) playCue(key, fx, undefined, undefined, lift);
 }
 export function playAdditionSound(key: GainSound) {
   if (effectsOn()) playGainSound(key, fx);

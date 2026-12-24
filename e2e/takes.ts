@@ -7,6 +7,9 @@ import { expect } from "./fixtures.ts";
 // The build recipe, packaged bank and the actual gain at source.start are
 // independent checks. The bank stores whole percent, Web Audio uses Float32.
 export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
+// A line rises with the song of its scene. No other cue ever does.
+const lifts = (key: Cue) =>
+  key === "dialogue" || key === "hotDialogue" ? [1, 2.5, 4] : [1];
 
 // Several effects are 4, 6, 7 or 10 seconds of stereo PCM. Duration, encoded
 // size and gain cannot distinguish them. Pick a discriminating word from
@@ -220,7 +223,10 @@ export async function playLog(page: Page) {
   }));
   expect(log.muted).toBe(true);
   const mismatches = log.plays.filter(
-    ({ key, gain }) => !(Math.abs(gain - expectedGain(key)) < 0.000005),
+    ({ key, gain }) =>
+      !lifts(key).some(
+        (lift) => Math.abs(gain - expectedGain(key) * lift) < 0.000005,
+      ),
   );
   expect(mismatches, "SEの再生ゲインと音源設定の差").toEqual([]);
   return log.plays;

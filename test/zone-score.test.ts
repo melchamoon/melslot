@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { loopGain, musicPlan, prepareFanfare } from "../src/zone-music.ts";
+import {
+  loopGain,
+  musicPlan,
+  prepareFanfare,
+  speechLift,
+} from "../src/zone-music.ts";
 import { clearBonusTrack } from "../src/bonus-track.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { climbGames } from "../src/engine/climb.ts";
@@ -70,6 +75,35 @@ await test("町と夜の公園の遊技曲は4割、特訓場は6割3分にす�
     assert.equal(loopGain(song, true), 0.69);
     assert.equal(loopGain(song, false), 0.69);
   }
+});
+
+await test("セリフの音は曲の大きい場面だけ2.5倍、さらに大きいアンコールは4倍にし、日常・公園・特訓場・STAR MINE・完走は元の大きさのまま", () => {
+  for (const mode of [
+    "normal",
+    "park",
+    "training",
+    "starMine",
+    "finale",
+  ] as const)
+    assert.equal(speechLift(mode), 1, mode);
+  for (const mode of [
+    "rehearsal",
+    "songDrum",
+    "songGuitar",
+    "songDuo",
+    "session",
+    "festival",
+    "live",
+    "stChance",
+    "judgeIntro",
+    "originalBonus",
+    "singleBonus",
+    "prologueBonus",
+    "blueBonus",
+    "driveBonus",
+  ] as const)
+    assert.equal(speechLift(mode), 2.5, mode);
+  assert.equal(speechLift("encore"), 4);
 });
 
 await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは各ボーナスの曲", () => {

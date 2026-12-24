@@ -1,4 +1,4 @@
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -114,9 +114,12 @@ for (const [kind, prefix, lines] of [
               a.currentTime = 420;
             }
           });
-          const rewinds = (await playLog(page)).filter(
-            (t) => t.key === "sessionRewind",
-          );
+          const takes = await playLog(page);
+          const rewinds = takes.filter((t) => t.key === "sessionRewind");
+          // A line is spoken over the loud song of the session.
+          for (const { key, gain } of takes)
+            if (key === "dialogue" || key === "hotDialogue")
+              expect(gain).toBeCloseTo(expectedGain(key) * 2.5, 5);
           // Reloading the third stop starts a new page and an empty audio log.
           expect(rewinds).toHaveLength(n === 0 ? 1 : 0);
           if (n) await expect(answer.locator(".split")).toHaveCount(2);

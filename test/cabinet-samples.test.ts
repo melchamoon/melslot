@@ -88,6 +88,19 @@ await test("3回の停止を即時に鳴らして余韻を重ね、4音目で最
   assert.ok(list.slice(1).every((h) => h.stopTimes.length === 0));
 });
 
+await test("セリフの倍率はその1回の再生だけに掛かり、元の音量を書き換えない", async () => {
+  const { playCue, state, list } = fixture();
+  await Promise.resolve();
+  await Promise.resolve();
+  const level = sampleInputs.rise[1] / 100;
+  playCue("rise", state, undefined, undefined, 2.5);
+  playCue("rise", state);
+  assert.deepEqual(
+    list.map(({ gain }) => gain),
+    [level * 2.5, level],
+  );
+});
+
 await test("大当り中の3停止と入賞は専用音に干渉せず、本編開始時だけ余韻をフェード", async () => {
   const { hit, list, stopSample, fadeSamples, silenceSamples } = fixture();
   await Promise.resolve();
