@@ -226,11 +226,10 @@ export function drawSpin(
     s.mode === "bonus"
       ? !blueTurn && verdict?.kind !== "opening"
       : ending || (debugBuild && !!guided && s.mode !== "legend");
-  const track = ["at", "judge", "pass", "top"].includes(event)
-    ? rng() < 0.5
-      ? "drum"
-      : "guitar"
-    : s.track;
+  // A bonus within a live keeps the part that is playing.
+  const opens =
+    ["at", "pass", "top"].includes(event) || (event === "judge" && !!s.pledge);
+  const track = opens ? (rng() < 0.5 ? "drum" : "guitar") : s.track;
   s.spin = {
     betCost,
     forced: !!force || !!czPreset,

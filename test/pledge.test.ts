@@ -221,6 +221,24 @@ await test("どちらの当選先もLIVE JUDGEを通る。7は通常の抽選で
   assert.equal(drive.mode, "legend");
 });
 
+await test("担当パートは中段チェリーの当選で選び、ライブ中のボーナスでは変えない", () => {
+  for (const [roll, track] of [
+    [0.4, "drum"],
+    [0.6, "guitar"],
+  ] as const) {
+    const s = initial();
+    game(s, "middleCherry");
+    while (s.pledge) game(s, "miss", roll);
+    assert.equal(s.track, track);
+    while (s.judge?.step !== "ready") game(s);
+    decideJudge(s, () => 0.99);
+    while (s.mode === "bonus") game(s, "bell");
+    s.track = "guitar";
+    lever(s, "judge", 0.4);
+    assert.equal(s.spin?.track, "guitar");
+  }
+});
+
 await test("当選先は7かDUAL DRIVEを告げるレバーまで、告知の絵と履歴から分からない", (t) => {
   t.after(fixTalkDraw(0).restore);
   const seen = [0.98, 0.02].map((roll) => {
