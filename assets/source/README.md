@@ -214,6 +214,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 ドラムは8連打（0.513秒）、ギターと二人はスネアからタムへ下りる2拍（0.699秒と0.645秒）のフィルです。フィルが終わる拍は、効果音では打たずに課題曲に任せます。
 ギターのフィルは、課題曲の前奏に重ねて鳴らします。
 `wagakki-title.mp3` の和太鼓は、`sky-tom-low.flac` と `sky-tom-mid.flac` の録音の音程を下げ、合成した胴鳴りと三味線に重ねたものです。
+`hot-dialogue.mp3` と `practice-invite.mp3` は、通常のセリフの音（`dialogue.mp3`）と間隔や高さを似せた3音を一から合成したものです。`dialogue.mp3` は配布元の[利用規約](https://senses-circuit.com/terms/non-commercial-terms-and-conditions-of-use)が原形を損なう改変を禁じているので、録音は加工しません。
 `training-fill.mp3` は2拍（約0.83秒）のタムのフィルです。特訓場の専用曲は、この2拍が終わる拍から始まります。
 ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は50にします。書き出すと音割れする `super-session-title.mp3` は62、`drive-space.mp3` は60、`drive-bolt.mp3` は83です。パックにはVBR（V0）のMP3を収めます。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
@@ -236,13 +237,13 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `strong-session.mp3`      | `sesstrong_a.wav`  | 強セッション目の入賞                           |
 | `middle-cherry.mp3`       | `chudan_a.wav`     | 中段チェリーの入賞                             |
 | `gauge-max.mp3`           | `gaugemax_a.wav`   | ST の中段チェリーで必殺ゲージMAX               |
-| `practice-invite.mp3`     | `invite_a.wav`     | 練習への誘い                                   |
+| `practice-invite.mp3`     | `invite_f.wav`     | 練習への誘い                                   |
 | `stamp-card.mp3`          | `stamp_a.wav`      | スタンプカードの獲得と満了                     |
 | `practice-start.mp3`      | `pstart_a.wav`     | 未採用（保管）                                 |
 | `practice-retry.mp3`      | `next_a.wav`       | 「もう一回！」の題字                           |
 | `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面                 |
 | `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                               |
-| `hot-dialogue.mp3`        | `talkred_a.wav`    | 赤文字のセリフ                                 |
+| `hot-dialogue.mp3`        | `talkred_b.wav`    | 赤文字のセリフ                                 |
 | `session-stop-one.mp3`    | `cz-stop_a0.wav`   | セッションの第1停止                            |
 | `session-stop-two.mp3`    | `cz-stop_a1.wav`   | セッションの第2停止                            |
 | `session-stop-three.mp3`  | `cz-stop_a2.wav`   | セッションの第3停止                            |

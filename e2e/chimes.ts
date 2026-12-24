@@ -26,7 +26,7 @@ export function observeChimes() {
     31888: "skillUp",
     41467: "fullCombo",
     69260: "practiceRed",
-    32568: "hotDialogue",
+    16911: "hotDialogue",
   };
   const names = new WeakMap<AudioBuffer, string>();
   const log: Window["chimes"] = (window.chimes = {
