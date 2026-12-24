@@ -185,8 +185,8 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   const u = save(t);
   play(u, "bell");
   assert.equal(u.mode, "rush");
-  // The JUDGE lever from the normal game used the first of 50 G.
-  assert.equal(u.left, 49);
+  // A win from the normal game leaves all of the 50 G.
+  assert.equal(u.left, 50);
   assert.deepEqual(opened.skills, u.skills);
   assert.equal(opened.doubleNext, u.doubleNext);
   assert.equal(u.skills[0], 1);
@@ -261,7 +261,7 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
         assert.equal(hold.part, part);
         assert.equal(!!hold.guaranteed, lv === 2);
         assert.equal(!!hold.right, lv === 2);
-        assert.equal(restored.left, opening ? 20 : 49);
+        assert.equal(restored.left, opening ? 20 : 50);
       }
 });
 

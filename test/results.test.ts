@@ -42,6 +42,8 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
 await test("上位CZを経ても同じATとして集計し、結果を直近10件保存", () => {
   const s = initial();
   for (let n = 0; n < 11; n++) {
+    // A win soon after an upper live would start another upper live.
+    s.returning = false;
     enterBonus(s, "bonus");
     for (let i = 0; i < 7; i++) spin(s, "bell");
     s.points = 1000;

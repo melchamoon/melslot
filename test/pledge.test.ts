@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { maxStageGames } from "../src/engine/boost.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { blueRate } from "../src/engine/judge-right.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import { pledgeTurn, pledgeWaiting } from "../src/engine/pledge.ts";
 import {
   period,
@@ -19,7 +21,7 @@ import {
 } from "../src/scene-view.ts";
 import { nextSceneCut, sceneStage } from "../src/scene-stage.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { malformed, snapshot } from "./support.ts";
+import { fixTalkDraw, malformed, snapshot } from "./support.ts";
 
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const said = (s: GameState) => {
@@ -45,7 +47,7 @@ function game(s: GameState, flag: Flag | "" = "miss", roll = 0.98) {
 
 await test("中段チェリーの次のレバーから3ゲーム続き、最後に当選を渡す。どこで復元しても同じ", () => {
   for (const [roll, award, kind] of [
-    [0.98, "at", "opening"],
+    [0.98, "judge", "judge"],
     [0.02, "legend", "legend"],
   ] as const) {
     let s = initial();
@@ -154,7 +156,10 @@ await test("前兆中のレア役・天井・規定Gでは当選も会話も変�
     assert(!s.cue && !s.park && !s.boost);
     assert.equal(s.returning, !!s.pledge);
   }
-  assert.equal(s.verdict?.kind, "opening");
+  // Soon after an upper live, the next one is an upper live as well.
+  assert.equal(s.verdict?.kind, "judge");
+  assert.equal(s.judge?.floor, "double");
+  assert(s.upper);
   assert.equal(s.at, 1);
 
   const closed = { ...initial(), setting: 0 as const };
@@ -173,8 +178,83 @@ await test("変則押しで止まる抽選は前兆の後まで先送りし、�
     assert.equal(s.spin?.idle, undefined);
     for (const reel of [2, 1, 0]) press(s, reel);
   }
-  assert.equal(s.verdict?.kind, "opening");
+  assert.equal(s.verdict?.kind, "judge");
   assert.equal(s.penalty, 1);
+});
+
+await test("どちらの当選先もLIVE JUDGEを通る。7は通常の抽選で決まり、払い出しの後に50GのライブRUSHへ進む", () => {
+  const blue = blueRate(1, false);
+  for (const [roll, kind, medals] of [
+    [blue - 0.001, "blue", 0],
+    [blue + 0.001, "double", 200],
+    [0.99, "bonus", 100],
+  ] as const) {
+    let s = initial();
+    game(s, "middleCherry");
+    while (s.pledge) game(s);
+    assert.equal(s.verdict?.kind, "judge");
+    assert.deepEqual(s.judge, { floor: "bonus", step: "win", setting: 1 });
+    game(s);
+    assert.equal(s.bonusNotice?.kind, "judge");
+    game(s);
+    s = reload(s);
+    assert.equal(s.judge?.step, "ready");
+    assert(decideJudge(s, () => roll));
+    assert.equal(s.bonusType, kind);
+    assert.equal(s.left, medals);
+    assert.equal(s.at, 1);
+    assert.equal(s.chain, 1);
+    s = reload(s);
+    while (s.mode === "bonus") game(s, "bell");
+    assert.deepEqual([s.mode, s.phase, s.left], ["rush", "main", 50]);
+    assert(!s.upper);
+  }
+
+  const drive = initial();
+  game(drive, "middleCherry", 0.02);
+  while (drive.pledge) game(drive);
+  assert.equal(drive.judge?.drive, true);
+  game(drive);
+  game(drive);
+  assert.equal(drive.judge?.step, "ready");
+  assert(decideJudge(drive, () => assert.fail("DUAL DRIVE rerolled")));
+  assert.equal(drive.mode, "legend");
+});
+
+await test("当選先は7かDUAL DRIVEを告げるレバーまで、告知の絵と履歴から分からない", (t) => {
+  t.after(fixTalkDraw(0).restore);
+  const seen = [0.98, 0.02].map((roll) => {
+    const s = initial();
+    game(s, "middleCherry", roll);
+    while (s.pledge) game(s);
+    assert(s.scene?.pledge);
+    assert(start(s, "miss", () => 0.98));
+    assert.equal(s.premiere, undefined);
+    return s.history.slice(1).map(({ label }) => label);
+  });
+  assert.deepEqual(seen[0], seen[1]);
+});
+
+await test("プロローグBONUSを予定していた古い保存は、LIVE JUDGEへ進む", () => {
+  const s = initial();
+  lever(s, "middleCherry");
+  const drawn = structuredClone(s);
+  Object.assign(drawn.spin!, { pledge: "at" });
+  assert.equal(reload(drawn).spin?.pledge, "judge");
+  for (const reel of [0, 1, 2]) press(s, reel);
+  const old = (state: GameState) => {
+    const copy = structuredClone(state);
+    Object.assign(copy.pledge!, { award: "at" });
+    if (copy.spin?.event) Object.assign(copy.spin, { event: "at" });
+    return copy;
+  };
+  while (s.pledge) {
+    assert.deepEqual(reload(old(s)).pledge, s.pledge);
+    lever(s);
+    assert.deepEqual(reload(old(s)).spin?.event, s.spin?.event);
+    for (const reel of [0, 1, 2]) press(s, reel);
+  }
+  assert.equal(s.verdict?.kind, "judge");
 });
 
 await test("公園・練習・特訓場からは、次のレバーで場面をつないで抜ける", () => {
@@ -207,8 +287,9 @@ await test("デバッグで別の結果を指定したら前兆を終える。�
   assert.equal(other.pledge, undefined);
   assert.equal(other.mode, "cz");
   for (const patch of [
-    { pledge: { left: 4, award: "at" } },
-    { pledge: { left: 2, award: "judge" } },
+    { pledge: { left: 4, award: "judge" } },
+    { pledge: { left: 2, award: "opening" } },
+    { pledge: { left: 2, award: "judge", omen: "phone" } },
     { mode: "rush" },
     { cue: { track: "duo", left: 3, prize: "" } },
   ])

@@ -181,7 +181,8 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     old.mode !== "normal" ||
     (old.omen === undefined ? old.cue : !isOmen(old.omen)) ||
     !s.verdict?.won ||
-    (s.verdict.kind !== "opening" && s.verdict.kind !== "legend")
+    (s.verdict.kind !== (old.omen ? "opening" : "judge") &&
+      s.verdict.kind !== "legend")
   )
     delete old.pledge;
   if (!old.pledge) delete old.omen;

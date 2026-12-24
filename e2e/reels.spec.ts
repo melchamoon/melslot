@@ -507,7 +507,7 @@ test("中段チェリーの第1停止から左下スイカを表示。15枚の�
     games: 1,
     mode: "normal",
     at: 0,
-    pledge: { left: 3, award: "at" },
+    pledge: { left: 3, award: "judge" },
     verdict: null,
   });
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);

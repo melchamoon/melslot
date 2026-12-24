@@ -166,7 +166,7 @@ await test("公園での直撃は当落待ちの途中で復元しても曲を�
   assert(held.verdict?.won);
   assert(start(held, "bell"));
   delete held.scene;
-  assert.equal(musicPlan(held).mode, "prologueBonus");
+  assert(held.judge);
 });
 
 function finish(s: GameState) {

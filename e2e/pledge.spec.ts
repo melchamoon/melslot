@@ -53,7 +53,7 @@ test("中段チェリーでは枠を出さず、次のレバーから虹枠と�
   await expect(page.locator("#pledgeOmen")).toBeHidden();
   expect(await savedGame(page)).toMatchObject({
     mode: "normal",
-    pledge: { left: 3, award: "at" },
+    pledge: { left: 3, award: "judge" },
     verdict: null,
   });
 
@@ -103,8 +103,40 @@ test("中段チェリーでは枠を出さず、次のレバーから虹枠と�
   await finishReveal(page);
   await expect(page.locator(shot)).toHaveCount(0);
   await expect(rim).toBeHidden();
-  expect((await savedGame(page)).mode).toBe("bonus");
+  await expect(page.locator("#stage")).toHaveText("ボーナス");
+  expect(await savedGame(page)).toMatchObject({
+    mode: "rush",
+    judge: { step: "win", floor: "bonus" },
+  });
 });
+
+for (const award of ["judge", "legend"] as const)
+  test(
+    "当選先が違っても、ボーナス確定からLIVE JUDGEまで同じ画面で進む " + award,
+    async ({ page }) => {
+      await open(page, { pledge: { left: 1, award } });
+      await forceNext(page, "miss");
+      await lever(page);
+      await press(page);
+      await forceNext(page, "miss");
+      await page.keyboard.press("Space");
+      const card = page.locator("#awardArt[data-confirmed]");
+      await expect(card.locator("strong")).toHaveText("ボーナス確定");
+      await expect(card.locator("img")).toHaveAttribute(
+        "src",
+        /bonus-celebrate\.jpg$/,
+      );
+      await expect(page.locator("#stage")).toHaveText("ボーナス");
+      await expect(page.locator("#count")).toHaveText("");
+      await expect(page.locator(".frame")).not.toHaveAttribute("data-reveal");
+      await press(page);
+      await forceNext(page, "miss");
+      await lever(page);
+      await expect(page.locator("#judgeView")).toBeVisible();
+      await expect(page.locator("#stage")).toHaveText("LIVE JUDGE");
+      await expect(page.locator("#count")).toHaveText("");
+    },
+  );
 
 test("取りこぼしたときは第3停止で絵を見せ、次のレバーで虹の音と前兆が始まる", async ({
   page,

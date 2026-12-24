@@ -100,7 +100,7 @@ export function decideJudge(
 export function validJudge(s: GameState) {
   const j = s.judge;
   const spin = s.spin;
-  if (spin?.event === "judge" && !spin.forced) return false;
+  if (spin?.event === "judge" && !spin.forced && !s.pledge) return false;
   if (
     (j || s.amount) &&
     spin &&

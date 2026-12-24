@@ -207,7 +207,7 @@ export function drawSpin(
     s.mode === "normal" &&
     s.setting !== 0
   ) {
-    pledge = rng() < 0.125 ? "legend" : "at";
+    pledge = rng() < 0.125 ? "legend" : "judge";
     event = "";
   } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
@@ -226,12 +226,11 @@ export function drawSpin(
     s.mode === "bonus"
       ? !blueTurn && verdict?.kind !== "opening"
       : ending || (debugBuild && !!guided && s.mode !== "legend");
-  const track =
-    event === "at" || event === "pass" || event === "top"
-      ? rng() < 0.5
-        ? "drum"
-        : "guitar"
-      : s.track;
+  const track = ["at", "judge", "pass", "top"].includes(event)
+    ? rng() < 0.5
+      ? "drum"
+      : "guitar"
+    : s.track;
   s.spin = {
     betCost,
     forced: !!force || !!czPreset,

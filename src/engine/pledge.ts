@@ -6,7 +6,7 @@ import type { Cue, GameState, Random, Spin } from "./types.ts";
 // A win in normal play that no practice led to. The two players promise the
 // live over the next three games, and the last of them pays the award.
 export const pledgeGames = 3;
-export type Award = "at" | "legend";
+export type Award = "at" | "judge" | "legend";
 
 // Six ways from an ordinary game to the live, each drawn as often as the
 // others. The word chain has several sets of words.
@@ -108,15 +108,25 @@ export function settlePledge(s: GameState, spin: Spin) {
   return true;
 }
 
-const isAward = (value: unknown): value is Award =>
-  value === "at" || value === "legend";
+// A middle cherry goes to the LIVE JUDGE, and an omen to the prologue BONUS.
+const isAward = (value: unknown, omen?: Omen): value is Award =>
+  value === "legend" || value === (omen ? "at" : "judge");
+
+// Saves from before the LIVE JUDGE promised the prologue BONUS to a cherry.
+function upgradePledge({ pledge, spin }: Pick<GameState, "pledge" | "spin">) {
+  if (spin?.pledge === "at" && !spin.omen) spin.pledge = "judge";
+  if (pledge?.award !== "at" || pledge.omen) return;
+  pledge.award = "judge";
+  if (spin?.event === "at") spin.event = "judge";
+}
 
 export function restorePledge(s: GameState, saved: GameState) {
+  upgradePledge({ pledge: saved.pledge, spin: s.spin });
   const { pledge } = saved;
   const { spin } = s;
   if (
     (spin?.pledge !== undefined || spin?.omen !== undefined) &&
-    (!isAward(spin.pledge) ||
+    (!isAward(spin.pledge, spin.omen) ||
       (spin.omen === undefined
         ? spin.role !== "middleCherry"
         : !isOmen(spin.omen)) ||
@@ -131,7 +141,7 @@ export function restorePledge(s: GameState, saved: GameState) {
   const hidden = omen !== undefined && left === pledgeGames && !spin;
   if (
     ![1, 2, 3].includes(left) ||
-    !isAward(award) ||
+    !isAward(award, omen) ||
     (omen !== undefined && !isOmen(omen)) ||
     s.mode !== "normal" ||
     (!hidden && (s.cue || s.park)) ||

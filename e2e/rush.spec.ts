@@ -130,6 +130,6 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
   await page.click("#lowerPanel");
   await expect(page.locator("#gifts .chest")).toBeVisible();
   await expect(page.locator('#skills [data-level="1"]')).toHaveCount(1);
-  // LIVE JUDGE returns to the main set one game short (resume = left - 1).
-  await expect(page.locator("#count")).toHaveText("残り 49 G");
+  // A win from the normal game leaves the main set whole.
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
 });

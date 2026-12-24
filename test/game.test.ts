@@ -67,9 +67,9 @@ await test("前半は残数を維持し後半は10Gに戻す", () => {
   round(s, "miss");
   enterBonus(s, "bonus");
   for (let i = 0; i < 7; i++) round(s, "bell");
-  // The JUDGE lever from the normal game starts a 50 G set and uses 1 G.
-  assert.equal(s.left, 47);
-  for (let i = 0; i < 48; i++) round(s, "miss");
+  // A win from the normal game starts a full 50 G set.
+  assert.equal(s.left, 48);
+  for (let i = 0; i < 49; i++) round(s, "miss");
   assert.equal(s.phase, "st");
   assert.equal(s.left, 9);
   enterBonus(s, "bonus");

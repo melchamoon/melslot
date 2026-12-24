@@ -349,8 +349,9 @@ export function advanceGame(s: GameState, spin: Spin) {
     }
   }
   if (spin.rush?.right || event === "judge") {
+    const outside = s.mode !== "rush";
     if (event === "judge") {
-      if (s.mode !== "rush") beginAT(s, track);
+      if (outside) beginAT(s, track, s.returning);
       s.mode = "rush";
       s.phase = "main";
       s.left = rushGames.main;
@@ -361,6 +362,8 @@ export function advanceGame(s: GameState, spin: Spin) {
       delete s.boostRare;
     }
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
+    // A win from outside the ST has not spent a game of its first half.
+    if (outside) s.resume = rushGames.main;
     return announce(s, "bonus", "ボーナス確定！");
   }
   s.rematch = null;
@@ -384,7 +387,8 @@ export function advanceGame(s: GameState, spin: Spin) {
   if (event === "finale") return playFinale(s, track, false);
   if (event === "legend") {
     if (s.mode === "extra") return upperAward(s, true);
-    if (s.mode === "normal" || s.mode === "cz") beginAT(s, track, true);
+    // The history must not tell this live from one with an ordinary bonus.
+    if (s.mode === "normal" || s.mode === "cz") beginAT(s, track, s.returning);
     startLegend(s);
     return announce(s, "legend", "DUAL DRIVE！");
   }

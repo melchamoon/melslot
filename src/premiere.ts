@@ -19,8 +19,10 @@ export const premiereRate = 1 / 28;
 const display: Random = () =>
   crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 // The card of an ordinary live bonus. DUAL DRIVE and the prologue have
-// their own entrance and keep it.
-const announced = (s: GameState) => s.bonusNotice?.kind === "judge";
+// their own entrance and keep it. After the promise of a middle cherry the
+// same card can still lead to DUAL DRIVE, so a present would rule it out.
+const announced = (s: GameState) =>
+  s.bonusNotice?.kind === "judge" && !s.scene?.pledge;
 
 // Called once by the lever that publishes the card.
 export function drawPremiere(s: GameState, rng: Random = display) {
