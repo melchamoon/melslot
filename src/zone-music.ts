@@ -90,6 +90,8 @@ export function loopGain(mode: Music, playing: boolean) {
   if (!playing) return level;
   // The room sits higher, so its loop holds up against the fill that opens it.
   if (mode === "training") return level * 0.63;
+  // The recording is quiet. Lift it between the songs of the ST and the bonus.
+  if (mode === "judgeIntro") return level * 1.3;
   return mode === "normal" || mode === "park" ? level * 0.4 : level;
 }
 
