@@ -64,10 +64,10 @@ const heldAt = (deck: Locator) =>
     const lcd = el.parentElement!.getBoundingClientRect();
     return [x - lcd.x, y - lcd.y];
   });
-// Firefox settles a paused pan by a few thousandths of a pixel later on.
+// Firefox settles a paused pan by up to a twentieth of a pixel later on.
 async function expectHeld(deck: Locator, place: number[]) {
   const now = await heldAt(deck);
-  for (const i of [0, 1]) expect(now[i]).toBeCloseTo(place[i], 1);
+  for (const i of [0, 1]) expect(Math.abs(now[i] - place[i])).toBeLessThan(0.1);
 }
 // How close a picture has come, the push and the slow lean together.
 const closeness = (photo: Locator) =>
