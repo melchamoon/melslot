@@ -132,7 +132,7 @@ const checksums = {
   stampCard: "9503e3663045d512d1941833d13c9479aa98d12451bd3d98a75e71fec690ebbd",
   practiceRetry:
     "171c898b075ce7fcdbbd7151d9cad9ea4c37a4059c5e5b18150dc35d9d06dfa9",
-  question: "34ade88d1427c2f660e4cc2d4a0dc491697adb7035f3bff7a1077313a3ac7181",
+  question: "14d09c5d6bb7a037311a948e7e7fdc9b5ddfaa86a0118fdaa769749d6d05f8ac",
   nightPark: "b761194a4492291ba33d81a32c0eb52ff23da7cd6789496b88d28c442934b774",
   hotDialogue:
     "ea0910dba29de0662dbd1cf84e0ff673cd47347f579b5a9cad62fa105946c54b",
@@ -527,6 +527,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "replay-win.mp3",
     "practice-start.mp3",
     "practice-red.mp3",
+    "cross-wind.mp3",
     "sky-tom-low.flac",
   ]);
   for (const [index, [, name, original]] of rows.entries()) {

@@ -494,7 +494,7 @@ npm run simulate
 
 ### 遊技中の効果音
 
-ベル、停止、題字、上乗せなど66音は、[この作品用に作った音](/assets/source/README.md#自作の効果音-66-点)です。
+ベル、停止、題字、上乗せなどの音は、[この作品用に作った音](/assets/source/README.md#自作の効果音-67-点)です。
 [音の一覧](/src/sample-bank.ts)と[音ごとの再生音量](/tools/sound-inputs.ts)で割り当てと音量を管理します。
 
 - 第3停止の入賞音は[1か所の規則](/src/win-cues.ts)で選びます。取りこぼしでは鳴りません。

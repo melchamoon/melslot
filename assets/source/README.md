@@ -73,10 +73,10 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 136 点
+## 効果音 137 点
 
 `assets/source/se/` のうち 117 点を `assets/cabinet.sfx` の 117 音に収めます。
-旧確定音と未採用の 19 点はパックへ収録せず、そのまま保管します。
+旧確定音と未採用の 20 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -215,7 +215,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 `session-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を加工したものです。音色は変えずに約4.5dB上げ、ほぼモノラルだった250Hzより上の音を左右に広げました。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 66 点
+### 自作の効果音 67 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
@@ -225,6 +225,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 `hot-dialogue.mp3` と `practice-invite.mp3` は、通常のセリフの音（`dialogue.mp3`）と間隔や高さを似せた3音を一から合成したものです。`dialogue.mp3` は配布元の[利用規約](https://senses-circuit.com/terms/non-commercial-terms-and-conditions-of-use)が原形を損なう改変を禁じているので、録音は加工しません。
 `training-fill.mp3` は2拍（約0.83秒）のタムのフィルです。特訓場の専用曲は、この2拍が終わる拍から始まります。
 ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は50にします。書き出すと音割れする `super-session-title.mp3` は62、`drive-space.mp3` は60、`drive-bolt.mp3` は83です。パックにはVBR（V0）のMP3を収めます。
+`question.mp3` と `cross-wind.mp3` は[すれ違って遠ざかる音](/docs/sound-design.md#すれ違って遠ざかる音)で、`cross-wind.mp3` はチャンス演出や画面の切り替わりに使う候補です。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
 
 | 現在のファイル名          | 元のファイル名     | 用途                                           |
@@ -249,7 +250,8 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `stamp-card.mp3`          | `stamp_a.wav`      | スタンプカードの獲得と満了                     |
 | `practice-start.mp3`      | `pstart_a.wav`     | 未採用（保管）                                 |
 | `practice-retry.mp3`      | `next_a.wav`       | 「もう一回！」の題字                           |
-| `question.mp3`            | `tease_a.wav`      | 楽曲チャレンジの結果を問う画面                 |
+| `question.mp3`            | `cross_tone.wav`   | 楽曲チャレンジの結果を問う画面                 |
+| `cross-wind.mp3`          | `cross_wind.wav`   | 未採用（保管）                                 |
 | `night-park-entry.mp3`    | `park_a.wav`       | 夜の公園への移動                               |
 | `hot-dialogue.mp3`        | `talkred_b.wav`    | 赤文字のセリフ                                 |
 | `session-stop-one.mp3`    | `cz-stop_a0.wav`   | セッションの第1停止                            |
