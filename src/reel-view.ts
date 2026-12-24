@@ -53,6 +53,8 @@ function fillStrip(
 ) {
   const strip = document.createElement("div");
   strip.className = "strip";
+  // The lamp behind a seven spreads past its cell, also from above the window.
+  strip.dataset.above = String(symbolAt(i, pos, rows[0] - 1));
   // Three visible cells plus one below the window cover the slight
   // overshoot at the end of a reverse spin, including the extra bonus lap.
   for (let row = rows[0]; row < rows[0] + rows.length + distance + 1; row++) {

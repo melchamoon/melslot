@@ -237,7 +237,9 @@ test("押し間違いと再読込でも残った数字を振り直さず、次�
   await expect(page.locator("#pay")).toHaveText("1");
 });
 
-// What each cell shows: "lit" with its own lamp, or the part of its light left.
+// What each cell shows: "lamp" with its own light, or the part of its light left.
+// The lamp must reach past the cell, and the cell itself must paint no box, or
+// the edge between two symbols shows.
 const reelLight = (page: Page) =>
   page.locator("#reels > .reel").evaluateAll((reels) =>
     reels.map((reel) => {
@@ -247,10 +249,19 @@ const reelLight = (page: Page) =>
         );
       const found: Record<string, unknown> = {};
       for (const cell of reel.querySelectorAll<HTMLElement>(".cell")) {
-        const { backgroundImage, filter } = getComputedStyle(cell);
-        const lamp = backgroundImage !== "none" && filter === "none";
+        const { backgroundImage, boxShadow, filter, overflow } =
+          getComputedStyle(cell);
+        const glow = getComputedStyle(cell, "::before");
+        const lamp = glow.content !== "none" && filter === "none";
+        const spreads =
+          glow.backgroundImage.startsWith("radial-gradient") &&
+          Number.parseFloat(glow.top) < 0 &&
+          Number.parseFloat(glow.bottom) < 0 &&
+          overflow === "visible" &&
+          backgroundImage === "none" &&
+          boxShadow === "none";
         const light = part(cell) * part(cell.parentElement!);
-        found[cell.dataset.symbol!] = lamp ? "lamp" : light;
+        found[cell.dataset.symbol!] = !lamp ? light : spreads ? "lamp" : "box";
       }
       return found;
     }),

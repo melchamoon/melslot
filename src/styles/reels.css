@@ -38,7 +38,9 @@
   }
 }
 /* The seven to aim at stays sharp and in full light, with a lamp of its own
-   colour behind it. Every other symbol on the three reels is at half light. */
+   colour behind it. Every other symbol on the three reels is at half light.
+   The lamp belongs to the strip, not to a cell: it spreads behind the symbols
+   above and below and fades out there, so no edge of a cell shows. */
 .reel[data-aim="rest"] .strip {
   filter: brightness(0.5);
 }
@@ -48,6 +50,7 @@
 .reel:is([data-aim="red"], [data-aim="blue"]) {
   & .strip {
     filter: none;
+    isolation: isolate;
   }
   & .cell {
     filter: brightness(0.5);
@@ -57,27 +60,40 @@
   }
   &[data-aim="red"] .cell[data-symbol="0"],
   &[data-aim="blue"] .cell[data-symbol="3"] {
-    z-index: 1;
     overflow: visible;
     filter: none;
+  }
+  &[data-aim="red"] :is(.cell[data-symbol="0"], .strip[data-above="0"])::before,
+  &[data-aim="blue"]
+    :is(.cell[data-symbol="3"], .strip[data-above="3"])::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -80% -14%;
     background: radial-gradient(
-      ellipse,
+      closest-side,
       var(--core),
-      var(--lamp) 62%,
-      transparent 104%
+      rgb(var(--lamp) / 0.95) 34%,
+      rgb(var(--lamp) / 0.72) 50%,
+      rgb(var(--lamp) / 0.4) 66%,
+      rgb(var(--lamp) / 0.14) 83%,
+      rgb(var(--lamp) / 0)
     );
-    box-shadow: 0 0 2.2cqw 0.5cqw var(--halo);
+  }
+  /* The seven just above the window has no cell, but its lamp still reaches in. */
+  & .strip::before {
+    height: calc(260% / 3);
+    top: -60%;
+    bottom: auto;
   }
 }
 .reel[data-aim="red"] {
   --core: #ffd9a8;
-  --lamp: #c21a12;
-  --halo: #ff3a2a8c;
+  --lamp: 214 30 20;
 }
 .reel[data-aim="blue"] {
   --core: #d6f4ff;
-  --lamp: #1157c4;
-  --halo: #1f8dff8c;
+  --lamp: 20 100 222;
 }
 .frame[data-reveal="release"] .reel {
   animation: lampReturn 0.13s ease-out;
