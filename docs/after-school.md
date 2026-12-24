@@ -319,7 +319,7 @@ npm run e2e -- e2e/pledge.spec.ts --project=chrome
 - 前兆中は小役だけを精算し、ほかの当選と規定Gの移行を抽選せず、日常の滞在Gも減らさない。
 - 進行と保存は [engine/pledge.ts](/src/engine/pledge.ts)、台詞は [omen-lines.ts](/src/omen-lines.ts)、
   波紋と言葉の列は [omen-view.ts](/src/omen-view.ts)、太鼓は [omen-beat.ts](/src/omen-beat.ts) で管理する。
-- デバッグでは「高確・練習」タブの「直撃・天井の前兆」で案を選ぶ。通常時なら今のステージのまま、次のレバーから始まる。
+- デバッグでは「高確・練習」タブの「直撃・天井の予告」で案を選ぶ。通常時なら今のステージのまま、次のレバーから始まる。
   通常STとDUAL DRIVEを予約したときは、前兆の3ゲーム目から始まる。
 
 ```sh

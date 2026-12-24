@@ -67,7 +67,7 @@ export const flags = {
   reverse: "次回セッション柄揃い（セッション当選）",
   boost: "高確",
   park: "夜の公園",
-  omen: "直撃・天井の前兆",
+  omen: "直撃・天井の予告",
   common: "共通ベル",
   redBell: "押し順ナビ・赤7",
   blueBell: "押し順ナビ・青7",

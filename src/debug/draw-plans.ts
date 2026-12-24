@@ -325,7 +325,7 @@ function build(flag: Flag, f: Form) {
   if (flag === "omen")
     return {
       zone: "omen",
-      omen: f.pick("omen", "前兆の案", [
+      omen: f.pick("omen", "予告の案", [
         auto,
         ...omens.flat().map((omen) => [omen, omenNames[omen]] as const),
       ]),

@@ -115,7 +115,7 @@ const omenScenes = omens.map(([omen]): Highlight => ({
   flag: "omen",
   details: { omen, award: "at" },
   guide:
-    "通常時なら今のステージのまま、次のレバーから3ゲームの前兆。最後の第3停止で「" +
+    "通常時なら今のステージのまま、次のレバーから3ゲームの予告。最後の第3停止で「" +
     omenVow(omen) +
     "」、次のレバーで告知します。",
 }));

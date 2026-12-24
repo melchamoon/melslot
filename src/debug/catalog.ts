@@ -159,7 +159,7 @@ export const pages: Record<DrawPage, Section[]> = {
       tiles: [...flag("park"), ...scene("park-red", "park-duo")],
     },
     {
-      title: "直撃・天井の前兆",
+      title: "直撃・天井の予告",
       columns: 4,
       tiles: [
         ...flag("omen"),
