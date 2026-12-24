@@ -52,7 +52,7 @@ type Entry = {
   kinds?: Kind[];
   places: Place[];
   scene: string;
-  preview?: Asset;
+  preview: Asset;
 };
 
 function readLocal(path: string) {
@@ -339,13 +339,16 @@ async function effectEntries(): Promise<Entry[]> {
     ...Object.values(loopInputs),
     ...effects.map(({ file }) => file),
   ]);
+  // Stored takes live only on this machine. Without the file there is
+  // nothing to hear, so the report leaves the row out.
   const stored = Array.from(originals)
-    .filter(([file]) => !used.has(file))
+    .filter(
+      ([file]) =>
+        !used.has(file) &&
+        existsSync(new URL("../assets/source/se/" + file, import.meta.url)),
+    )
     .map(([file, { original, scene }]): Entry => {
       const source = "assets/source/se/" + file;
-      const preview = existsSync(new URL("../" + source, import.meta.url))
-        ? asset(source)
-        : undefined;
       return {
         title: file,
         file,
@@ -354,7 +357,7 @@ async function effectEntries(): Promise<Entry[]> {
         kinds: ["保管素材"],
         places: ["使用なし"],
         scene,
-        preview,
+        preview: asset(source),
       };
     });
   return [...effects, ...stored];
@@ -385,13 +388,11 @@ function row(
   repeat: boolean,
   directory: string,
 ) {
-  const mime = preview?.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
-  const player = preview
-    ? `<div class="buttons" data-audio="data:${mime};base64,${normalizePreview(preview, directory).toString("base64")}">
+  const mime = preview.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
+  const player = `<div class="buttons" data-audio="data:${mime};base64,${normalizePreview(preview, directory).toString("base64")}">
       <button type="button" class="play" aria-label="${escape(title)}を再生" data-play="1">▶ 再生</button>
       ${repeat ? `<button type="button" aria-label="${escape(title)}を3回再生" data-play="3">3回</button>` : ""}
-    </div>`
-    : '<span class="unavailable">原本が手元にありません</span>';
+    </div>`;
   return `<tr>
     <th scope="row"><strong>${escape(title)}</strong>
       ${file === title ? "" : `<code>${escape(file)}</code>`}
