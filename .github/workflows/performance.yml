@@ -1,0 +1,95 @@
+name: Performance
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: Scene ids separated by commas (empty for all)
+        default: ""
+      runner:
+        type: choice
+        description: Only macOS runners have a graphics chip
+        options: [macos-26, macos-15, ubuntu-24.04]
+        default: macos-26
+      recordings:
+        type: boolean
+        description: Keep the recordings for another analysis
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    if: github.repository == 'melchamoon/melslot' && github.ref == 'refs/heads/main'
+    name: measure ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: audio
+        run: |
+          grep -Ex '[0-9a-f]{40}' private-assets.sha
+          echo "rev=$(cat private-assets.sha)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: melchamoon/melslot-private-assets
+          ref: ${{ steps.audio.outputs.rev }}
+          token: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
+          path: tmp/private-assets
+          persist-credentials: false
+      - run: |
+          python3 tools/private-assets.py tmp/private-assets
+          mv tmp/private-assets "$RUNNER_TEMP/private-assets"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - env:
+          SCENES: ${{ inputs.scenes }}
+          SHARD: ${{ matrix.shard }}/5
+          RECORDINGS: ${{ inputs.recordings && '--recordings' || '--no-recordings' }}
+        run: >-
+          npm run perf -- --scenes "$SCENES" --shard "$SHARD" "$RECORDINGS"
+          --out "$RUNNER_TEMP/performance"
+      # Only numbers, traces and pictures of the screen, never audio.
+      - name: Upload the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/performance/result-*.json
+            ${{ runner.temp }}/performance/*.jpg
+            ${{ runner.temp }}/performance/*.recording.json.gz
+          if-no-files-found: ignore
+          retention-days: 7
+  report:
+    needs: measure
+    if: ${{ !cancelled() && needs.measure.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --pattern 'performance-*' --dir "$RUNNER_TEMP/performance"
+          npm run perf -- --merge "$RUNNER_TEMP/performance"

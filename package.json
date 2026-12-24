@@ -23,6 +23,7 @@
     "check": "node tools/require-actions.ts && npm run fmt:check && npm run lint && npm test && npm run build",
     "simulate": "node tools/simulate.ts",
     "shot": "node tools/scene-shot.ts",
+    "perf": "node tools/performance/run.ts",
     "gemini:web": "node tools/gemini-web.ts"
   },
   "devDependencies": {
