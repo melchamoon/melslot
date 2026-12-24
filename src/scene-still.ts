@@ -2,6 +2,8 @@ import { titlePicture } from "./titles/player.ts";
 
 // Freeze only the visible parts of the outgoing LCD, before update() paints
 // new counters and cues. No live controls, duplicate ids or cloned players.
+// Firefox has no shorthand for a background clipped to its text, so that one
+// is copied by its parts.
 const paint = [
   "position",
   "inset",
@@ -25,7 +27,13 @@ const paint = [
   "border-top",
   "border-right",
   "border-radius",
-  "background",
+  "background-color",
+  "background-image",
+  "background-position",
+  "background-size",
+  "background-repeat",
+  "background-origin",
+  "background-clip",
   "box-shadow",
   "opacity",
   "mix-blend-mode",
@@ -92,7 +100,6 @@ function freezeLetters(source: HTMLElement, photo: HTMLElement) {
   if (view.content === "none" || view.display === "none") return;
   const letters = document.createElement("span");
   copyPaint(letters, view);
-  letters.style.backgroundClip = view.backgroundClip;
   letters.textContent = source.dataset.text ?? "";
   photo.append(letters);
 }
