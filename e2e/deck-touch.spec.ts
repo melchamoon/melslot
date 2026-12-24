@@ -77,14 +77,12 @@ test("320pxの押し込みで動くのはレンズ。取り付け座とタップ
     if (!(node instanceof HTMLButtonElement)) throw Error("ボタンがありません");
     const read = () => {
       const lens = getComputedStyle(node, "::after");
-      const seat = getComputedStyle(node, "::before");
       const matrix = new DOMMatrix(lens.transform);
       return {
         y: matrix.f,
         depth: matrix.d,
-        color: lens.backgroundImage,
-        rim: seat.background,
-        seat: seat.transform,
+        // Both caps are always loaded. Only one of them has a size.
+        color: lens.backgroundSize,
         rect: node.getBoundingClientRect().toJSON(),
       };
     };
@@ -118,9 +116,7 @@ test("320pxの押し込みで動くのはレンズ。取り付け座とタップ
   expect(rest.depth).toBeCloseTo(1);
 
   for (const shot of [down, rebound, rest]) {
-    expect(shot.rim).toBe(idle.rim);
     expect(shot.rect).toEqual(idle.rect);
-    expect(shot.seat).toBe(idle.seat);
   }
   await expect(page.locator(".spinning")).toHaveCount(2);
 });

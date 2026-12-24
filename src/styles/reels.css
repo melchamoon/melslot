@@ -1,11 +1,15 @@
 @import "./reel-signal.css";
 @import "./payline.css";
 
+/* WebKit moves the strip by its height in whole pixels, but lays the cells out in
+   fractions. Whole cells keep a long reverse spin from landing beside its row. */
 .strip {
   height: 100%;
+  height: round(up, 26.24cqw, 3px);
   position: relative;
 }
 .cell {
+  background: var(--reel-paper);
   height: calc(100% / 3);
   display: grid;
   place-items: center;
@@ -46,74 +50,5 @@
   }
 }
 .frame[data-reveal="align"] #reels {
-  --reel-backdrop: linear-gradient(#0c1732, #172744 50%, #0c1732);
-}
-
-/* A narrow amber edge climbs with the reverse spin. Reserve the full
-   rainbow and the illuminated centre row for the actual 2 s downbeat. */
-main:not([data-calm]) .frame[data-jackpot][data-reveal="align"] {
-  animation: reverse-charge 2s ease-out both;
-}
-main:not([data-calm]) .frame[data-jackpot][data-reveal="align"]::after {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-      transparent,
-      #ffb13183 25%,
-      #fff9c9 46%,
-      #fff 50%,
-      #ffad4187 69%,
-      transparent
-    )
-    0 0 / 100% 48% no-repeat;
-  padding: 0.62cqw;
-  mask:
-    linear-gradient(white 0 0) content-box,
-    linear-gradient(white 0 0);
-  mask-composite: exclude;
-  animation: reverse-rim 2s linear both;
-}
-@keyframes reverse-charge {
-  0% {
-    box-shadow:
-      0 0 0 0.6cqw #14151a,
-      0 0 1.8cqw #fff3;
-  }
-  36% {
-    box-shadow:
-      0 0 0 0.5cqw #61313f,
-      0 0 1.5cqw #ffb34766;
-  }
-  76% {
-    box-shadow:
-      0 0 0 0.32cqw #c7583d,
-      0 0 2.9cqw #ff9c45ad;
-  }
-  100% {
-    box-shadow:
-      0 0 0 0.4cqw #ffe7b2,
-      0 0 4.4cqw #ffa736;
-  }
-}
-@keyframes reverse-rim {
-  0%,
-  43%,
-  76% {
-    background-position-y: 200%;
-    opacity: 0;
-  }
-  22%,
-  58%,
-  90% {
-    opacity: 1;
-  }
-  42%,
-  75%,
-  100% {
-    background-position-y: -100%;
-    opacity: 0;
-  }
+  --reel-paper: #dfe8fb;
 }

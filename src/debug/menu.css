@@ -2,6 +2,7 @@
 @import "./forms.css";
 @import "./footer.css";
 @import "./queue.css";
+@import "./whole.css";
 
 body:has(#panel[open][data-page]) :is(#debugPanel, #debugShade) {
   visibility: hidden;
@@ -170,6 +171,7 @@ stroke-linecap='round' stroke-linejoin='round'%3E\
 }
 .compact-debug {
   #debugToggle {
+    --x: 17.58;
     display: grid;
     color: #95f0ff;
   }

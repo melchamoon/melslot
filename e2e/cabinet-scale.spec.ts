@@ -15,7 +15,7 @@ async function checkFit(
   const edge = Math.max(left, right);
   const availableWidth = width - 2 * edge;
   const availableHeight = height - top - bottom;
-  const target = Math.min(availableWidth, availableHeight * 0.575);
+  const target = Math.min(availableWidth, (availableHeight * 100) / 174);
   const sideBySide = debug && availableWidth - target >= 576;
   if (debug) {
     await expect(page.locator("#debugToggle")).toBeVisible({
@@ -87,10 +87,9 @@ async function checkFit(
   expect(box.overflowX).toBe(0);
   expect(box.overflowY).toBeLessThanOrEqual(1);
   expect(box.covered).toEqual([]);
-  expect(box.screen).toBeCloseTo(target * 0.92, 0);
-  expect(box.reels).toBeCloseTo(target * 0.636, 0);
-  expect(box.plate).toBeGreaterThanOrEqual(target * 0.378 - 1);
-  expect(box.plate).toBeLessThanOrEqual(target * 0.5175 + 1);
+  expect(box.screen).toBeCloseTo(target * 0.8188, 0);
+  expect(box.reels).toBeCloseTo(target * 0.6162, 0);
+  expect(box.plate).toBeCloseTo(target * 0.349, 0);
   if (sideBySide) {
     expect(box.panel!.left).toBeGreaterThan(cabinet.right);
     expect(box.panel!.right).toBeLessThanOrEqual(width - edge);

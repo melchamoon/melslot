@@ -1,19 +1,30 @@
-/* The three lamps under the reels stay dark in the usual stage. They light
+/* The three arrows under the reels stay dark in the usual stage. They light
    for the reel to stop next, for a paid role, or in the colour of a visible
    scene. Without a colour the light is invalid and the dark lens remains. */
 main {
   --jewel-low: brightness(0.45) opacity(0.15);
   --jewel-high: brightness(0.72) opacity(0.94);
 }
+.diamonds {
+  position: absolute;
+  inset: 26.29cqw 0 auto;
+  pointer-events: none;
+}
+.diamonds i {
+  --shape: url(/assets/housing-arrow.webp);
+  position: absolute;
+  left: 40cqw;
+  width: 20cqw;
+  height: 12cqw;
+  mask: var(--shape) 0 0 / 100% 100% no-repeat;
+}
 .diamonds i::before,
 .diamonds i::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(#ffffffb3, #fff0) var(--jewel);
-  box-shadow: 0 0 1.4cqw var(--jewel);
+  background: var(--shape) 0 0 / 100% 100% var(--jewel);
+  background-blend-mode: color-dodge;
 }
 .diamonds i::before {
   --jewel: var(--lamp-tint, var(--scene-tint));
@@ -24,6 +35,7 @@ main {
   opacity: 0;
 }
 .diamonds i:first-child {
+  left: 18.23cqw;
   --order: 0;
   --shift: var(--shift-side, 0);
 }
@@ -32,6 +44,7 @@ main {
   --shift: var(--shift-middle, 0);
 }
 .diamonds i:nth-child(3) {
+  left: 61.77cqw;
   --order: 2;
   --shift: var(--shift-last, var(--shift-side, 0));
 }
@@ -82,14 +95,6 @@ main:is(
         --shift-side: 0;
         --shift-middle: -1.4;
       }
-      &:not(
-        :has(
-          .light-guide,
-          :is(#suspense, #judgeView, #bonusResult, #awardArt):not([hidden])
-        )
-      ) {
-        --jewel-pace: calc(var(--beat, 400ms) * 2);
-      }
     }
     &:is(
       [data-sky-heat]:not([data-sky-heat="0"]),
@@ -110,10 +115,9 @@ main:is(
     /* A scene at rest has no pace. The animation is then invalid and the
        lamps keep one brightness. */
     & .diamonds i::before {
-      --jewel-cycle: var(--jewel-wave, jewel-pulse)
-        var(--lamp-pace, var(--jewel-pace)) ease-in-out
+      --jewel-cycle: var(--jewel-wave, jewel-pulse) var(--lamp-pace) ease-in-out
         calc(var(--shift) * var(--beat, 500ms)) infinite
-        var(--glass-clock, running);
+        var(--lamp-clock, running);
       animation: var(--jewel-cycle);
     }
 
@@ -137,9 +141,9 @@ main:is(
       i::before {
       animation:
         jewel-strike 90ms ease-out calc(var(--order) * 85ms) backwards
-          var(--glass-clock, running),
+          var(--lamp-clock, running),
         jewel-beat var(--lamp-pace) ease-in-out 260ms infinite
-          var(--glass-clock, running);
+          var(--lamp-clock, running);
     }
 
     /* The rainbow is one light. All three change colour together. */
@@ -147,9 +151,8 @@ main:is(
       .diamonds
       i::before {
       background-color: currentcolor;
-      box-shadow: 0 0 1.4cqw;
       filter: none;
-      animation: jewel-spectrum 1.6s linear infinite var(--glass-clock, running);
+      animation: jewel-spectrum 1.6s linear infinite var(--lamp-clock, running);
     }
   }
 }
@@ -189,8 +192,7 @@ main:not([data-sky-heat="4"]):has(#bonusOrder[data-rare]:not([hidden]))
     )
     .diamonds
     i::before {
-    animation: jewel-pulse 480ms ease-in-out infinite
-      var(--glass-clock, running);
+    animation: jewel-pulse 480ms ease-in-out infinite var(--lamp-clock, running);
   }
 }
 
@@ -236,12 +238,12 @@ main[data-payout]:is(
     & .diamonds i::before {
       animation:
         var(--jewel-cycle),
-        jewel-yield var(--role-span) step-end var(--glass-clock, running);
+        jewel-yield var(--role-span) step-end var(--lamp-clock, running);
     }
     & .diamonds i::after {
       animation: jewel-pay var(--role-pace) ease-in-out
         calc(var(--order) * var(--role-step)) var(--role-count)
-        var(--glass-clock, running);
+        var(--lamp-clock, running);
     }
   }
 }

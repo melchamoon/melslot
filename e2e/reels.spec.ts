@@ -81,7 +81,7 @@ test("第3停止まで回転中の図柄を下に送りながら止め、操作�
   expect(await centers(page)).toEqual(s.centers.map(String));
 });
 
-test("通常時は待機・回転・各停止で暗い背面と均等なリール間隔を保つ", async ({
+test("通常時は待機・回転・各停止で白い帯と均等なリール間隔を保つ", async ({
   page,
 }, info) => {
   await page.goto("/");
@@ -98,21 +98,13 @@ test("通常時は待機・回転・各停止で暗い背面と均等なリー�
     const gap = centerReel.left - leftReel.right;
     expect(gap).toBeGreaterThan(centerReel.width / 10);
     expect(rightReel.left - centerReel.right).toBeCloseTo(gap, 1);
-    await expect(wheels).toHaveCSS(
-      "background-image",
-      /linear-gradient\(rgb\(18, 19, 33\).*rgb\(33, 34, 48\)/,
-    );
     expect(
       await wheels
-        .locator(".reel")
-        .evaluateAll((reels) =>
-          reels.map((reel) => [
-            getComputedStyle(reel).backgroundColor,
-            getComputedStyle(reel).backgroundImage,
-            getComputedStyle(reel, "::after").content,
-          ]),
-        ),
-    ).toEqual(Array(3).fill(["rgba(0, 0, 0, 0)", "none", "none"]));
+        .locator(".cell")
+        .evaluateAll((cells) => [
+          ...new Set(cells.map((cell) => getComputedStyle(cell).background)),
+        ]),
+    ).toEqual([expect.stringContaining("rgb(251, 250, 244)")]);
   };
   await check();
   await wheels.screenshot({ path: info.outputPath("idle.png") });
@@ -227,9 +219,9 @@ test("セッション突入は次のレバーだけで中段にセッション�
   await page.click("#lever");
   const frame = page.locator(".frame");
   await expect(frame).toHaveAttribute("data-reveal", "align");
-  await expect(page.locator("#reels")).toHaveCSS(
-    "background-image",
-    /linear-gradient\(rgb\(12, 23, 50\)/,
+  await expect(page.locator("#reels .cell").first()).toHaveCSS(
+    "background-color",
+    "rgb(223, 232, 251)",
   );
   await expect(page.locator(".light-guide")).toHaveAttribute(
     "data-tone",

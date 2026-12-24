@@ -16,6 +16,7 @@ import {
 } from "./buffer-start.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { readLamps } from "./lamps.ts";
 import { seedSave } from "./save.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
@@ -180,17 +181,6 @@ test("特訓場は2拍のタムの次の拍から専用曲が始まる", async (
   expect(song.at - entrance[0].at).toBeCloseTo(pickups.training, 2);
 });
 
-/** What the lamps around the LCD and the reels look like. */
-function lamps() {
-  return ["main", ".crown > span", ".cabinet-glass i", ".bay"].flatMap(
-    (selector) =>
-      ["::before", "::after"].map((part) => {
-        const css = getComputedStyle(document.querySelector(selector)!, part);
-        const { animationName, backgroundImage, filter, opacity } = css;
-        return { animationName, backgroundImage, filter, opacity };
-      }),
-  );
-}
 test("楽曲の失敗画面は、練習が続くかどうかを曲でも筐体の灯りでも明かさない", async ({
   page,
 }) => {
@@ -222,9 +212,9 @@ test("楽曲の失敗画面は、練習が続くかどうかを曲でも筐体�
     await turn(page);
     await expect(page.locator("#failure")).toBeVisible();
     await expect(page.locator("main")).toHaveAttribute("data-payout", "bell");
-    cabinets.push(await page.evaluate(lamps));
+    cabinets.push(await page.evaluate(readLamps));
     await page.keyboard.press("b");
-    cabinets.push(await page.evaluate(lamps));
+    cabinets.push(await page.evaluate(readLamps));
     expect(await loops()).toHaveLength(length);
     await page.keyboard.press("Space");
     await plays(next);

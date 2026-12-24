@@ -119,7 +119,7 @@ SKY BONUS では当たる時刻を先に決め、音と絵の両方をその時�
 | [world.ts](/src/sky/world.ts)              | 時計、音と絵の予約、揺れ、光、粒子                                   |
 | [hud.ts](/src/sky/hud.ts)                  | 題名、残りを示すランプ、TOTAL、加算の数字                            |
 | [closing.ts](/src/sky/closing.ts)          | 合計の画面と復活                                                     |
-| [sky-stage.css](/src/styles/sky-stage.css) | びっくりナビの位置、筐体のランプの色                                 |
+| [sky-stage.css](/src/styles/sky-stage.css) | びっくりナビの位置                                                   |
 
 - 加算と合計の数字には、DUAL DRIVE と[共通の数字画像](/docs/gemini.md#上乗せの装飾数字)を使う
   - 加算も合計も300枚以上で虹になる

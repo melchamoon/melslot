@@ -1,59 +1,15 @@
 /* The saved blue payline outlives the flash. Only its live landing can
-   borrow the side reflectors, never a restored result or the next count. */
+   borrow the rainbow, never a restored result or the next count. */
 .judge-halo {
   display: none;
 }
 main:has(.frame[data-seven="blue"][data-reveal="seven"]):not(
     :has(.light-guide)
   ) {
-  & :is(.cabinet-glass, .judge-halo) {
+  & .judge-halo {
     --prism:
       #ff2082, #ff3315, #ffac00, #fff744, #1cff83, #1dfbff, #2e66ff, #ad29ff;
     --arc: var(--prism), var(--prism), var(--prism), var(--prism), #ff2082;
-  }
-  /* Keep the mirrored chrome cutouts. The last pass fades through to the
-     blue lenses above the controls. */
-  & .cabinet-glass {
-    mask-image: linear-gradient(
-      transparent,
-      black 3cqw,
-      black 96%,
-      transparent
-    );
-  }
-  & .cabinet-glass > i {
-    opacity: 0.84;
-    background:
-      linear-gradient(
-        90deg,
-        #080820 1%,
-        #f5ffff 8%,
-        #1f2b4c 13%,
-        #04123277 17%,
-        transparent 26%,
-        #ffffff4d 43%,
-        #fffefacc 48%,
-        transparent 56%,
-        #030a1d69 78%,
-        #bcc6df 88%,
-        #15132b
-      ),
-      repeating-linear-gradient(
-        161deg,
-        #050f384d 0 0.21cqw,
-        #ffffff80 0.3cqw,
-        transparent 0.44cqw 1.9cqw
-      ),
-      linear-gradient(
-          transparent 39%,
-          #efffff7d 48%,
-          #fff 51%,
-          #ffffff44 55%,
-          transparent 65%
-        )
-        0 0 / 100% 42cqw,
-      linear-gradient(var(--prism), #ff2082) 0 0 / 100% 91cqw;
-    animation: var(--prism-rail, none);
   }
   & #judgeView[data-kind="blue"][data-step="seven"] > .judge-halo {
     display: block;
@@ -101,22 +57,43 @@ main:has(.frame[data-seven="blue"][data-reveal="seven"]):not(
 main:not([data-calm]):has(
     .frame.flash[data-reveal="seven"][data-seven="blue"]
   ) {
-  --prism-pass: 2500ms linear both var(--glass-clock, running);
-  --prism-rail: judge-prism-rail var(--prism-pass);
-  --prism-frame: judge-prism-frame var(--prism-pass);
+  --prism-frame: judge-prism-frame 2500ms linear both var(--lamp-clock, running);
+  /* The whole cabinet makes three turns with it. Then the colour of the
+     sevens shines through the fading rainbow. */
+  & .housing :is(.pillar, .plume)::before {
+    animation:
+      lamp-wave 833ms linear infinite var(--lamp-clock, running),
+      lamp-yield 2500ms linear both var(--lamp-clock, running);
+  }
+  & .housing :is(.ring, .base)::before {
+    animation:
+      lamp-spin 833ms linear infinite var(--lamp-clock, running),
+      lamp-yield 2500ms linear both var(--lamp-clock, running);
+  }
 }
-@keyframes judge-prism-rail {
+@keyframes lamp-yield {
   0%,
   90% {
     opacity: 1;
   }
   to {
     opacity: 0;
-    background-position:
-      0 0,
-      0 0,
-      0 -420cqw,
-      0 -273cqw;
+  }
+}
+/* The reverse spin before it winds the rainbow up around the reels. A name of
+   its own starts it from zero: lamp-spin would go on from the usual turn. */
+main:not([data-calm]):has(.frame[data-reveal="align"][data-blue-run])
+  .housing
+  .ring {
+  --lamp-sweep: conic-gradient(var(--spectrum));
+  &::before {
+    animation: lamp-race 3250ms cubic-bezier(0.37, 0.14, 0.73, 0.48) both
+      var(--lamp-clock, running);
+  }
+}
+@keyframes lamp-race {
+  to {
+    rotate: 4turn;
   }
 }
 @keyframes judge-prism-frame {

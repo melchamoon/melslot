@@ -1,182 +1,61 @@
+/* The rings and the socket belong to the picture of the cabinet. Only the
+   caps and the ball move, and they share its light. */
 .console {
-  position: relative;
-  z-index: 1;
-  height: 17cqw;
-  --rim: linear-gradient(
-    115deg,
-    #171e29,
-    #93a9bb 11%,
-    #394a5e 27%,
-    #fcffff 36%,
-    #56697d 42%,
-    #202937 61%,
-    #bfcad0 74%,
-    #435063 88%,
-    #dbe2ee
-  );
-  --machined:
-    repeating-linear-gradient(
-      176deg,
-      #ffffff08 0 0.09cqw,
-      #0001 0.1cqw 0.21cqw
-    ),
-    linear-gradient(#39414f, #18202d 17%, #101622 68%, #252d38 92%, #495366);
-  --ring: conic-gradient(
-    from -40deg,
-    #26303f,
-    #ecfaff 15%,
-    #667889 21%,
-    #171e2a 35%,
-    #afc4d4 49%,
-    white 53%,
-    #576679 62%,
-    #1a222f 78%,
-    #a0adb8 93%,
-    #26303f
-  );
-  box-shadow: inset 0 -0.3cqw #555c65;
-  background:
-    linear-gradient(
-      125deg,
-      transparent 12%,
-      #ffffff0d 12.2% 22%,
-      transparent 22.2% 76%,
-      #ffffff0d 76.2% 86%,
-      transparent 86.2%
-    ),
-    var(--machined);
-}
-.console:before,
-.wing,
-.wing:before,
-.wing:after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-.console:before {
-  top: 0.75cqw;
-  left: 1.1cqw;
-  width: 21cqw;
-  height: 15.2cqw;
-  clip-path: polygon(0 0, 82% 0, 100% 50%, 82% 100%, 0 100%, 9% 50%);
-  background: linear-gradient(
-    65deg,
-    #0e141e 14%,
-    #626a75 15% 17%,
-    #101622 18% 76%,
-    #8596a6 77%,
-    #303842 84%
-  );
-}
-.wing,
-.wing:before,
-.wing:after {
-  clip-path: polygon(0 0, 100% 0, 94% 79%, 82% 100%, 18% 100%, 6% 79%);
-}
-.wing {
-  inset: 0.15cqw 17cqw 1cqw;
-  background: var(--rim);
-}
-.wing:before {
-  inset: 0.8cqw 1.35cqw;
-  background: linear-gradient(110deg, #516379, #151e2d 30% 70%, #516379);
-}
-.wing:after {
-  inset: 1.36cqw 3.4cqw 1.7cqw;
-  background:
-    repeating-linear-gradient(
-      50deg,
-      #ffffff0a 0 0.35cqw,
-      transparent 0.36cqw 0.85cqw
-    ),
-    #080c13;
+  inset: 114cqw 0 auto;
+  height: 17.5cqw;
 }
 .stops {
-  position: relative;
-  z-index: 1;
-  width: 51cqw;
-  height: 100%;
-  margin: auto;
+  position: absolute;
+  inset: 0 24.75cqw;
+  display: flex;
 }
 /* A small cap with a generous hit area for each finger. */
 .stops button {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 17cqw;
-  height: 100%;
+  flex: 1;
 }
 .stops button:active:enabled {
   filter: none;
 }
-.stops button:before,
-.stops button:after {
+.stops button::after,
+#lever::after {
   content: "";
-  grid-area: 1/1;
-  pointer-events: none;
-  border-radius: 50%;
-  transform: translateY(-0.9cqw);
-}
-.stops button:before {
+  position: absolute;
+  top: 3.5cqw;
+  left: calc(50% - 5.5cqw);
   width: 11cqw;
   height: 11cqw;
+  pointer-events: none;
+}
+/* Both pictures are always in use, so the first change does not wait for one. */
+.stops button::after {
   background:
-    radial-gradient(
-      circle closest-side,
-      #04060d 74%,
-      #222937 77%,
-      #020407 80%,
-      transparent 83%
-    ),
-    var(--ring);
-  box-shadow:
-    0 0 0 0.42cqw #02050a,
-    0 0.62cqw 0.42cqw #000c,
-    inset 0 0.13cqw 0.15cqw #fffc;
+    url(/assets/housing-cap-red.webp) 0 0 / var(--red, 100%) no-repeat,
+    url(/assets/housing-cap-blue.webp) 0 0 / var(--blue, 0) no-repeat;
 }
-/* Keep the light inside the lens. The metal seat stays unlit. */
-.stops button:after {
-  --lens-color: #ff9695, #ff3044 43%, #e20425 64%, #80041b 73%;
-  width: 8.05cqw;
-  height: 8.05cqw;
-  box-shadow:
-    inset 0 0.15cqw 0.19cqw #ffffffe0,
-    inset 0 -0.32cqw 0.28cqw #0006,
-    inset 0 0 0 0.14cqw #fff7,
-    0 0.32cqw 0.4cqw #0009;
-  background:
-    radial-gradient(
-      ellipse 39% 14% at 45% 14%,
-      #fffe,
-      #fff6 56%,
-      transparent 80%
-    ),
-    radial-gradient(ellipse 21% 40% at 87% 52%, #fff3, transparent 90%),
-    radial-gradient(circle at 50% 45%, var(--lens-color));
+.stops button:enabled::after {
+  --red: 0;
+  --blue: 100%;
 }
-.stops button:enabled:after {
-  --lens-color: #81eeff, #1ebaff 43%, #006aff 64%, #042784 73%;
-}
-.stops button:active:enabled:after {
+.stops button:active:enabled::after {
   filter: brightness(0.91);
 }
 
-.stops button.stop-hit:after {
+.stops button.stop-hit::after {
   animation: stop-plunge 176ms ease-in-out;
 }
 @keyframes stop-plunge {
   0%,
   100% {
-    transform: translateY(-0.9cqw) scale(1);
+    transform: none;
     filter: brightness(1);
   }
   26% {
-    transform: translateY(-0.27cqw) scale(0.94, 0.91);
-    filter: brightness(0.78);
+    transform: translateY(0.35cqw) scale(0.94, 0.92);
+    filter: brightness(0.72);
   }
   69% {
-    transform: translateY(-1.06cqw) scale(1.01, 1.015);
+    transform: translateY(-0.08cqw) scale(1.01, 1.015);
     filter: brightness(1.04);
   }
 }
@@ -186,84 +65,23 @@
 }
 #lever {
   position: absolute;
-  inset: 0 auto 0 4cqw;
-  width: 17cqw;
-  z-index: 1;
+  inset: 0 auto 0 2cqw;
+  width: 19cqw;
   touch-action: none;
-  display: grid;
-  place-items: center;
 }
-#lever:before,
-#lever:after {
-  content: "";
-  grid-area: 1/1;
-  border-radius: 50%;
-}
-#lever:before {
-  width: 12cqw;
-  height: 12cqw;
-  background:
-    radial-gradient(
-      circle closest-side,
-      #050810 55%,
-      #727989 58%,
-      #0a1019 64% 73%,
-      #4b535e 75% 78%,
-      #10151c 81% 84%,
-      transparent 86%
-    ),
-    var(--ring);
-  box-shadow:
-    0 0 0 0.4cqw black,
-    0 0.7cqw 0.7cqw #000a;
-}
-#lever:after {
-  width: 9.1cqw;
-  height: 9.1cqw;
-  background:
-    radial-gradient(
-      ellipse 26% 12% at 34% 18%,
-      white,
-      #e9f6ffc4 33%,
-      transparent 90%
-    ),
-    radial-gradient(ellipse 12% 29% at 83% 38%, #c7e2ff50, transparent),
-    radial-gradient(
-      circle at 43% 31%,
-      #586375,
-      #171e2e 29%,
-      #03060b 53%,
-      #162033 63%,
-      #879bb3 75%,
-      #03060b 82%
-    );
-  box-shadow:
-    inset 0.3cqw 0.4cqw 0.9cqw #fff4,
-    inset -0.54cqw -0.47cqw 0.73cqw #000,
-    0 1.1cqw 0 -0.15cqw #575355,
-    0 1.7cqw 1.5cqw #000d;
-  transform: translateY(calc(var(--throw, 0px) - 1.05cqw));
+#lever::after {
+  background: url(/assets/housing-lever.webp) 0 0 / 100%;
+  transform: translateY(var(--throw, 0px));
   transition: transform 0.1s;
 }
 #lever:active {
   filter: none;
 }
-#lever.strike:after {
+#lever.strike::after {
   animation: leverStrike 0.21s ease-in-out;
 }
 @keyframes leverStrike {
   40% {
-    transform: translateY(0.45cqw);
+    transform: translateY(1.5cqw);
   }
-}
-.vents {
-  position: absolute;
-  width: 13cqw;
-  right: 5.5cqw;
-  height: 7.8cqw;
-  box-shadow:
-    inset 0 0.52cqw 0.9cqw #000,
-    0 0.2cqw 0.12cqw #a2b3c760;
-  background: var(--perforated), #171d26;
-  border-radius: 1cqw;
 }

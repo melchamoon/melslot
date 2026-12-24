@@ -12,6 +12,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "../e2e/debug.ts";
 import { muteTestPage } from "../e2e/fixtures.ts";
 import { saveScript } from "../e2e/save-script.ts";
+import { shootCabinet } from "./cabinet-view.ts";
 import { openCamera } from "./camera.ts";
 
 // Capture a scene without adding a throwaway spec to e2e/.
@@ -32,6 +33,7 @@ export interface Shot {
   lever(): Promise<void>;
   stop(order?: string): Promise<void>;
   shot(name: string, target?: Locator): Promise<string>;
+  cabinet(name: string): Promise<string>;
   mark(name: string): void;
 }
 
@@ -69,6 +71,8 @@ const started = performance.now();
 const marks: [string, number][] = [];
 page.on("pageerror", (e) => console.error("pageerror:", e.message));
 let count = 0;
+const next = (name: string) =>
+  join(out, `${String(++count).padStart(2, "0")}-${name}.png`);
 
 const api: Shot = {
   page,
@@ -106,8 +110,14 @@ const api: Shot = {
     for (const k of order) await page.keyboard.press(k);
   },
   async shot(name, target) {
-    const path = join(out, `${String(++count).padStart(2, "0")}-${name}.png`);
+    const path = next(name);
     await (target ?? page).screenshot({ path });
+    console.log(path);
+    return path;
+  },
+  async cabinet(name) {
+    const path = next(name);
+    await shootCabinet(page, path);
     console.log(path);
     return path;
   },

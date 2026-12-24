@@ -71,50 +71,31 @@ body {
 #cabinet {
   position: relative;
 }
+/* The whole machine is one rendered picture, 100 wide and 174 high. Every part
+   of the page is placed on it in those units, so nothing may stretch.
+   docs/cabinet.md explains how the pictures are made. */
 main {
-  /* Share the reel window proportions with the stop numbers inside the LCD. */
-  --lcd-width: 92;
-  --reel-frame: 63.6;
-  --reel-trim: 1.1;
-  --reel-window: calc(var(--reel-frame) - 2 * var(--reel-trim));
-  --reel-gap: 3;
-  --rail-width: 2.45cqw;
-  --rail-inset: 0.35cqw;
-  --perforated: radial-gradient(#050609 41%, #45454c 49%, transparent 55%) 0 0 /
-    1.2cqw 1.2cqw;
+  --lcd-width: 81.88;
+  --reel-window: 61.62;
+  --reel-gap: 2.58;
   position: relative;
   isolation: isolate;
   container-type: inline-size;
   --room: calc(100vw - 2 * var(--gutter));
-  width: min(var(--room), (100svh - var(--safe)) * 0.575);
-  width: min(var(--room), (100dvh - var(--safe)) * 0.575);
-  max-height: calc(100svh - var(--safe));
-  max-height: calc(100dvh - var(--safe));
-  display: flex;
-  flex-direction: column;
-  border-radius: 3% / 2%;
-  background: linear-gradient(
-    90deg,
-    #06090e,
-    #656e80 1%,
-    #161923 2%,
-    #090b11 7% 93%,
-    #161923 98%,
-    #656e80 99%,
-    #06090e
-  );
-  box-shadow:
-    0 0 0 1px #65717f80,
-    0 2.4vh 5vw #01030a,
-    inset 0 1px 0 #b6b7bc;
+  width: min(var(--room), (100svh - var(--safe)) * 100 / 174);
+  width: min(var(--room), (100dvh - var(--safe)) * 100 / 174);
+  aspect-ratio: 100 / 174;
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
 }
-/* The reels, screen and keys keep their proportions. Only the lower art
-   can give up height, so rounding cannot push the bottom edge off screen. */
 main > * {
-  flex-shrink: 0;
+  position: absolute;
+}
+.housing {
+  inset: 0;
+  pointer-events: none;
+  background: var(--housing, url(/assets/housing.webp)) 0 0 / 100% 100%;
 }
 /* DUAL DRIVE's blackout is an intentional exception to the transition rule.
    Cut the cabinet lamps immediately on the blackout sound. */
@@ -124,84 +105,80 @@ main [data-lamp-off] {
 main:not([data-calm]) [data-lamp-off] {
   filter: brightness(0.12);
 }
-main:before,
-main:after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: 13.1cqw auto auto var(--rail-inset);
-  width: var(--rail-width);
-  height: 99cqw;
-}
-main:after {
-  left: auto;
-  right: var(--rail-inset);
-  transform: scaleX(-1);
-}
-/* A single panel of counters sits outside the illustrated screen. */
-header,
-.meter,
-.stops,
-.console {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
+
+/* The menu of the app. The counters sit in the black window between the keys. */
 header {
-  position: relative;
-  height: 13.1cqw;
-  padding: 0 3cqw;
-  background:
-    linear-gradient(116deg, #ffffff12, transparent 31%),
-    linear-gradient(#40444f, #191e27 8%, #0a0e16 92%, #30343f);
-  box-shadow: inset 0 1px #fff6;
+  inset: 0 0 auto;
+  height: 13.5cqw;
+}
+header > * {
+  position: absolute;
+  left: calc(var(--x) * 1cqw);
+  translate: -50%;
 }
 header button {
   display: grid;
   place-items: center;
+  top: 0.9cqw;
   width: 11.5cqw;
   height: 11.5cqw;
+  border-radius: 50%;
   color: #f1f4f8;
+}
+/* The feathers are the same on both sides, so their light also crosses the
+   seat of the inner key. A face of its own covers it. */
+.inner-key {
+  background: url(/assets/housing-button.webp) 0 0 / 100%;
+}
+main:has(.housing[data-lamp-off]) .inner-key {
+  background: none;
+}
+#data {
+  --x: 6.03;
+}
+#sound {
+  --x: 82.42;
+}
+#menu {
+  --x: 93.97;
 }
 header button svg {
   filter: drop-shadow(0 1px 1px #000);
-  width: 5.8cqw;
+  width: 4.9cqw;
 }
 .stat {
+  --x: 34.61;
+  top: 2.1cqw;
+  min-width: 11cqw;
   text-align: center;
-  min-width: 15cqw;
   display: grid;
-  gap: 0.65cqw;
+  gap: 0.95cqw;
+  white-space: nowrap;
+}
+.stat + .stat {
+  --x: 51.62;
+}
+.stat + .stat + .stat {
+  --x: 65.8;
 }
 .stat small {
-  color: #bfc3cd;
-  font: 700 2.6cqw/1.1 var(--font-caption);
-  letter-spacing: 0.06em;
+  color: #dde1e6;
+  font: 700 2.75cqw/1.1 var(--font-caption);
 }
 .stat b {
-  font: 400 3.6cqw/1 var(--font-segment);
-  color: #effaff;
-  text-shadow: 0 0 1.5cqw #81dfff80;
+  font: 400 3.5cqw/1 var(--font-segment);
+  color: #8fe0ff;
+  text-shadow: 0 0 1.1cqw #8fe0ffa6;
 }
-.crown {
-  position: relative;
-  width: 100%;
-  /* Keep the bottom of the 16:9 LCD fixed as its width changes. */
-  height: calc((53.925 - var(--lcd-width) * 9 / 16) * 1cqw);
-  background: linear-gradient(#05060b, #161821);
-}
+
 .lcd {
-  position: relative;
-  margin: auto;
+  left: 9.06cqw;
+  top: 17.17cqw;
   width: calc(var(--lcd-width) * 1cqw);
   aspect-ratio: 16/9;
   container-type: inline-size;
   background: center/cover url(/assets/daily-school.jpg);
-  box-shadow:
-    0 0 0 0.45cqw #050609,
-    0 0 0 0.66cqw #737886,
-    0 0 0 1.05cqw #020409;
-  border-radius: 0.55cqw;
+  border-radius: 0.7cqw;
   overflow: hidden;
 }
 .lcd:after {
@@ -211,138 +188,25 @@ header button svg {
   inset: 0;
   box-shadow: inset 0 0 2.4cqw #11152488;
 }
-.meter {
-  position: relative;
-  --digit: 3.32cqw;
-  width: calc(var(--reel-window) * 1cqw);
-  height: 8.2cqw;
-  white-space: nowrap;
-  /* Seat both readouts on the lower part of the bay plate. */
-  margin: -8.2cqw auto 0;
-  align-items: flex-start;
-  font:
-    700 2cqw/1 Arial,
-    sans-serif;
-  letter-spacing: 0.12em;
-  color: #dde1e6;
-}
-.meter div {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 0.5cqw;
-}
-.meter > div:first-child {
-  min-width: calc((var(--reel-window) - 2 * var(--reel-gap)) * 1cqw / 3);
-}
-/* Seven-segment readouts behind smoked glass, as on a medal counter.
-   Digits sit on the right so the ones place never moves. */
-.meter b {
-  display: grid;
-  place-items: center end;
-  height: 4.6cqw;
-  font: 400 var(--digit)/1 var(--font-segment);
-  letter-spacing: 0.06em;
-  padding: 0 1.2cqw;
-  border-radius: 0.5cqw;
-  background: linear-gradient(#0a0303, #1d0807);
-  box-shadow:
-    inset 0 0.3cqw 0.6cqw #000,
-    0 0 0 0.25cqw #4b4f57;
-  color: #ffd35c;
-  text-shadow:
-    0 0 0.5cqw #ff9b1f,
-    0 0 1.6cqw #ff590fa6;
-}
-/* Leave the payout and both labels clear even at the safe-integer limit. */
-#coins {
-  min-width: 100%;
-  grid-template-areas: "digits";
-  font-size: min(var(--digit), calc(40cqw / var(--characters, 1)));
 
-  & > span,
-  &::after {
-    grid-area: digits;
-  }
-
-  /* Measure five digits in the display font. */
-  &::after {
-    content: "00000" / "";
-    visibility: hidden;
-  }
-}
-#pay {
-  color: #ff7261;
-}
-/* Reflective frame, LED bars and the three reel windows. The plate runs down
-   to the console, so its edge never crosses the medal readouts. */
 .bay {
-  position: relative;
-  margin: 2.8cqw auto 0;
-  width: calc(var(--lcd-width) * 1cqw);
-  height: 43.2cqw;
-  display: grid;
-  grid-template-rows: 30cqw 6cqw;
-  align-content: start;
-  justify-items: center;
-  background:
-    linear-gradient(90deg, transparent 10%, #080b10 14% 86%, transparent 90%),
-    var(--perforated),
-    linear-gradient(115deg, #171c24, #080b10 28% 80%, #181d25);
-  box-shadow: inset 0 0.23cqw 0 #cce8fb1a;
-  border-radius: 1cqw 1cqw 0 0;
-}
-
-.bay:before,
-.bay:after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  box-sizing: border-box;
-  top: 0.275cqw;
-  height: 29.45cqw;
-  width: 4.8cqw;
-  right: calc(50% + 34cqw);
-  clip-path: polygon(0 0, 100% 5%, 100% 95%, 0 100%, 12% 51%);
-}
-.bay:after {
-  right: auto;
-  left: calc(50% + 34cqw);
-  transform: scaleX(-1);
+  inset: 69.71cqw 0 auto;
 }
 .frame {
-  position: relative;
-  width: calc(var(--reel-frame) * 1cqw);
-  height: 30cqw;
-  padding: calc(var(--reel-trim) * 1cqw);
-  border-radius: 1.2cqw;
-  background: linear-gradient(
-    120deg,
-    #697687,
-    #212832 35%,
-    #3c4856 80%,
-    #8798aa
-  );
-  box-shadow:
-    0 0 0 0.5cqw #030407,
-    0 0.45cqw 0.3cqw #fff4;
-}
-#reels {
-  --gap: calc(var(--reel-gap) * 1cqw);
-  --reel-backdrop: linear-gradient(#121321, #212230 50%, #121321);
-  position: relative;
-  display: flex;
-  gap: var(--gap);
-  width: 100%;
-  height: 100%;
-  /* Repeat one reel and its leading separator, aligned to the right edge. */
-  background:
-    linear-gradient(90deg, #020308 var(--gap), transparent 0) right /
-      calc((100% + var(--gap)) / 3) 100% repeat-x,
-    var(--reel-backdrop);
-  outline: 0.5cqw solid #020308;
+  position: absolute;
+  left: 19.19cqw;
+  width: calc(var(--reel-window) * 1cqw);
+  height: 26.24cqw;
   border-radius: 0.6cqw;
   overflow: hidden;
+}
+#reels {
+  --reel-paper: #fbfaf4;
+  position: relative;
+  display: flex;
+  gap: calc(var(--reel-gap) * 1cqw);
+  height: 100%;
+  background: #07080c;
 }
 .reel {
   position: relative;
@@ -351,19 +215,19 @@ header button svg {
   cursor: pointer;
   touch-action: manipulation;
 }
-.diamonds {
-  position: relative;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  width: calc(var(--reel-window) * 1cqw);
-  gap: calc(var(--reel-gap) * 1cqw);
-}
-.diamonds i {
-  position: relative;
-  width: 7cqw;
-  height: 0.94cqw;
-  border-radius: 2cqw;
-  background: #283950;
-  box-shadow: inset 0 0.2cqw 0.3cqw #0008;
+/* The shade of the drum. It stays in place while the strip turns. */
+.reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #0006, transparent 7% 93%, #0006),
+    linear-gradient(
+      #080a10b8,
+      #0c0f1738 17%,
+      transparent 42% 58%,
+      #0c0f1738 83%,
+      #080a10b8
+    );
 }

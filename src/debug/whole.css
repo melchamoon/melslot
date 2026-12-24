@@ -1,0 +1,38 @@
+/* The complete machine for a picture of it. The crown takes the place of the
+   app's menu, and everything below stays playable. */
+main[data-whole] {
+  & header {
+    visibility: hidden;
+  }
+  & .housing {
+    --housing: url(/posters/housing.webp);
+    --pillar: url(/posters/housing-pillar.webp);
+    --plume: url(/posters/housing-plume.webp);
+  }
+}
+.housing .crest {
+  --shape: url(/posters/housing-crest.webp);
+  inset: 0 20cqw auto;
+  height: 22cqw;
+  background: var(--lamp-band, linear-gradient(var(--tint) 0 0));
+  animation: var(--lamp-crest, none) var(--lamp-pace, 6s) ease-in-out infinite
+    var(--lamp-clock, running);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm], :has(#suspense:not([hidden]))),
+  main:not([data-calm]):has(.light-guide) {
+    --lamp-crest: crest-beat;
+  }
+}
+@keyframes crest-beat {
+  60% {
+    opacity: calc(var(--level) * 0.7);
+  }
+}
+#wholeBack {
+  inset: 0 0 auto;
+  height: 17cqw;
+}
+#wholeBack:active {
+  filter: none;
+}

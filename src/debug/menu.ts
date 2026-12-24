@@ -49,6 +49,7 @@ import { autoSpeeds, debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
 import { keepSelection } from "./selection.ts";
+import { wholeCabinet } from "./whole.ts";
 import styles from "./menu.css?inline";
 
 interface Cabinet {
@@ -309,6 +310,11 @@ export function setupDebug(host: Cabinet) {
       },
     });
     host.update();
+    toCabinet();
+  };
+  const toggleWhole = wholeCabinet();
+  $("showWhole").onclick = () => {
+    toggleWhole();
     toCabinet();
   };
   $("previewCredit").onclick = () => {

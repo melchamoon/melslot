@@ -1,0 +1,101 @@
+/* The lights inside the cabinet. The alpha of each picture is the shape of the
+   lit resin with its haze, and its brightness is how far the core burns out.
+   A lamp shows a band of colour through that shape. Only the band moves. */
+.housing i {
+  /* A lit lamp. The colour of the scene comes from lamp-scenes.css. */
+  --tint: var(--lamp-tint, #2a8cff);
+  --low: color-mix(in srgb, var(--lamp-shade, var(--tint)) 45%, #06091b);
+  --level: var(--lamp-level, 1);
+  position: absolute;
+  opacity: var(--level);
+  background: var(--tint);
+  mask: var(--shape) 0 0 / 100% 100% no-repeat;
+  contain: strict;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+  }
+  &::after {
+    inset: 0;
+    background: var(--shape) 0 0 / 100% 100%;
+    mix-blend-mode: color-dodge;
+    opacity: var(--lamp-heat, 0.85);
+  }
+}
+/* The feathers share one tall band, so the light runs on from the pillars
+   into the top. The right side is a mirror of the left one. */
+.housing :is(.pillar, .plume) {
+  --pitch: var(--lamp-pitch, 58cqw);
+  left: 0;
+  &::before {
+    inset: 0 0 calc(-1 * var(--pitch));
+    background: var(
+        --lamp-band,
+        linear-gradient(var(--low), var(--tint) 50%, var(--low))
+      )
+      0 calc(var(--top) * -1cqw) / 100% var(--pitch);
+    animation: var(--lamp-wave, none) var(--lamp-pace, 6s) linear infinite
+      var(--lamp-clock, running);
+  }
+}
+.housing :is(.pillar + .pillar, .plume + .plume) {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.housing .pillar {
+  --shape: var(--pillar, url(/assets/housing-pillar.webp));
+  --top: 4;
+  top: 4cqw;
+  width: 30cqw;
+  height: 130cqw;
+}
+.housing .plume {
+  --shape: var(--plume, url(/assets/housing-plume.webp));
+  --top: 0;
+  top: 0;
+  width: 50cqw;
+  height: 20cqw;
+}
+/* The light circles around the reels and around the picture below. */
+.housing :is(.ring, .base)::before {
+  left: 50%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: var(
+    --lamp-sweep,
+    repeating-conic-gradient(var(--low), var(--tint) 12.5%, var(--low) 25%)
+  );
+  animation: var(--lamp-spin, none) var(--lamp-pace, 6s) linear infinite
+    var(--lamp-clock, running);
+}
+.housing .ring {
+  --shape: url(/assets/housing-ring.webp);
+  inset: 62cqw 10cqw auto;
+  height: 42cqw;
+  &::before {
+    top: 20.8cqw;
+    width: 92cqw;
+  }
+}
+.housing .base {
+  --shape: url(/assets/housing-frame.webp);
+  inset: 128cqw 0 auto;
+  height: 46cqw;
+  &::before {
+    top: 22cqw;
+    width: 112cqw;
+  }
+}
+@keyframes lamp-wave {
+  to {
+    transform: translateY(calc(-1 * var(--pitch)));
+  }
+}
+@keyframes lamp-spin {
+  to {
+    rotate: var(--lamp-turn, 0.25turn);
+  }
+}

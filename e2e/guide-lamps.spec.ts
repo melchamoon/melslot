@@ -11,6 +11,7 @@ import {
 import { initial, start, stop } from "../src/engine/game.ts";
 import { expectEngraving } from "./engraving.ts";
 import { test, expect } from "./fixtures.ts";
+import { readLamps } from "./lamps.ts";
 
 async function prepare(page: Page, flag: "cz" | "judge" | "hold") {
   const now = Date.UTC(2026, 1, 1);
@@ -50,16 +51,6 @@ function probe(action: "observe" | "rest") {
       throw new Error("逆回転の初期状態ではありません");
   }
   const plate = main.querySelector(".lcd > .light-guide");
-  const rail = (side: string) => {
-    const style = getComputedStyle(main, side);
-    return {
-      shape: [style.clipPath, style.top, style.width, style.left, style.right],
-      paint: style.backgroundImage,
-      name: style.animationName,
-      interval: parseFloat(style.animationDuration),
-      count: Number(style.animationIterationCount),
-    };
-  };
   const core = plate
     ?.querySelector<HTMLCanvasElement>(".guide-core")
     ?.getContext("2d");
@@ -73,7 +64,6 @@ function probe(action: "observe" | "rest") {
     visible:
       !!plate?.getClientRects().length &&
       getComputedStyle(plate).visibility === "visible",
-    rails: [rail("::before"), rail("::after")],
     tone: plate?.getAttribute("data-tone"),
     rim: plate && getComputedStyle(plate, "::before").animationName,
     streak: trace && getComputedStyle(trace).animationName,
@@ -137,6 +127,8 @@ for (const [key, tone, width] of [
       await page.setViewportSize({ width, height: width === 320 ? 568 : 932 });
       await prepare(page, key);
       const original = await page.evaluate(probe, "rest" as const);
+      const lamps = async () => Object.values(await page.evaluate(readLamps));
+      const dark = await lamps();
       const hit = await page.evaluate(probe, "observe" as const);
       await expectEngraving(page);
       const accepted = await saved(page);
@@ -152,12 +144,11 @@ for (const [key, tone, width] of [
       });
       expect(hit.white).toBeGreaterThan(1.4);
       expect(hit.white).toBeLessThan(3.5);
-      for (const [i, rail] of hit.rails.entries()) {
-        expect(rail.shape).toEqual(original.rails[i].shape);
-        expect(rail.paint).not.toEqual(original.rails[i].paint);
-        expect(rail.name).toBe("lamp-chase");
-        expect(rail.interval).toBeGreaterThanOrEqual(0.5);
-        expect(rail.interval * rail.count).toBeCloseTo(3, 2);
+      for (const [i, lamp] of (await lamps()).entries()) {
+        const before = dark[i];
+        expect([lamp.tint, lamp.band]).not.toEqual([before.tint, before.band]);
+        expect(lamp.name).toMatch(/^lamp-(wave|spin)$/);
+        expect(lamp.duration).toBe(tone === "rainbow" ? 1.6 : 0.48);
       }
       const align = key === "judge" ? bonusLanding : flowerLanding;
       await page.clock.runFor(align - 1);
@@ -211,9 +202,6 @@ for (const [key, tone, width] of [
       expect((await saved(page)).spin.stopped).toEqual([0]);
       for (const digit of "23") await page.keyboard.press(digit);
       await page.click("#lowerPanel");
-      expect((await page.evaluate(probe, "rest" as const)).rails).toEqual(
-        original.rails,
-      );
     },
   );
 }

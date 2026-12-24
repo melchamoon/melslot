@@ -1,0 +1,19 @@
+{
+  "sources": "66b782b57e135b6c3b1038cfd3869fb150a17ffc313b58c463e32c9afa8fff14",
+  "images": {
+    "assets/housing-arrow.webp": "fb954764edd277c6d40ef5aa369fa8dba616906fe93f87d3a0c9c0431d966503",
+    "assets/housing-button.webp": "3872c69b82bb41ae4d1457b42f5bad447447b3734a2871655190cf2cb2f42262",
+    "assets/housing-cap-blue.webp": "b9cef17b4fd5e4e3b8ec3167a5650323e56baac3c66151991151b594fbc25e0e",
+    "assets/housing-cap-red.webp": "2c649a0a9be38c52a65c7b0e1a179a283c16c7b8b1043b665b75a38f9f8b6045",
+    "assets/housing-frame.webp": "13443a3aee261c590310a50b8b716b832521e2a61912ddb8d60eb42bef318c1c",
+    "assets/housing-lever.webp": "3678204afb625d2ee1fc1e91326c345801e43b3188fadd5f0bc6454be3666cd8",
+    "assets/housing-pillar.webp": "7a0b84d6c897fcf37e8c46e550550d7f27b47a35866b5eff99dec134d57c5342",
+    "assets/housing-plume.webp": "9711f3eec49c3494ada7d8066c27282451a2864d3d4a2e204f76c8fd658972f7",
+    "assets/housing-ring.webp": "73ea6a8cd92ae38fee30ba138c30c5b9c7a41ae628925aac49557bbc91c571af",
+    "assets/housing.webp": "5020f819e4172454e1a28fa71b1da7af06a2edc75a433d3686962b9d8977332c",
+    "posters/housing-crest.webp": "c54b76caff019de736b9b8ec3c6bcc441eea31913445ef5f4d9177bef9d85c2a",
+    "posters/housing-pillar.webp": "759e93688d8dda6fb826d0379a6f7ff6284f0b0078cf759c233e8bd6607c16c7",
+    "posters/housing-plume.webp": "563f523809872016213e744e0c9e92980121830d7b69760c7031c341e52f68e6",
+    "posters/housing.webp": "b3097c6ff516a1b24486200fa700c4274df69d8cd9e99927bc7d0acf33e6fb87"
+  }
+}

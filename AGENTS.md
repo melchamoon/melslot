@@ -94,6 +94,7 @@
 - [DUAL DRIVE の上乗せ](/docs/dual-drive.md)（DUAL DRIVE・DUAL BONUS の上乗せの抽選・演出・音・デバッグ機能を変更するとき）
 - [Google Flow でのアニメ制作](/docs/flow.md)（演技の指示、動画の接続、字幕との同期、没案を含む試作の比較、完走映像の差し替えをするとき）
 - [ボーナス3Dライブ映像の作り直し](/docs/live3d.md)（ボーナス中の3D演奏の動き・映像・ポスターを変更するとき）
+- [筐体とランプ](/docs/cabinet.md)（筐体の形・画像・ランプの色や動きを変更するとき、筐体全体を撮るとき）
 - [灼熱メタルと蒼炎メタルの作り方](/docs/molten.md)（7揃いの確定画面を変更するとき、立体の金属文字を追加・変更するとき）
 - [メルとナギの作画設定集](/docs/visual-guide.md)（メル・ナギや二人の楽器を描くときは新規・修正とも毎回[基本ヴィジュアル](/docs/mel-nagi-reference.jpg)を添付する）
 - ゲーム用画像の生成・部分修正には Gemini の Web 版をヘッドレスで利用する `npm run gemini:web` を優先する。Web 版の画像生成が失敗したら再試行し、2回連続で失敗したら Gemini API を直接使う。`imagegen` は使用しない。[画像作成の手順](/docs/gemini.md)に従う。Web 版のログインが切れた場合は、ユーザーに `npm run gemini:web -- login` での再認証を依頼する。

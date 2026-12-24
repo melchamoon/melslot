@@ -301,21 +301,20 @@ function meterLayout() {
       ) &&
       [0, 2].every(
         (i) =>
-          boxes[i].top > boxes[i + 1].bottom &&
+          boxes[i].right < boxes[i + 1].left &&
           Math.abs(
-            boxes[i].left +
-              boxes[i].right -
-              boxes[i + 1].left -
-              boxes[i + 1].right,
+            boxes[i].top +
+              boxes[i].bottom -
+              boxes[i + 1].top -
+              boxes[i + 1].bottom,
           ) < 1,
       ) &&
-      boxes[1].right < boxes[3].left &&
-      Math.abs(boxes[3].right - rect(".reel:last-child").right) < 1,
+      boxes[1].right < boxes[2].left,
     reserved:
-      rail.top >= Math.max(boxes[2].bottom, boxes[3].bottom) - 0.1 &&
-      rail.bottom <= meter.bottom + 0.1 &&
+      rail.top >= boxes[3].bottom - 0.1 &&
       rail.bottom <= rect(".console").top + 0.1 &&
-      rail.left > boxes[1].right,
+      Math.abs(rail.left - boxes[3].left) < 1 &&
+      Math.abs(rail.right - boxes[3].right) < 1,
     fixed: [...boxes, rail].map(({ x, y, width, height }) => [
       x,
       y,

@@ -175,9 +175,9 @@ main:not([data-calm])
 }
 :is(#bonusOrder, #orderTrails) > [data-seven] em {
   position: absolute;
-  right: -3cqw;
-  bottom: -2cqw;
-  width: 9.8cqw;
+  right: -3.4cqw;
+  bottom: -2.2cqw;
+  width: 10.9cqw;
   aspect-ratio: 1.26;
   filter: drop-shadow(0 0.3cqw 0.2cqw #0009);
 }

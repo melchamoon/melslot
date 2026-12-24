@@ -3,6 +3,7 @@ import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
 import { $, element, type DataDialog } from "./dom.ts";
+import { asset } from "./files.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
@@ -677,7 +678,12 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 // Load even the faces used only by later scenes before showing the cabinet.
-await Promise.allSettled([...document.fonts].map((face) => face.load()));
+const housing = new Image();
+housing.src = asset("assets/housing.webp");
+await Promise.allSettled([
+  housing.decode(),
+  ...[...document.fonts].map((face) => face.load()),
+]);
 update();
 if (sound) prepareAudio();
 $("cabinet").inert = false;

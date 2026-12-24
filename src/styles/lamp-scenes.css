@@ -1,0 +1,350 @@
+/* What the lamps of the cabinet show. The lamps around the screen and the three
+   arrows under the reels share these colours.
+
+   --lamp-tint and --lamp-shade are the bright and the dark end of the band, and
+   --lamp-pace is the time in which it moves on by one length. Without a tint the
+   arrows stay dark. Without a pace they keep one brightness. Later rules win. */
+
+main {
+  --spectrum:
+    #ff2261, #ffa823, #fff452, #22f391, #12dfff, #5265ff, #cc36ff, #ff2261;
+}
+
+/* The colour of the visible stage. */
+main:where([data-zone="chance"], [data-drive]) {
+  --scene-tint: #8443ff;
+  --scene-shade: #4a14ff;
+}
+main:where([data-zone="cz"]) {
+  --scene-tint: #10c4ff;
+  --scene-shade: #0070ff;
+}
+main:where([data-mode="rush"]) {
+  --scene-tint: #ff9a24;
+  --scene-shade: #ff2c10;
+}
+main:where([data-mode="rush"][data-track="guitar"]) {
+  --scene-tint: #3a86ff;
+  --scene-shade: #3a30ff;
+}
+main:where([data-bonus]) {
+  --scene-tint: #ffb019;
+  --scene-shade: #ff1000;
+}
+main:where([data-bonus="legend"]) {
+  --scene-tint: #fc3585;
+  --scene-shade: #9a10e0;
+}
+main:where([data-bonus="bonus"]) {
+  --scene-tint: #ff2414;
+  --scene-shade: #b00008;
+}
+main:where([data-bonus="double"]) {
+  --scene-tint: #ff601c;
+  --scene-shade: #c80808;
+}
+main:where([data-bonus="blue"]) {
+  --scene-tint: #238aff;
+  --scene-shade: #2430e8;
+}
+
+/* The colour of a paid role. */
+main:where([data-payout]) {
+  --role-tint: #3fdfff;
+}
+main:where([data-payout="bell"]) {
+  --role-tint: #ffcf32;
+}
+main:where([data-payout="melon"]) {
+  --role-tint: #13ed92;
+}
+main:where([data-payout="cherry"], [data-payout="middleCherry"]) {
+  --role-tint: #ff244e;
+}
+main:where([data-payout="chance"]) {
+  --role-tint: #bb75ff;
+}
+main:where([data-payout="strong"]) {
+  --role-tint: #ff3486;
+}
+
+body:has(dialog[open]) main,
+main[inert],
+main:has(.frame[data-reveal-paused]) {
+  --lamp-clock: paused;
+}
+
+/* A stage lights the whole cabinet in its colour, in time with the music. */
+main:where(:not([data-zone="normal"])) {
+  --lamp-tint: var(--scene-tint);
+  --lamp-shade: var(--scene-shade);
+  --lamp-pace: calc(var(--beat, 500ms) * 2);
+}
+main:where([data-zone="chance"], [data-drive]) {
+  --lamp-pace: calc(var(--beat, 500ms) * 4);
+}
+main[data-mode="finale"] .housing {
+  --lamp-tint: #ffc94a;
+  --lamp-shade: #ff5a10;
+}
+
+/* A held or restored card keeps its colour without replaying the cue. */
+main:where(
+  :has(
+    :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not([hidden])
+  )
+) {
+  --lamp-tint: #ffb019;
+  --lamp-shade: #ff1000;
+  --lamp-pace: initial;
+}
+main:where(:has(#awardArt:not([hidden])[data-tone="aqua"])) {
+  --lamp-tint: #13e3ed;
+  --lamp-shade: #0070ff;
+}
+main:where(:has(#awardArt:not([hidden])[data-tone="rose"])) {
+  --lamp-tint: #ff59ae;
+  --lamp-shade: #9a10e0;
+}
+main:where(:has(#awardArt:not([hidden])[data-tone="red"])) {
+  --lamp-tint: #ff253f;
+  --lamp-shade: #a00012;
+}
+main:where(:has(#awardArt:not([hidden])[data-tone="blue"])) {
+  --lamp-tint: #358cff;
+  --lamp-shade: #2430e8;
+}
+main:where(:has(#judgeView[data-step="seven"]:not([hidden]))) {
+  &:where(:has(#judgeView[data-kind="bonus"])) {
+    --lamp-tint: #ff253f;
+    --lamp-shade: #a00012;
+  }
+  &:where(:has(#judgeView[data-kind="double"])) {
+    --lamp-tint: #ff601c;
+    --lamp-shade: #c80808;
+  }
+  &:where(:has(#judgeView[data-kind="blue"])) {
+    --lamp-tint: #238aff;
+    --lamp-shade: #2430e8;
+  }
+}
+
+/* The waiting light belongs to the visible card. Before the decision only the
+   visible stop count changes it. */
+main:where(:has(#judgeView:not([hidden], [data-step="align"]))) {
+  --lamp-pace: 960ms;
+  &:where(:has(#judgeView[data-step="live"][data-stops="1"])) {
+    --lamp-pace: 800ms;
+  }
+  &:where(:has(#judgeView[data-step="live"][data-stops="2"])) {
+    --lamp-pace: 640ms;
+  }
+  &:where(:has(#judgeView[data-step="ready"], .frame[data-reveal="seven"])) {
+    --lamp-pace: 480ms;
+  }
+}
+main:where(:has(#bonusResult[data-arrival]:not([hidden]))),
+main:where(:has(#awardArt:not([hidden], [data-restored]))):where(
+    :not(:has(.frame[data-reveal], #judgeView:not([hidden])))
+  ),
+main:where([data-award]) {
+  --lamp-pace: 680ms;
+}
+
+/* The reels turn by themselves, or the light guide crosses the screen. */
+main:where(
+  :has(
+    .light-guide,
+    .frame:is(
+      [data-reveal="align"],
+      [data-reveal="session"],
+      [data-reveal="release"]
+    )
+  )
+) {
+  --lamp-tint: #18dfff;
+  --lamp-shade: #0070ff;
+  --lamp-pace: 480ms;
+  &:where(:has(.frame:is([data-judging], [data-jackpot]))) {
+    --lamp-tint: #ffb019;
+    --lamp-shade: #ff1000;
+  }
+  &:where(:has(.frame[data-chance], .light-guide[data-tone="silver"])) {
+    --lamp-tint: #bbdaff;
+    --lamp-shade: #4c6fb4;
+  }
+}
+
+/* SKY BONUS and DUAL DRIVE take the colour that the lever has shown. */
+main:where([data-sky]) {
+  --lamp-tint: #2f9bff;
+  --lamp-shade: #2430e8;
+  --lamp-pace: calc(var(--beat, 400ms) * 2);
+}
+main:where([data-sky="climb"]) {
+  --lamp-tint: #fc3585;
+  --lamp-shade: #9a10e0;
+}
+main:where([data-sky-heat="2"]) {
+  --lamp-tint: #17e477;
+  --lamp-shade: #007a50;
+  --lamp-pace: calc(var(--beat, 400ms) * 1.5);
+}
+main:where([data-sky-heat="3"]) {
+  --lamp-tint: #ff2944;
+  --lamp-shade: #a00012;
+  --lamp-pace: var(--beat, 400ms);
+}
+main:where([data-sky-heat="4"]) {
+  --lamp-tint: #ffb019;
+}
+main:where([data-award="small"]) {
+  --lamp-tint: #6fd8ff;
+  --lamp-shade: #0070ff;
+}
+main:where([data-award="medium"]) {
+  --lamp-tint: #ffb019;
+  --lamp-shade: #ff1000;
+}
+
+/* The rainbow. Three turns of it answer the landing of the blue sevens. */
+main:where(
+  .rainbow,
+  [data-sky-heat="4"],
+  [data-award="large"],
+  :has(#driveEntry[data-strike], .light-guide[data-tone="rainbow"]),
+  :has(.frame.flash[data-reveal="seven"][data-seven="blue"])
+) {
+  --lamp-band: linear-gradient(var(--spectrum));
+  --lamp-sweep: conic-gradient(var(--spectrum));
+  --lamp-pitch: 100cqw;
+  --lamp-turn: 1turn;
+  --lamp-pace: 1.6s;
+  &:where([data-sky-heat="4"]) {
+    --lamp-pace: calc(var(--beat, 400ms) * 2);
+  }
+}
+
+/* The usual stage is a quiet blue. A failed song keeps it too, or the colour
+   of the practice would announce the revival. */
+main:is([data-zone="normal"], :has(#failure[data-kind="song"])):not(
+    .rainbow,
+    [data-sky],
+    [data-award],
+    :has(
+      .light-guide,
+      .frame[data-reveal],
+      #awardArt:not([hidden]),
+      #judgeView:not([hidden]),
+      #bonusResult:not([hidden])
+    )
+  ) {
+  --lamp-tint: initial;
+  --lamp-pace: initial;
+  & .housing {
+    --lamp-tint: #1668ff;
+    --lamp-shade: #0a3fc4;
+    --lamp-level: 0.68;
+    --lamp-heat: 0.55;
+    --lamp-pitch: 130cqw;
+    --lamp-sweep: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) {
+    --lamp-wave: lamp-wave;
+    --lamp-spin: lamp-spin;
+  }
+  /* The lamps hold their breath with the player until the lever answers. */
+  main:has(#suspense:not([hidden])):not(
+      :has(.light-guide, .frame[data-reveal])
+    ) {
+    --lamp-wave: none;
+    --lamp-spin: none;
+  }
+
+  /* A paid line answers from the frame of the reels. A rare role climbs the
+     whole cabinet three times. The lever draw itself never shows here. */
+  main[data-zone="normal"][data-payout]:not(
+      [data-calm],
+      .rainbow,
+      :has(
+        .light-guide,
+        .frame[data-reveal],
+        #suspense:not([hidden]),
+        #judgeView:not([hidden]),
+        #awardArt:not([hidden]),
+        #failure[data-kind="song"]
+      )
+    ) {
+    & .housing .ring {
+      animation: lamp-answer 420ms ease-in-out var(--lamp-clock, running);
+    }
+    &:not([data-payout="bell"], [data-payout="replay"]) .housing {
+      & i {
+        animation: lamp-answer 420ms ease-in-out 3 var(--lamp-clock, running);
+      }
+      & :is(.pillar, .plume) {
+        animation-name: lamp-swell;
+      }
+      & :is(.pillar, .plume)::before {
+        inset: 0 0 auto;
+        height: 80cqw;
+        background: linear-gradient(
+          transparent,
+          var(--role-tint) 40%,
+          #fff 50%,
+          var(--role-tint) 60%,
+          transparent
+        );
+        animation: lamp-climb 420ms linear 3 both var(--lamp-clock, running);
+      }
+    }
+  }
+
+  /* The frame charges with the reverse spin. The full light is kept for the
+     downbeat on which the sevens land. */
+  main:not([data-calm]):has(.frame[data-jackpot][data-reveal="align"])
+    .housing
+    .ring {
+    animation: lamp-charge 2s linear both var(--lamp-clock, running);
+  }
+}
+@keyframes lamp-answer {
+  30% {
+    opacity: 1;
+    background-color: var(--role-tint);
+  }
+}
+@keyframes lamp-swell {
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes lamp-climb {
+  from {
+    transform: translateY(130cqw);
+  }
+  to {
+    transform: translateY(-84cqw);
+  }
+}
+@keyframes lamp-charge {
+  0%,
+  42% {
+    opacity: 0.25;
+  }
+  22% {
+    opacity: 0.6;
+  }
+  58% {
+    opacity: 0.8;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}

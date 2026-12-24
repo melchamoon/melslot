@@ -95,7 +95,7 @@ for (const [width, height] of [
     const rect = await page.locator("main").boundingBox();
     if (!rect) throw Error("missing cabinet");
     expect(rect.height).toBeLessThanOrEqual(height + 1);
-    expect(rect.width).toBeCloseTo(Math.min(width, height * 0.575), 0);
+    expect(rect.width).toBeCloseTo(Math.min(width, (height * 100) / 174), 0);
     expect(rect.y).toBeGreaterThanOrEqual(-1);
     await page.screenshot({
       path:

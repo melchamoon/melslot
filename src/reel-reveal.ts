@@ -38,8 +38,9 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
-  const faceplate = element(".faceplate");
-  const driveLamps = [faceplate, element(".stops"), element(".diamonds")];
+  // The strike lights the cabinet again. The caps and the arrows stay dark.
+  const cabinetLamps = [element(".housing"), element(".faceplate"), $("lever")];
+  const driveLamps = [...cabinetLamps, element(".stops"), element(".diamonds")];
   let phase: RevealPhase | undefined;
   let clock: ReturnType<typeof guideClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;
@@ -149,7 +150,8 @@ export function reelReveal(
         driveStrike,
         () => {
           entry?.strike((now) => running.elapsed(now) - driveStrike);
-          faceplate.removeAttribute("data-lamp-off");
+          for (const lamp of cabinetLamps)
+            lamp.removeAttribute("data-lamp-off");
           impact();
         },
       ],

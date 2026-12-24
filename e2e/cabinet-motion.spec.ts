@@ -4,6 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
+import { type Lamps, readLamps } from "./lamps.ts";
 import { blueSevens, skyView, stageReady } from "./sky-stage.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -30,119 +31,79 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-function lamps() {
-  const read = (selector: string, part = "::before") => {
-    const css = getComputedStyle(document.querySelector(selector)!, part);
-    return {
-      name: css.animationName,
-      duration: parseFloat(css.animationDuration),
-      delay: parseFloat(css.animationDelay),
-      play: css.animationPlayState,
-      hue: css.backgroundImage,
-    };
-  };
-  return {
-    rail: read(".cabinet-glass i", ""),
-    mirror: read(".cabinet-glass i + i", ""),
-    top: read(".crown > span"),
-    left: read(".cabinet-glass i"),
-    right: read(".cabinet-glass i + i"),
-    inner: read(".cabinet-glass i", "::after"),
-    slit: read(".bay"),
-    otherSlit: read(".bay", "::after"),
-    guide: read("main"),
-  };
+const usual = "rgb(22, 104, 255)";
+const waves = ["lamp-wave", "lamp-spin"];
+
+// The right side mirrors the left one, and the light runs on into the top.
+function mirrored({ left, right, topLeft, topRight, ring, base }: Lamps) {
+  expect(right).toEqual(left);
+  expect([topLeft, topRight]).toEqual([left, left]);
+  expect(base).toEqual(ring);
 }
 
-function relays() {
-  const actions = document
-    .querySelector("main")!
-    .getAnimations({ subtree: true })
-    .filter(
-      (a) =>
-        a instanceof CSSAnimation && a.animationName.startsWith("cabinet-"),
-    );
-  function at(phase: number) {
-    for (const animation of actions) {
-      const t = animation.effect!.getTiming();
-      animation.pause();
-      animation.currentTime = Number(t.duration) * phase + Number(t.delay);
-    }
-    const sample = (s: string) =>
-      getComputedStyle(document.querySelector(s)!, "::before");
-    return {
-      x: new DOMMatrix(sample(".crown > span").transform).m41,
-      y: new DOMMatrix(sample(".cabinet-glass i").transform).m42,
-      // The third layer is the emitter. WebKit interpolates a few
-      // thousandths of a percent across exact keyframe boundaries.
-      position: parseFloat(sample(".bay").backgroundPositionY.split(",")[2]),
-    };
-  }
-  return {
-    head: at(0.04),
-    shoulder: at(0.18),
-    rail: at(0.36),
-    skirt: at(0.49),
-  };
-}
-
-test("上部から外枠とリール横へ左右同時に光が走り、STの曲ごとに反射色が変わる", async ({
+test("通常時は青くゆっくり流れ、STでは曲ごとの色で速く回る。左右は同じ光", async ({
   page,
 }) => {
-  const usual = await page.evaluate(lamps);
-  expect(usual.top.name).toBe("none");
-  expect(usual.left.name).toBe("none");
-  expect(usual.slit.name).toBe("none");
+  const idle = await page.evaluate(readLamps);
+  mirrored(idle);
+  expect(idle.left).toMatchObject({ tint: usual, duration: 6, level: "0.68" });
   const rush = { mode: "rush", phase: "main", left: 17 } as const;
-  await restore(page, { ...rush, track: "drum" });
-  const drum = await page.evaluate(lamps);
-  expect(drum.top.name).toBe("cabinet-crown");
-  expect(drum.left.name).toBe("cabinet-reflection");
-  expect(drum.slit.name).toBe("cabinet-rack");
-  expect(drum.left.duration).toBeLessThan(usual.left.duration);
-
-  await restore(page, { ...rush, track: "guitar" });
-  const guitar = await page.evaluate(lamps);
-  for (const state of [usual, drum, guitar]) {
-    expect(state.left).toEqual(state.right);
-    expect(state.slit).toEqual(state.otherSlit);
+  for (const [track, tint] of [
+    ["drum", "rgb(255, 154, 36)"],
+    ["guitar", "rgb(58, 134, 255)"],
+  ] as const) {
+    await restore(page, { ...rush, track });
+    const lit = await page.evaluate(readLamps);
+    mirrored(lit);
+    expect([lit.left.name, lit.ring.name]).toEqual(waves);
+    expect(lit.left).toMatchObject({ tint, level: "1", play: "running" });
+    expect(lit.left.duration).toBeLessThan(idle.left.duration / 2);
+    expect(lit.ring.duration).toBe(lit.left.duration);
+    // The band rises through the pillar. It moves on by exactly one length.
+    const rise = await page
+      .locator(".housing .pillar")
+      .first()
+      .evaluate((node) => {
+        const [band] = node.getAnimations({ subtree: true });
+        band.pause();
+        return [0, 0.5, 1].map((part) => {
+          band.currentTime =
+            part * Number(band.effect!.getTiming().duration) - (part && 0.01);
+          return new DOMMatrix(getComputedStyle(node, "::before").transform)
+            .m42;
+        });
+      });
+    expect(rise[1]).toBeLessThan(rise[0]);
+    expect(rise[2]).toBeCloseTo(rise[1] * 2, 0);
   }
-  expect(guitar.inner.hue).not.toEqual(drum.inner.hue);
-  expect(guitar.guide.hue).toBe(usual.guide.hue);
-  const { head, shoulder, rail, skirt } = await page.evaluate(relays);
-  expect(shoulder.x).toBeLessThan(head.x);
-  expect(rail.y).toBeGreaterThan(shoulder.y);
-  expect(shoulder.position).toBeCloseTo(-68, 3);
-  expect(rail.position).toBeCloseTo(shoulder.position, 3);
-  expect(skirt.position).toBeGreaterThan(100);
 });
 
 function geometry() {
   const bounds = (selector: string) =>
     document.querySelector(selector)!.getBoundingClientRect();
-  const left = bounds(".cabinet-glass i");
-  const right = bounds(".cabinet-glass i + i");
-  const lcd = bounds(".lcd");
-  const panel = bounds("#lowerPanel");
+  const main = bounds("main");
+  // Every lamp stays under the parts that can be pressed or read.
+  const covered = [".lcd", ".frame", "#lever", ".stops", "#lowerPanel"].filter(
+    (selector) => {
+      const node = document.querySelector(selector)!;
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return [0.04, 0.5, 0.96].some((part) => {
+        const front = document.elementFromPoint(
+          x + width * part,
+          y + height / 2,
+        );
+        return !front || !(node.contains(front) || front.contains(node));
+      });
+    },
+  );
   return {
-    clear: left.right < lcd.left && right.left > lcd.right,
-    target: document.elementFromPoint(
-      panel.x + panel.width / 2,
-      panel.y + panel.height / 2,
-    )?.id,
-    controls: [
-      ".lcd",
-      ".frame",
-      ".diamonds",
-      ".meter",
-      "#lever",
-      ".stops",
-      "#lowerPanel",
-    ].map((s) => bounds(s).toJSON()),
+    ratio: main.height / main.width,
+    covered,
+    passes: getComputedStyle(document.querySelector(".housing")!).pointerEvents,
   };
 }
 
-test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮らない。メニューで休止", async ({
+test("筐体のランプは320pxからPCまで液晶や操作部を遮らない。メニューで休止", async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -152,21 +113,19 @@ test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮�
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height });
-    const active = await page.evaluate(geometry);
-    expect(active).toMatchObject({ clear: true, target: "lowerPanel" });
+    const { ratio, ...rest } = await page.evaluate(geometry);
+    expect(ratio).toBeCloseTo(1.74, 2);
+    expect(rest).toEqual({ covered: [], passes: "none" });
   }
   await restore(page, { mode: "cz", left: 4 });
-  const wave = await page.evaluate(lamps);
-  expect(wave.rail.name).toBe("cabinet-wave");
-  expect(wave.rail).toEqual(wave.mirror);
-  expect(wave.slit).toEqual(wave.otherSlit);
-  expect(wave.slit.name).toBe(wave.rail.name);
-  expect(wave.slit.delay).toBe(wave.rail.delay);
-  expect(wave.slit.duration).toBe(wave.rail.duration);
+  const wave = await page.evaluate(readLamps);
+  mirrored(wave);
+  expect(wave.left).toMatchObject({ tint: "rgb(16, 196, 255)" });
+  expect([wave.left.name, wave.ring.name]).toEqual(waves);
   await page.click("#menu");
-  expect((await page.evaluate(lamps)).rail.play).toBe("paused");
+  expect((await page.evaluate(readLamps)).left.play).toBe("paused");
   await page.click("#ok");
-  expect((await page.evaluate(lamps)).rail.play).toBe("running");
+  expect((await page.evaluate(readLamps)).left.play).toBe("running");
 });
 
 // The light of a scene or an order lies under the answer to a paid role.
@@ -190,7 +149,7 @@ const lights = async (page: Page) =>
   (await page.evaluate(jewels)).map(({ light }) => light);
 const dark = [false, false, false];
 
-test("通常時の共通ベル・リプレイは精算時にルーバーだけを光らせ、リール下のランプは消したまま", async ({
+test("通常時の共通ベル・リプレイは精算時にリール枠だけを光らせ、リール下のランプは消したまま", async ({
   page,
 }) => {
   for (const flag of ["common", "replay"] as const) {
@@ -199,16 +158,17 @@ test("通常時の共通ベル・リプレイは精算時にルーバーだけ�
     await restore(page, s);
     await expect(page.locator(".spinning")).toHaveCount(3);
     for (const key of ["3", "1", "2"]) {
-      expect((await page.evaluate(lamps)).slit.name).toBe("none");
+      expect((await page.evaluate(readLamps)).ring.answer).toBe("none");
       expect((await lights(page)).map((x) => x.lit)).toEqual(dark);
       await page.keyboard.press(key);
     }
-    const paid = await page.evaluate(lamps);
-    expect(paid.slit.name).toBe("cabinet-rise");
-    expect(paid.slit).toEqual(paid.otherSlit);
-    expect(paid.left.name).toBe("none");
-    expect(paid.slit.hue).toContain(
-      flag === "common" ? "255, 207, 50" : "63, 223, 255",
+    const { ring, ...others } = await page.evaluate(readLamps);
+    expect(ring.answer).toBe("lamp-answer");
+    for (const lamp of Object.values(others))
+      expect(lamp).toMatchObject({ answer: "none", tint: usual });
+    await expect(page.locator("main")).toHaveCSS(
+      "--role-tint",
+      flag === "common" ? "#ffcf32" : "#3fdfff",
     );
     for (const { light, role } of await page.evaluate(jewels)) {
       expect(light.lit).toBe(false);
@@ -255,8 +215,8 @@ test("セッション・STではリール下のランプが場面の色で光り
   const rush = { mode: "rush", phase: "main", left: 17 } as const;
   for (const [fields, color] of [
     [{ mode: "cz", left: 4 }, "rgb(16, 196, 255)"],
-    [{ ...rush, track: "drum" }, "rgb(255, 167, 71)"],
-    [{ ...rush, track: "guitar" }, "rgb(98, 159, 255)"],
+    [{ ...rush, track: "drum" }, "rgb(255, 154, 36)"],
+    [{ ...rush, track: "guitar" }, "rgb(58, 134, 255)"],
   ] as const) {
     const s = { ...initial(), games: 80, ...fields };
     expect(start(s, "miss", () => 0.92)).toBe(true);
@@ -285,12 +245,12 @@ test("ボーナスの押し順は次に止めるリールの下だけを金色�
   expect(start(s, "bell", () => 0.4)).toBe(true);
   expect(s.spin?.nav).toEqual([1, 2, 0]);
   await restore(page, s);
-  const wave = await page.evaluate(lamps);
-  expect(wave.rail.name).toBe("cabinet-wave");
-  expect(wave.rail.hue).toContain("255, 96, 28");
-  expect(wave.rail).toEqual(wave.mirror);
-  expect(wave.slit).toEqual(wave.otherSlit);
-  expect(wave.slit.duration).toBeCloseTo(wave.top.duration / 2);
+  const wave = await page.evaluate(readLamps);
+  mirrored(wave);
+  expect(wave.left).toMatchObject({
+    name: "lamp-wave",
+    tint: "rgb(255, 96, 28)",
+  });
   for (const reel of s.spin!.nav!) {
     await expect(page.locator("#bonusOrder > span").nth(reel)).toHaveClass(
       /next/,
@@ -309,9 +269,12 @@ test("ボーナスの押し順は次に止めるリールの下だけを金色�
     expect(role).toMatchObject({ name: "jewel-pay", times: "1" });
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
-  const total = await page.evaluate(lamps);
-  expect(total.rail.hue).toContain("255, 176, 25");
-  expect(total.slit.duration).toBe(0.68);
+  const total = await page.evaluate(readLamps);
+  mirrored(total);
+  expect(total.left).toMatchObject({
+    tint: "rgb(255, 176, 25)",
+    duration: 0.68,
+  });
   const finish = await lights(page);
   expect(finish[0]).toMatchObject({
     lit: true,
@@ -348,37 +311,34 @@ test("上乗せの虹はリール下の3灯が同じ色で同時に変わり、�
   expect(colors.size).toBeGreaterThan(1);
 });
 
-test("当落待ちは静止し、導光板の外枠を保ちながら左右のルーバーを点灯", async ({
+test("当落待ちは静止し、導光板と同時に筐体全体が同じ色で走り出す", async ({
   page,
 }) => {
   const s = initial();
   play(s, "cz");
   await restore(page, s);
   await expect(page.locator("#suspense")).toBeVisible();
-  const before = await page.evaluate(lamps);
-  expect(before.guide.name).toBe("none");
-  expect(before.left.name).toBe("none");
+  const before = await page.evaluate(readLamps);
+  for (const lamp of Object.values(before)) expect(lamp.name).toBe("none");
   await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator(".light-guide[data-tone=cyan]")).toBeVisible();
-  const guide = await page.evaluate(lamps);
-  expect(guide.guide.name).toBe("lamp-chase");
-  expect([guide.top.name, guide.left.name, guide.slit.name]).toEqual([
-    "none",
-    "none",
-    "cabinet-wave",
-  ]);
-  expect(guide.slit).toEqual(guide.otherSlit);
-  expect(guide.slit.hue).toContain("24, 223, 255");
+  const guide = await page.evaluate(readLamps);
+  mirrored(guide);
+  expect([guide.left.name, guide.ring.name]).toEqual(waves);
+  expect(guide.left).toMatchObject({
+    tint: "rgb(24, 223, 255)",
+    duration: 0.48,
+  });
   await expect(page.locator("#awardArt:not([data-primed])")).toBeVisible({
     timeout: 10000,
   });
-  const entry = await page.evaluate(lamps);
-  expect(entry.rail.hue).toContain("19, 227, 237");
-  expect(entry.slit.hue).toContain("19, 227, 237");
+  const entry = await page.evaluate(readLamps);
+  mirrored(entry);
+  expect(entry.left.tint).toBe("rgb(19, 227, 237)");
 });
 
-test("はずれは静止、スイカは第3停止だけで左右同時に上昇し、復元では再発光しない", async ({
+test("はずれは普段の光のまま、スイカは第3停止だけで役の色が3回昇り、復元では再発光しない", async ({
   page,
 }) => {
   for (const flag of ["miss", "melon"] as const) {
@@ -389,15 +349,20 @@ test("はずれは静止、スイカは第3停止だけで左右同時に上昇�
     for (const key of ["1", "2", "3"]) {
       if (flag === "melon") await aimReel(page, Number(key) - 1);
       else await page.keyboard.press(key);
-      const light = await page.evaluate(lamps);
+      const lamps = await page.evaluate(readLamps);
+      mirrored(lamps);
       const paid = flag === "melon" && key === "3";
-      expect(light.left.name).toBe(paid ? "cabinet-climb" : "none");
-      expect(light.slit.name).toBe(paid ? "cabinet-rise" : "none");
-      expect(light.left).toEqual(light.right);
-      expect(light.slit).toEqual(light.otherSlit);
+      expect(lamps.left).toMatchObject(
+        paid
+          ? { answer: "lamp-swell", name: "lamp-climb", count: "3" }
+          : { answer: "none", name: "lamp-wave", tint: usual },
+      );
+      expect(lamps.ring.answer).toBe(paid ? "lamp-answer" : "none");
+      if (paid) expect(lamps.left.band).toContain("19, 237, 146");
     }
     await page.reload();
     await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
-    expect((await page.evaluate(lamps)).slit.name).toBe("none");
+    const { left, ring } = await page.evaluate(readLamps);
+    expect([left.answer, ring.answer]).toEqual(["none", "none"]);
   }
 });

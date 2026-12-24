@@ -127,7 +127,8 @@ function runPane() {
     tileGrid(
       2,
       filmTile('id="previewGuide"', "擬似導光板") +
-        filmTile('id="previewCredit"', "追加貸し出し"),
+        filmTile('id="previewCredit"', "追加貸し出し") +
+        filmTile('id="showWhole"', "筐体全体"),
     ) +
     "</section>"
   );
@@ -148,7 +149,7 @@ export const tabs = [
 ] as const;
 export type TabId = (typeof tabs)[number][0];
 export const toggle =
-  '<button id="debugToggle" aria-label="デバッグ" title="デバッグ" aria-controls="debugPanel" aria-expanded="false">' +
+  '<button id="debugToggle" class="inner-key" aria-label="デバッグ" title="デバッグ" aria-controls="debugPanel" aria-expanded="false">' +
   icon("run") +
   "</button>";
 

@@ -5,6 +5,7 @@ import { acceptAward } from "./award-controls.ts";
 import { forceDetails } from "./debug.ts";
 import { checkPass, landingLights } from "./judge-rainbow.ts";
 import { test, expect } from "./fixtures.ts";
+import { readLamps } from "./lamps.ts";
 import { display, checkPulse } from "./reel-pulse.ts";
 import { playOut } from "./sky-stage.ts";
 import { visibility } from "./visibility.ts";
@@ -19,23 +20,16 @@ async function stopAll(page: Page) {
   for (const key of "312") await page.keyboard.press(key);
 }
 
-async function checkLouvers(page: Page, seconds: number) {
-  const sides = await page.locator(".bay").evaluate((bay) =>
-    ["::before", "::after"].map((side) => {
-      const css = getComputedStyle(bay, side);
-      return [
-        css.animationName,
-        parseFloat(css.animationDuration),
-        css.backgroundImage,
-      ];
-    }),
-  );
-  expect(sides[0]).toEqual(sides[1]);
-  expect(sides[0]).toEqual([
-    "cabinet-wave",
-    seconds,
-    expect.stringContaining("255, 176, 25"),
-  ]);
+async function checkLamps(page: Page, seconds: number) {
+  const lamps = await page.evaluate(readLamps);
+  for (const lamp of Object.values(lamps))
+    expect(lamp).toMatchObject({
+      tint: "rgb(255, 176, 25)",
+      name: expect.stringMatching(/^lamp-(wave|spin)$/),
+      duration: seconds,
+      count: "infinite",
+      play: "running",
+    });
 }
 
 async function ready(page: Page, kind: JudgeKind) {
@@ -53,16 +47,16 @@ async function ready(page: Page, kind: JudgeKind) {
   await acceptAward(page, "paused");
   const win = await saved(page);
   expect(win.bonusNotice?.kind).toBe("judge");
-  await checkLouvers(page, 0.68);
+  await checkLamps(page, 0.68);
   expect(win.judge?.kind).toBeUndefined();
   await stopAll(page);
   await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
   await expect(page.locator("#encoreStart, #bonusStart")).toHaveCount(0);
-  await checkLouvers(page, 0.96);
+  await checkLamps(page, 0.96);
   for (const [i, key] of ["3", "1", "2"].entries()) {
     await page.keyboard.press(key);
-    await checkLouvers(page, [0.8, 0.64, 0.48][i]);
+    await checkLamps(page, [0.8, 0.64, 0.48][i]);
   }
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
@@ -98,63 +92,41 @@ async function windows(page: Page) {
     );
 }
 
-// Read the computed effects. A data attribute without an actual animated
-// frame or an accidentally persistent rainbow must not pass the test.
-function border() {
-  const frame = document.querySelector(".frame")!;
-  const rim = getComputedStyle(frame);
-  const edge = getComputedStyle(frame, "::after");
-  const bay = frame.closest(".bay")!;
-  const sides = [
-    getComputedStyle(bay, "::before"),
-    getComputedStyle(bay, "::after"),
-  ];
-  const lights = [rim, edge, ...sides];
-  return {
-    flag: frame.hasAttribute("data-blue-run"),
-    spectrum: rim.animationName.includes("seven-spectrum"),
-    sweep: edge.animationName.includes("seven-sweep"),
-    paused: lights.every((s) => s.animationPlayState === "paused"),
-    rails: sides.filter((s) => s.animationName.includes("seven-risers")).length,
-    times: lights.map((s) => parseFloat(s.animationDuration) * 1000),
-    gradient: rim.backgroundImage,
-    transparent: edge.pointerEvents === "none",
-  };
-}
-
-async function expectRun(page: Page, active: boolean) {
-  const state = await page.evaluate(border);
-  expect(state).toMatchObject({
-    flag: active,
-    spectrum: active,
-    sweep: active,
-    rails: active ? 2 : 0,
+// The reverse spin before the blue sevens winds the rainbow up around the reels.
+async function expectRun(page: Page, active: boolean, play = "running") {
+  await expect(page.locator(".frame[data-blue-run]")).toHaveCount(
+    active ? 1 : 0,
+  );
+  const { ring, base } = await page.evaluate(readLamps);
+  const hues = new Set(ring.band.match(/rgba?\([^)]+\)/g));
+  if (!active) {
+    expect(ring.duration).not.toBe(judgeLanding.blue / 1000);
+    return;
+  }
+  expect(ring).toMatchObject({
+    name: "lamp-race",
+    duration: judgeLanding.blue / 1000,
+    count: "1",
+    play,
   });
-  if (!active) return;
-  expect(state.times).toEqual(Array(4).fill(judgeLanding.blue));
-  expect(state.transparent).toBe(true);
-  expect(state.gradient).toContain("gradient(");
-  const hues = new Set(state.gradient.match(/rgba?\([^)]+\)/g));
   expect(hues.size).toBeGreaterThanOrEqual(6);
-  expect(state.paused).toBe(false);
+  expect(base.band).not.toBe(ring.band);
 }
 
-function sweepPositions() {
-  const frame = document.querySelector(".frame")!;
-  const glow = frame
-    .getAnimations()
-    .find(
-      (a) => a instanceof CSSAnimation && a.animationName === "seven-spectrum",
-    )!;
+function sweepTurns() {
+  const ring = document.querySelector(".housing .ring")!;
+  const glow = ring
+    .getAnimations({ subtree: true })
+    .find((a) => a instanceof CSSAnimation && a.animationName === "lamp-race")!;
   const position = glow.currentTime;
   glow.pause();
-  const positions = [0, 1250, 3000].map((t) => {
+  const turns = [0, 1250, 3000].map((t) => {
     glow.currentTime = t;
-    return getComputedStyle(frame).backgroundPosition;
+    return getComputedStyle(ring, "::before").rotate;
   });
   glow.currentTime = position ?? 0;
   glow.play();
-  return positions;
+  return turns;
 }
 const dark = { white: false, lamps: 0 };
 
@@ -218,17 +190,17 @@ for (const [kind, landing, line] of [
       const frame = page.locator(".frame");
       await expectRun(page, kind === "blue");
       if (kind === "blue") {
-        const positions = await page.evaluate(sweepPositions);
-        expect(new Set(positions).size).toBe(3);
+        const turns = await page.evaluate(sweepTurns);
+        expect(new Set(turns).size).toBe(3);
       }
       expect(await page.evaluate(display)).toMatchObject(dark);
       const view = page.locator("#judgeView");
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(view).toHaveAttribute("data-step", "align");
       await expect(page.locator(".lcd > .judge-blackout")).toHaveCount(0);
-      await expect(page.locator("#reels")).toHaveCSS(
-        "background-image",
-        /linear-gradient\(rgb\(12, 23, 50\)/,
+      await expect(page.locator("#reels .cell").first()).toHaveCSS(
+        "background-color",
+        "rgb(223, 232, 251)",
       );
       await expect(
         page.locator(".frame[data-seven], #judgeView[data-kind]"),
@@ -309,8 +281,8 @@ for (const [kind, landing, line] of [
         expect((1000 * travel) / (landing * 20)).toBeGreaterThanOrEqual(2.25);
       }
       await page.clock.runFor(landing - 1);
-      await landingLights(page, glow ? "off" : "wave");
-      if (glow) await checkLouvers(page, 0.48);
+      await landingLights(page, glow ? "wave" : "charge");
+      if (glow) await checkLamps(page, 0.48);
       await blocked(page, glow ? 1 : 0);
       await expectRun(page, kind === "blue");
       await expect(frame).toHaveAttribute("data-reveal", "align");
@@ -346,25 +318,9 @@ for (const [kind, landing, line] of [
       await landingLights(page, "wave");
       await page.clock.fastForward(30000);
       await landingLights(page, "wave");
-      const waiting = await page.evaluate(() => {
-        const bay = document.querySelector(".bay")!;
-        const lamps = [
-          ...Array.from(document.querySelectorAll(".cabinet-glass i"), (el) =>
-            getComputedStyle(el),
-          ),
-          getComputedStyle(bay, "::before"),
-          getComputedStyle(bay, "::after"),
-        ];
-        return lamps.map((css) => [
-          css.animationName,
-          css.animationDuration,
-          css.animationIterationCount,
-          css.animationPlayState,
-        ]);
-      });
-      expect(waiting).toEqual(
-        Array(4).fill(["cabinet-wave", "0.96s", "infinite", "running"]),
-      );
+      const waiting = await page.evaluate(readLamps);
+      for (const lamp of Object.values(waiting))
+        expect(lamp).toMatchObject({ duration: 0.96, count: "infinite" });
       await expect(page.locator("#lowerPanel")).toBeEnabled();
       await expect(
         page.locator(".frame.flash,.frame[data-reveal],#reels[aria-busy]"),
@@ -485,12 +441,8 @@ test("青7は非表示中に虹と着地の点滅を止め、同じ時刻から�
   await page.clock.runFor(750);
   await visibility(page, true);
   await page.clock.fastForward(8000);
-  expect(await page.evaluate(border)).toMatchObject({
-    spectrum: true,
-    sweep: true,
-    paused: true,
-  });
-  await landingLights(page, "wave");
+  await expectRun(page, true, "paused");
+  await landingLights(page, "charge");
   await visibility(page, false);
   await page.clock.runFor(judgeLanding.blue - 750 - 1);
   await expectRun(page, true);

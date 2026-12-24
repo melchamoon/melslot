@@ -1,32 +1,12 @@
+/* The picture and its frame of light are part of the cabinet. The name of the
+   machine lies over the lower edge of the frame. */
 .faceplate {
-  position: relative;
-  z-index: 1;
-  margin: 2.2cqw 4cqw 2.4cqw;
-  /* A narrow viewport can show the full 16:9 plate without enlarging the reels. */
-  height: 51.75cqw;
-  min-height: 37.8cqw;
-  flex-shrink: 1;
-  border-radius: 0.7cqw;
-  overflow: hidden;
-  container-type: size;
-  background: url(/assets/panel-pop.jpg) center 44% / cover;
-  box-shadow:
-    0 0 0 0.4cqw #05070d,
-    0 0 0 0.65cqw #858995,
-    inset 0 0 0 0.41cqw white,
-    inset 0 0 0 0.78cqw #54ecf1,
-    inset 0 0 1.84cqw #54ecf1;
-}
-.faceplate:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(116deg, #fff1 24%, #fff3 24.2%, transparent 41%);
+  inset: 133.6cqw 4.4cqw auto;
+  height: 34.9cqw;
 }
 .faceplate h1 {
   position: absolute;
-  inset: auto 0 1.75cqw;
+  inset: auto 0 1cqw;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -34,10 +14,11 @@
   transform: rotate(-3deg);
   color: white;
   font:
-    400 min(8.35cqw, 14.8cqh)/1.2 Dela,
+    400 4.3cqw/1.2 Dela,
     var(--font-sans);
   white-space: nowrap;
   pointer-events: none;
+  z-index: 1;
 }
 .faceplate b {
   font: inherit;
@@ -56,7 +37,7 @@
   -webkit-text-stroke-width: 0.24em;
 }
 .faceplate small {
-  font-size: min(3.42cqw, 6.35cqh);
+  font-size: 1.8cqw;
   margin-top: 0.14em;
   padding: 0.11em 1.1em 0.2em;
   background: #24275e;
@@ -122,12 +103,44 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
   touch-action: none;
-  border-radius: inherit;
+  border-radius: 2cqw;
 }
+/* The outline of the frame around the picture, which is no rectangle. */
 #lowerPanel:focus-visible {
-  outline-offset: -1.5cqw;
+  outline: none;
+}
+#lowerPanel:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  clip-path: polygon(
+    evenodd,
+    3.73cqw 0.3cqw,
+    87.47cqw 0.3cqw,
+    90.88cqw 4.1cqw,
+    87.52cqw 29.45cqw,
+    84.08cqw 32.6cqw,
+    7.12cqw 32.6cqw,
+    3.68cqw 29.45cqw,
+    0.32cqw 4.1cqw,
+    3.73cqw 0.3cqw,
+    4.05cqw 1cqw,
+    87.15cqw 1cqw,
+    90.15cqw 4.33cqw,
+    86.86cqw 29.11cqw,
+    83.81cqw 31.9cqw,
+    7.39cqw 31.9cqw,
+    4.34cqw 29.11cqw,
+    1.05cqw 4.33cqw,
+    4.05cqw 1cqw
+  );
+}
+@media (forced-colors: active) {
+  #lowerPanel:focus-visible {
+    outline: 3px solid;
+  }
 }
 #lowerPanel:active {
   filter: none;

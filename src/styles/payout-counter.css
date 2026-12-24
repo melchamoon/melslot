@@ -1,60 +1,54 @@
-/* The metal strip stays inside the existing gap between reels and controls.
-   Reserve the width of two digits so the label stays put at 9 → 10. */
+/* Seven-segment readouts in the two windows of the desk. Digits sit on the
+   right so the ones place never moves. */
+.meter {
+  inset: 107.22cqw 28.67cqw auto 37.52cqw;
+  height: 4.43cqw;
+  white-space: nowrap;
+}
+.meter > div {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 15.49cqw;
+}
 .meter > div:last-child {
-  position: relative;
-  flex: none;
+  inset: 0 0 0 auto;
+  width: 7.65cqw;
+}
+.meter div > span {
+  position: absolute;
+  right: calc(100% + 1cqw);
+  color: #dde1e6;
+  font: 700 2.1cqw/4.43cqw var(--font-caption);
+}
+.meter b {
+  display: grid;
+  place-items: center end;
   height: 100%;
-  justify-content: flex-end;
+  padding-right: 1.05cqw;
+  font: 400 3.08cqw/1 var(--font-segment);
+  color: #ff8a55;
+  text-shadow: 0 0 1.1cqw #ff8a5599;
 }
-.meter > div:last-child > span {
-  position: absolute;
-  top: 5.1cqw;
-}
-.meter #pay {
-  /* Reserve both digits and their spacing, with the padding outside. */
-  box-sizing: content-box;
-  flex: none;
-  inline-size: calc(2ch + 0.14em);
-  height: 4.6cqw;
-  color: #ffb575;
-  text-shadow:
-    0 0.27cqw #532208,
-    0 0 0.85cqw #fb732645;
-}
+/* A long balance shrinks to stay inside its window. */
 .meter #coins {
-  color: #ffe09a;
-  text-shadow:
-    0 0.27cqw #5e320e,
-    0 0 0.85cqw #f6983045;
+  font-size: min(3.08cqw, calc(16cqw / var(--characters, 1)));
+  color: #ffb964;
+  text-shadow: 0 0 1.1cqw #ffb96499;
 }
-.meter > div:last-child::before,
-.meter .payout-rail {
+
+/* Each medal lights one tick below its window, from right to left. The strip
+   fades after the final tick. */
+.payout-rail {
   position: absolute;
-  inset-inline: 0;
-  bottom: 0.06cqw;
-  height: 0.54cqw;
-  pointer-events: none;
-}
-.meter > div:last-child::before {
-  content: "";
-  background: linear-gradient(
-    90deg,
-    #8b744708,
-    #b1996b4d 20%,
-    #8475584d 84%,
-    #af986018
-  );
-  border-radius: 0.16cqw;
-  box-shadow: inset 0 0.18cqw 0 #08090d9c;
-}
-.meter .payout-rail {
+  inset: calc(100% + 0.3cqw) 0 auto;
+  height: 0.5cqw;
   display: none;
   direction: rtl;
   grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
   gap: 0.13cqw;
+  pointer-events: none;
 }
 .payout-rail > i {
-  display: block;
   border-radius: 0.12cqw;
   background: linear-gradient(#f9d694, #ce883e 68%, #995516);
 }
@@ -62,8 +56,6 @@
   background: linear-gradient(#fffde3, #ffe298 65%, #ffbd69);
   box-shadow: 0 0 0.47cqw #f2a349b0;
 }
-
-/* Each medal lights one tick. The strip fades after the final tick. */
 main:not([data-calm], [inert]) .meter {
   & .payout-rail {
     display: grid;

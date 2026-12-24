@@ -39,7 +39,7 @@ test("PCは右側に10タブを常設し、全フラグをタイルに並べる�
     const panel = await tools.boundingBox();
     if (!slot || !panel) throw Error("missing local controls");
     expect(slot.x + slot.width / 2).toBeCloseTo(width / 2, 0);
-    expect(slot.width).toBeCloseTo(Math.min(width, height * 0.575), 0);
+    expect(slot.width).toBeCloseTo(Math.min(width, (height * 100) / 174), 0);
     expect(panel.x).toBeGreaterThan(slot.x + slot.width);
     expect(panel.x + panel.width).toBeLessThanOrEqual(width);
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);

@@ -252,6 +252,7 @@ export default async (t) => {
   await t.stop("231");
   t.mark("question"); // --video のときだけ、この時刻のコマを動画から抜く
   await t.shot("question", t.page.locator("#suspense"));
+  await t.cabinet("machine"); // 実機の上部を付けた筐体全体を、背景を透明にして撮る
 };
 ```
 

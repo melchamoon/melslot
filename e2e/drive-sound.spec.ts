@@ -4,6 +4,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { driveAward } from "./award-state.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { readLamps } from "./lamps.ts";
 import { spinAfterReveal } from "./award-controls.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { savedGame, seedSave } from "./save.ts";
@@ -88,9 +89,11 @@ test("暗転後のロゴと同時にサイレン、上乗せ中は停止音の�
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await sound(page, "driveBlackout");
   const panel = page.locator(".faceplate");
+  const housing = page.locator(".housing");
   const wheel = page.locator("#reels");
   const symbols = wheel.locator(".cell");
   await expect(panel).toHaveCSS("filter", "brightness(0.12)");
+  await expect(housing).toHaveCSS("filter", "brightness(0.12)");
   await expect(wheel).toHaveCSS("filter", "none");
   await expect(symbols.first()).toHaveCSS("animation-name", "none");
   await expect(symbols.first()).toHaveCSS("filter", "brightness(0.12)");
@@ -102,28 +105,18 @@ test("暗転後のロゴと同時にサイレン、上乗せ中は停止音の�
     await expect(lamp).toHaveCSS("filter", "brightness(0.12)");
   await sound(page, "driveBlackout", "sirenHigh");
   await expect(panel).toHaveCSS("filter", "none");
+  await expect(housing).toHaveCSS("filter", "none");
   await expect(wheel).toHaveCSS("filter", "none");
   await expect(symbols.first()).toHaveCSS(
     "animation-name",
     "drive-symbol-flash",
   );
-  const lights = await page.evaluate(() => {
-    const bay = document.querySelector(".bay")!;
-    return [
-      ...Array.from(document.querySelectorAll(".cabinet-glass i"), (node) =>
-        getComputedStyle(node),
-      ),
-      getComputedStyle(bay, "::before"),
-      getComputedStyle(bay, "::after"),
-    ].map((style) => [
-      style.animationName,
-      style.animationDuration,
-      style.animationDelay,
-      style.backgroundImage.includes("255, 34, 97"),
-    ]);
-  });
-  for (const light of lights)
-    expect(light).toEqual(["cabinet-wave", "1.6s", "0s", true]);
+  for (const lamp of Object.values(await page.evaluate(readLamps)))
+    expect(lamp).toMatchObject({
+      name: expect.stringMatching(/^lamp-(wave|spin)$/),
+      duration: 1.6,
+      band: expect.stringContaining("255, 34, 97"),
+    });
   await expect(page.locator("#driveEntry")).toHaveAttribute("data-strike", "");
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect(await played(page)).toEqual([]);

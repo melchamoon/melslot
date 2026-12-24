@@ -2,18 +2,20 @@ import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 import { lightSpan } from "./reveal-times.ts";
 
-type State = "wave" | "off" | "moving" | "paused" | "still";
+// "charge" is the reverse spin, in which only the ring has the rainbow.
+type State = "wave" | "charge" | "moving" | "paused";
 
-// Read the painted surfaces on the cabinet itself. The two vent lights
-// next to the reels belong to the preceding reverse spin, not this cue.
+// Read the painted surfaces: the six lamps, then the rim around the screen.
 function cabinet() {
-  const glass = document.querySelector(".cabinet-glass")!;
   const lcd = document.querySelector(".lcd")!.getBoundingClientRect();
   const halo = document.querySelector<HTMLElement>("#judgeView > .judge-halo")!;
   const frame = halo.getBoundingClientRect();
   const border = getComputedStyle(halo, "::before");
-  const sides = [...glass.querySelectorAll(":scope > i")];
-  const layers = [...sides.map((el) => getComputedStyle(el)), border];
+  const lamps = [...document.querySelectorAll(".housing > i")];
+  const layers = [
+    ...lamps.map((lamp) => getComputedStyle(lamp, "::before")),
+    border,
+  ];
   const spectrum = (style: CSSStyleDeclaration) => {
     const colors = style.backgroundImage.match(/rgba?\([^)]+\)/g) ?? [];
     // Tinted chrome and white highlights alone are not a rainbow.
@@ -31,15 +33,6 @@ function cabinet() {
     );
   };
   return {
-    sides: sides.map((node, i) => {
-      const box = node.getBoundingClientRect();
-      return (
-        box.width > 0 &&
-        box.bottom >= lcd.bottom &&
-        box.top <= lcd.top &&
-        (i === 0 ? box.right <= lcd.left + 2 : box.left >= lcd.right - 2)
-      );
-    }),
     rim:
       halo.getClientRects().length > 0 &&
       getComputedStyle(halo).visibility === "visible",
@@ -56,50 +49,48 @@ function cabinet() {
         border.maskComposite +
           border.getPropertyValue("-webkit-mask-composite"),
       ),
-    pass: layers.every((style) => style.pointerEvents === "none"),
+    pass: [halo, document.querySelector(".housing")!].every(
+      (node) => getComputedStyle(node).pointerEvents === "none",
+    ),
     lit: layers.map(spectrum),
     names: layers.map((style) => style.animationName),
+    // The last track of each surface lasts as long as the landing.
     timing: layers.map((style) => [
-      parseFloat(style.animationDuration) * 1000,
-      Number(style.animationIterationCount),
+      parseFloat(style.animationDuration.split(", ").at(-1)!) * 1000,
+      Number(style.animationIterationCount.split(", ").at(-1)),
     ]),
-    paused: layers.map((style) => style.animationPlayState === "paused"),
-    clear: layers.every(
-      (style) => style.visibility === "visible" && +style.opacity > 0,
+    paused: layers.map((style) =>
+      style.animationPlayState.split(", ").every((play) => play === "paused"),
     ),
   };
 }
 
 export async function landingLights(page: Page, state: State) {
   const lights = await page.evaluate(cabinet);
-  const on = state !== "off" && state !== "wave";
-  const animated = state === "moving" || state === "paused";
+  const on = state === "moving" || state === "paused";
   expect(lights.rim).toBe(on);
-  expect(lights.lit).toEqual([on, on, on]);
+  expect(lights.lit).toEqual(
+    Array.from({ length: 7 }, (_, i) => on || (state === "charge" && i === 4)),
+  );
+  const ring = state === "charge" ? "lamp-race" : "lamp-spin";
+  const bands = [...Array(4).fill("lamp-wave"), ring, "lamp-spin"];
   expect(lights.names).toEqual(
-    animated
-      ? ["judge-prism-rail", "judge-prism-rail", "judge-prism-frame"]
-      : state === "wave"
-        ? ["cabinet-wave", "cabinet-wave", "none"]
-        : ["none", "none", "none"],
+    on
+      ? [...bands.map((name) => name + ", lamp-yield"), "judge-prism-frame"]
+      : [...bands, "none"],
   );
   if (!on) return;
   expect(lights).toMatchObject({
-    sides: [true, true],
     spans: true,
     hollow: true,
     pass: true,
   });
-  if (!animated) {
-    expect(lights.clear).toBe(true);
-    return;
-  }
-  expect(lights.timing).toEqual(Array(3).fill([lightSpan, 1]));
-  expect(lights.paused).toEqual(Array(3).fill(state === "paused"));
+  expect(lights.timing).toEqual(Array(7).fill([lightSpan, 1]));
+  expect(lights.paused).toEqual(Array(7).fill(state === "paused"));
 }
 
 // Playwright's fake clock advances the game, not native CSS time. Seek
-// the three real tracks independently of timers immediately before reload.
+// the real tracks independently of timers immediately before reload.
 export async function checkPass(page: Page) {
   const frames = await page.evaluate((span) => {
     const tracks = document
@@ -108,21 +99,21 @@ export async function checkPass(page: Page) {
       .filter(
         (a) =>
           a instanceof CSSAnimation &&
-          a.animationName.startsWith("judge-prism-"),
+          /^(judge-prism-frame|lamp-(yield|wave|spin))$/.test(a.animationName),
       );
-    if (tracks.length !== 3)
-      throw new Error("青7の両ランプと枠が同期していません");
+    if (tracks.length !== 13)
+      throw new Error("青7の筐体のランプと枠が同期していません");
     for (const track of tracks) track.pause();
     return [0, 0.5, 0.9, 0.95].map((fraction) => {
       for (const track of tracks) track.currentTime = span * fraction;
-      const surfaces = [...document.querySelectorAll(".cabinet-glass > i")].map(
-        (node) => getComputedStyle(node),
+      const surfaces = [...document.querySelectorAll(".housing > i")].map(
+        (node) => getComputedStyle(node, "::before"),
       );
       surfaces.push(
         getComputedStyle(document.querySelector(".judge-halo")!, "::before"),
       );
       return surfaces.map((style) => ({
-        position: style.backgroundPosition,
+        position: [style.backgroundPosition, style.transform, style.rotate],
         opacity: Number(style.opacity),
       }));
     });

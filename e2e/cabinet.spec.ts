@@ -187,14 +187,21 @@ test("小さい画面でも筐体と遊び方・設定の操作ボタンを切�
   await expect(page.locator("#panel")).toBeHidden();
 });
 
-test("所持メダルの背景は5桁分を保ち、6桁で広がる", async ({ page }) => {
+test("所持メダルの窓は幅を保ち、6桁からは数字を縮めて収める", async ({
+  page,
+}) => {
   await page.goto("/");
   await createSave(page);
   const coins = page.locator("#coins");
-  const width = () =>
+  const size = () =>
     coins.evaluate(async (el) => {
       await document.fonts.ready;
-      return el.getBoundingClientRect().width;
+      const digits = document.createRange();
+      digits.selectNodeContents(el);
+      const { left, width } = el.getBoundingClientRect();
+      if (digits.getBoundingClientRect().left < left)
+        throw Error("数字が窓からはみ出しています");
+      return { width, font: parseFloat(getComputedStyle(el).fontSize) };
     });
   const setBalance = async (balance: number, display: string) => {
     await page.evaluate((value) => {
@@ -204,18 +211,25 @@ test("所持メダルの背景は5桁分を保ち、6桁で広がる", async ({ 
     }, balance);
     await page.reload();
     await expect(coins).toHaveText(display);
-    return width();
+    return size();
   };
 
   await expect(coins).toHaveText("500");
-  const fiveDigits = await width();
-  expect(await setBalance(10_000, "10000")).toBe(fiveDigits);
-  expect(await setBalance(9_999, "9999")).toBe(fiveDigits);
-  expect(await setBalance(100_000, "100000")).toBeGreaterThan(fiveDigits);
+  const fiveDigits = await size();
+  expect(await setBalance(10_000, "10000")).toEqual(fiveDigits);
+  expect(await setBalance(9_999, "9999")).toEqual(fiveDigits);
+  for (const [balance, text] of [
+    [Number.MAX_SAFE_INTEGER, "9007199254740991"],
+    [100_000, "100000"],
+  ] as const) {
+    const { width, font } = await setBalance(balance, text);
+    expect(width).toBe(fiveDigits.width);
+    expect(font).toBeLessThan(fiveDigits.font);
+  }
 
   await page.keyboard.press("b");
   await expect(coins).toHaveText("99997");
-  expect(await width()).toBe(fiveDigits);
+  expect(await size()).toEqual(fiveDigits);
 });
 
 test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数と払出15枚が重ならない", async ({
@@ -247,21 +261,21 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
     const positions = await page.evaluate(() => {
       const box = (q: string) =>
         document.querySelector(q)!.getBoundingClientRect();
+      // The picture of an arrow carries its haze, so compare the arrow itself.
+      const middle = (q: string) => (box(q).top + box(q).bottom) / 2;
       const arm = box(".meter");
       const left = box(".meter div:first-child");
       const right = box(".meter div:last-child");
       return {
         above:
-          box("#reels").bottom < box(".diamonds").bottom &&
-          box(".diamonds i").bottom <= arm.top + 1,
+          box("#reels").bottom < middle(".diamonds i") &&
+          middle(".diamonds i") < arm.top,
         inside:
           left.left >= arm.left - 1 &&
           left.right < right.left &&
           right.right <= arm.right + 1 &&
-          Math.abs(box("#pay").right - box(".reel:last-child").right) < 1 &&
           !document.querySelector("#sessionLamp"),
         below: arm.bottom <= box(".console").top + 1,
-        seated: arm.bottom <= box(".bay").bottom + 1,
         height: box(".stops button").height,
       };
     });
@@ -269,7 +283,6 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
       above: true,
       inside: true,
       below: true,
-      seated: true,
     });
     expect(positions.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({
