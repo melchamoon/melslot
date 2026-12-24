@@ -1,4 +1,5 @@
 import recordings from "./bonus-tracks.json" with { type: "json" };
+import { inflate } from "./inflate.ts";
 
 export const bonusTracks = recordings;
 export type BonusMusic = keyof typeof bonusTracks;
@@ -16,10 +17,7 @@ export async function readBonusRecording(
   mode: BonusMusic = "originalBonus",
 ) {
   const { title, bpm } = bonusTracks[mode];
-  const inflated = new Blob([data])
-    .stream()
-    .pipeThrough(new DecompressionStream("deflate"));
-  const file = await new Response(inflated).arrayBuffer();
+  const file = await inflate(data);
   const view = new DataView(file);
   if (file.byteLength < bonusHeader || view.getUint32(0) !== bonusVersion)
     throw Error("bonus track version");

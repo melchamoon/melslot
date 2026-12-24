@@ -1,3 +1,5 @@
+import { inflate } from "./inflate.ts";
+
 // One performance combines a zone, its beat grid, the full stereo loop and
 // a playback gain. The original scores remain available in the music room.
 export const parts = {
@@ -34,10 +36,7 @@ interface Section {
 }
 
 export async function readScore(data: ArrayBuffer) {
-  const inflated = new Blob([data])
-    .stream()
-    .pipeThrough(new DecompressionStream("deflate"));
-  const file = await new Response(inflated).arrayBuffer();
+  const file = await inflate(data);
   const view = new DataView(file);
   if (view.getUint32(0) !== 0x4d535331) throw Error("score version");
   const score = new Map<Part, Section>();
