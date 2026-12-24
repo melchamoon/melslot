@@ -131,10 +131,7 @@ await test("押し順ベルは、ナビの順に狙う7から止めたときだ�
         );
         assert.equal(s.meters[1].mistakes, Number(!win));
         assert.equal(s.lastRole, win ? "bell" : "miss");
-        assert.equal(
-          s.message,
-          win ? "" : sequence === answer ? "目押しミス" : "押し順ミス",
-        );
+        assert.equal(s.message, "");
       }
   }
 });

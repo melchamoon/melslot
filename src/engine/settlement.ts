@@ -241,11 +241,6 @@ function payout(s: GameState, { role, answer }: Spin) {
   if (s.lastRole === role) return roles[role][1];
   return answer ? spilledBell : 0;
 }
-// The words after a navigated bell that did not pay in full.
-function spillCaption({ nav, stopped }: Spin) {
-  if (!nav) return "";
-  return stopped.some((n, i) => n !== nav[i]) ? "押し順ミス" : "目押しミス";
-}
 export function paySpin(s: GameState, spin: Spin) {
   const { role } = spin;
   if (!spin.idle) {
@@ -258,7 +253,7 @@ export function paySpin(s: GameState, spin: Spin) {
   s.coins += s.pay;
   s.totalOut += s.pay;
   s.replay = role === "replay";
-  s.message = s.lastRole === role ? "" : spillCaption(spin);
+  s.message = "";
   s.common = !!spin.common;
   if (s.mode === "normal" || s.mode === "cz") {
     if (!spin.idle) s.since++;

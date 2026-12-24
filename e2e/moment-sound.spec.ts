@@ -102,6 +102,21 @@ test("BONUS STARTの看板に専用音を合わせ、押し順ベルと区別す
   await restored(page);
 });
 
+test("押し順ミスは文字を出さず、第3停止で失敗音を1回だけ鳴らす", async ({
+  page,
+}) => {
+  await open(page, played("at", "common"));
+  await lever(page, "bell");
+  // The first bell of this bonus is navigated from the right reel.
+  await press(page, "12");
+  expect(await names(page)).toEqual(["bonusStart"]);
+  await press(page, "3");
+  expect(await names(page)).toEqual(["bonusStart", "navMiss"]);
+  await expect(page.locator("#event")).toHaveText("");
+  await restored(page);
+  await expect(page.locator("#event")).toHaveText("");
+});
+
 test("セッションの停止音は3段階。突破は次のレバーで1回だけ鳴らす", async ({
   page,
 }) => {

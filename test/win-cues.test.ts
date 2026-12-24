@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { period, stopCount } from "../src/engine/reels.ts";
 import { stopCue } from "../src/engine/sound-cues.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
@@ -8,11 +9,17 @@ import { outgoingCues, winCues } from "../src/win-cues.ts";
 import { enterBonus } from "./support.ts";
 
 // Pull one game and collect the third stop exactly as the cabinet does.
-function settle(s: GameState, flag: Flag, roll = 0.98, elapsed?: number) {
+function settle(
+  s: GameState,
+  flag: Flag,
+  roll = 0.98,
+  elapsed?: number,
+  order?: number[],
+) {
   delete s.scene;
   assert(start(s, flag, () => roll));
   const spin = s.spin!;
-  for (const i of spin.nav ?? [0, 1, 2]) {
+  for (const i of order ?? spin.nav ?? [0, 1, 2]) {
     if (spin.stopped.length < 2) assert(stop(s, i, elapsed));
     else {
       const before = beforeSettlement(s);
@@ -33,6 +40,26 @@ await test("押し順を表示したベルだけ専用音にし、共通ベル�
   settle(s, "miss");
   assert.deepEqual(settle(s, "bell"), [["orderBell"]]);
   assert.deepEqual(settle(s, "common"), [["bell"]]);
+});
+
+await test("押し順ナビを出したベルを取り損ねると、押し順ミスでも目押しミスでも失敗音だけを鳴らす", () => {
+  const s = enterBonus(initial(), "bonus");
+  settle(s, "miss");
+  assert.deepEqual(settle(s, "bell", 0.98, undefined, [0, 1, 2]), [
+    ["navMiss"],
+  ]);
+  assert.equal(s.message, "");
+  // The right order, with the first reel stopped at every place of the strip.
+  const cues = new Set<string>();
+  for (let cell = 0; cell < stopCount; cell++) {
+    const aimed = structuredClone(s);
+    const elapsed = ((cell + 0.5) * period) / stopCount;
+    const [[cue]] = settle(aimed, "bell", 0.98, elapsed);
+    assert.equal(cue, aimed.lastRole === "bell" ? "orderBell" : "navMiss");
+    assert.equal(aimed.message, "");
+    cues.add(cue);
+  }
+  assert.deepEqual([...cues].sort(), ["navMiss", "orderBell"]);
 });
 
 await test("中段チェリーは専用音。STでは入賞しなくてもゲージMAX、ボーナスではMAXの表示音だけ", () => {

@@ -1,5 +1,10 @@
 import { displayedScene } from "./scene-view.ts";
-import { driveGainCue, payoutCue, practiceCue } from "./engine/sound-cues.ts";
+import {
+  driveGainCue,
+  payoutCue,
+  practiceCue,
+  victoryCue,
+} from "./engine/sound-cues.ts";
 import { pendingSession } from "./engine/session-signal.ts";
 import { fillsCard } from "./engine/stamp.ts";
 import { livePointLimit } from "./engine/live-points.ts";
@@ -38,6 +43,9 @@ function winCue(
   const cue = payoutCue(s, spin);
   // A drive gain already covers the replay chime.
   if (cue === "replay" && addition) return "";
+  // Only a bell is navigated. A gain or a win on the same stop is bigger news.
+  if (order && s.lastRole !== spin.role)
+    return addition || victoryCue(s, spin) ? "" : "navMiss";
   return cue === "bell" && order ? "orderBell" : cue;
 }
 

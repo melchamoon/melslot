@@ -59,9 +59,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 134 点
+## 効果音 135 点
 
-`assets/source/se/` のうち 121 点を `assets/cabinet.sfx` の 121 音に収めます。
+`assets/source/se/` のうち 122 点を `assets/cabinet.sfx` の 122 音に収めます。
 旧確定音と未採用の 13 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -195,7 +195,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 70 点
+### 自作の効果音 71 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
@@ -220,6 +220,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `bet.mp3`                 | `bet_a.wav`        | MAX BET                                        |
 | `replay-win.mp3`          | `replay_a.wav`     | 未採用（保管）                                 |
 | `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                     |
+| `nav-miss.mp3`            | `miss_f.wav`       | 押し順ナビのベルを取り損ねた第3停止            |
 | `strong-session.mp3`      | `sesstrong_a.wav`  | 強セッション目の入賞                           |
 | `middle-cherry.mp3`       | `chudan_a.wav`     | 中段チェリーの入賞                             |
 | `gauge-max.mp3`           | `gaugemax_a.wav`   | ST の中段チェリーで必殺ゲージMAX               |

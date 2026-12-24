@@ -43,6 +43,7 @@ export const momentCues = [
   "chargeGreen",
   "chargeRed",
   "wagakkiTitle",
+  "navMiss",
 ] as const;
 // Made for the stages in the sky and for the omen that beats time. They play
 // through the mixer of the stage.

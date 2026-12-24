@@ -317,6 +317,11 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["ボーナス", "DUAL DRIVE・DUAL BONUS", "グランドフィナーレ"],
     "押し順ナビを表示しているゲーム（ボーナス・グランドフィナーレなど）でベルが入賞したとき。",
   ],
+  navMiss: [
+    ["失敗"],
+    ["ST", "ボーナス", "DUAL DRIVE・DUAL BONUS", "グランドフィナーレ"],
+    "押し順ナビを表示したベルを、押し順ミスか目押しミスで取り損ねた第3停止。",
+  ],
   strongSession: [
     ["小役の入賞"],
     ["共通"],

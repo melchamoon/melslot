@@ -107,7 +107,7 @@ for (const role of ["cherry", "melon"]) {
   });
 }
 
-test("押し順ミスは無音。15枚のナビ成功と順不問の共通ベルは1回ずつ鳴る", async ({
+test("押し順ミスでは入賞音が鳴らない。15枚のナビ成功と順不問の共通ベルは1回ずつ鳴る", async ({
   page,
 }) => {
   // Begin on the decided seven. Its first paid game can navigate.
