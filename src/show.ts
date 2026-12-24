@@ -178,10 +178,7 @@ export function setScene(
   showExchange(
     s,
     // The last picture of the promise carries its vow and the reversal.
-    !settled.scene?.pledge &&
-      (aligning ||
-        !!settled.run ||
-        (judging && s.mode !== "cz" && s.mode !== "extra")),
+    !settled.scene?.pledge && (aligning || judging),
     settled,
     recap,
   );

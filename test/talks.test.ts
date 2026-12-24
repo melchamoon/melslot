@@ -32,7 +32,6 @@ await test("場面ごとの会話は採用目標の組数を満たし、IDは場
   }
   assert(count("studio") >= 50);
   assert(count("practice") + count("song") >= 50);
-  assert(count("session") + count("unison") + count("breaks") >= 30);
   assert(count("opening") >= 20);
   for (const id of talks.keys()) assert.match(id, /^[a-zA-Z0-9.-]+$/);
   let rows = 0;

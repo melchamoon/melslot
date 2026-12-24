@@ -1,7 +1,6 @@
 import { type DailyStage, enterDaily, isDailyPlace } from "../daily-stage.ts";
 import { placeRush } from "../engine/entry.ts";
 import { broke, start } from "../engine/game.ts";
-import { prepareCZ } from "../engine/session-cz.ts";
 import type { Flag, GameState, Random } from "../engine/types.ts";
 import { suits, talkPicture } from "../talk-picture.ts";
 import { talkPool } from "../talk-pool.ts";
@@ -43,9 +42,6 @@ const groups = [
   ["studio.rare", "秘密の特訓場・レア役"],
   ["practice.", "練習"],
   ["song.", "楽曲チャレンジ"],
-  ["session", "セッション"],
-  ["unison", "超セッション"],
-  ["breaks", "セッション・熱い役"],
   ["opening", "プロローグBONUS"],
   ["live", "ライブRUSH"],
 ] as const;
@@ -112,9 +108,6 @@ function practiceGame(pool: string): PracticeDetails | undefined {
 const roles: Partial<Record<string, Flag>> = {
   "studio.rare": "cherry",
   "practice.lesson": "cherry",
-  session: "cherry",
-  unison: "replay",
-  breaks: "strong",
   opening: "cherry",
   live: "replay",
 };
@@ -194,12 +187,6 @@ export function startTalk(
     choice.practice && talkRoutes(talk).some(([route]) => route === "practice");
   for (let i = 0; i < tries; i++) {
     const next = structuredClone(s);
-    if (pool === "session" || pool === "unison" || pool === "breaks")
-      prepareCZ(next, {
-        kind: pool === "unison" ? "high" : "cz",
-        game: 2,
-        result: "auto",
-      });
     if (!start(next, roles[pool] ?? "miss", rng, undefined, true)) return false;
     if (!next.spin || talkPool(next) !== pool) continue;
     // A rare role in the training room often leads to practice by itself.

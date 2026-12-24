@@ -18,8 +18,7 @@ export function inviting(s: GameState) {
 // already have their own displays, so regular play stays quiet.
 export function storyBeat(s: GameState) {
   const spin = s.spin;
-  if (!spin || (spin.event && spin.event !== "pass" && !spin.rush?.final))
-    return undefined;
+  if (!spin || (spin.event && !spin.rush?.final)) return undefined;
   const { role } = spin;
   const special = rareRole(role);
   switch (s.mode) {
@@ -27,16 +26,6 @@ export function storyBeat(s: GameState) {
       if (!special) return undefined;
       if (s.cue) return inPractice(s.cue) ? "lesson" : undefined;
       if (s.boost) return "training";
-      break;
-    case "cz":
-      // Red lines promise the rainbow. A weak role only promises green.
-      if (special)
-        return s.left === 1 || role === "strong" ? "break" : "session";
-      if (spin.common || (s.high && role === "replay"))
-        return s.high ? "unison" : "session";
-      break;
-    case "extra":
-      if (special || role === "replay") return "extra";
       break;
     case "rush":
       if (s.hold || (!special && role !== "replay" && role !== "middleCherry"))
@@ -58,9 +47,6 @@ const beatPools: Partial<
 > = {
   lesson: "practice.lesson",
   training: "studio.rare",
-  session: "session",
-  unison: "unison",
-  break: "breaks",
   opening: "opening",
   // A V trigger has its own calls (…Peak), so none of these ever follows one.
   intro: "live",

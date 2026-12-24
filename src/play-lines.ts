@@ -1,4 +1,3 @@
-import { pendingSession } from "./engine/session-signal.ts";
 import type { SceneView } from "./scene-view.ts";
 import type { GameState } from "./engine/types.ts";
 import type { Beat, Speaker } from "./talk-script.ts";
@@ -29,12 +28,6 @@ type Exchange = readonly ["M" | "N", string, string];
 // This is presentation only. A reply follows the second stop, even on a
 // restored spin. Choosing a line never advances the lottery's random stream.
 const scenes = {
-  extra: [
-    ["M", "太鼓で合図を送るね！", "三味線で返すよ。"],
-    ["N", "三味線の音、聴こえる？", "うん。太鼓、重ねるね！"],
-    ["M", "太鼓のふちで刻むよ。", "そこに一の糸を重ねる！"],
-    ["N", "三の糸、鳴らすよ！", "和太鼓もいっしょに！"],
-  ],
   ...stageVoices,
   bonus: [
     ["M", "今の、両足で踏めた！", "今のキック、響いたよ！"],
@@ -82,6 +75,8 @@ export function rareNavigation(s: GameState): boolean {
   if (inviting(s)) return spin.boostView !== "first" && !rareInvite(spin);
   if (s.mode === "normal" && s.cue && !inPractice(s.cue))
     return !rareRole(spin.role);
+  // The parts of a session show only the performance and its progress.
+  if (s.mode === "cz" || s.mode === "extra") return !rareRole(spin.role);
   return !storyBeat(s);
 }
 
@@ -104,7 +99,6 @@ function talkStrong(s: GameState) {
   if (!spin) return false;
   const pool = talkPool(s);
   return (
-    pool === "breaks" ||
     spin.role === "strong" ||
     (!!pool?.startsWith("song.") && rareRole(spin.role))
   );
@@ -151,14 +145,12 @@ function restoredReply(reply: NonNullable<GameState["reply"]>) {
 
 export function keepReply(s: GameState, reply: GameState["reply"]) {
   delete s.reply;
-  // Both outcomes keep the final exchange until the result lever.
-  const session = pendingSession(s.verdict);
   if (
     !reply ||
     reply.game !== s.games ||
     !s.games ||
     s.spin ||
-    (s.verdict && !session) ||
+    s.verdict ||
     playingResult(s) ||
     s.bonusResult ||
     s.judge ||
@@ -166,7 +158,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     s.amountResult ||
     s.legend?.value ||
     s.scene?.legend?.value ||
-    (!session && s.mode === "bonus" && s.message) ||
+    (s.mode === "bonus" && s.message) ||
     latest(s) ||
     (s.hold?.guaranteed && s.hold.left === s.hold.total)
   )
@@ -261,8 +253,7 @@ function currentLine(s: GameState): Line {
   const red =
     s.mode === "rush"
       ? !!spin.rush?.hold?.guaranteed
-      : (spin.role === "strong" && scene !== "bonusFull") ||
-        (scene === "extra" && rareRole(spin.role));
+      : spin.role === "strong" && scene !== "bonusFull";
   return spin.stopped.length < 2
     ? line(opening, speaker, red)
     : line(reply, speaker === "M" ? "N" : "M", red);

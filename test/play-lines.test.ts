@@ -130,45 +130,26 @@ await test("通常時の区切りをまたいで返事を待つ間は同じ場�
   assert(start(s, "miss", () => 0.98));
   assert.notEqual(screenPlace(s), "night");
 });
-await test("CZごとに有効な役で掛け合い。抽選しない押し順ベルは静かにする", () => {
-  const cz = { mode: "cz", left: 5 } as const;
-  const extra = { mode: "extra", left: 8 } as const;
-  const common = draw(cz, "bell");
-  common.spin!.common = true;
-  assert.equal(storyBeat(common), "session");
-  for (const role of roles) {
-    assert.equal(
-      !!storyBeat(draw(cz, role)),
-      role !== "replay" && role !== "bell",
-    );
-    assert.equal(
-      !!storyBeat(draw({ ...cz, high: true }, role)),
-      role !== "bell",
-    );
-    assert.equal(!!storyBeat(draw(extra, role)), role !== "bell");
-  }
-});
-await test("和楽器セッションは先に入った奏者から応答へ。各自の楽器を取り違えない", () => {
-  for (const actor of ["M", "N"] as const) {
-    // The opening player rotates with the game count.
-    const s = [0, 1, 2]
-      .map((games) => draw({ mode: "extra", left: 6, games }, "replay"))
-      .find((t) => playLine(t).speaker === actor);
-    assert(s?.spin);
-    const first = playLine(s);
-    assert.equal(first.speaker, actor);
-    assert.match(first.text, actor === "M" ? /太鼓/ : /三味線/);
-    stop(s, 0);
-    stop(s, 1);
-    const reply = playLine(s);
-    assert.equal(reply.speaker, actor === "M" ? "N" : "M");
-    assert.match(reply.text, actor === "M" ? /三味線/ : /太鼓/);
-    assert.deepEqual(playLine(structuredClone(s)), reply);
-    assert.doesNotMatch(
-      first.text + reply.text,
-      /ギター|リプレイ|ドラム|フリーズ/,
-    );
-  }
+await test("通常・超・和楽器セッションでは役によらず会話を選ばず、中段チェリーのほかはナビも出さない", (t) => {
+  t.after(fixTalkDraw(0).restore);
+  for (const kind of ["cz", "high", "extra"] as const)
+    for (const role of [...roles, "middleCherry", "common", "miss"] as const)
+      // The part of each player, then the two together.
+      for (const game of [1, 3, 8]) {
+        const s = initial();
+        prepareCZ(s, { kind, game, result: "miss" });
+        assert(start(s, role, () => 0.98));
+        assert(s.run);
+        assert.equal(s.spin?.talk, undefined);
+        assert.equal(storyBeat(s), undefined);
+        assert.equal(rareNavigation(s), role === "middleCherry");
+        for (const i of [0, 1]) {
+          assert.equal(playLine(s).text, "");
+          assert(stop(s, i));
+        }
+        assert.equal(third(s, 2).text, "");
+        assert.equal(s.reply, undefined);
+      }
 });
 await test("STのリプレイはLv.0でも会話し、物語中は役別の会話を重ねない", () => {
   const rush = { mode: "rush", phase: "main", left: 50 } as const;
@@ -260,9 +241,7 @@ function closingWords(s: GameState) {
 
 await test("掛け合いは停止に合わせて進み、第3停止の返事を保ち、抽選を変えない", (t) => {
   t.after(fixTalkDraw(0).restore);
-  // A bell keeps the reply.
-  const s = draw({ mode: "cz", left: 5 }, "common");
-  assert.equal(s.spin?.signal, undefined);
+  const s = draw({ boost: 10, boostView: "stage", games: 3 }, "cherry");
   const old = structuredClone(s);
   const a = playLine(s);
   assert(a.speaker);
@@ -305,7 +284,7 @@ await test("通常の会話は全停止・BET・再読込まで。次の静か�
   assert.equal(restored(saved).reply, undefined);
 });
 
-await test("練習中の一言・特訓場・ST・和楽器で最後の表情と強調を精算後も保つ", (t) => {
+await test("練習中の一言・特訓場・STで最後の表情と強調を精算後も保つ", (t) => {
   t.after(fixTalkDraw(0).restore);
   const training = {
     track: "drum",
@@ -319,7 +298,6 @@ await test("練習中の一言・特訓場・ST・和楽器で最後の表情と
     draw({ boost: 10, boostView: "stage", games: 3, since: 90 }, "cherry"),
     draw({ mode: "rush", phase: "main", left: 36 }, "melon"),
     draw({ mode: "rush", phase: "st", left: 9 }, "melon"),
-    draw({ mode: "extra", left: 6 }, "replay"),
     draw({ games: 8, since: 9 }, "miss"),
   ];
   for (const s of cases) {
@@ -332,64 +310,47 @@ await test("練習中の一言・特訓場・ST・和楽器で最後の表情と
   }
 });
 
-await test("超セッションの赤い返事は赤のまま。当落・V確定・加算結果の上には重ねない", () => {
-  // A weak role only promises green or better, so it is never red.
-  assert.equal(
-    playLine(draw({ mode: "cz", high: true, left: 5 }, "cherry", 0.3)).strong,
-    false,
-  );
-  {
-    const s = initial();
-    prepareCZ(s, {
-      kind: "high",
-      game: 2,
-      result: "miss",
-    });
-    // A strong role promises the rainbow, so its lines stay red.
-    assert(start(s, "strong", () => 0.98));
+await test("練習の返事は強い役だけ赤く、精算後も赤のまま。V確定の結果の上には重ねない", () => {
+  const cue = {
+    track: "drum",
+    left: 7,
+    prize: "",
+    course: { target: 8, route: "short", marks: [0] },
+  } satisfies NonNullable<GameState["cue"]>;
+  for (const role of ["cherry", "strong"] as const) {
+    const s = draw({ cue }, role);
+    assert.equal(playLine(s).strong, role === "strong");
     assert(stop(s, 2));
     assert(stop(s, 0));
     const reply = closingWords(s);
-    assert(reply.strong);
+    assert.equal(reply.strong, role === "strong");
     assert.deepEqual(third(s, 1), reply);
     assert.deepEqual(playLine(restored(s)), reply);
     assert(s.reply);
   }
-  for (const s of [
-    draw({ mode: "cz", left: 1 }, "common"),
-    draw({ mode: "cz", left: 5 }, "cherry", 0.2),
-    draw({ mode: "rush", phase: "st", left: 7 }, "strong"),
-  ]) {
-    assert(stop(s, 0));
-    assert(stop(s, 1));
-    const reply = closingWords(s);
-    assert(reply.text);
-    const closing = third(s, 2);
-    if (
-      s.run ||
-      (s.verdict?.won ? s.verdict.session : s.verdict?.kind === "cz")
-    )
-      assert.deepEqual(closing, reply);
-    else {
-      assert.equal(closing.text, "");
-      assert.equal(s.reply, undefined);
-    }
-  }
+  const s = draw({ mode: "rush", phase: "st", left: 7 }, "strong");
+  assert(stop(s, 0));
+  assert(stop(s, 1));
+  assert(closingWords(s).text);
+  assert.equal(third(s, 2).text, "");
+  assert.equal(s.reply, undefined);
 });
 
 await test("別ゲームや台本にないセリフは復元せず、保存済みの精算値は維持する", (t) => {
-  t.after(fixTalkDraw(0).restore);
-  for (const s of [
-    draw(
-      {
-        games: 4,
-        since: 4,
-        daily: { place: "night", remaining: 40, pending: false },
-      },
-      "miss",
-    ),
-    draw({ mode: "extra", left: 6 }, "replay"),
-  ]) {
+  const talking = fixTalkDraw(0);
+  const talk = draw(
+    {
+      games: 4,
+      since: 4,
+      daily: { place: "night", remaining: 40, pending: false },
+    },
+    "miss",
+  );
+  talking.restore();
+  // Most replies in a live keep their fixed words.
+  t.after(fixTalkDraw(0.999).restore);
+  const fixed = draw({ mode: "rush", phase: "main", left: 36 }, "replay");
+  for (const s of [talk, fixed]) {
     assert(stop(s, 0));
     assert(stop(s, 1));
     third(s, 2);
