@@ -139,13 +139,13 @@ DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-d
 
 ### 効果音ラボ
 
-| 現在のファイル名    | 元のファイル名          | 用途                                                             |
-| ------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `vinyl-rewind.mp3`  | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）             |
-| `stage-scratch.mp3` | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
-| `revival-title.mp3` | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
-| `episode-hit.mp3`   | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
-| `move-title.wav`    | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
+| 現在のファイル名     | 元のファイル名          | 用途                                                             |
+| -------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `session-rewind.mp3` | `162493_1739698-lq.mp3` | 通常・超・和楽器セッションの巻き戻し（Vinyl rewind）             |
+| `stage-scratch.mp3`  | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
+| `revival-title.mp3`  | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
+| `episode-hit.mp3`    | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
+| `move-title.wav`     | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
 
 [演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
 
@@ -207,7 +207,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 ### 通常・超・和楽器セッションの巻き戻し
 
-`vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
+`session-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を加工したものです。音色は変えずに約4.5dB上げ、ほぼモノラルだった250Hzより上の音を左右に広げました。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
 ### 自作の効果音 66 点
 
