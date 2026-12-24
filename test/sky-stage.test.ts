@@ -270,7 +270,8 @@ await test("100枚以上を加えて上昇するゲームは、枚数が決ま�
     }
     if (!lever) {
       run(900);
-      assert.equal(cues.filter((cue) => cue === "slam").length, 1);
+      const slam = last < 300 ? "slam" : "slamTop";
+      assert.equal(cues.filter((cue) => cue === slam).length, 1);
       assert(!cues.includes("rise"), "the number lands");
       bench.finish();
       assert.equal(cues.at(-1), "rise", "then they climb");
@@ -288,13 +289,14 @@ await test("100枚以上を加えて上昇するゲームは、枚数が決ま�
 
 await test("DUAL DRIVEの停止音はどの結果でも同じで、指を離すまで第3停止の結果を鳴らさない", () => {
   const outcomes = [
-    { gains: [0, 0, 0], ends: true },
-    { gains: [0, 0, 50] },
-    { gains: [0, 0, 100] },
-    { gains: [0, 0, 50], rise: true },
-    { gains: [0, 0, 300], rise: true },
-  ];
-  for (const outcome of outcomes) {
+    ["depart", { gains: [0, 0, 0], ends: true }],
+    ["gain", { gains: [0, 0, 50] }],
+    ["slam", { gains: [0, 0, 100] }],
+    ["slamTop", { gains: [0, 0, 300] }],
+    ["gain", { gains: [0, 0, 50], rise: true }],
+    ["slamTop", { gains: [0, 0, 300], rise: true }],
+  ] as const;
+  for (const [answer, { gains, ...outcome }] of outcomes) {
     const { scene, cues, pressed, hold, run } = open(climbZone);
     const view = (stops: number): ClimbView => ({
       total: 0,
@@ -305,7 +307,7 @@ await test("DUAL DRIVEの停止音はどの結果でも同じで、指を離す�
       stay: 0,
       left: 0,
       extra: true,
-      turn: { ...idle, ...outcome },
+      turn: { ...idle, ...outcome, gains: [...gains] },
     });
     scene.rest(view(0));
     scene.lever(view(0), false);
@@ -319,7 +321,34 @@ await test("DUAL DRIVEの停止音はどの結果でも同じで、指を離す�
     assert.deepEqual(cues, []);
     hold(false);
     run(900);
-    assert(cues.length + pressed.length > 3, "the answer sounds");
+    assert.equal([...pressed.slice(3), ...cues][0], answer);
+  }
+});
+
+await test("月へ昇るゲームは、上乗せの枚数にかかわらず点火の音から飛び出しにつながる", () => {
+  for (const last of [20, 100, 300]) {
+    const bench = open(climbZone);
+    const { scene, cues, pressed, run } = bench;
+    const view = (stops: number): ClimbView => ({
+      total: 0,
+      heat: 0,
+      stops,
+      over: false,
+      stage: stops < 3 ? climbTop - 1 : climbTop,
+      stay: 0,
+      left: 5,
+      extra: false,
+      turn: { ...idle, gains: [0, 0, last], rise: true },
+    });
+    scene.rest(view(0));
+    scene.lever(view(0), false);
+    for (const stops of [1, 2, 3]) {
+      run(600);
+      scene.stop(view(stops), stops - 1);
+    }
+    bench.finish();
+    assert.deepEqual(pressed, ["stop", "stop", "stop", "ignite"], last + "枚");
+    assert.equal(cues.filter((cue) => cue === "soar").length, 1);
   }
 });
 

@@ -59,9 +59,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 128 点
+## 効果音 132 点
 
-`assets/source/se/` のうち 116 点を `assets/cabinet.sfx` の 116 音に収めます。
+`assets/source/se/` のうち 120 点を `assets/cabinet.sfx` の 120 音に収めます。
 旧確定音と未採用の 12 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -195,14 +195,13 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 `vinyl-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を使用。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 64 点
+### 自作の効果音 68 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
 ドラムは8連打（0.513秒）、ギターと二人はスネアからタムへ下りる2拍（0.699秒と0.645秒）のフィルです。フィルが終わる拍は、効果音では打たずに課題曲に任せます。
 ギターのフィルは、課題曲の前奏に重ねて鳴らします。
 `wagakki-title.mp3` の和太鼓は、`sky-tom-low.flac` と `sky-tom-mid.flac` の録音の音程を下げ、合成した胴鳴りと三味線に重ねたものです。
-`sky-heat-rainbow.mp3`、`drive-rise.mp3`、`drive-space.mp3`、`drive-slam.mp3` の余韻には、`sky-crash.flac` の録音を小さく重ねています。
 `training-fill.mp3` は2拍（約0.83秒）のタムのフィルです。特訓場の専用曲は、この2拍が終わる拍から始まります。
 ゲーム内の音量は書き出し時に合わせてあるので、入力表の数値は一律で50にします。パックにはVBR（V0）のMP3を収めます。
 作り方と音量の決め方は[効果音制作](/docs/sound-design.md)を参照してください。
@@ -255,20 +254,24 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `sky-shot-large.mp3`      | `sky-shell_a1.wav` | STAR MINE の打ち上げの停止（100枚以上の玉） |
 | `sky-heat-green.mp3`      | `sky-heat_c0.wav`  | STAR MINE の緑の予告                        |
 | `sky-heat-red.mp3`        | `sky-heat_c1.wav`  | STAR MINE の赤の予告                        |
-| `sky-heat-rainbow.mp3`    | `sky-heat_c2.wav`  | STAR MINE の虹の予告                        |
+| `sky-heat-rainbow.mp3`    | `cymheat_a2.wav`   | STAR MINE の虹の予告                        |
 | `sky-skip.mp3`            | `sky-next_c0.wav`  | STAR MINE の演出を飛ばすレバー              |
 | `drive-heat-green.mp3`    | `dd-heat_c0.wav`   | DUAL DRIVE の緑の予告                       |
 | `drive-heat-red.mp3`      | `dd-heat_c1.wav`   | DUAL DRIVE の赤の予告                       |
 | `drive-heat-rainbow.mp3`  | `dd-heat_c2.wav`   | DUAL DRIVE の虹の予告                       |
 | `drive-gain.mp3`          | `dd-third_c0.wav`  | DUAL DRIVE の第3停止の上乗せ（100枚未満）   |
-| `drive-slam.mp3`          | `dd-third_c1.wav`  | DUAL DRIVE の第3停止の上乗せ（100枚以上）   |
-| `drive-rise.mp3`          | `dd-rise_c0.wav`   | DUAL DRIVE で次の場面へ昇る音               |
-| `drive-space.mp3`         | `dd-rise_c1.wav`   | DUAL DRIVE で大気圏へ昇る音                 |
+| `drive-slam.mp3`          | `cymslam_a1.wav`   | DUAL DRIVE の第3停止の上乗せ（100〜299枚）  |
+| `drive-slam-top.mp3`      | `third3_a0.wav`    | DUAL DRIVE の第3停止の上乗せ（300枚以上）   |
+| `drive-rise.mp3`          | `cymrise_a0.wav`   | DUAL DRIVE で次の場面へ昇る音               |
+| `drive-space.mp3`         | `cymrise_a1.wav`   | DUAL DRIVE で大気圏へ昇る音                 |
+| `drive-ignite.mp3`        | `first_a0.wav`     | DUAL DRIVE で月へ飛び出す直前の点火         |
+| `drive-depart.mp3`        | `last_a0.wav`      | DUAL DRIVE の終わりに飛び去る音             |
 | `drive-skip.mp3`          | `sky-next_c1.wav`  | DUAL DRIVE の演出を飛ばすレバー             |
 | `pay-charge-one.mp3`      | `db-pay_a0.wav`    | DUAL BONUS の上乗せの第1停止                |
 | `pay-charge-two.mp3`      | `db-pay_a1.wav`    | DUAL BONUS の上乗せの第2停止                |
 | `pay-gain-small.mp3`      | `db-pay_a2.wav`    | DUAL BONUS の上乗せ（50枚未満）             |
 | `pay-gain-large.mp3`      | `db-pay_a3.wav`    | DUAL BONUS の上乗せ（50枚）                 |
+| `pay-press.mp3`           | `press_d0.wav`     | DUAL BONUS の100枚以上の上乗せの第3停止     |
 | `omen-beat-lever.mp3`     | `o-beat_d0.wav`    | 前兆「止まらないリズム」のレバー            |
 | `omen-beat-one.mp3`       | `o-beat_d1.wav`    | 前兆「止まらないリズム」の1ゲーム目の停止   |
 | `omen-beat-two.mp3`       | `o-beat_d2.wav`    | 前兆「止まらないリズム」の2ゲーム目の停止   |

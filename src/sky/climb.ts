@@ -27,6 +27,7 @@ import {
 import type { Finish } from "./numerals.ts";
 import { createGrains } from "./particles.ts";
 import type { Scene, View, Zone } from "./scene.ts";
+import type { SkyCue } from "./sound.ts";
 import type { World } from "./world.ts";
 
 export type ClimbView = View & {
@@ -161,19 +162,19 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
     }
   }
   /** A number under the pressed button, a step higher with every stop. All of
-      its sounds start with the finger, and it shows when they are heard. */
-  function add(value: number, reel: number, step: number) {
+      its sounds start with the finger, and it shows when they are heard. The
+      last stop brings a sound of its own. */
+  function add(value: number, reel: number, step: number, final?: SkyCue) {
     const tier = awardAmountTier(value);
     const small = tier === "small";
-    const last = step === 3;
-    const at = last
-      ? world.strike("gain")
+    const at = final
+      ? world.strike(final)
       : world.strike("chime", undefined, {
           gain: 0.7,
           rate: tune([2, 5][step - 1]),
         });
     if (!small) world.strike(tier === "large" ? "rainbow" : "large");
-    else if (value >= 50 && !last) world.strike("small");
+    else if (value >= 50 && !final) world.strike("small");
     const x = 900 + reel * 62;
     // Even a quick hand never covers the number before.
     const y = 660 - step * 112;
@@ -201,7 +202,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
     const { at } = long
       ? world.grid(world.time + 0.32, 0.5)
       : world.grid(world.time + 0.16, 1);
-    world.land(at, long ? "slam" : "gain", () => {
+    world.land(at, loud ? "slamTop" : long ? "slam" : "gain", () => {
       boost(loud ? 2 : 1.3);
       world.flare([1, 0.94, 0.78], loud ? 0.5 : 0.28, 0.12);
       world.wave(big.x, big.y, loud ? 1.8 : 1.1);
@@ -297,8 +298,7 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
   /** The guitar carries the two out of the picture. */
   function depart() {
     const { at } = world.grid(world.time + 0.2, 1);
-    world.land(at, "power", undefined, { rate: chord });
-    world.land(at, "soar", () => {
+    world.land(at, "depart", () => {
       exit = world.time;
       thrust = 2.4;
       world.shake(14);
@@ -380,15 +380,20 @@ export function createClimb(world: World, hud: Hud): Scene<ClimbView> {
       world.answer(struck + 0.08, () => {
         if (ends) return depart();
         if (rises) {
+          // The engine lights up before they leave for the moon.
+          const moon = isTop(next.stage);
           if (value >= 100)
             // A great number has the picture to itself before they climb.
-            return world.at(slam(value) + 0.9, () => rise(next));
-          add(value, reel, 3);
+            return world.at(slam(value) + 0.9, () => {
+              if (moon) world.strike("ignite");
+              rise(next);
+            });
+          add(value, reel, 3, moon ? "ignite" : "gain");
           return rise(next);
         }
         goal = heightOf(next);
         if (extra || value >= 100) slam(value);
-        else add(value, reel, 3);
+        else add(value, reel, 3, "gain");
       });
     },
     step(dt) {

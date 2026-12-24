@@ -70,6 +70,10 @@ export const zoneCues = [
   "beatOne",
   "beatTwo",
   "beatThree",
+  "driveSlamTop",
+  "driveIgnite",
+  "driveDepart",
+  "payPress",
 ] as const;
 export const packedCues = [
   "freeze",

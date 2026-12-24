@@ -7,7 +7,7 @@ import { openBench } from "./stage-bench.ts";
 
 /** The glass over DUAL BONUS with its own clock and a readout to fill. */
 function open(calm = false) {
-  const { world, booked, frame: tick } = openBench(wordless);
+  const { world, booked, cues, pressed, frame: tick } = openBench(wordless);
   world.calm = calm;
   const held: number[] = [];
   /** When a number in a new colour hits the glass. */
@@ -44,6 +44,8 @@ function open(calm = false) {
   return {
     notes,
     booked,
+    cues,
+    pressed,
     held,
     lit,
     flashes,
@@ -105,6 +107,19 @@ await test("DUAL BONUSの上乗せは、数字が音の打点で当たり、LAST
         amount < 100 ? "small" : amount < 300 ? "medium" : "large",
       );
     }
+});
+
+await test("100枚以上は専用の音で押した手応えを出し、数字が増えていく拍に和音を鳴らさない", () => {
+  for (const amount of [100, 300, 500]) {
+    const { stop, settle, cues, pressed } = open();
+    stop(amount);
+    settle();
+    assert.deepEqual(pressed, ["chargeOne", "chargeTwo", "payPress"]);
+    // One clap for every hundred on the way to the total.
+    const claps = Math.max(1, amount / 100 - 1);
+    assert.equal(cues.filter((cue) => cue === "clap").length, claps);
+    assert(!cues.includes("power"), amount + "枚");
+  }
 });
 
 await test("上乗せの途中でレバーを叩くと、残りの枚数がすぐLASTに入る", () => {

@@ -211,7 +211,7 @@ export function createNotes(world: World, desk: Desk) {
         book(heard + 0.8);
         return;
       }
-      const heard = world.strike("kick", () => gather(reel, gold));
+      const heard = world.strike("payPress", () => gather(reel, gold));
       const hit = world.grid(heard + 0.15, 0.5).at;
       orb.burst = hit;
       falls = true;
@@ -232,10 +232,8 @@ export function createNotes(world: World, desk: Desk) {
         const turn = value / 100 - 2;
         last = at + turn * step;
         steps.push({ at: last, value });
-        const tone = { rate: 2 ** (turn / 6) };
-        world.land(last, "tomMid", undefined, tone);
-        world.land(last, "clap");
-        world.land(last, "power", () => grow(turn), tone);
+        world.land(last, "tomMid", undefined, { rate: 2 ** (turn / 6) });
+        world.land(last, "clap", () => grow(turn));
       }
       const final = last + step * 2;
       steps.push({ at: final, value: amount });

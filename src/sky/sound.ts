@@ -44,20 +44,24 @@ export const takes = {
   mineRed: { from: "skyRed", hit: 0 },
   mineRainbow: { from: "skyRainbow", hit: 0 },
   mineSkip: { from: "skySkip", hit: 0 },
-  // DUAL DRIVE. A run of notes leads up to the last three attacks.
+  // DUAL DRIVE. Whatever does not hit at once has a rise that leads up to it.
   climbGreen: { from: "driveGreen", hit: 0 },
   climbRed: { from: "driveRed", hit: 0 },
   climbRainbow: { from: "driveRainbow", hit: 0 },
   climbSkip: { from: "driveSkip", hit: 0 },
   gain: { from: "driveGain", hit: 0 },
   slam: { from: "driveSlam", hit: 0.31 },
+  slamTop: { from: "driveSlamTop", hit: 0.31 },
   rise: { from: "driveRise", hit: 0.66 },
   space: { from: "driveSpace", hit: 0.88 },
+  ignite: { from: "driveIgnite", hit: 0 },
+  depart: { from: "driveDepart", hit: 0.2 },
   // DUAL BONUS.
   chargeOne: { from: "payChargeOne", hit: 0 },
   chargeTwo: { from: "payChargeTwo", hit: 0 },
   pay: { from: "payGain", hit: 0 },
   payRich: { from: "payGainRich", hit: 0 },
+  payPress: { from: "payPress", hit: 0 },
   // The omen that beats time.
   beatLever: { from: "beatLever", hit: 0 },
   beatOne: { from: "beatOne", hit: 0 },

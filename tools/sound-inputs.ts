@@ -149,6 +149,10 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   beatOne: ["omen-beat-one.mp3", 50],
   beatTwo: ["omen-beat-two.mp3", 50],
   beatThree: ["omen-beat-three.mp3", 50],
+  driveSlamTop: ["drive-slam-top.mp3", 50],
+  driveIgnite: ["drive-ignite.mp3", 50],
+  driveDepart: ["drive-depart.mp3", 50],
+  payPress: ["pay-press.mp3", 50],
   bet: ["bet.mp3", 50],
   finaleAward: ["finale-award.mp3", 50],
 };

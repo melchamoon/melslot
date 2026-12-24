@@ -174,7 +174,7 @@ const checksums = {
   skyGreen: "563def3aa23e873d0551d576be4ad7cc3b7ddcccdea6a69328485448f7c4ae51",
   skyRed: "fea305f64a68de1ae8fdd78dffc9495b632a2f5fb25289ae92715e8c4e583a40",
   skyRainbow:
-    "35f9a3378f61abcc68515819480e2f4ff760462f9e0ebafa7adf0cb2de627d83",
+    "a51b77319643ffae017dc504344737245b8abe19cb5d1bcb49e7e6abe721b9b4",
   skySkip: "5766d649aadfaa89905d03e2b4cc4e156a62fd4c7149a7fa3c75deb484818c40",
   driveGreen:
     "a48c677bbce1171b831937dfa1db98d99e84253c9a60a31d3483246b4d66b38e",
@@ -182,10 +182,10 @@ const checksums = {
   driveRainbow:
     "5252d86c51f5db013e64bdf80ab76413b32b33fa4d2b78a02137c80ab7d79461",
   driveGain: "18fd2244ccdac08a9f5f08f05d9ee432cd0c10dddb91014005244859a4d192c7",
-  driveSlam: "7c398399f2deedabfafebfd165f1fed0080c97fc85871896e2e9cee62794b063",
-  driveRise: "2d23ef95c08a86d84c379dd999589e4007425a361a9eccfaf0e74f80641fcc0f",
+  driveSlam: "a9d56db6451e40c4faeee77ff9efd4d5db6f6c3e719b55cbb2987a27b5a3fd83",
+  driveRise: "c743edb20176c8a4e758153042151a216a5872c6f5c4459c826a0d99890d4f7b",
   driveSpace:
-    "91ac7f5864cfb44aa2254a1e6ac09ee207748463d91daeee6297764296fc698a",
+    "8672f891f933b793d55a1e9ba50824a9bb8fd8300e490ec8bd69ef1510791fdf",
   driveSkip: "7027d6f707031239db1145b147234a95606129f83cac28cd149fb163d164610b",
   payChargeOne:
     "8b89a68882725ef13fb6da5e0934179324b9c577c06fd476071433f2e710473b",
@@ -198,6 +198,13 @@ const checksums = {
   beatOne: "3cd94ce271a130c9c1c74565d8eb1c67922ac4b15adae654cd80a19d49369e1f",
   beatTwo: "ad30d305343fbb4d8b1e021029746bd8bf548d31bbaff9a33efdb475db64dda4",
   beatThree: "7abd33a7e517c3b82bc431365b3b153c3891bf024d3ca63c614cad63432d0e6b",
+  driveSlamTop:
+    "21d68c3e0e2352d6a7d8776e164ab315bd6530a9acc00b7176b0ed269b8ce1b9",
+  driveIgnite:
+    "a218eef728a5ebb928cd4b0ab6765469a4ab0b788f01283dd7f2214121786e9a",
+  driveDepart:
+    "85ff8044fe8d966bcada925802864f726cc939124e08a91953f1c9c0fc5453ff",
+  payPress: "878ddf04e34bfaa82ddede9da0469a5e3b2fa725fd14de9eaf9fd8e3d65e8b8e",
 };
 
 const wav = [
@@ -257,9 +264,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ116音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ120音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 116);
+  assert.equal(bank.size, 120);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {

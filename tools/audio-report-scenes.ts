@@ -268,9 +268,9 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "STAR MINEの玉を込めるゲームの各リール停止。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで枚数が増えていく拍。「セッションチャレンジ」の題字の1段目が着地する瞬間。",
   ],
   skyKick: [
-    ["花火", "上乗せ・獲得"],
+    ["花火", "開始・場面転換"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの花火玉が筒に入った瞬間。DUAL DRIVEで月へ加速する拍と、DUAL BONUSで100枚以上増えるゲームの第3停止。",
+    "STAR MINEの花火玉が筒に入った瞬間。DUAL DRIVEで月へ加速する拍。",
   ],
   skyCrash: [
     ["開始・場面転換", "上乗せ・獲得"],
@@ -283,9 +283,9 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "DUAL BONUSの100枚以上の上乗せの数字が当たった瞬間。",
   ],
   skyPower: [
-    ["開始・場面転換", "上乗せ・獲得"],
+    ["開始・場面転換"],
     ["DUAL DRIVE・DUAL BONUS"],
-    "DUAL DRIVEの開始と復活のレバー、月へ飛び出す瞬間と着いた瞬間、ギターが画面の外へ飛び去るとき。DUAL BONUSで枚数が増えていく拍。",
+    "DUAL DRIVEの開始と復活のレバー、月へ飛び出す瞬間と着いた瞬間。",
   ],
   skyRiser: [
     ["予告・カットイン"],
@@ -306,7 +306,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   skySoar: [
     ["花火", "開始・場面転換"],
     ["SKY BONUS", "DUAL DRIVE・DUAL BONUS"],
-    "STAR MINEの締めの大玉が上がるとき。DUAL DRIVEで月へ飛び出す瞬間と、ギターが画面の外へ飛び去るとき。",
+    "STAR MINEの締めの大玉が上がるとき。DUAL DRIVEで月へ飛び出す瞬間。",
   ],
   skyCrackle: [
     ["花火"],
@@ -504,7 +504,7 @@ export const cueScenes: Record<CabinetCue, Use> = {
   driveSlam: [
     ["上乗せ・獲得"],
     ["DUAL DRIVE・DUAL BONUS"],
-    "DUAL DRIVEの第3停止で100枚以上を上乗せしたとき。鳴り始めから0.31秒後の打点で数字が落ちる。",
+    "DUAL DRIVEの第3停止で100〜299枚を上乗せしたとき。鳴り始めから0.31秒後の打点で数字が落ちる。",
   ],
   driveRise: [
     ["開始・場面転換"],
@@ -560,6 +560,26 @@ export const cueScenes: Record<CabinetCue, Use> = {
     ["予告・カットイン"],
     ["通常・夜の公園"],
     "直撃と天井の前兆「止まらないリズム」の3ゲーム目の第1・第2停止。",
+  ],
+  driveSlamTop: [
+    ["上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEの第3停止で300枚以上を上乗せしたとき。鳴り始めから0.31秒後の打点で数字が落ちる。",
+  ],
+  driveIgnite: [
+    ["開始・場面転換", "上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEで月へ昇るゲームの、飛び出す直前の点火。",
+  ],
+  driveDepart: [
+    ["開始・場面転換"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL DRIVEが終わり、ギターが画面の外へ飛び去るとき。鳴り始めから0.2秒後に飛び出す。",
+  ],
+  payPress: [
+    ["操作・停止", "上乗せ・獲得"],
+    ["DUAL DRIVE・DUAL BONUS"],
+    "DUAL BONUSで100枚以上増えるゲームの第3停止。",
   ],
   confirmation: [
     ["上乗せ・獲得"],
