@@ -58,6 +58,30 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
 });
 
 import { finishReveal } from "./award-controls.ts";
+
+declare global {
+  interface Window {
+    episodeLines: { due: number; hits: number }[];
+  }
+}
+// A late frame delays the event and its sound alike, so the gap between two
+// sounds follows the load of the machine. Record when each line was due, and
+// how many sounds had played once its own event was handled.
+function watchEpisode(page: Page) {
+  return page.evaluate(() => {
+    window.episodeLines = [];
+    document.addEventListener("animationstart", (event) => {
+      const { animationName, target } = event;
+      if (animationName !== "episode-line" || !(target instanceof Element))
+        return;
+      const [line] = target.getAnimations();
+      window.episodeLines.push({
+        due: Number(line.startTime) + Number(line.effect!.getTiming().delay),
+        hits: window.takes.played.filter((t) => t.key === "episodeHit").length,
+      });
+    });
+  });
+}
 test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠から必殺技へ", async ({
   page,
 }, info) => {
@@ -72,6 +96,7 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
     cutIn: "red",
     holdTotal: "4",
   });
+  await watchEpisode(page);
   const pull = () => page.keyboard.press("Space");
   await pull();
   await stop(page);
@@ -149,10 +174,12 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
           (t) => t.key === "normalCut" || t.key === "hotCut",
         ),
       ).toHaveLength(0);
-      const beats = await hits();
-      expect(beats).toHaveLength(3);
-      for (let i = 1; i < beats.length; i++)
-        expect(Math.abs(beats[i].at - beats[i - 1].at - 280)).toBeLessThan(100);
+      expect(await hits()).toHaveLength(3);
+      const lines = await page.evaluate(() => window.episodeLines);
+      // Each line strikes once, with its own entrance, 280ms after the last.
+      expect(lines.map((line) => line.hits)).toEqual([1, 2, 3]);
+      for (let i = 1; i < lines.length; i++)
+        expect(lines[i].due - lines[i - 1].due).toBeCloseTo(280, 1);
       await lcd.screenshot({ path: info.outputPath("episode.png") });
       await page.reload();
       await expect(episode).toBeVisible();
