@@ -39,7 +39,12 @@ import {
 } from "./reels.ts";
 import { defaultSetting, productionSetting, isBonus } from "./rules.ts";
 import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
-import { activeBonus, settleBonus } from "./bonus-result.ts";
+import {
+  activeBonus,
+  markOpening,
+  openingAward,
+  settleBonus,
+} from "./bonus-result.ts";
 import {
   advanceGame,
   leaveFinale,
@@ -149,6 +154,7 @@ export function start(
 ) {
   if (s.spin || exclusive(s) || needsMedals(s)) return false;
   if (!debugBuild) s.setting = productionSetting;
+  const award = openingAward(s);
   prepareDaily(s);
   leaveFinale(s);
   const draw = prepareSpinDraw(s, requested, parkPreset, skipParkGate);
@@ -176,6 +182,7 @@ export function start(
   }
   showVerdict(s, verdict);
   drawSpin(s, draw, { betCost, verdict }, rng);
+  markOpening(s, award);
   rewriteStoryFailure(s, verdict);
   beginDaily(s);
   settleScenery(s);

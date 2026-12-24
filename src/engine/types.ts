@@ -181,6 +181,8 @@ export interface Spin {
   rush: RushDraw | null;
   points: Points | null;
   openingSkill?: Skill;
+  // The first game that pays a bonus. Its start title covers the words.
+  opens?: true;
   afterFinale?: boolean;
   // A V ticket skips the festival challenge. Store its 1/32 at the lever.
   ticketDrive?: boolean;

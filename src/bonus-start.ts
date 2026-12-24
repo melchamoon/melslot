@@ -2,7 +2,8 @@ import { playSample } from "./audio.ts";
 import { spinCard } from "./spin-card.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
-import type { BonusNotice, GameState } from "./engine/types.ts";
+import type { Banner } from "./engine/bonus-result.ts";
+import type { GameState } from "./engine/types.ts";
 import { drawTitle, titleCard } from "./title-card.ts";
 
 const screen = element(".lcd");
@@ -16,28 +17,11 @@ const openings = {
   blue: ["sevenStart", "sevenRow"],
 } as const;
 
-type Banner = Pick<BonusNotice, "kind" | "clip">;
-
-// Red sevens enter payout on their next spin. Blue plays for its amount first.
-export function openingAward(s: GameState): Banner | null {
-  const kind =
-    s.judge?.step === "seven" && s.judge.kind !== "blue"
-      ? s.judge.kind
-      : s.amountResult?.kind;
-  return kind ? { kind, clip: kind } : s.bonusNotice;
-}
-
 export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   if (
     award.kind === "judge" ||
     award.kind === "legend" ||
-    !s.spin ||
-    s.spin.verdict ||
-    s.bonusResult ||
-    s.bonusNotice ||
-    s.judge ||
-    s.amount ||
-    s.mode !== "bonus" ||
+    !s.spin?.opens ||
     s.bonusType !== award.kind ||
     fast ||
     document.hidden

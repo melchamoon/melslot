@@ -1,5 +1,5 @@
 import { isBonus, roles } from "./rules.ts";
-import type { BonusResult, GameState, Spin } from "./types.ts";
+import type { BonusNotice, BonusResult, GameState, Spin } from "./types.ts";
 import { checkedAward, isBonusNotice } from "./verdict.ts";
 
 type Zone = Pick<GameState, "mode" | "bonusType">;
@@ -13,6 +13,34 @@ function bonusKind({ mode, bonusType }: Zone) {
   )
     return bonusType;
   return null;
+}
+
+export type Banner = Pick<BonusNotice, "kind" | "clip">;
+
+// Red sevens enter payout on their next spin. Blue plays for its amount first.
+export function openingAward(s: GameState): Banner | null {
+  const kind =
+    s.judge?.step === "seven" && s.judge.kind !== "blue"
+      ? s.judge.kind
+      : s.amountResult?.kind;
+  return kind ? { kind, clip: kind } : s.bonusNotice;
+}
+
+// Remember the lever that begins to pay the award on screen before it.
+export function markOpening(s: GameState, award: Banner | null) {
+  if (
+    s.spin &&
+    award &&
+    award.kind !== "legend" &&
+    s.mode === "bonus" &&
+    s.bonusType === award.kind &&
+    !s.spin.verdict &&
+    !s.bonusResult &&
+    !s.bonusNotice &&
+    !s.judge &&
+    !s.amount
+  )
+    s.spin.opens = true;
 }
 
 // Count the plays inside the bonus, not the one that awarded it. Keep

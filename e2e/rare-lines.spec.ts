@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { initial } from "../src/engine/game.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { payingBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -65,6 +65,9 @@ test("ポイントが満タンのボーナスでは、レア小役の掛け合�
 }) => {
   const s = initial();
   payingBonus(s, "double");
+  // The first game that pays has its own title.
+  start(s, "miss", () => 0.98);
+  for (const reel of [0, 1, 2]) stop(s, reel);
   s.points = 1000;
   await open(page, s);
   await forceNext(page, "chance");
@@ -76,6 +79,65 @@ test("ポイントが満タンのボーナスでは、レア小役の掛け合�
   await expect(page.locator(lyric)).not.toHaveText(call);
   await expect(page.locator(lyric)).toHaveText(/\S/);
 });
+
+for (const kind of ["bonus", "double", "blue"] as const)
+  test(
+    kind + " の消化1G目のレア小役は、開始の見出しの下にナビを出す",
+    async ({ page }, info) => {
+      await open(page, payingBonus(initial(), kind));
+      await forceNext(page, "chance");
+      await lever(page);
+      const card = page.locator("#bonusStart");
+      const nav = page.locator("#bonusOrder[data-rare]");
+      await expect(card).toHaveAttribute("data-title", /Row$/);
+      await expect(nav).toBeVisible();
+      await expect(page.locator(lyric)).toHaveText("");
+      // The total of SKY BONUS leaves before the plates settle.
+      await expect(async () => {
+        const [plates, title] = await Promise.all([
+          nav.boundingBox(),
+          card.locator("strong").boundingBox(),
+        ]);
+        expect(title!.y + title!.height).toBeLessThanOrEqual(plates!.y + 1);
+      }).toPass({ timeout: 2000 });
+      await page
+        .locator(".lcd")
+        .screenshot({ path: info.outputPath("start-" + kind + ".png") });
+      await stops(page, "1");
+      await page.reload();
+      await expect(nav.locator('> span[data-nav="!"]')).toHaveCount(2);
+    },
+  );
+
+for (const kind of ["cz", "high", "extra"] as const)
+  test(
+    kind + " の演奏中のレア小役は、パートの表示に重ねずナビを出す",
+    async ({ page }, info) => {
+      await open(page);
+      await forceDetails(page, kind, {
+        game: "2",
+        result: "miss",
+        role: "chance",
+      });
+      await lever(page);
+      const nav = page.locator("#bonusOrder[data-rare]");
+      await expect(nav).toBeVisible();
+      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        const [plates, parts] = await Promise.all([
+          nav.boundingBox(),
+          page.locator(".star-path").boundingBox(),
+        ]);
+        expect(plates!.y + plates!.height).toBeLessThanOrEqual(parts!.y + 1);
+        await page
+          .locator(".lcd")
+          .screenshot({ path: info.outputPath("part-" + width + ".png") });
+      }
+      await stops(page);
+      await expect(page.locator("#bonusOrder")).toBeHidden();
+    },
+  );
 
 for (const [flag, settings, games] of [
   ["fail8", { songGame: "3", game: "8", route: "short", prize: "" }, 2],

@@ -250,6 +250,10 @@ main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 10.9cqw;
 }
+/* Stay above the four parts of a session. */
+.lcd:has(> .performance) #bonusOrder[data-rare]:not([hidden]) {
+  bottom: 8.8cqw;
+}
 /* The stop order simply overlaps a bonus announcement. The card never
    changes its layout for it, so the picture and headline stay put. */
 .lcd:has(> #awardArt[data-confirmed]:not([hidden], [data-primed]))

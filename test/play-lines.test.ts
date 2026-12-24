@@ -24,6 +24,7 @@ import {
   enterBonus,
   fixTalkDraw,
   malformed,
+  playGame,
   snapshot,
 } from "./support.ts";
 
@@ -131,7 +132,7 @@ await test("通常時の区切りをまたいで返事を待つ間は同じ場�
   assert(start(s, "miss", () => 0.98));
   assert.notEqual(screenPlace(s), "night");
 });
-await test("通常・超・和楽器セッションでは役によらず会話を選ばず、中段チェリーのほかはナビも出さない", (t) => {
+await test("通常・超・和楽器セッションでは役によらず会話を選ばず、レア役はナビで知らせる", (t) => {
   t.after(fixTalkDraw(0).restore);
   for (const kind of ["cz", "high", "extra"] as const)
     for (const role of [...roles, "middleCherry", "common", "miss"] as const)
@@ -143,7 +144,8 @@ await test("通常・超・和楽器セッションでは役によらず会話�
         assert(s.run);
         assert.equal(s.spin?.talk, undefined);
         assert.equal(storyBeat(s), undefined);
-        assert.equal(rareNavigation(s), role === "middleCherry");
+        const rare = !["replay", "bell", "common", "miss"].includes(role);
+        assert.equal(rareNavigation(s), rare);
         for (const i of [0, 1]) {
           assert.equal(playLine(s).text, "");
           assert(stop(s, i));
@@ -547,7 +549,8 @@ await test("びっくりナビは当該役の掛け合いを出せないゲー�
     assert(!rareNavigation(draw({ mode: "finale", left: 5 }, role)));
   }
   assert(!rareNavigation(draw({}, "cherry")));
-  assert(!rareNavigation(draw({ mode: "cz", left: 5 }, "cherry")));
+  assert(rareNavigation(draw({ mode: "cz", left: 5 }, "cherry")));
+  assert(!rareNavigation(draw({ mode: "cz", left: 5 }, "replay")));
 });
 
 await test("楽曲中と誘いの2G目のレア小役は、出ている言葉を赤くしてナビを出さない", (t) => {
@@ -643,6 +646,42 @@ await test("ポイントが満タンのボーナスでは、レア小役にだ�
     }
   }
   assert.equal(texts.size, 12);
+});
+
+await test("消化の1G目のレア小役は、見出しに隠れる掛け合いの代わりにナビを出す", (t) => {
+  t.after(fixTalkDraw(0).restore);
+  const rare = ["cherry", "melon", "chance", "strong", "middleCherry"] as const;
+  for (const kind of ["opening", "bonus", "double", "blue"] as const) {
+    const ready = initial();
+    if (kind === "opening") {
+      playGame(ready, "at", 0.98);
+      playGame(ready, "miss", 0.98);
+    } else enterBonus(ready, kind);
+    // Blue draws its amount before it pays.
+    if (kind === "blue") {
+      playGame(ready, "miss", 0.99);
+      while (ready.amount) playGame(ready, "miss", 0.99);
+    }
+    assert.equal(ready.bonusType, kind);
+    for (const role of rare) {
+      const s = structuredClone(ready);
+      assert(start(s, role, () => 0.98));
+      assert(s.spin?.opens);
+      assert.equal(s.spin.talk, undefined);
+      for (const key of [0, 1]) {
+        assert(rareNavigation(s));
+        assert(rareNavigation(restored(s)));
+        assert.equal(playLine(s).text, "");
+        assert(stop(s, key));
+      }
+      assert(stop(s, 2));
+      // From the second game on, the words answer again.
+      assert(start(s, "melon", () => 0.98));
+      assert.equal(s.spin.opens, undefined);
+      assert(!rareNavigation(s));
+      assert(playLine(s).text);
+    }
+  }
 });
 
 await test("ボーナス確定の画面と上乗せにレア役が成立した場合もナビを出す", () => {

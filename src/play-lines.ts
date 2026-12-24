@@ -75,8 +75,6 @@ export function rareNavigation(s: GameState): boolean {
   if (inviting(s)) return spin.boostView !== "first" && !rareInvite(spin);
   if (s.mode === "normal" && s.cue && !inPractice(s.cue))
     return !rareRole(spin.role);
-  // The parts of a session show only the performance and its progress.
-  if (s.mode === "cz" || s.mode === "extra") return !rareRole(spin.role);
   return !storyBeat(s);
 }
 

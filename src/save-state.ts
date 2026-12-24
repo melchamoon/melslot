@@ -202,6 +202,7 @@ function validRoll(roll: Spin) {
     validStamp(roll.stamps) &&
     (points === null || validPoints(points)) &&
     (roll.openingSkill === undefined || validSkill(roll.openingSkill)) &&
+    (roll.opens === undefined || roll.opens) &&
     (rush === null ||
       (record(rush) &&
         validHold(rush.hold) &&
