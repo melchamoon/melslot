@@ -110,8 +110,12 @@ Linux の Firefox と WebKit は、[ブラウザの設定](/tools/e2e-config.ts)
 `[flaky]` Issue には初回の失敗メッセージと、該当する記録のディレクトリ名が載ります。
 
 ```sh
-gh run download <ID> --pattern 'failure-diagnostics-*' --dir tmp/diagnostics
+node tools/ci-failures.ts <ID>
 ```
+
+[失敗の集計](/tools/ci-failures.ts)は記録を `tmp/diagnostics/<ID>/` に保存し、最後に失敗した試行のエラーが同じテストをまとめて表示します。
+実行 ID は複数渡せます。実行中なら終わったジョブだけを集計し、`--wait` を付けると全体の終了まで待ちます。
+終了コードは、失敗したジョブがあれば 1、なければ実行中は 2、終了後は 0 です。再試行で成功したテストだけなら 0 になるので、表示も確かめます。
 
 - `attempt.json`：エラー全文、各操作の開始時刻と所要時間、同じ時刻に他のワーカーが実行していたテスト。
 - `diagnostics.json`：ページごとのコンソール・例外・失敗または1秒以上かかった通信（URL・状態・時間のみ）、
