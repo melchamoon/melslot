@@ -46,7 +46,7 @@ await test("遊技用の8曲は元のフレーム数でループし、曲と譜�
   );
 });
 
-await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボーナス確定の曲は1.3倍にする。試聴・課題曲・他のゾーンは既定音量", () => {
+await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボーナス確定の曲は1.1倍にする。試聴・課題曲・他のゾーンは既定音量", () => {
   const s = initial();
   assert.equal(loopGain(musicPlan(s).mode, true), 0.4);
   s.boost = 17;
@@ -60,7 +60,7 @@ await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボ�
     if (id !== "normal" && id !== "training" && id !== "judgeIntro")
       assert.equal(loopGain(id, true), 1);
   }
-  assert.equal(loopGain("judgeIntro", true), 1.3);
+  assert.equal(loopGain("judgeIntro", true), 1.1);
   for (const id of partNames) {
     assert.equal(loopGain(id, false), parts[id].gain);
     if (id !== "park") assert.equal(loopGain(id, true), parts[id].gain);
