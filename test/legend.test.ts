@@ -121,28 +121,62 @@ await test("飛行中のベルは通常時と同じで、ナビを出さない�
     assert.equal(s.penalty, penalty);
   }
 });
-await test("レア役は上昇を1つ蓄え、次から上昇しないはずのゲームで使う", () => {
+await test("レア役はそのゲームで上昇し、もともと上昇するゲームなら1つ蓄える", () => {
   const rng = dice(5);
-  for (let stage = 2; stage < climbTop; stage++)
-    for (let i = 0; i < 300; i++) {
-      const climb = { ...openClimb(), stage };
-      climb.turn = drawClimb(climb, climbGames, "cherry", rng);
-      const early = Number(climb.turn.rise);
-      flyOn(climb, climbGames);
-      assert.equal(climb.stock, 1);
-      assert.equal(climb.stage, stage + early);
-      if (climb.stage === climbTop) continue;
-      // The next game climbs in any case. By itself it leaves the stock alone.
-      const next = (climb.turn = drawClimb(climb, climbGames - 1, "miss", rng));
-      assert(next.rise);
-      flyOn(climb, climbGames - 1);
-      assert.equal(climb.stock, 1 + next.stock);
-      assert.equal(climb.stage, stage + early + 1);
+  for (let stage = 2; stage < climbTop; stage++) {
+    // The first roll decides whether they climb without the rare role.
+    for (const [roll, stock, kept] of [
+      [0.999, 0, 0],
+      [0, 0, 1],
+      [0.999, 1, 1],
+      [0, 1, 2],
+    ]) {
+      const climb = { ...openClimb(), stage, stock };
+      let first = true;
+      climb.turn = drawClimb(climb, 2, "cherry", () => {
+        if (!first) return rng();
+        first = false;
+        return roll;
+      });
+      assert(climb.turn.rise);
+      flyOn(climb, 2);
+      assert.equal(climb.stock, kept);
+      assert.equal(climb.stage, stage + 1);
     }
+    // A stock is spent only by a game that would not climb.
+    for (const [roll, used] of [
+      [0.999, -1],
+      [0, 0],
+    ]) {
+      const climb = { ...openClimb(), stage, stock: 1 };
+      const turn = drawClimb(climb, 2, "miss", () => roll);
+      assert(turn.rise);
+      assert.equal(turn.stock, used);
+    }
+  }
   const first = openClimb();
   first.turn = drawClimb(first, climbGames, "melon", rng);
   assert(first.turn.rise, "the first game leaves the clouds");
   assert.equal(first.turn.stock, 1);
+});
+await test("最終ゲームのレア役は上昇も蓄えもせず、1段上のテーブルで加える", () => {
+  // Each roll gives different medals in the table of the layer itself. The
+  // table of the moon is the last one.
+  for (const [stage, roll, medals] of [
+    [2, 0, 100],
+    [3, 0.6, 200],
+    [4, 0, 200],
+    [5, 0.6, 300],
+    [6, 0.6, 300],
+  ])
+    for (const left of [1, 0])
+      for (const stock of [0, 1]) {
+        const climb = { ...openClimb(), stage, stock };
+        const turn = drawClimb(climb, left, "melon", () => roll);
+        assert(!turn.rise);
+        assert.equal(turn.stock, 0);
+        assert.equal(turn.gains[2], medals);
+      }
 });
 await test("終わるかもしれないゲームでは上昇せず、蓄えがあれば1段上のテーブルで加える", () => {
   const rng = dice(9);

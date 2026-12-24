@@ -25,7 +25,7 @@ export type ClimbTurn = {
   /** The zone only looks over. The next lever brings the two back. */
   returns: boolean;
   /** One more climb in stock, or one less. A rare role that comes while an
-      older one is spent leaves the stock as it was. */
+      older one would be spent leaves the stock as it was. */
   stock: number;
 };
 export type Climb = {
@@ -34,7 +34,8 @@ export type Climb = {
   /** Games since they entered it. */
   stay: number;
   games: number;
-  /** Climbs that rare roles have put aside for games that would not climb. */
+  /** Climbs put aside for games that would not climb. A rare role adds one
+      when its own game climbs in any case. */
   stock: number;
   /** Kept after the third stop until the next lever. */
   turn: ClimbTurn | null;
@@ -140,7 +141,7 @@ const rares: readonly Table[] = [
 ];
 /** Chance of the next layer in one game, from the second layer on. The first
     game always leaves the clouds. */
-const rises = [0.32, 0.3, 0.27, 0.22];
+const rises = [0.31, 0.29, 0.26, 0.21];
 const comeback = 0.1;
 /** Colours under the lever start at these numbers. Below the moon one stop has
     to reach them, on the moon the whole game. */
@@ -161,9 +162,11 @@ export function drawClimb(
   const open = left > 1 && stage < climbTop;
   const own = open && (stage === 1 || rng() < rises[stage - 2]);
   const spent = open && !own && stock > 0;
-  // Where they cannot climb any more, a climb in stock still lends the table
-  // of the next layer.
-  const level = open || !stock ? stage : Math.min(climbTop, stage + 1);
+  const certain = own || spent;
+  // Where they cannot climb any more, a rare role or a climb in stock still
+  // lends the table of the next layer. Both together lend no more than that.
+  const lent = !open && (rare || stock > 0);
+  const level = lent ? Math.min(climbTop, stage + 1) : stage;
   const top = level === climbTop;
   const stop = () => draw(rng, stops[level - 1]);
   const first = extra ? 0 : stop();
@@ -176,7 +179,7 @@ export function drawClimb(
     third = Math.max(third, least - first - second);
   }
   const gains = [first, second, third];
-  const rise = own || spent;
+  const rise = certain || (open && rare);
   const best = top
     ? tierOf(sum(gains), moonPromises)
     : tierOf(Math.max(...gains), promises);
@@ -188,8 +191,8 @@ export function drawClimb(
     rise,
     ends,
     returns: ends && rng() < comeback,
-    // The new one serves from the next game on.
-    stock: Number(rare) - Number(spent),
+    // A rare role climbs at once. It is put aside only if they climb anyway.
+    stock: Number(rare && certain) - Number(spent),
   };
 }
 
