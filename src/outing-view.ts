@@ -62,6 +62,7 @@ function picture(here: Visit, art: OutingArt) {
   const image = new Image();
   image.alt = "";
   image.draggable = false;
+  image.dataset.art = art;
   image.src = asset(
     "assets/" +
       angles[art].file +
@@ -94,8 +95,17 @@ function enter(place: DailyPlace, alt: boolean, art: OutingArt) {
 }
 
 function ask(here: Visit, art: OutingArt): Request {
-  const image = picture(here, art);
   // A picture held since the arrival is complete at once, even in fast play.
+  // Show that very element: WebKit checks a file it kept from an earlier visit
+  // with the server for every new one. Only a picture that is still under a
+  // fade, or that failed to load, is fetched again.
+  const held = here.warm.find(
+    (image) =>
+      image.dataset.art === art &&
+      !image.isConnected &&
+      (!image.complete || image.naturalWidth > 0),
+  );
+  const image = held ?? picture(here, art);
   const ready = image.complete && image.naturalWidth > 0;
   const request: Request = { art, image, ready, moment: now.moment };
   if (ready) return request;
@@ -133,7 +143,7 @@ function present(here: Visit) {
   // The bubble makes room at once. The rest follows when the fade is over.
   cabinet.dataset.outingNext = art;
   image.className = layers;
-  image.dataset.art = art;
+  delete image.dataset.settled;
   image.onanimationend = () => {
     if (visit !== here || !image.isConnected) return;
     // Clear only what this picture covers, never a later one above it.
