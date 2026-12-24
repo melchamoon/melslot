@@ -80,6 +80,8 @@ import {
   holdDriveMusic,
   waitForStoryArt,
   syncSound,
+  waitForSevens,
+  sevensShown,
   prepareAudio,
   unlock,
   levels,
@@ -253,6 +255,7 @@ const reveal = reelReveal(
   () => leverEffects.finish(s),
   (cue, onset) => lightAward(s, cue, onset),
   update,
+  () => sevensShown(s),
 );
 const leverEffects = leverReveal(reveal, update, resume);
 // The reels cannot be stopped during a reversal, a movie or an entry card.
@@ -342,10 +345,11 @@ function revealJudge() {
   stopCabinetSamples();
   strikeLever();
   if (!automatic()) feedback(s, "lever");
+  const effects = (debug?.speed() ?? 1) === 1;
+  if (kind === "blue" && effects) waitForSevens(s);
   unlock(sound, s);
   if (kind) {
-    if ((debug?.speed() ?? 1) === 1)
-      reveal.seven(from, kind, judgeGlow(kind, Math.random));
+    if (effects) reveal.seven(from, kind, judgeGlow(kind, Math.random));
     else playSevenLanding();
   } else enterDrive(automatic());
   update();

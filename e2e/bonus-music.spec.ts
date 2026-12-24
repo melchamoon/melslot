@@ -60,15 +60,22 @@ for (const [kind, mode, tempo] of [
       expect(await songs(page)).toEqual([]);
 
       await lever(page);
+      const frame = page.locator(".frame");
+      if (kind === "blue") {
+        // The reversal is silent. The payout song meets the landed sevens.
+        await expect(frame).toHaveAttribute("data-reveal", "align");
+        expect(await songs(page)).toEqual([]);
+      }
       await expect(judge).toHaveAttribute("data-kind", kind);
       if (kind === "blue") {
-        // The sevens wait in silence. The stage brings a song of its own.
-        await expect(judge).toHaveAttribute("data-step", "seven");
-        const quiet = await played(page);
-        expect(requests).toEqual([]);
+        await expect(frame).toHaveAttribute("data-reveal", "seven");
+        await checkSong(page, mode);
+        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+        // The stage brings a song of its own, then the payout song returns.
+        const landed = await played(page);
         await lever(page);
         await playToTotal(page);
-        const added = (await played(page)).slice(quiet.length);
+        const added = (await played(page)).slice(landed.length);
         expect(added.map(({ loop }) => Math.round(loop))).toEqual([19]);
         await turn(page, "replay");
       }
@@ -81,7 +88,7 @@ for (const [kind, mode, tempo] of [
         timeout: 10000,
       });
       const first = await played(page);
-      expect(await songs(page)).toHaveLength(1);
+      expect(await songs(page)).toHaveLength(kind === "blue" ? 2 : 1);
       await turn(page, "replay");
       await turn(page, "bell");
       await expect(judge).toBeHidden();
@@ -163,10 +170,13 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
     "data-step",
     "seven",
   );
+  await checkSong(page, "blueBonus");
+  const landed = await songs(page);
+  expect(landed).toHaveLength(2);
   await lever(page);
   await playToTotal(page);
-  expect(await songs(page)).toEqual(first);
+  expect(await songs(page)).toEqual(landed);
   await lever(page);
   await checkSong(page, "blueBonus");
-  expect(await songs(page)).toHaveLength(2);
+  expect(await songs(page)).toHaveLength(3);
 });

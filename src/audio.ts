@@ -222,6 +222,17 @@ export function storyArtShown(s: GameState) {
   awaitingArt = null;
   syncSound(soundEnabled, s);
 }
+// The blue sevens bring their song only once they are on the glass. The judge
+// that is still in reverse stays quiet through any other sync.
+let reversing: GameState["judge"] = null;
+export function waitForSevens(s: GameState) {
+  reversing = s.judge;
+}
+export function sevensShown(s: GameState) {
+  if (!reversing || reversing !== s.judge) return;
+  reversing = null;
+  syncSound(soundEnabled, s);
+}
 export function syncSound(on: boolean, s: GameState) {
   soundEnabled = on;
   if (awaitingArt !== s.spin) awaitingArt = null;
@@ -269,13 +280,13 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   if (lost === "hold" || lost === "song") return "failure";
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
-  // Landed blue sevens wait quietly for the lever that opens their stage.
-  const { step, kind } = s.judge ?? {};
+  // Blue sevens are silent until they land.
+  const { step } = s.judge ?? {};
   if (
     waiting ||
     step === "live" ||
     step === "ready" ||
-    (step === "seven" && kind === "blue") ||
+    (reversing && reversing === s.judge) ||
     s.resultNotice?.kind === "upper"
   )
     return "pause";
@@ -301,6 +312,14 @@ function syncGameMusic(
   if (action === "pause" || action === "failure") {
     target = null;
     fadeLoop(action === "failure");
+    // The reversal leaves time to decode the song that meets the landing.
+    if (
+      levels.music &&
+      reversing &&
+      reversing === s.judge &&
+      isBonusMusic(mode)
+    )
+      void bonusSong(mode).catch(() => {});
     return;
   }
   const wasPark = target === "park";

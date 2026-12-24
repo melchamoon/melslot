@@ -35,6 +35,7 @@ export function reelReveal(
   resume: () => void,
   light: (cue: Reveal, onset: number) => void,
   update: () => void,
+  landed: () => void,
 ) {
   const cabinet = element("main");
   const frame = element(".frame");
@@ -234,6 +235,7 @@ export function reelReveal(
       reel.replaceChildren(strip);
     });
     update();
+    landed();
   }
   // The light guide hint, if any, lights the glass for the reverse spin.
   function seven(from: number[], kind: JudgeKind, glow?: GuideTone) {
