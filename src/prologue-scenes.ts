@@ -2,8 +2,7 @@ import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 
 const deck = $("backdrop");
-// The live is settled: a toast, a song, then out of the door to play it.
-const cuts = ["cheers", "sing", "leave"] as const;
+const cuts = ["sing", "tambourine", "ice-cream"] as const;
 const duration = 12_000;
 let sequence: ReturnType<typeof karaoke> | undefined;
 
