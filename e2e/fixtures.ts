@@ -49,8 +49,21 @@ function plainTitles() {
   });
 }
 
-export const test = base.extend({
-  context: async ({ context }, use, info) => {
+// The loading screen stays in sight for a moment and leaves with a jump. That
+// would add more than a second to every load. A page whose clock stands still
+// goes on as well, since the screen only waits for the animations of its style.
+function stillStartup() {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(
+    "#startupLoading, #startupLoading * { animation: none !important }",
+  );
+  document.adoptedStyleSheets.push(sheet);
+}
+
+export const test = base.extend<{ startupMotion: boolean }>({
+  startupMotion: [false, { option: true }],
+  context: async ({ context, startupMotion }, use, info) => {
+    if (!startupMotion) await context.addInitScript(stillStartup);
     await context.addInitScript({ content: await saveScript() });
     await context.addInitScript(muteTestPage);
     await context.addInitScript(plainTitles);

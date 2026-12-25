@@ -12,6 +12,7 @@ import { easeLamps } from "./cabinet-lamps.ts";
 import { bindCabinetKeys } from "./cabinet-keys.ts";
 import { installCabinetPanel } from "./cabinet-panel.ts";
 import { registerServiceWorker } from "./service-worker.ts";
+import { leaveStartup, startupSeen } from "./startup.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward } from "./award-view.ts";
 import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
@@ -721,17 +722,17 @@ async function loadCabinet() {
     ...[...document.fonts].map((face) => face.load()),
   ]);
 }
-await loadCabinet();
+await Promise.all([loadCabinet(), startupSeen()]);
 easeLamps(cabinet, element(".housing"));
 update();
 if (sound) prepareAudio();
 $("cabinet").inert = false;
-$("startupLoading").remove();
+const entered = leaveStartup();
 prepareLightGuide();
 void prepareTitles().then((drawn) =>
   drawn ? prepareGlass(element(".lcd")) : undefined,
 );
 prepareMemo();
-if (broke(s)) credit();
-
 registerServiceWorker();
+await entered;
+if (broke(s)) credit();

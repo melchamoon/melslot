@@ -17,20 +17,46 @@
       #cabinet[inert] {
         visibility: hidden;
       }
-      #startupLoading {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background: #0b1019;
-        color: #fff;
-        font: 600 1rem var(--font-sans);
-      }
     </style>
     <link rel="stylesheet" href="./src/styles/style.css" />
   </head>
   <body>
-    <div id="startupLoading" role="status" lang="en">Loading</div>
+    <div id="startupLoading" role="status">
+      <div class="startup-rays"></div>
+      <div class="startup-paper">
+        <i style="--x: 0"></i>
+        <i style="--x: 37"></i>
+        <i style="--x: 74"></i>
+        <i style="--x: 11"></i>
+        <i style="--x: 48"></i>
+        <i style="--x: 85"></i>
+        <i style="--x: 22"></i>
+        <i style="--x: 59"></i>
+        <i style="--x: 96"></i>
+        <i style="--x: 33"></i>
+        <i style="--x: 70"></i>
+        <i style="--x: 7"></i>
+        <i style="--x: 44"></i>
+        <i style="--x: 81"></i>
+        <i style="--x: 18"></i>
+        <i style="--x: 55"></i>
+        <i style="--x: 92"></i>
+        <i style="--x: 29"></i>
+      </div>
+      <div class="startup-scene">
+        <div class="startup-duo">
+          <img
+            src="/assets/loading-duo.webp"
+            alt=""
+            fetchpriority="high"
+            onload="this.hidden = false"
+            hidden
+          />
+        </div>
+        <img class="startup-logo" src="/assets/loading-logo.svg" alt="" />
+        <p lang="en">Loading</p>
+      </div>
+    </div>
     <div id="cabinet" inert>
       <main>
         <div class="housing" aria-hidden="true">

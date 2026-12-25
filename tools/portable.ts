@@ -81,6 +81,11 @@ const notices = [
   .replaceAll("&", "&amp;")
   .replaceAll("<", "&lt;");
 const html = source
+  // The loading screen shows before the script has unpacked the files.
+  .replace(/(<img[^>]+src=")\.\/([^"]+)/g, (_, tag: string, path: string) => {
+    const [type, data] = files[path];
+    return `${tag}data:${type};base64,${data}`;
+  })
   .replace(
     "</body>",
     () => '<pre id="notices" hidden>' + notices + "</pre>\n</body>",

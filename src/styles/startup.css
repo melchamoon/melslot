@@ -1,0 +1,182 @@
+/* The first picture of every visit, up to the moment the cabinet is ready. The
+   program is read and run meanwhile, which blocks the page. Only transforms and
+   opacity go on moving then. */
+#startupLoading {
+  /* One hundredth of the cabinet's width. */
+  --u: min(1vw, 100svh / 174);
+  --u: min(1vw, 100dvh / 174);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #5cc7ee;
+  user-select: none;
+  -webkit-user-select: none;
+  /* src/startup.ts waits for this one, however soon the game is ready. It
+     counts from the first frame on screen. */
+  animation: startup-hold 0.3s;
+}
+#startupLoading.leaving {
+  animation: startup-fade 0.4s 0.45s ease-out both;
+}
+.startup-rays {
+  position: absolute;
+  inset: 44% auto auto 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  /* The colours blend over a fifth of a degree, or the edges look jagged. */
+  background: repeating-conic-gradient(
+    #e4f7ff 0,
+    #ffdf52 0.2deg 11deg,
+    #fff6c9 11.2deg 13deg,
+    #5cc7ee 13.2deg 28deg,
+    #e4f7ff 28.2deg 30deg
+  );
+  animation: startup-turn 48s linear infinite;
+}
+.startup-paper {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 44%, #fff8, #fff0 46%);
+}
+.startup-paper i {
+  position: absolute;
+  top: -6%;
+  left: calc(var(--x) * 1%);
+  width: calc(var(--u) * 2.6);
+  height: calc(var(--u) * 3.6);
+  border-radius: 2px;
+  background: #ff4f9a;
+  animation: startup-fall 3.4s calc(var(--x) * -1.37s) linear infinite;
+}
+.startup-paper i:nth-child(5n + 2) {
+  background: #fff;
+  animation-duration: 3.95s;
+}
+.startup-paper i:nth-child(5n + 3) {
+  background: #ffe34d;
+  animation-duration: 4.5s;
+}
+.startup-paper i:nth-child(5n + 4) {
+  background: #3fd0c9;
+  animation-duration: 5.05s;
+}
+.startup-paper i:nth-child(5n) {
+  background: #ff8a3c;
+  animation-duration: 5.6s;
+}
+.startup-scene {
+  position: absolute;
+  inset: calc(50% - var(--u) * 87) auto auto calc(50% - var(--u) * 50);
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 174);
+}
+.startup-duo {
+  position: absolute;
+  inset: calc(var(--u) * 28) calc(var(--u) * 1) auto;
+  aspect-ratio: 1032 / 724;
+  animation: startup-hop 0.82s cubic-bezier(0.3, 0.1, 0.4, 1) infinite alternate;
+}
+.startup-duo img {
+  width: 100%;
+  animation: startup-arrive 0.2s ease-out;
+}
+.startup-logo {
+  position: absolute;
+  inset: calc(var(--u) * 107) auto auto calc(var(--u) * 5.6);
+  width: calc(var(--u) * 88.8);
+}
+/* The system's letters stand in for RocknRoll. The shared text face would keep
+   the word out of sight until its own file has arrived. */
+.startup-scene p {
+  position: absolute;
+  inset: calc(var(--u) * 138) calc(var(--u) * 12) auto;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #ff5aa5;
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.9) #fff,
+    0 calc(var(--u) * 1.8) 0 calc(var(--u) * 0.9) #24275e55;
+  color: #fff;
+  font:
+    400 calc(var(--u) * 4.2) / calc(var(--u) * 7) RocknRoll,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  text-shadow:
+    0 0 3px #24275e,
+    0 1px 3px #24275e;
+  isolation: isolate;
+}
+/* Moves on by one stripe, measured along the bar. */
+.startup-scene p::before {
+  --stripe: calc(var(--u) * 6.62);
+  content: "";
+  position: absolute;
+  inset: 0 0 0 calc(var(--stripe) * -1);
+  z-index: -1;
+  background: repeating-linear-gradient(
+    115deg,
+    #ff5aa5 0 calc(var(--u) * 3),
+    #ff7fbb calc(var(--u) * 3) calc(var(--u) * 6)
+  );
+  animation: startup-stripe 0.7s linear infinite;
+}
+.leaving .startup-duo img {
+  animation: startup-jump 0.6s cubic-bezier(0.4, -0.3, 0.7, 0.6) forwards;
+}
+@keyframes startup-hold {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes startup-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes startup-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes startup-fall {
+  to {
+    transform: translate(6vw, 112vh) rotate(540deg);
+  }
+}
+@keyframes startup-hop {
+  from {
+    transform: translateY(calc(var(--u) * 4.5));
+  }
+  to {
+    transform: translateY(calc(var(--u) * -4.5));
+  }
+}
+@keyframes startup-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes startup-jump {
+  to {
+    transform: translateY(-120vh) scale(1.15);
+  }
+}
+@keyframes startup-stripe {
+  to {
+    transform: translateX(var(--stripe));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #startupLoading *,
+  #startupLoading p::before {
+    animation: none;
+  }
+  #startupLoading.leaving {
+    animation-delay: 0s;
+  }
+}

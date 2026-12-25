@@ -336,6 +336,14 @@ SKY BONUS の[終了画面](/public/assets/bonus-result-sky.jpg)は空を背景�
 - 発射筒と花火玉は緑の背景から切り抜いた。花火玉は灰色と白で描き、枚数ごとの色をゲーム側で付ける。
 - 単色の背景から切り抜いたときのプログラムを、参考として [key.py](/tools/reference/art/key.py) に残している。
 
+## 起動画面の絵
+
+起動画面の二人 `public/assets/loading-duo.webp` は、STAR MINE の `sky-duo-five.webp` を幅1032pxに縮め、外側に白い縁を付けた。
+元の絵を差し替えたら、起動画面の絵も作り直す。
+
+ロゴの `public/assets/loading-logo.svg` は、書体の到着を待たずに出すため、文字を輪郭にしてある。
+配色と傾きは筐体の[ロゴ](/src/styles/faceplate.css)に合わせた。輪郭は `dela.woff2` から取り出し、そこにない「～」だけは `rocknroll.woff2` を使った。
+
 ## DUAL DRIVE の絵
 
 [DUAL DRIVE の上乗せ](/docs/dual-drive.md)では、ギターに乗った二人 `public/assets/sky-duo-ride.webp` を、縦長の空の絵の前に重ねる。

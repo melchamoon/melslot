@@ -105,7 +105,7 @@ const api: Shot = {
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await seed.dispose();
     } else await page.goto(url, { waitUntil: "domcontentloaded" });
-    await page.evaluate(() => document.fonts.ready);
+    await page.locator("#startupLoading").waitFor({ state: "detached" });
   },
   forceNext: (f, setting) => forceNext(page, f, setting),
   forceDetails: (f, details) => forceDetails(page, f, details),
