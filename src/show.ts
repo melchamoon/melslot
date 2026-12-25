@@ -28,8 +28,7 @@ const cabinet = element("main");
 let lastRushGame: GameState | undefined;
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
-  const collecting =
-    s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
+  const collecting = s.mode === "bonus" && !s.legend;
   const row = $("skills");
   const fresh = settled === lastRushGame;
   lastRushGame = settled;
@@ -41,11 +40,9 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     );
   }
   row.hidden = hidden;
-  // The prologue awards no points, so it shows neither the meter nor gifts.
-  const prologue = s.mode === "bonus" && s.bonusType === "opening";
   showGifts(settled, {
     points: active ? s.points : 0,
-    hidden: !active || prologue || !!playingResult(settled),
+    hidden: !active || !!playingResult(settled),
     bonus: collecting,
     collecting:
       !judge &&

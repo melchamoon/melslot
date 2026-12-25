@@ -2,7 +2,7 @@ import { drawSection, sessionEntry } from "./session-run.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
 import { commonBellShare, drawRole } from "./draw-role.ts";
-import { pointDraw, prologueSkill } from "./gifts.ts";
+import { pointDraw } from "./gifts.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { direct, nextCeiling, normalDraw } from "./normal.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
@@ -246,7 +246,7 @@ export function drawSpin(
       !deciding &&
       s.mode === "bonus" &&
       !currentLegend(s) &&
-      s.bonusType !== "opening" &&
+      verdict?.kind !== "opening" &&
       !event
         ? pointDraw(s, role, rng)
         : null,
@@ -273,10 +273,6 @@ export function drawSpin(
   }
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;
   if (origin) s.spin.sessionOrigin = origin;
-  if (s.mode === "bonus" && s.bonusType === "opening" && !event) {
-    const skill = prologueSkill(s, role, rng);
-    if (skill) s.spin.openingSkill = skill;
-  }
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
   if (s.mode === "normal" && !event && !pledge && !s.pledge) {
     normalDraw(s, s.spin, rng, origin ? parkPreset : undefined, skipParkGate);

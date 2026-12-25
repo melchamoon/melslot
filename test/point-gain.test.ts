@@ -52,8 +52,9 @@ await test("表示値はボーナス消化中に増えたライブポイント�
     assert.equal(turn(s, "miss"), 0);
   }
   assert.equal(turn(bonus("double"), "replay"), 10);
-  for (const type of ["at", "legend", "top"] as const)
-    assert.equal(turn(bonus(type), "bell"), 0);
+  for (const type of ["at", "top"] as const)
+    assert.equal(turn(bonus(type), "bell"), 5);
+  assert.equal(turn(bonus("legend"), "bell"), 0);
 });
 
 await test("上限直前と中段チェリーは満タンまでの差分だけ加算", () => {

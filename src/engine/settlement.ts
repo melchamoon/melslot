@@ -26,7 +26,7 @@ import {
   readyForFinale,
 } from "./results.ts";
 import { baseSkills, rushGames, settleHold } from "./rush.ts";
-import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
+import { beginRewards, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import {
   bonusConsumption,
   finaleGames,
@@ -121,15 +121,12 @@ function beginCZ(s: GameState, type: Party, drive = false) {
 }
 function beginAT(s: GameState, track: Instrument, upper = false) {
   openLive(s);
-  resetGifts(s);
   s.upperTicket = false;
   s.at++;
   s.since = 0;
   s.upper = upper;
   s.ceiling = normalCeiling;
   s.returning = false;
-  s.skills = baseSkills();
-  s.doubleNext = false;
   s.hold = s.rematch = null;
   s.track = track;
   s.points = 0;
@@ -146,6 +143,7 @@ export function openPrologue(s: GameState, upper: boolean) {
   s.phase = upper ? "main" : "intro";
   s.resume = rushGames[s.phase];
   s.left = 100;
+  beginRewards(s);
 }
 function finishAT(s: GameState) {
   s.upperTicket = false;
@@ -267,9 +265,7 @@ export function paySpin(s: GameState, spin: Spin) {
 
 function advanceBonus(s: GameState, spin: Spin) {
   s.left -= bonusConsumption(spin);
-  if (s.bonusType === "opening") {
-    if (spin.openingSkill) applySkill(s, spin.openingSkill);
-  } else if (spin.points) awardPoints(s, spin.points);
+  if (spin.points) awardPoints(s, spin.points);
   if (s.left > 0) return;
   if (readyForFinale(s)) return playFinale(s, spin.track, spin.afterFinale);
   openGifts(s);
@@ -346,6 +342,7 @@ export function advanceGame(s: GameState, spin: Spin) {
     const outside = s.mode !== "rush";
     if (event === "judge") {
       if (outside) beginAT(s, track, s.returning);
+      resetGifts(s);
       s.mode = "rush";
       s.phase = "main";
       s.left = rushGames.main;
@@ -401,6 +398,7 @@ export function advanceGame(s: GameState, spin: Spin) {
   if (event === "hold") {
     if (s.mode !== "rush") {
       beginAT(s, track);
+      resetGifts(s);
       s.lastClip = "";
       s.mode = "rush";
       s.left = rushGames.intro;

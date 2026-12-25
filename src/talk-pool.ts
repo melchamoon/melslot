@@ -37,7 +37,7 @@ export function storyBeat(s: GameState) {
       if (s.bonusType === "legend") return undefined;
       // The start title covers the words, so the navigation tells the role.
       if (spin.opens && special) return undefined;
-      if (s.bonusType === "opening" && special) return "opening";
+      if (s.bonusType === "opening") return special ? "opening" : undefined;
       if (!spin.points) return undefined;
       if (s.points >= livePointLimit) return special ? "bonusFull" : undefined;
       if (special || (role === "replay" && s.accel)) return "bonus";

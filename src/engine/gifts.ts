@@ -13,6 +13,7 @@ export function beginRewards(s: GameState) {
   s.skills = baseSkills();
   s.doubleNext = false;
   switch (s.bonusType) {
+    case "opening":
     case "bonus":
       s.accel = 1;
       break;
@@ -24,38 +25,18 @@ export function beginRewards(s: GameState) {
 }
 
 // A replay lamp develops every replay, so gifts light it a third as often
-// as each rare-role lamp. The prologue keeps equal weights.
+// as each rare-role lamp.
 const giftPartWeights = [1, 3, 3, 3] as const;
-function drawSkill(
-  s: GameState,
-  rng: Random,
-  weights?: readonly number[],
-): Skill {
+function drawSkill(s: GameState, rng: Random): Skill {
   if (rng() < 0.1) return { kind: "double" };
   const eligible = [...skillParts.keys()].filter((part) => level(s, part) < 2);
   if (!eligible.length) return { kind: "double" };
   let roll =
-    rng() * eligible.reduce((sum, part) => sum + (weights?.[part] ?? 1), 0);
+    rng() * eligible.reduce((sum, part) => sum + giftPartWeights[part], 0);
   const part =
-    eligible.find((p) => (roll -= weights?.[p] ?? 1) < 0) ?? eligible.at(-1)!;
+    eligible.find((p) => (roll -= giftPartWeights[p]) < 0) ?? eligible.at(-1)!;
   // Gifts award one step; applySkill upgrades a lamp that is already lit.
   return { kind: "lamp", part, level: 1 };
-}
-export function prologueSkill(
-  s: GameState,
-  role: Role,
-  rng: Random,
-): Skill | undefined {
-  if (
-    role === "strong" ||
-    (["cherry", "melon", "chance"].includes(role) && rng() < 0.5)
-  ) {
-    const skill = drawSkill(s, rng);
-    return skill.kind === "lamp" && rng() < 0.2
-      ? { ...skill, level: 2 }
-      : skill;
-  }
-  return undefined;
 }
 export function applySkill(s: GameState, skill: Skill): Skill {
   if (skill.kind === "double" || level(s, skill.part) === 2) {
@@ -64,7 +45,6 @@ export function applySkill(s: GameState, skill: Skill): Skill {
   }
   const lv = skill.level === 2 || level(s, skill.part) === 1 ? 2 : 1;
   s.skills[skill.part] = lv;
-  s.message = lv === 2 ? "スキル V！" : "スキルアップ！";
   return { ...skill, level: lv };
 }
 
@@ -178,7 +158,7 @@ function drawGift(s: GameState, n: number, rng: Random): Gift {
     tone,
     reward:
       tone === "red" || rng() < (s.setting === 0 ? 0.075 : 0.3)
-        ? drawSkill(s, rng, giftPartWeights)
+        ? drawSkill(s, rng)
         : null,
   };
 }
@@ -197,7 +177,9 @@ export function pointDraw(s: GameState, role: Role, rng: Random): Points {
   return { gain, gifts, accelerate };
 }
 export function awardPoints(s: GameState, points: Points) {
-  if (s.accelLeft && !--s.accelLeft) s.accel = s.bonusType === "bonus" ? 1 : 0;
+  // The bonuses of 100 medals fall back to their own steady speed.
+  if (s.accelLeft && !--s.accelLeft)
+    s.accel = s.bonusType === "bonus" || s.bonusType === "opening" ? 1 : 0;
   if (points.accelerate) {
     s.accel = s.accel ? 2 : 1;
     s.accelLeft = Math.max(s.accelLeft, 3);

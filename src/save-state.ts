@@ -201,7 +201,6 @@ function validRoll(roll: Spin) {
     validCue(roll.cue) &&
     validStamp(roll.stamps) &&
     (points === null || validPoints(points)) &&
-    (roll.openingSkill === undefined || validSkill(roll.openingSkill)) &&
     (roll.opens === undefined || roll.opens) &&
     (rush === null ||
       (record(rush) &&

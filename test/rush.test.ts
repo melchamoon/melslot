@@ -123,13 +123,12 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
   const s = initial();
   round(s, "at");
   assert.equal(s.left, 100);
+  round(s, "miss");
+  s.points = 195;
+  // The red gift at 200pt always holds a skill. It opens after the last payout.
   round(s, "strong", () => 0.45);
   assert.equal(s.left, 100);
-  assert.equal(
-    s.skills.reduce((a, b) => a + b),
-    1,
-  );
-  assert.equal(s.points, 0);
+  assert.deepEqual(s.skills, [0, 0, 0, 0]);
   for (let i = 0; i < 7; i++) round(s, "bell");
   assert.equal(s.phase, "intro");
   assert.equal(s.left, 20);

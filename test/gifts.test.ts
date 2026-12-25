@@ -2,12 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { GameState, Flag, JudgeKind } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import {
-  gainFor,
-  pointDraw,
-  previewSkills,
-  prologueSkill,
-} from "../src/engine/gifts.ts";
+import { gainFor, pointDraw, previewSkills } from "../src/engine/gifts.ts";
 import { enterBonus, snapshot, malformed } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playLine } from "../src/play-lines.ts";
@@ -133,7 +128,7 @@ await test("赤は200ptと600ptで必ず当選、ほかの白は30%。上位で�
   assert.equal(rolls.filter((box) => box.reward === "max").length, 897);
 });
 
-await test("ギフトのリプレイランプは各レア役の1/3。プロローグは均等", () => {
+await test("ギフトのリプレイランプは各レア役の1/3", () => {
   const s = initial();
   s.points = 195;
   // The drum track fixes cherry at Lv.2, so only three lamps can be drawn.
@@ -147,14 +142,6 @@ await test("ギフトのリプレイランプは各レア役の1/3。プロロ�
     parts[reward.part]++;
   }
   assert.deepEqual(parts, [143, 0, 428, 429]);
-  const prologue = [0, 0, 0, 0];
-  for (let i = 0; i < 1000; i++) {
-    const rolls = [0.5, (i + 0.5) / 1000, 0.99];
-    const skill = prologueSkill(s, "strong", () => rolls.shift()!);
-    assert(skill?.kind === "lamp");
-    prologue[skill.part]++;
-  }
-  assert.deepEqual(prologue, [333, 0, 334, 333]);
 });
 
 await test("レバーで保存した複数ギフトはボーナス終了時に開封し、次のレバーで結果表示だけを消す", () => {
@@ -198,15 +185,36 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   assert(u.doubleNext);
 });
 
-await test("プロローグでWを獲得しても告知文を出さない", () => {
+await test("プロローグは確定画面の次のゲームから加速付きでポイントを獲得し、STへ引き継ぐ", () => {
   const s = initial();
   play(s, "at");
+  assert.equal(s.bonusType, "opening");
+  assert.equal(s.accel, 1);
+  // Like every other bonus, the game of the confirmed card awards nothing.
+  play(s, "strong");
+  assert.equal(s.points, 0);
+  assert.deepEqual(s.boxes, []);
   play(s, "strong", 0);
-  assert(s.doubleNext);
-  assert.equal(s.message, "");
+  assert.equal(s.points, 150);
+  assert.equal(s.boxes.length, 1);
+  assert(!s.doubleNext);
+  assert(previewSkills(s, 0).doubleNext);
+  play(s, "chance", 0);
+  assert.equal(s.accel, 2);
+  const t = save(s);
+  for (let i = 0; i < 3; i++) play(t, "miss");
+  assert.equal(t.accel, 1);
+  const { points } = t;
+  t.left = 15;
+  play(t, "bell");
+  assert.equal(t.mode, "rush");
+  assert.equal(t.phase, "intro");
+  assert.equal(t.points, points + 5);
+  assert.equal(t.accel, 0);
+  assert(t.doubleNext);
 });
 
-await test("プロローグのスキルと赤ギフトは復帰した初回・前半STの1G目から対象役を必ず発展させる", () => {
+await test("プロローグとボーナスの赤ギフトは復帰した初回・前半STの1G目から対象役を必ず発展させる", () => {
   for (const [event, phase] of [
     ["at", "intro"],
     ["double", "main"],
@@ -217,40 +225,36 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
     ] as const)
       for (const lv of [1, 2]) {
         const s = initial();
-        if (event === "at") play(s, event);
-        else bonus(s, event);
         const opening = event === "at";
-        s.left = opening ? 1 : 15;
-        if (!opening) {
-          s.points = 195;
-          if (lv === 2) {
-            s.left = 30;
-            const first = [0, 0.5, pick, 0.01];
-            assert(start(s, "bell", () => first.shift() ?? 0.99));
-            for (const i of s.spin!.nav!) assert(stop(s, i));
-            assert.equal(previewSkills(s, 0).skills[part], 1);
-            s.points = 595;
-          }
+        if (opening) {
+          play(s, event);
+          play(s, "miss");
+        } else bonus(s, event);
+        // The order of the bell, its points when accelerated, then the gift.
+        const bell = () => {
+          const rolls = [0, ...(opening ? [0.5] : []), 0.5, pick, 0.01];
+          assert(start(s, "bell", () => rolls.shift() ?? 0.99));
+          const { nav, points } = s.spin!;
+          assert.deepEqual(points?.gifts[0]?.reward, {
+            kind: "lamp",
+            part,
+            level: 1,
+          });
+          for (const i of nav!) assert(stop(s, i));
+        };
+        s.points = 195;
+        s.left = 15;
+        if (lv === 2) {
+          s.left = 30;
+          bell();
+          assert.equal(previewSkills(s, 0).skills[part], 1);
+          s.points = 595;
         }
-        const rolls = [0.5, pick, lv === 2 ? 0.01 : 0.99];
-        if (!opening) rolls.unshift(0); // Correctly collect the last bell.
-        assert(
-          start(s, opening ? "strong" : "bell", () => rolls.shift() ?? 0.99),
-        );
-        const spin = s.spin!;
-        const reward = opening
-          ? spin.openingSkill
-          : spin.points?.gifts[0]?.reward;
-        assert.deepEqual(reward, {
-          kind: "lamp",
-          part,
-          level: opening ? lv : 1,
-        });
-        for (const i of spin.nav ?? [0, 1, 2]) assert(stop(s, i));
-        if (opening) play(s, "bell");
+        bell();
         const restored = save(s);
         assert.equal(restored.phase, phase);
         assert.equal(restored.skills[part], lv);
+        if (opening) assert.equal(restored.message, "");
         const rng = [draw, 1 - Number.EPSILON];
         assert(start(restored, "", () => rng.shift() ?? 0.98));
         assert.equal(restored.spin?.role, role);
@@ -357,7 +361,6 @@ await test("不正な加速・ランプ・ギフト情報を含むセーブは�
     { accelLeft: 6 },
     { boxes: [{ tone: "red", reward: null }] },
     { boxes: [{ tone: "white", reward: { kind: "lamp", part: 5, level: 1 } }] },
-    { spin: { ...s.spin, openingSkill: { kind: "lamp", part: 0, level: -1 } } },
     { spin: { ...s.spin, points: { gain: 150, gifts: [-1] } } },
     { spin: { ...s.spin, points: { gain: 1, gifts: [] } } },
   ])

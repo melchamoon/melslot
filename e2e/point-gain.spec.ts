@@ -277,11 +277,27 @@ test("連続加算時は次レバーですぐ切り替え、メニューや再�
   await expect(page.locator("#points b")).toHaveText("15/100");
 });
 
-test("上限・ハズレ・プロローグでは加算表示を作らない", async ({ page }) => {
+test("プロローグもゲージを出し、加算と宝箱の獲得を通常のボーナスと同じに見せる", async ({
+  page,
+}) => {
+  const order = await prepare(page, "at", "bell", { points: 95 });
+  await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
+  await expect(page.locator("#points")).toBeVisible();
+  await expect(page.locator("#points")).toHaveAttribute("data-speed", "1");
+  await expect(page.locator("#points b")).toHaveText("95/100");
+  await expect(page.locator("#gifts .chest")).toBeVisible();
+  await press(page, order);
+  await expect(page.locator("#pointGain")).toHaveText("+5");
+  await expect(page.locator("#giftReveal .chest")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("#points b")).toHaveText("0/100");
+  await expect(page.locator("#pointGain")).toHaveCount(0);
+});
+
+test("上限・ハズレでは加算表示を作らない", async ({ page }) => {
   for (const [kind, role, points] of [
     ["bonus", "strong", 1000],
     ["bonus", "miss", 25],
-    ["at", "bell", 0],
   ] as const) {
     const order = await prepare(page, kind, role, { points });
     await press(page, order);

@@ -240,11 +240,6 @@ for (const [part, points] of [
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
     await expect(lcd.locator("#skills")).toBeVisible();
-    if (part === "at") {
-      await expect(meter).toBeHidden();
-      await expect(lcd.locator("#gifts")).toBeHidden();
-      return;
-    }
     const value = Math.min(1000, points);
     await expectPointLabel(meter, value);
     await expect(meter.locator("#gifts .chest")).toBeVisible({

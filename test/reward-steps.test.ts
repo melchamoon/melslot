@@ -103,9 +103,13 @@ await test("特別ギフトの中身は開封前に示唆しない。消費後�
   // Two bells and the chance that started the super acceleration.
   assert.equal(s.bonusResult?.paid, 31);
 });
-await test("ST・プロローグ・DUALはボーナス中のギフト演出を発火しない", () => {
-  for (const kind of ["at", "top", "legend"] as const) {
-    const s = bonus(kind);
-    assert.equal(play(s, "bell"), undefined);
+await test("プロローグはほかのボーナスと同じギフト演出を発火し、DUALは発火しない", () => {
+  for (const kind of ["at", "top"] as const) {
+    const s = bonus(kind, 95);
+    const step = play(s, "bell");
+    assert.equal(step?.value, 5);
+    assert.deepEqual(step.gifts, s.boxes);
+    assert.equal(step.gifts.length, 1);
   }
+  assert.equal(play(bonus("legend"), "bell"), undefined);
 });

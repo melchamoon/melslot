@@ -180,7 +180,6 @@ export interface Spin {
   track: Instrument;
   rush: RushDraw | null;
   points: Points | null;
-  openingSkill?: Skill;
   // The first game that pays a bonus. Its start title covers the words.
   opens?: true;
   afterFinale?: boolean;
