@@ -330,16 +330,18 @@ def train_d():  # タムのフィルに、最後の2打だけ床を踏むよう�
 
 
 @cue
-def wait_a():  # 途中で切られる待ち時間の音。余韻を頭へ折り返し、どの繰り返しも同じ波形にする
-    step, dur = 0.07, 4.2
-    o = np.zeros((n_(step * 4), 2))
-    for i, q in enumerate(["Ab5", "Eb6", "Ab6", "Eb6"]):
-        octs = ((0, 1), (12, 0.4), (-12, 0.35))
-        t = tone(m(q), 0.075, "sinsq", 0.045, 0.0015, octs=octs, uni=5, det=0.08, bend=7, bt=0.007)
-        x = space(lay((t, 0, 0), (tick(0.03, 6500, 0.7, 0.009), 0, -8)), 0.16, 0.12, 1.0, 0.6)
-        np.add.at(o, (n_(i * step) + np.arange(len(x))) % len(o), x)
-    x = np.tile(o, (int(np.ceil(dur * FS / len(o))) + 1, 1))
-    return master(x, 0.35, 5, end=dur, fade=0.01)
+def wait_b():  # 途中で切られる待ち時間の音。余韻を頭へ折り返し、どの繰り返しも同じ波形にする
+    step, dur = 0.125, 4.2
+    octs = ((-12, 0.1), (0, 1), (12, 0.35))
+    t = tone(m("F6"), 0.066, "sinsq", 0.06, 0.0015, octs=octs, uni=5, det=0.07, h=0.03, bend=4, bt=0.005)
+    x = space(lay((t, 0, 0), (tick(0.02, 6000, 0.7, 0.006), 0, -11)), 0.12, 0.08, 1.0, 0.5)
+    o = np.zeros((n_(step), 2))
+    np.add.at(o, np.arange(len(x)) % len(o), x)
+    y = master(np.tile(o, (int(np.ceil(dur / step)) + 2, 1)), 0.35, 5, fade=0.01, thr=-90)
+    s = int(round(step * SR))  # 圧縮が落ち着いた2回目の音から切り出す
+    y = y[s : s + int(dur * SR)].copy()
+    y[: SR // 1000] *= np.linspace(0, 1, SR // 1000)[:, None] ** 1.5
+    return gate(y, 0.005)
 
 
 if __name__ == "__main__":

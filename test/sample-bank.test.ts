@@ -123,7 +123,7 @@ const checksums = {
     "227449129872b9a36acf320ff09b3006c7dc4d33024a056a221fe47c3d4a5e0c",
   orderBell: "bde14567ef994614a82f8d6eec328d6e1437d4a46765b29f2318fb8d47f52a58",
   navMiss: "bf3d0d57c4ba961acc84460c9aa97a70a497d50e3c056b3e9c82a6e013690c61",
-  waitTone: "c1e652af3a1269ca24bdddeee7c548b28db77b3e389075ebdaa362ed3ee6d2cd",
+  waitTone: "089ed35424b3bdaf9782d974e44ce9c4606ca0ca29c7f8cc82be8682489d037b",
   strongSession:
     "df2ce255314de8ae1f5c39327d32ffa91839c1fea5b4561dc64f9b2ef0002cca",
   middleCherry:

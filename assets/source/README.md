@@ -242,7 +242,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `order-nav.mp3`           | `navi_a.wav`       | 押し順ナビ出現時のレバーオン                   |
 | `practice-step-red.mp3`   | `prac_red.wav`     | 練習の赤                                       |
 | `bet.mp3`                 | `bet_a.wav`        | MAX BET                                        |
-| `wait-tone.mp3`           | `wait_a.wav`       | ウェイトでリールを待っている間                 |
+| `wait-tone.mp3`           | `wait_b.wav`       | ウェイトでリールを待っている間                 |
 | `replay-win.mp3`          | `replay_a.wav`     | 未採用（保管）                                 |
 | `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                     |
 | `nav-miss.mp3`            | `miss_f.wav`       | 押し順ナビのベルを取り損ねた第3停止            |
