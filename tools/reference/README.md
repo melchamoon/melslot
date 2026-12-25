@@ -22,7 +22,7 @@
 | [hear.py](/tools/reference/sound/hear.py)                     | 鋭さ、小さなスピーカーでの聞こえ方、BGM に対する聞こえ方の測定           |
 | [ridge.py](/tools/reference/sound/ridge.py)                   | 短い音の音程の動きの測定と描画                                           |
 | [loop.py](/tools/reference/sound/loop.py)                     | 曲から、繰り返して流す区間を切り出す                                     |
-| [replace-sample.ts](/tools/reference/sound/replace-sample.ts) | `assets/cabinet.sfx` の一部の音だけを差し替える                          |
+| [replace-sample.ts](/tools/reference/sound/replace-sample.ts) | `assets/basic.sfx` と `assets/cabinet.sfx` の一部の音だけを差し替える    |
 
 Python のプログラムは FFmpeg が入った環境で、リポジトリのルートから次のように動かしました。
 

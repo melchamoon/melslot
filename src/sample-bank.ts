@@ -1,6 +1,5 @@
 import { inflate } from "./inflate.ts";
 
-// The bank is part of the game program. No public sound files or media URLs.
 export const rewardCues = [
   "bell",
   "melon",
@@ -146,6 +145,20 @@ export const packedCues = [
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
+// The sounds of an ordinary game. Their bank is part of the program, so even the
+// first press is heard. The others follow in a bank of their own.
+export const basicCues: readonly Cue[] = [
+  "reelStop",
+  "bet",
+  "bell",
+  "melon",
+  "cherry",
+  "dialogue",
+];
+export const banks = {
+  "basic.sfx": basicCues,
+  "cabinet.sfx": cues.filter((key) => !basicCues.includes(key)),
+} as const;
 export const gainIntros = {
   overlayResultSmallA: "overlayIntroAHalf",
   overlayResultSmallB: "overlayIntroAHalf",
@@ -175,6 +188,8 @@ export type Receiver<T = AudioBuffer> = (key: Cue, sample: Sample<T>) => void;
 
 // MSF1 stores the first strike as interleaved PCM ahead of the deflated
 // archive. Any zero-only tail is implicit, including the original duration.
+// A bank without the strike gives it no length, and leaves the records of the
+// sounds in the other bank empty.
 export const bankVersion = 0x4d534631;
 export const sampleRecord = { level: 0, size: 1, bytes: 5 } as const;
 export const bankHeaderBytes = Uint32Array.BYTES_PER_ELEMENT;
@@ -227,7 +242,6 @@ export async function readBank<T>(
   const stopLevel = header.getUint8(bankHeaderBytes + sampleRecord.level) / 100;
   const rest = prefixSize + stopSize;
   if (
-    !stopSize ||
     stopSize % strikeFrameBytes ||
     stopSize > strikeFrames * strikeFrameBytes ||
     stopLevel > 1
@@ -237,12 +251,14 @@ export async function readBank<T>(
   if (head.byteLength < rest) throw Error("invalid strike header");
   const bank: Bank<T> = new Map();
   // Must run before the first await, including on an offline resume mid-spin.
-  const first = {
-    level: stopLevel,
-    buffer: strike(new DataView(head.buffer, prefixSize, stopSize)),
-  };
-  bank.set("reelStop", first);
-  receive?.("reelStop", first);
+  if (stopSize) {
+    const first = {
+      level: stopLevel,
+      buffer: strike(new DataView(head.buffer, prefixSize, stopSize)),
+    };
+    bank.set("reelStop", first);
+    receive?.("reelStop", first);
+  }
   async function load(key: Cue, level: number, clip: ArrayBuffer) {
     let buffer: T;
     try {
@@ -274,6 +290,25 @@ export async function readBank<T>(
   return bank;
 }
 
+// Encoded from PCM that opens with its attack, so what comes first is padding.
+// The reel lock, the blackout and the title of a move open with their own
+// silence, which must stay.
+const encodedCues: readonly Cue[] = [
+  "reveal",
+  "jackpot",
+  "stEntry",
+  "rise",
+  "buildUp",
+  "hotCut",
+  "mechanism",
+  "jackpotHit",
+  "sirenHigh",
+  "rapidStop",
+  "bonusTitle",
+  "confirmation",
+  ...cues.filter((key) => key.startsWith("overlay")),
+];
+
 // Different MP3 decoders keep different amounts of padding. Keep 1 ms of
 // headroom before the first clear transient in either channel. Use a lower
 // threshold for the button and reward sounds to preserve softer attacks.
@@ -288,6 +323,7 @@ export function attackOffset(
     ...rewardCues,
     ...momentCues,
     ...zoneCues,
+    ...encodedCues,
     "bet",
     "finaleAward",
     "sessionTitle",
@@ -310,27 +346,36 @@ export function attackOffset(
   return first === limit ? 0 : Math.max(0, first / audio.sampleRate - 0.001);
 }
 
-export async function prepareBank(receive?: Receiver) {
+/** Reads the basic sounds at once, and the others when their file arrives. */
+export async function prepareBank(
+  receive: Receiver,
+  others: Promise<ArrayBuffer>,
+) {
   // Eager inlining keeps Vite, the service worker and the single HTML on the
   // same code path. Node can still import audio.ts without a browser or Vite.
-  const payload = import.meta.glob<string>("../assets/cabinet.sfx", {
+  const payload = import.meta.glob<string>("../assets/basic.sfx", {
     eager: true,
     import: "default",
     query: "?url&inline",
-  })["../assets/cabinet.sfx"];
+  })["../assets/basic.sfx"];
   // Decode on page load before the first gesture, without any hardware output.
   const offline = new OfflineAudioContext(1, 1, strikePcm.rate);
-  return readBank(
-    payload.slice(payload.indexOf(",") + 1),
-    (input) => offline.decodeAudioData(input),
-    (pcm) =>
-      readStrike(pcm, (channels, frames, rate) =>
-        offline.createBuffer(channels, frames, rate),
-      ),
-    (key, sample) => {
-      const offset = attackOffset(key, sample.buffer);
-      if (offset) sample.offset = offset;
-      receive?.(key, sample);
-    },
-  );
+  const read = (packed: ArrayBuffer | string) =>
+    readBank(
+      packed,
+      (input) => offline.decodeAudioData(input),
+      (pcm) =>
+        readStrike(pcm, (channels, frames, rate) =>
+          offline.createBuffer(channels, frames, rate),
+        ),
+      (key, sample) => {
+        const offset = attackOffset(key, sample.buffer);
+        if (offset) sample.offset = offset;
+        receive(key, sample);
+      },
+    );
+  await Promise.all([
+    read(payload.slice(payload.indexOf(",") + 1)),
+    others.then(read),
+  ]);
 }

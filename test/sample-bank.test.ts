@@ -10,13 +10,14 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
-import { cabinetPlayer } from "../src/samples.ts";
-import { stMusicDelay } from "../src/st-music.ts";
+import { tailPadding } from "../tools/encode-sample.ts";
+import { readBanks } from "../tools/read-banks.ts";
 import { isFileServingAllowed, resolveConfig } from "vite";
 import {
   cues,
   type Cue,
-  stageCues,
+  banks,
+  basicCues,
   readBank,
   attackOffset,
   momentCues,
@@ -27,10 +28,11 @@ import {
   prefixSize,
 } from "../src/sample-bank.ts";
 
-const packed = await readFile(
-  new URL("../assets/cabinet.sfx", import.meta.url),
-);
-const bytes = Uint8Array.from(packed).buffer;
+const load = (file: string) =>
+  readFile(new URL("../assets/" + file, import.meta.url));
+const basic = await load("basic.sfx");
+const others = await load("cabinet.sfx");
+const plain = (packed: Buffer) => Uint8Array.from(packed).buffer;
 const checksums = {
   revivalTitle:
     "bccd846d58d03c110c8f9042d259d441bbc74e219dd77ecace6fb3b0e1598727",
@@ -39,10 +41,10 @@ const checksums = {
     "d339cce83889aa76c6979fb7a3b48ce1a19e9faed8be94d43ea10338dab4a405",
   episodeHit:
     "64c2b4715a007e0ecdc7f34755eb93e6241548768a93855cdf8d137a38bc9946",
-  rapidStop: "fd52bc40d0c0fc3d7714a6b205a0a2d3d95911a749a16ed6ae2569eb6d10043e",
+  rapidStop: "662615eb03bb3bf7381e1b2c8ac5c486e3007b7f7641da7f4ac2369f8bd94bc1",
   bonusTitle:
-    "27d11289a84ee3be659d8de686d8ddd7b2a717cf5e1563c8f4c52594a8378a76",
-  moveTitle: "5778b594ae685eed406c5549e8751778424ad01ff67ff1e12204ee7391325f5e",
+    "e5a107fdb50869c3a8885f39e1b666a729ad725227b8804669627626124a3382",
+  moveTitle: "7f48a3d4c57e341db791048ee6621f01a35b3f1a04e13e89689a4ae4f31940d6",
   rareNav: "6c2316d7cd27f53daee61222bc7d62d5bd17bcbfd6edbe82913f678225356441",
   navLever: "629fd69d14a197ffc21c02fed08853a79b9f394a5cb75fbb4e92312e018cd574",
   failure: "ad4bea612eb57a5fa1be846a4c1bdcb9da27d1c61e512a9b851df40ab28df214",
@@ -52,58 +54,57 @@ const checksums = {
   cherry: "b7f1fd80f1557d5d97a8bfaed6d5274486f2d8b1c0fcac34402a564d0891135a",
   skillUp: "5b67d936e2839673e6293544621a4a9f65074f116b057cf399bb9d9299fd941b",
   fullCombo: "487ddae151921f4e0a2aaa28911c92234a1ae121c9347ef40b800292d7954c7c",
-  freeze: "51965bf163520d8c0ff1a9ff39113338491305ea8351a1868b6a71d2e727eabc",
-  reveal: "71981adcb934a01d57fc6c5d28342747997ba38a922cea0753135f6a3c828939",
+  freeze: "24ff7e112fa510e29c391e40fca090b37348aa2d0467ecd1516af414acf81cca",
+  reveal: "f952f8aaf08e7997ceb1641766b1d4d99131a296703651fbb35bcb06c210d5dc",
   power: "10a01ad2e1b9aec2380e69aef3f42770bc4738be21ecd373913bdba4023d7649",
   session: "2c3b50169701f8d96b9400240be19e3b95afe478cfb520a920c86bb3f2c20b93",
   result: "51dd397f0514301ec73842d4ce7b7b3278c803849fe02936455b632ef874aa22",
   dialogue: "1feb4b700b90bf1fd34259ee55d6d403d8ebddff4a6ee467442e18106ce9c805",
-  // Hash the original stereo PCM, without the source files' iXML and JUNK.
   reelStop: "005de598ceee536a0e419c20c235ab110ed1b2dad8292519792f733161721aab",
-  jackpot: "3f29fcc3f1ebafd0074a7ca59c4f4b53e003bc288e66b3eaa7607b11340f3e06",
-  stEntry: "4ab8d4a23638b719f99be8a6513d8cde046e2ee5cd0144487e0e3bdfdf8ffc63",
-  rise: "b548e16712c9d459593486cd41368c7ffc1c470e2810bedeb139e9255018c86d",
-  buildUp: "96dbd9244451fbdecfa51755dc4d092ada681ee3e4af72324d233ac191141a13",
+  jackpot: "7595ab4ff8ec3d4d70768f6e3d4d2029a9496245d64635fe91051aaa4c418106",
+  stEntry: "56d7b38bcfc501cd2091771f23cb384f65ff5356cd3fd6a2a27a7fe3b9d62cf1",
+  rise: "9c302d18d64de7be0ad63e47a5e39dd0794a1be63a3006a4affccd3107337066",
+  buildUp: "f66d8950e63d07f74961bcac1addecc3c9f0f8d084c18e4f64567e01b4192b05",
   normalCut: "d3a14794226cd921a20c10d4beeb030ee3fe1dfeaae146ab7bd4eb725ce74d3a",
-  hotCut: "54507aff6f1fe4df532271bbf5f3d9a9a7ad6b6d885746c6e3dc1f2fd19db5bb",
-  mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
+  hotCut: "5689662bba014b46f1b54f507085ea9a7849b81a16b59774ef20c2c6b565b31d",
+  mechanism: "4b8d3ca52f85231420c722ef87ade702c8ea0e23752405a662318cc6f307ad88",
   jackpotHit:
-    "203bd848784c5c6ddb6c7ebac58eabf2d125041fee12f7608b2be9177f522019",
+    "769a09c83a162b034fbe9edb99beff8133874393cf5befac7b10e75032b86e07",
   driveBlackout:
-    "b3d97647797a625dfbaf33dd3e05fca1d1e85d00885d7d2c60c866530e57f178",
-  sirenHigh: "b6b4fa7579b7dc0e661bfb9ff67c1787580e2b838c41512291b6de8a8a06f43d",
+    "d6099219c4599d8587f3c57b1442383f1139548a9b11d55589ccb2aaad3c4cfc",
+  sirenHigh: "873683f36817400c00986d18c48c7f9cc0d33639f0066f89134a65e8d327449c",
   overlayIntroAHalf:
-    "181eb40bbb97b4bd512856d9ebfc3ac468db1fb79e8857e151921845b6a65e31",
+    "08e7e72f6b7c9f5a7e5915ab63c33483958a72d362979e8ba8de80bcaf44cee5",
   overlayIntroAOne:
-    "7b3ea581edbde03205f4d42aec93451a6ae26490f10dede7f810cca0324b2357",
+    "bcfc21c7d4d8c244230568047f853f114322b613a43f9b58ab8a89850c7bb9de",
   overlayIntroBHalf:
-    "65418affbb329339855ec1515a5357fbfb7ca5d25405cbb036007d57ff3605e6",
+    "9674e2a3a849c453dda30478e96788ce420b1cb64dbcd7a601e9271f3ce235b3",
   overlayIntroBOne:
-    "335fb39e58e32e7f2c94717fbb2e896257fbe43f9628a9bd9de1824aecdc49ff",
+    "1499b3533a8be0d181b9444e051b1eb6c58b50764905ee10f49a75f54087f774",
   overlayIntroCHalf:
-    "8b0fff1edea1dc7d6137c7f76996de4d7f8415704d5348f0346748d67d213bab",
+    "5156ba0c3fb441cb9b63e97173c21716c1d68b101945511c2713c55dc9de7eb1",
   overlayIntroCOne:
-    "eacabc28ccdd1c1ed2036f9ccebc4183cf8af8c5bb7dea422a72374a8e079b7e",
+    "34b9876e638b19b8320e4ea178aaccd748a9f461c58f743bdb04f63ffa1c9193",
   overlayIntroDHalf:
-    "17230ed7307c0b49cffb21cc6c224bd311f1f7451faa748ce901b83394ac44e9",
+    "c658b25eb5c0ea0e4ffe9a27efdc064809f38987b59bd1b363ac5061825f553f",
   overlayIntroDOne:
-    "b0eae98de08e2fb085f58f41aa050dc1badf4e846a48eef6f37bad845d78dbd0",
+    "db62dde790cf8b815c5b9df6848d7e36197dde38b62184b64282dd3e28b76e73",
   overlayResultSmallA:
-    "e6f19f7d8c83a96216d0b598c70a6969f522b6ca9c0c8c80c9599a066f40d617",
+    "6730f6723026b7c6d5fe9b7e9cfd9cb5ff7d752f13a655504dd581a3b3215551",
   overlayResultSmallB:
-    "f82905eccf3550d84e5da45f1b201acab0d8986f8759de9e89f82a34e2ab16cb",
+    "fe90127bfeede953bf7afa6347b322271da0fb081cf168bb545a31d7b95f2abb",
   overlayResultMediumA:
-    "0fb3dbda2fbf401f4ed7fbe02e1db70196189860eba0b193d88a8f30aaf0b6bc",
+    "b037cf6b2fd8fc9159443066b2ec218df04c96fb93c047d3191030d759b6c44e",
   overlayResultMediumB:
-    "035349aec1a107baba2673f645e9bcb725077e81793423240ddbda9cd3a32f75",
+    "0fda327bb525b7e3cc921359914826c306909fbe4e1c9b86b6a15371dc032a6b",
   overlayResultLargeA:
-    "e24344e48ad6f07953ac440152d3a3c761401ad96610a758491a28d4c69edd7d",
+    "4720b957257c04ddc3c7b8f63bb3d3a57e7def445f93ccdb6b2d8d1156d6bfd5",
   overlayResultLargeB:
-    "75e387ea013bf37b2bba52d6cc6dca9271a441f61297d044252b29d59e4178a2",
+    "ec36d8d0446d51b7d114f0e61ec8116077ba64f129775dc4704ab05ff2c3991e",
   overlayResultRainbowA:
-    "5e9347a7a5866d4c14cac520b24ca27a8a995eeb83a7b4248ce71d154a9fa04b",
+    "cb5e6a8070dec434e6a1c4a95b2ee8a1cd50d83058289bd068481ca19060d9ce",
   overlayResultRainbowB:
-    "955b82a31ff2dc6f2c94dba278eaf5257ed3476556cc72c8096463c75e0bb920",
+    "00f17d252ed1172cde3bb173ff182ad2f68a5df9b5dd1762818d3601be69c6d2",
   skyTomMid: "703a04c011b22302ba1409faa410188aa749ddb7cd4df92c3ce55ee0bf3bbe1c",
   skyKick: "9c5140c21cf2b1bdd7b0a858d20b188db3bb780c506a21626ec5e9e11c43e9ae",
   skyCrash: "86f860e36a1b2cb447b7b72b39a1fa91ce745bc4bad6993cd30a01538ab81d24",
@@ -162,7 +163,7 @@ const checksums = {
   superSessionTitle:
     "9d2ebffcc1b4224318f63afe3394ee0ce32a7a8154fd50b800dc0dc0dacacc52",
   confirmation:
-    "6ead773dff4fdaf4257919decd1bebc5b84193aaf6d342355cc1188d2b11674b",
+    "6eb193f320b9b819a1f0a845c1dfc089206604ec74f7c74c2034f0d61e5b26cc",
   wagakkiTitle:
     "4f617bc89b31cb8eddf161df08db5bde01717311573aeb3506fe96f93315185e",
   skyVolley: "4355dee7aa134008d45148e2315a83e6a83beba9154aff5e6ea5e46d1e0229b9",
@@ -202,37 +203,26 @@ const checksums = {
   driveBolt: "fa06ca2fb7a0d87c08bb16f1e693a92c9f93c580e67c618894065aaa12d01bb0",
 };
 
-const wav = [
-  ["rapidStop", 4, 0.26],
-  ["bonusTitle", 5, 0.26],
-  ["moveTitle", 116707 / 44100, 2],
-  ["reelStop", 2, 0.18],
-  ["jackpot", 10, 0.21],
-  ["rise", 4, 0.18],
-  ["stEntry", 7, 0.27],
-  ["buildUp", 4, 0.13],
-  ["hotCut", 5, 0.18],
-  ["mechanism", 10, 0.15],
-  ["jackpotHit", 6, 0.19],
-  ["driveBlackout", 126147 / 44100, 0.29],
-  ["sirenHigh", 7, 0.14],
-  ["overlayIntroAHalf", 2, 0.13],
-  ["overlayIntroAOne", 2, 0.13],
-  ["overlayIntroBHalf", 2, 0.13],
-  ["overlayIntroBOne", 2, 0.13],
-  ["overlayIntroCHalf", 2, 0.13],
-  ["overlayIntroCOne", 2, 0.13],
-  ["overlayIntroDHalf", 2, 0.13],
-  ["overlayIntroDOne", 2, 0.13],
-  ["overlayResultSmallA", 5, 0.13],
-  ["overlayResultSmallB", 5, 0.13],
-  ["overlayResultMediumA", 5, 0.13],
-  ["overlayResultMediumB", 5, 0.13],
-  ["overlayResultLargeA", 5, 0.13],
-  ["overlayResultLargeB", 5, 0.13],
-  ["overlayResultRainbowA", 5, 0.13],
-  ["overlayResultRainbowB", 5, 0.13],
-  ["confirmation", 5, 0.25],
+// Encoded from PCM. Playing them as PCM took 14 MB, most of the program.
+const encoded = [
+  ["freeze", 0.31],
+  ["reveal", 0.27],
+  ["rapidStop", 0.26],
+  ["bonusTitle", 0.26],
+  ["moveTitle", 2],
+  ["jackpot", 0.21],
+  ["rise", 0.18],
+  ["stEntry", 0.27],
+  ["buildUp", 0.13],
+  ["hotCut", 0.18],
+  ["mechanism", 0.15],
+  ["jackpotHit", 0.19],
+  ["driveBlackout", 0.29],
+  ["sirenHigh", 0.14],
+  ["confirmation", 0.25],
+  ...cues
+    .filter((key) => key.startsWith("overlay"))
+    .map((key) => [key, 0.13] as const),
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -253,47 +243,22 @@ function roundTrip(pcm: DataView) {
   }
   return data;
 }
-const bank = await readBank(
-  bytes,
+const bank = await readBanks(
   (data) => Promise.resolve(Buffer.from(data)),
   roundTrip,
 );
 
-await test("組み込んだ117音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ117音のデータ・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
   assert.equal(bank.size, 117);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
-    const start = key !== "reelStop" && wav.some(([id]) => key === id) ? 44 : 0;
-    const hash = createHash("sha256").update(entry.buffer.subarray(start));
+    const hash = createHash("sha256").update(entry.buffer);
     assert.equal(hash.digest("hex"), checksums[key], key);
     assert.equal(entry.level, sampleInputs[key][1] / 100, key);
   }
-});
-
-await test("必殺技タイトルは120ms間隔の4打、90msからフェードし、最後の音は余韻を残す", () => {
-  const { buffer, level } = bank.get("moveTitle")!;
-  assert.equal(level, 2);
-  const pcm = buffer.subarray(44);
-  const lead = Math.floor(44100 * 0.025);
-  const interval = 44100 * 0.12;
-  const fade = 44100 * 0.09;
-  const sample = (frame: number, channel: number) =>
-    pcm.readInt16LE(frame * 4 + channel * 2);
-  assert.ok(pcm.subarray(0, lead * 4).every((v) => v === 0));
-  for (let hit = 0; hit < 3; hit++) {
-    for (let frame = 0; frame < interval; frame++) {
-      const gain = frame < fade ? 1 : (interval - frame) / (interval - fade);
-      for (let channel = 0; channel < 2; channel++) {
-        const source = sample(lead + 3 * interval + frame, channel);
-        const actual = sample(lead + hit * interval + frame, channel);
-        assert.ok(Math.abs(actual - source * gain) <= 1);
-      }
-    }
-  }
-  assert.ok(pcm.subarray((lead + 4 * interval) * 4).some((v) => v !== 0));
 });
 
 await test("購入した演出音を元の割り当てから3〜4dB上げ、自作の音は原音で音量を決め、音割れする3音のほかは一律0.5倍で鳴らす", () => {
@@ -345,150 +310,92 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
   assert.equal(bank.get("driveBolt")!.level, 0.83);
 });
 
-await test("7揃いの実PCMは停止音と専用大当り音が重なっても出力圧縮の開始レベルに達しない", () => {
-  // Decode the bank in memory. Check both channels, with no audio device.
-  const mixed = new Float64Array(6 * 44100 * 2);
-  const played: number[] = [];
-  const cabinet = cabinetPlayer<{ duration: number; pcm: Buffer }, null>(
-    async (receive) => {
-      for (const id of ["reelStop", "jackpotHit"] as const) {
-        const { buffer, level } = bank.get(id)!;
-        const pcm = id === "jackpotHit" ? buffer.subarray(44) : buffer;
-        receive(id, {
-          level,
-          buffer: { duration: pcm.length / (4 * 44100), pcm },
-        });
-      }
-    },
-    (_, { buffer, level }) => {
-      played.push(level);
-      for (let i = 0; i < buffer.pcm.length / 2; i++)
-        mixed[i] += (buffer.pcm.readInt16LE(i * 2) * level) / 32768;
-      return undefined;
-    },
-  );
-  cabinet.playCue("seven", null);
-  assert.deepEqual(played, [0.18, 0.19]);
-  const peak = mixed.reduce((v, sample) => Math.max(v, Math.abs(sample)), 0);
-  // The signal remains below the output knee even before master gain.
-  assert.ok(peak > 0.36 && peak < 0.625, String(peak));
-});
-
-await test("開演サイレンとST突入は同じ長さでも異なる波形で、上乗せ・停止と同時に鳴らせる", () => {
-  const siren = bank.get("sirenHigh")!;
-  const entrance = bank.get("stEntry")!;
-  assert.equal(siren.buffer.byteLength, entrance.buffer.byteLength);
-  assert.notEqual(
-    siren.buffer.readUInt32BE(44),
-    entrance.buffer.readUInt32BE(44),
-  );
-  const first = Math.max(
-    ...[44, 46].map((p) => Math.abs(siren.buffer.readInt16LE(p))),
-  );
-  assert.ok(first >= 32768 / 4, "サイレンは1フレーム目から鳴る");
-  // Worst case: the three PCM peaks coincide, before master attenuation.
+await test("開演サイレンは上乗せ・停止と同時に鳴っても出力圧縮の開始レベルに達しない", () => {
+  // Worst case: the three peaks coincide, before master attenuation.
   for (const accent of ["buildUp", "hotCut"] as const) {
-    const bound =
-      siren.level + bank.get("reelStop")!.level + bank.get(accent)!.level;
+    const bound = (["sirenHigh", "reelStop", accent] as const)
+      .map((key) => bank.get(key)!.level)
+      .reduce((sum, level) => sum + level);
     assert.ok(bound < 0.625, accent);
   }
 });
 
-await test("専用ゲインをかけたST突入音は曲の頭出し時に小さな余韻だけ残る", () => {
-  const { buffer, level } = bank.get("stEntry")!;
-  const rms = (ms: number) => {
-    const first = 44 + 4 * Math.round((ms * 44100) / 1000);
-    const samples = 2 * 2205; // Both channels over 50 ms.
-    let power = 0;
-    for (let i = 0; i < samples; i++)
-      power += ((buffer.readInt16LE(first + i * 2) * level) / 32768) ** 2;
-    return 10 * Math.log10(power / samples);
-  };
-  const tail = rms(stMusicDelay);
-  assert.ok(tail > -42.1 && tail < -41.9, String(tail));
-  assert.ok(rms(stMusicDelay - 1000) > tail + 12);
-  assert.ok(rms(stMusicDelay + 300) < tail - 5);
+await test("停止音だけを PCM で持ち、長い音は制作情報を除いた圧縮音源で個別音量を守る", () => {
+  assert.equal(bank.get("reelStop")!.buffer.length, 2 * 44100 * 4);
+  for (const key of cues)
+    if (key !== "reelStop")
+      assert.notEqual(bank.get(key)!.buffer.toString("latin1", 0, 4), "RIFF");
+  assert.equal(encoded.length, 31);
+  for (const [key, level] of encoded) {
+    const entry = bank.get(key)!;
+    assert.equal(entry.level, level);
+    // The recording begins with its first frame, without a tag of the maker.
+    assert.equal(entry.buffer.readUInt16BE(0), 0xfffb, key);
+    // More would let WebKit cut the beginning off.
+    assert.ok(tailPadding(entry.buffer) <= 1152, key);
+  }
 });
 
-await test("購入した PCM 音源は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
-  for (const [key, seconds, level] of wav) {
-    const entry = bank.get(key)!;
-    const buffer = entry.buffer;
-    const length = seconds * 44100 * 4;
-    assert.equal(entry.level, level);
-    if (key === "reelStop") {
-      assert.equal(buffer.length, length);
-      continue;
-    }
-    assert.equal(buffer.length, length + 44);
-    assert.equal(buffer.toString("ascii", 0, 4), "RIFF");
-    assert.equal(buffer.readUInt32LE(4), buffer.length - 8);
-    assert.equal(buffer.toString("ascii", 8, 16), "WAVEfmt ");
-    assert.equal(buffer.readUInt32LE(16), 16);
-    assert.equal(buffer.readUInt16LE(20), 1);
-    assert.equal(buffer.readUInt16LE(22), 2);
-    assert.equal(buffer.readUInt32LE(24), 44100);
-    assert.equal(buffer.readUInt16LE(34), 16);
-    assert.equal(buffer.toString("ascii", 36, 40), "data");
-    assert.equal(buffer.readUInt32LE(40), length);
-  }
+await test("最初の操作で鳴る音は本体に埋め込み、残りの音は別のパックに一度だけ入れる", async () => {
+  const names = async (packed: Buffer) =>
+    [
+      ...(await readBank(
+        plain(packed),
+        () => Promise.resolve(0),
+        () => 0,
+      )),
+    ].map(([key]) => key);
+  const first = await names(basic);
+  const rest = await names(others);
+  assert.deepEqual(first.toSorted(), basicCues.toSorted());
+  assert.deepEqual([...first, ...rest].toSorted(), cues.toSorted());
+  // It is part of the program, which has to arrive before the first game.
+  assert.ok(basic.length < 300_000, String(basic.length));
 });
 
 await test("プログラムに埋め込んだ base64 からも、ファイルと同じ音を読み取る", async () => {
   const embedded = await readBank(
-    packed.toString("base64"),
+    basic.toString("base64"),
     (data) => Promise.resolve(Buffer.from(data)),
     roundTrip,
   );
-  assert.deepEqual(embedded, bank);
+  assert.equal(embedded.size, basicCues.length);
+  for (const [key, sample] of embedded)
+    assert.deepEqual(sample, bank.get(key), key);
 });
 
 await test("一部の音源を再生できなくても他の効果音は使える", async () => {
+  const flac = 0x664c6143;
   const supported = await readBank(
-    bytes,
+    plain(others),
     (data) => {
-      if (new DataView(data).getUint32(0) !== 0x52494646)
-        throw new Error("MP3 unsupported");
+      if (new DataView(data).getUint32(0) === flac)
+        throw new Error("FLAC unsupported");
       return Promise.resolve(data.byteLength);
     },
-    (pcm) => pcm.byteLength,
+    () => assert.fail("no strike"),
   );
+  const lost = banks["cabinet.sfx"].filter((key) => !supported.has(key));
   assert.deepEqual(
-    [...supported.keys()],
-    [
-      "reelStop",
-      "freeze",
-      "reveal",
-      "jackpot",
-      "stEntry",
-      "rise",
-      ...stageCues.filter((key) => key !== "normalCut"),
-      "sirenHigh",
-      ...cues.slice(
-        cues.indexOf("overlayIntroAHalf"),
-        cues.indexOf("driveBlackout") + 1,
-      ),
-      "moveTitle",
-      "rapidStop",
-      "bonusTitle",
-      "confirmation",
-    ],
+    lost,
+    cues.filter((key) => bank.get(key)!.buffer.readUInt32BE(0) === flac),
   );
+  assert(lost.length > 0 && supported.size > 90);
 });
 
 await test("後続ヘッダーの欠落でデコード済みの効果音を失わない", async () => {
-  const head = prefixSize + packed.readUInt32BE(5);
-  const data = inflateSync(packed.subarray(head));
+  const head = prefixSize + others.readUInt32BE(5);
+  const data = inflateSync(others.subarray(head));
   const partial = Buffer.concat([
-    packed.subarray(0, head),
+    others.subarray(0, head),
     deflateSync(data.subarray(0, data.readUInt32BE(1) + 7)),
   ]);
   const first = await readBank(
-    Uint8Array.from(partial).buffer,
+    plain(partial),
     (clip) => Promise.resolve(clip.byteLength),
     (pcm) => pcm.byteLength,
   );
-  assert.deepEqual([...first.keys()], ["reelStop", "freeze"]);
+  assert.deepEqual([...first.keys()], ["freeze"]);
 });
 
 await test("開発サーバーでは原本を非公開にし、Vite 標準の保護も残す", async () => {
@@ -571,7 +478,7 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
   assert.equal(attackOffset("session", audio), 0);
 });
 
-await test("入賞・練習・自作の音はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
+await test("入賞・練習・自作・圧縮した音はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
     [0.5, 0.5, 0.5, 0.5, 0.5],
@@ -591,6 +498,9 @@ await test("入賞・練習・自作の音はモノラルの弱い立ち上が�
       ...rewardCues,
       ...momentCues,
       ...zoneCues,
+      ...encoded
+        .map(([id]) => id)
+        .filter((id) => !["freeze", "driveBlackout", "moveTitle"].includes(id)),
       "bet",
       "finaleAward",
       "sessionTitle",
@@ -602,18 +512,16 @@ await test("入賞・練習・自作の音はモノラルの弱い立ち上が�
       attackOffset("session", audio),
       (first + 90) / sampleRate - 0.001,
     );
+    // These open with a silence of their own, or have none to skip.
     for (const key of [
       "freeze",
-      "reveal",
+      "driveBlackout",
+      "moveTitle",
       "reelStop",
-      "stEntry",
-      "rise",
       "dialogue",
       "power",
       "result",
-      "jackpot",
-      ...stageCues,
-      "sirenHigh",
+      "normalCut",
     ] as const)
       assert.equal(attackOffset(key, audio), undefined);
     data.fill(0);
@@ -628,7 +536,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他の音�
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
-    bytes,
+    plain(basic),
     async (file) => {
       calls++;
       return Promise.resolve(file.byteLength);
@@ -639,22 +547,18 @@ await test("初回入力の前に停止音を同期で引き渡し、他の音�
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, cues.length - 1);
-  assert.deepEqual(observed, [
-    "reelStop",
-    ...cues.filter((key) => key !== "reelStop"),
-  ]);
+  assert.equal(calls, basicCues.length - 1);
+  assert.deepEqual(observed.toSorted(), basicCues.toSorted());
 });
 
 await test("同期停止音の形式・長さ・音量が不正なバンクは音声を引き渡さない", async () => {
   for (const [offset, value] of [
     [0, 0],
-    [5, 0],
     [5, 3],
     [5, 88201 * 4],
     [4, 0xff000000],
   ]) {
-    const copy = bytes.slice(0);
+    const copy = plain(basic);
     new DataView(copy).setUint32(offset, value);
     await assert.rejects(
       readBank(
@@ -668,9 +572,19 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
 });
 
 await test("全音源を再パックしても先行停止音と後続の効果音の並びと波形を保つ", async () => {
-  const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
+  const header = Buffer.alloc(44);
+  header.write("RIFF");
   header.writeUInt32LE(pcm.length + 36, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(2, 22);
+  header.writeUInt32LE(44100, 24);
+  header.writeUInt32LE(44100 * 4, 28);
+  header.writeUInt16LE(4, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
   header.writeUInt32LE(pcm.length, 40);
   const files = new Map(
     cues.map((cue) => [
@@ -678,13 +592,17 @@ await test("全音源を再パックしても先行停止音と後続の効果�
       cue === "reelStop" ? Buffer.concat([header, pcm]) : bank.get(cue)!.buffer,
     ]),
   );
-  const rebuilt = packSamples((name) => files.get(name)!);
-  const fresh = await readBank(
-    Uint8Array.from(rebuilt).buffer,
-    (clip) => Promise.resolve(Buffer.from(clip)),
-    roundTrip,
-  );
-  assert.deepEqual(fresh, bank);
+  for (const [file, keys] of Object.entries(banks)) {
+    const rebuilt = packSamples((name) => files.get(name)!, keys);
+    const fresh = await readBank(
+      plain(rebuilt),
+      (clip) => Promise.resolve(Buffer.from(clip)),
+      roundTrip,
+    );
+    assert.equal(fresh.size, keys.length, file);
+    for (const [key, sample] of fresh)
+      assert.deepEqual(sample, bank.get(key), key);
+  }
 });
 
 await test("先頭の非同期デコードを待たず、末尾の効果音まで順に読み取る", async () => {
@@ -694,35 +612,20 @@ await test("先頭の非同期デコードを待たず、末尾の効果音ま�
   });
   const order: string[] = [];
   let count = 0;
+  const last = banks["cabinet.sfx"].at(-1);
   const task = readBank(
-    bytes,
+    plain(others),
     (input) => (++count === 1 ? slow : Promise.resolve(input.byteLength)),
     (pcm) => pcm.byteLength,
     (key) => {
       order.push(key);
-      if (key === cues.at(-1)) finish(1);
+      if (key === last) finish(1);
     },
   );
   const result = await task;
   assert.deepEqual(order, [
-    "reelStop",
-    ...cues.filter((key) => key !== "reelStop" && key !== "freeze"),
+    ...banks["cabinet.sfx"].filter((key) => key !== "freeze"),
     "freeze",
   ]);
-  assert.equal(result.size, cues.length);
-  assert.equal(order.at(-1), "freeze");
-});
-
-await test("PSV08の全6音が1ms以内に鳴り始め、打音やカットインを遅らせない", () => {
-  for (const name of [...stageCues, "sirenHigh"] as const) {
-    const clip = bank.get(name)!.buffer.subarray(44);
-    let frame = 0;
-    while (
-      frame < 44 &&
-      Math.abs(clip.readInt16LE(frame * 4)) < 164 &&
-      Math.abs(clip.readInt16LE(frame * 4 + 2)) < 164
-    )
-      frame++;
-    assert.ok(frame < 44, name);
-  }
+  assert.equal(result.size, order.length);
 });

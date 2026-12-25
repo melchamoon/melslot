@@ -1,19 +1,21 @@
 // 効果音パックの一部の音だけを差し替える。ほかの音の原本がなくても作れる。
-// 使い方: node tools/reference/sound/replace-sample.ts <出力.sfx> <素材名>=<ファイル>...
+// 使い方: node tools/reference/sound/replace-sample.ts <出力先> <素材名>=<ファイル>...
 // 素材名と再生音量は tools/sound-inputs.ts のものを使う。
 import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { packSamples } from "../../pack-samples.ts";
+import { readBanks } from "../../read-banks.ts";
 import { sampleInputs } from "../../sound-inputs.ts";
 import {
+  banks,
   cues,
-  readBank,
   strikeFrameBytes,
   strikePcm,
 } from "../../../src/sample-bank.ts";
 
 const [output, ...pairs] = process.argv.slice(2);
 if (!output || !pairs.length)
-  throw Error("使い方: replace-sample.ts <出力.sfx> <素材名>=<ファイル>...");
+  throw Error("使い方: replace-sample.ts <出力先> <素材名>=<ファイル>...");
 const swaps = new Map(
   pairs.map((pair) => {
     const at = pair.indexOf("=");
@@ -24,17 +26,9 @@ const keys = new Map(cues.map((key) => [sampleInputs[key][0], key]));
 for (const name of swaps.keys())
   if (!keys.has(name)) throw Error("sound-inputs.ts にない素材名です: " + name);
 
-const open = (pack: Buffer) =>
-  readBank<Buffer>(
-    Uint8Array.from(pack).buffer,
-    (clip) => Promise.resolve(Buffer.from(clip)),
-    (pcm) => Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength),
-  );
-
 // パックの停止音は末尾の無音を省いた PCM なので、元の長さの WAV に戻す。
 function strikeWave(strike: Buffer) {
-  const seconds = sampleInputs.reelStop[2] ?? strikePcm.seconds;
-  const size = seconds * strikePcm.rate * strikeFrameBytes;
+  const size = strikePcm.seconds * strikePcm.rate * strikeFrameBytes;
   const wav = Buffer.alloc(44 + size);
   wav.write("RIFF", 0);
   wav.writeUInt32LE(36 + size, 4);
@@ -52,21 +46,23 @@ function strikeWave(strike: Buffer) {
   return wav;
 }
 
-const before = await open(readFileSync("assets/cabinet.sfx"));
-const next = packSamples((name) => {
+const before = await readBanks<Buffer>(
+  (clip) => Promise.resolve(Buffer.from(clip)),
+  (pcm) => Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength),
+);
+const read = (name: string) => {
   const swap = swaps.get(name);
   if (swap) return swap;
   const key = keys.get(name);
   const sample = key && before.get(key);
   if (!sample) throw Error("今のパックにない音です: " + name);
   return key === "reelStop" ? strikeWave(sample.buffer) : sample.buffer;
-});
-const after = await open(next);
+};
 for (const key of cues) {
   const old = before.get(key);
-  const now = after.get(key);
-  if (!now) throw Error("読み戻せない音です: " + key);
-  if (old?.level === now.level && old.buffer.equals(now.buffer)) continue;
-  console.log("変更:", key, old?.level, "→", now.level);
+  const [name, percent] = sampleInputs[key];
+  if (swaps.has(name) || old?.level !== percent / 100)
+    console.log("変更:", key, old?.level, "→", percent / 100);
 }
-writeFileSync(output, next);
+for (const [file, group] of Object.entries(banks))
+  writeFileSync(join(output, file), packSamples(read, group));

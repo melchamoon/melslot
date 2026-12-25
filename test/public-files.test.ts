@@ -45,29 +45,30 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
   );
   put("demo.css", "body{color:red}");
   put("demo.js", "console.log(SLOT_LOCAL_DEBUG)");
-  const songs = [
+  const packs = [
     ["bonus.encore", "assets/bonus-abcdefgh.encore"],
     ["bonus-single.encore", "assets/bonus-single-uwxtzasp.encore"],
     ["bonus-blue.encore", "assets/bonus-blue-hjdgtypp.encore"],
     ["dual-drive.encore", "assets/dual-drive-abefijtu.encore"],
     ["bonus-prologue.encore", "assets/prologue-song-ghbtdjhq.encore"],
+    ["cabinet.sfx", "assets/cabinet-qwmvkzxy.sfx"],
   ] as const;
   const keep = [
     ".well-known/config.json",
     ".DS_Store.txt",
     "assets/hero._2.png",
     "assets/song.score",
-    ...songs.map(([, path]) => path),
+    ...packs.map(([, path]) => path),
     ...trackNames.map((track) => "audio/" + track + ".mp3"),
     "icon-192.png",
     "fonts/OFL.txt",
     "licenses/noble-ciphers.txt",
   ];
   for (const path of keep) put("public/" + path);
-  for (const [key, path] of songs) put("assets/" + key, "public/" + path);
+  for (const [key, path] of packs) put("assets/" + key, "public/" + path);
   await compile("production", "dist");
   const clean = pack();
-  for (const [key, path] of songs) {
+  for (const [key, path] of packs) {
     assert.ok(clean[0].includes(JSON.stringify(path)), path);
     const encoded = Buffer.from("public/" + path).toString("base64");
     const source = JSON.stringify(["application/octet-stream", encoded]);

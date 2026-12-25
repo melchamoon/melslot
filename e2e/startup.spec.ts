@@ -1,8 +1,10 @@
 import { addSaveInitScript } from "./save-script.ts";
 import { initial } from "../src/engine/game.ts";
 import { key } from "../src/storage.ts";
+import type { Page } from "@playwright/test";
 import { openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 for (const hasSave of [false, true]) {
   test(`起動中は Loading を表示し、準備後に遊技画面を表示する（保存データ${hasSave ? "あり" : "なし"}）`, async ({
@@ -190,4 +192,99 @@ test("デバッグから起動画面を3秒と20秒で表示してゲージを�
   await gone();
   await page.keyboard.press("Space");
   await expect(cabinet.locator(".spinning")).toHaveCount(3);
+});
+
+// Holds back files until the test lets them go.
+async function hold(page: Page, files: RegExp) {
+  let release!: () => void;
+  const pending = new Promise<void>((done) => {
+    release = done;
+  });
+  const requests: string[] = [];
+  await page.route(files, async (route) => {
+    requests.push(route.request().url());
+    await pending;
+    await route.continue();
+  });
+  return { release, requests };
+}
+
+test("最初の画面の絵がそろうまで Loading を続け、欠けた筐体や暗い液晶を見せない", async ({
+  page,
+}) => {
+  const picture = await hold(page, /\/assets\/housing-frame\.webp/);
+  await page.goto("/", { waitUntil: "commit" });
+  await expect.poll(() => picture.requests.length).toBeGreaterThan(0);
+  await page.waitForFunction(
+    () => !!document.querySelector("main")?.dataset.zone,
+  );
+  await expect(page.locator("#startupLoading")).toBeVisible();
+  await expect(page.locator("#cabinet")).toBeHidden();
+  picture.release();
+  await page.locator("#startupLoading").waitFor({ state: "detached" });
+  await expect(page.locator("#cabinet")).toBeVisible();
+});
+
+test("効果音のパックが届く前から基本の音で遊べ、残りの割合を示して終わると消す", async ({
+  page,
+}) => {
+  await observeTakes(page);
+  const effects = await hold(page, /\.sfx(?:[?#]|$)/);
+  const zones: string[] = [];
+  page.on("request", (request) => {
+    if (/\.score(?:[?#]|$)/.test(request.url())) zones.push(request.url());
+  });
+  await page.goto("/");
+  await expect.poll(() => effects.requests.length).toBe(1);
+  await page.locator("#lowerPanel").click();
+  for (const stop of "123") await page.keyboard.press(stop);
+  await expect
+    .poll(async () => (await playLog(page)).map((take) => take.key))
+    .toEqual(expect.arrayContaining(["reelStop"]));
+
+  const meter = page.getByRole("progressbar", { name: "音をロード中" });
+  await expect(meter).toHaveText(/^音をロード中 \d+%$/);
+  // It lies between the counters and the glass, on top of neither.
+  const box = (await meter.boundingBox())!;
+  const glass = (await page.locator(".lcd").boundingBox())!;
+  const counters = (await page.locator("#games").boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(glass.y + 0.5);
+  expect(box.y).toBeGreaterThanOrEqual(counters.y + counters.height);
+  // The songs of the zones wait for their turn on the line.
+  expect(zones).toEqual([]);
+
+  // Without sound there is nothing to wait for.
+  await page.locator("#sound").click();
+  await expect(meter).toHaveCount(0);
+  await page.locator("#sound").click();
+  await expect(meter).toHaveCount(1);
+  effects.release();
+  await expect(meter).toHaveCount(0);
+  await readyTakes(page);
+  expect(effects.requests).toHaveLength(1);
+  await expect.poll(() => zones.length).toBe(1);
+});
+
+test("効果音のパックを取得できなくても遊技を続け、通信が戻ると取り直す", async ({
+  page,
+}) => {
+  await observeTakes(page);
+  let online = false;
+  let requests = 0;
+  await page.route(/\.sfx(?:[?#]|$)/, async (route) => {
+    requests++;
+    if (online) await route.continue();
+    else await route.abort();
+  });
+  await page.goto("/");
+  await expect.poll(() => requests).toBe(1);
+  await page.locator("#lowerPanel").click();
+  for (const stop of "123") await page.keyboard.press(stop);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect(requests).toBe(1);
+  await expect(page.locator("#soundMeter")).toHaveCount(0);
+  online = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await readyTakes(page);
+  expect(requests).toBe(2);
 });

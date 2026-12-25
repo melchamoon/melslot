@@ -48,6 +48,7 @@ async function checkRequirements() {
     }
   }
   for (const path of [
+    "assets/basic.sfx",
     "assets/cabinet.sfx",
     "assets/stage.score",
     ...Object.values(bonusTracks).map(({ archive }) => "assets/" + archive),

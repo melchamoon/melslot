@@ -6,6 +6,7 @@ import {
   stageCues,
 } from "./sample-bank.ts";
 import type { Bank, Cue, Receiver, Sample, GainSound } from "./sample-bank.ts";
+import { effects } from "./sound-files.ts";
 
 const gainSounds = cues.filter(
   (key) =>
@@ -261,8 +262,10 @@ const trigger: Start<AudioBuffer, GainNode> = (
   };
 };
 
-const load =
-  typeof document === "undefined" ? () => Promise.resolve() : prepareBank;
+const load = (receive: Receiver) =>
+  typeof document === "undefined"
+    ? Promise.resolve()
+    : prepareBank(receive, effects);
 export const {
   sampleOf,
   playCue,

@@ -23,7 +23,6 @@ import {
   loopBuffer,
   loopGain,
   musicBuffer,
-  prepareMusic,
   prepareFanfare,
   bonusSong,
   musicPlan,
@@ -31,6 +30,7 @@ import {
   speechLift,
 } from "./zone-music.ts";
 import { isPart, loopStart, skyPickup } from "./zone-score.ts";
+import { loadSounds } from "./sound-queue.ts";
 import type { GameState } from "./engine/types.ts";
 import { stOpening } from "./st-music.ts";
 import { displayedScene } from "./scene-view.ts";
@@ -249,8 +249,16 @@ export function noticeShown(s: GameState) {
   announcing = null;
   syncSound(soundEnabled, s);
 }
+/** Fetches the sounds that the page still lacks, first those of this scene. */
+export function loadGameSounds(on: boolean, s: GameState) {
+  const { mode } = musicPlan(s);
+  loadSounds(
+    on ? { mode, music: !!levels.music, effects: !!levels.fx } : undefined,
+  );
+}
 export function syncSound(on: boolean, s: GameState) {
   soundEnabled = on;
+  loadGameSounds(on, s);
   if (awaitingArt !== s.spin) awaitingArt = null;
   if (!on || !levels.fx || document.hidden) {
     silenceSamples();
@@ -345,10 +353,7 @@ function syncGameMusic(
   // The song of the bonus itself follows STAR MINE on a lever.
   if (mode === "starMine") void bonusSong("blueBonus").catch(() => {});
   else if (mode === "judgeIntro") prepareFanfare(s);
-  else if (!isBonusMusic(mode)) {
-    clearBonusTrack();
-    prepareMusic();
-  }
+  else if (!isBonusMusic(mode)) clearBonusTrack();
   if (mode === "live" || mode === "encore")
     musicBuffer(ctx, "stChance").catch(() => {});
   // Fetch the room's loop during the calls, before either answer is known.

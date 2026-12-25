@@ -80,6 +80,7 @@ test.beforeEach(async ({ page }) => {
     Math.random = () => 0.98;
   });
   await page.goto("/");
+  await readyChimes(page);
 });
 
 test("吹き出しが現れた時と話者の交代で各1回。メニュー、同じセリフ、再読込では鳴らない", async ({

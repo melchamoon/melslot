@@ -75,7 +75,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 
 ## 効果音 137 点
 
-`assets/source/se/` のうち 117 点を `assets/cabinet.sfx` の 117 音に収めます。
+`assets/source/se/` のうち 117 点を、`assets/basic.sfx` の 6 音と `assets/cabinet.sfx` の 111 音に分けて収めます。
+PSV01・PSV08・PSV09・HSS02・freeze01・sakibare の 30 点と `move-title.mp3` は、WAV を [MP3 に圧縮](/docs/balance.md#遊技中の効果音)したものです。
+WAV のまま収めるのは、押した瞬間に鳴らす `reel-stop.wav` だけです。
 旧確定音と未採用の 20 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
@@ -88,24 +90,24 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `blackout.wav`     | `PSV01_002_ブラックアウト.wav`    | 未採用（保管）                                     |
 | `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管）                                     |
 | `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管）                                     |
-| `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | ST の初回必殺技と復活技の開始                      |
-| `confirmation.wav` | `PSV01_006_確定音.wav`            | SKY BONUS と DUAL DRIVE の上乗せの合計枚数         |
-| `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | ST 必殺技の第3停止、STAR MINE と DUAL DRIVE の開始 |
+| `rapid-stop.mp3`   | `PSV01_005_停止音_連打系.wav`     | ST の初回必殺技と復活技の開始                      |
+| `confirmation.mp3` | `PSV01_006_確定音.wav`            | SKY BONUS と DUAL DRIVE の上乗せの合計枚数         |
+| `bonus-title.mp3`  | `PSV01_007_ボーナスタイトル.wav`  | ST 必殺技の第3停止、STAR MINE と DUAL DRIVE の開始 |
 | `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管）                                     |
 
 ### PSV08
 
 | 現在のファイル名  | 元のファイル名                    | 用途                         |
 | ----------------- | --------------------------------- | ---------------------------- |
-| `build-up.wav`    | `PSV08_001_上昇音.wav`            | 使用場面なし（パックに収録） |
+| `build-up.mp3`    | `PSV08_001_上昇音.wav`            | 使用場面なし（パックに収録） |
 | `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）               |
 | `hot-impact.wav`  | `PSV08_003_激熱インパクト.wav`    | 未採用（保管）               |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カット                |
+| `hot-cut.mp3`     | `PSV08_004_激熱カットイン.wav`    | ST の赤カット                |
 | `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）               |
-| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始              |
+| `siren-high.mp3`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始              |
 | `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）               |
-| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転                   |
-| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い、当選の見出し         |
+| `mechanism.mp3`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転                   |
+| `jackpot-hit.mp3` | `PSV08_009_大当り音.wav`          | 7 揃い、当選の見出し         |
 
 ### 従来の効果音
 
@@ -116,13 +118,13 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `reel-stop.wav`           | `PSV09_003_停止音.wav`       | リール停止           |
 | `replay-chime.wav`        | `PSV09_004_リプレイ.wav`     | 未採用（保管）       |
 | `bell-chime.wav`          | `PSV09_005_ベル.wav`         | 未採用（保管）       |
-| `jackpot.wav`             | `PSV09_006_大当り.wav`       | ボーナス確定         |
+| `jackpot.mp3`             | `PSV09_006_大当り.wav`       | ボーナス確定         |
 | `chance-notice.wav`       | `PSV09_007_チャンス.wav`     | 未採用（保管）       |
-| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav`     | セッション柄揃い     |
-| `st-entry.wav`            | `PSV09_009_ST.wav`           | 各 ST の開始         |
-| `drive-blackout.wav`      | `freeze01_2.wav`             | DUAL DRIVE 暗転      |
-| `reel-lock.wav`           | `freeze01_1.wav`             | リールロック         |
-| `reel-reverse.wav`        | `sakibare_01.wav`            | 逆回転の開始         |
+| `symbol-upgrade.mp3`      | `PSV09_008_図柄昇格.wav`     | セッション柄揃い     |
+| `st-entry.mp3`            | `PSV09_009_ST.wav`           | 各 ST の開始         |
+| `drive-blackout.mp3`      | `freeze01_2.wav`             | DUAL DRIVE 暗転      |
+| `reel-lock.mp3`           | `freeze01_1.wav`             | リールロック         |
+| `reel-reverse.mp3`        | `sakibare_01.wav`            | 逆回転の開始         |
 | `dialogue.mp3`            | `get.mp3`                    | セリフの表示         |
 | `bonus-result.mp3`        | `j_22.mp3`                   | ボーナス終了         |
 | `session-accent.mp3`      | `power_up2.mp3`              | 弱セッション目の入賞 |
@@ -130,15 +132,15 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `practice-red.mp3`        | `hanatsu (1).mp3`            | 未採用（保管）       |
 | `bonus-notice-unused.mp3` | `j_24.mp3`                   | 旧確定音（保管）     |
 
-`symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
-LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
-どの 7 も揃った瞬間に逆回転音を消し、停止音と `jackpot-hit.wav` を一度だけ鳴らします。
-ボーナス確定のセッション柄揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
+`symbol-upgrade.mp3` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
+LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.mp3`、青7では `mechanism.mp3` を使います。
+どの 7 も揃った瞬間に逆回転音を消し、停止音と `jackpot-hit.mp3` を一度だけ鳴らします。
+ボーナス確定のセッション柄揃いには `jackpot.mp3` の高音を合わせるので、図柄昇格音を重ねません。
 `session-accent.mp3` は弱セッション目の入賞に使います。
-第1停止でカットインが出たときは、通常は `cut-in-normal.mp3`、赤は `hot-cut.wav`、復活技の虹は `rainbow-cut.mp3` を鳴らします。
+第1停止でカットインが出たときは、通常は `cut-in-normal.mp3`、赤は `hot-cut.mp3`、復活技の虹は `rainbow-cut.mp3` を鳴らします。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。
 
-DUAL DRIVE の暗転開始時に `drive-blackout.wav`、見出しが始まるときに `siren-high.wav` を一度ずつ鳴らします。
+DUAL DRIVE の暗転開始時に `drive-blackout.mp3`、見出しが始まるときに `siren-high.mp3` を一度ずつ鳴らします。
 サイレンは停止音や上乗せ音と重ねて再生します。
 
 DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-drive.md#音と数字をそろえる仕組み)がこのパックの打音と結果音を組み合わせて鳴らします。
@@ -151,9 +153,9 @@ DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-d
 | `stage-scratch.mp3`  | `dj-scratch1.mp3`       | 日常ステージのページめくり（効果音ラボ「DJのスクラッチ1」）      |
 | `revival-title.mp3`  | `sceneswitch1.mp3`      | ST の復活の「今のはノーカン！」（効果音ラボ「シーン切り替え1」） |
 | `episode-hit.mp3`    | `don-1.mp3`             | ST 必殺ライブチャレンジの3段表示（Killy／効果音ラボ、試聴版）    |
-| `move-title.wav`     | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
+| `move-title.mp3`     | `metal-title-one.mp3`   | ST 必殺技タイトル                                                |
 
-[演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
+[演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzの WAV を、MP3 に圧縮したものです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
 
 ### Freesound
 
@@ -171,22 +173,22 @@ DUAL DRIVE と DUAL BONUS の上乗せでは、[上乗せの演出](/docs/dual-d
 
 | 現在のファイル名               | 元のファイル名                    | 区分               |
 | ------------------------------ | --------------------------------- | ------------------ |
-| `overlay-intro-a-half.wav`     | `HSS02_001_上乗せ_導入A_0.5s.wav` | 導入 A（0.5 秒版） |
-| `overlay-intro-a-one.wav`      | `HSS02_002_上乗せ_導入A_1.0s.wav` | 導入 A（1.0 秒版） |
-| `overlay-intro-b-half.wav`     | `HSS02_003_上乗せ_導入B_0.5s.wav` | 導入 B（0.5 秒版） |
-| `overlay-intro-b-one.wav`      | `HSS02_004_上乗せ_導入B_1.0s.wav` | 導入 B（1.0 秒版） |
-| `overlay-intro-c-half.wav`     | `HSS02_005_上乗せ_導入C_0.5s.wav` | 導入 C（0.5 秒版） |
-| `overlay-intro-c-one.wav`      | `HSS02_006_上乗せ_導入C_1.0s.wav` | 導入 C（1.0 秒版） |
-| `overlay-intro-d-half.wav`     | `HSS02_007_上乗せ_導入D_0.5s.wav` | 導入 D（0.5 秒版） |
-| `overlay-intro-d-one.wav`      | `HSS02_008_上乗せ_導入D_1.0s.wav` | 導入 D（1.0 秒版） |
-| `overlay-result-small-a.wav`   | `HSS02_011_上乗せ_結果_小_A.wav`  | 結果 小 A          |
-| `overlay-result-small-b.wav`   | `HSS02_012_上乗せ_結果_小_B.wav`  | 結果 小 B          |
-| `overlay-result-medium-a.wav`  | `HSS02_013_上乗せ_結果_中_A.wav`  | 結果 中 A          |
-| `overlay-result-medium-b.wav`  | `HSS02_014_上乗せ_結果_中_B.wav`  | 結果 中 B          |
-| `overlay-result-large-a.wav`   | `HSS02_015_上乗せ_結果_大_A.wav`  | 結果 大 A          |
-| `overlay-result-large-b.wav`   | `HSS02_016_上乗せ_結果_大_B.wav`  | 結果 大 B          |
-| `overlay-result-rainbow-a.wav` | `HSS02_017_上乗せ_結果_虹_A.wav`  | 結果 虹 A          |
-| `overlay-result-rainbow-b.wav` | `HSS02_018_上乗せ_結果_虹_B.wav`  | 結果 虹 B          |
+| `overlay-intro-a-half.mp3`     | `HSS02_001_上乗せ_導入A_0.5s.wav` | 導入 A（0.5 秒版） |
+| `overlay-intro-a-one.mp3`      | `HSS02_002_上乗せ_導入A_1.0s.wav` | 導入 A（1.0 秒版） |
+| `overlay-intro-b-half.mp3`     | `HSS02_003_上乗せ_導入B_0.5s.wav` | 導入 B（0.5 秒版） |
+| `overlay-intro-b-one.mp3`      | `HSS02_004_上乗せ_導入B_1.0s.wav` | 導入 B（1.0 秒版） |
+| `overlay-intro-c-half.mp3`     | `HSS02_005_上乗せ_導入C_0.5s.wav` | 導入 C（0.5 秒版） |
+| `overlay-intro-c-one.mp3`      | `HSS02_006_上乗せ_導入C_1.0s.wav` | 導入 C（1.0 秒版） |
+| `overlay-intro-d-half.mp3`     | `HSS02_007_上乗せ_導入D_0.5s.wav` | 導入 D（0.5 秒版） |
+| `overlay-intro-d-one.mp3`      | `HSS02_008_上乗せ_導入D_1.0s.wav` | 導入 D（1.0 秒版） |
+| `overlay-result-small-a.mp3`   | `HSS02_011_上乗せ_結果_小_A.wav`  | 結果 小 A          |
+| `overlay-result-small-b.mp3`   | `HSS02_012_上乗せ_結果_小_B.wav`  | 結果 小 B          |
+| `overlay-result-medium-a.mp3`  | `HSS02_013_上乗せ_結果_中_A.wav`  | 結果 中 A          |
+| `overlay-result-medium-b.mp3`  | `HSS02_014_上乗せ_結果_中_B.wav`  | 結果 中 B          |
+| `overlay-result-large-a.mp3`   | `HSS02_015_上乗せ_結果_大_A.wav`  | 結果 大 A          |
+| `overlay-result-large-b.mp3`   | `HSS02_016_上乗せ_結果_大_B.wav`  | 結果 大 B          |
+| `overlay-result-rainbow-a.mp3` | `HSS02_017_上乗せ_結果_虹_A.wav`  | 結果 虹 A          |
+| `overlay-result-rainbow-b.mp3` | `HSS02_018_上乗せ_結果_虹_B.wav`  | 結果 虹 B          |
 
 ### STAR MINE の打音
 

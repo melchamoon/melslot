@@ -177,9 +177,13 @@ header button svg {
   width: calc(var(--lcd-width) * 1cqw);
   aspect-ratio: 16/9;
   container-type: inline-size;
-  background: center/cover url(/assets/daily-school.jpg);
+  background: center/cover;
   border-radius: 0.7cqw;
   overflow: hidden;
+}
+/* Before the game knows its scene, this picture may be one that nobody sees. */
+:where(main[data-zone]) .lcd {
+  background-image: url(/assets/daily-school.jpg);
 }
 .lcd:after {
   content: "";

@@ -9,7 +9,7 @@ disable-model-invocation: true
 ## 1. 探す音を決める
 
 - ユーザーの指定した演出と発音のタイミングを確認する。例えばナビの出現と、ナビに従ってリールを停止する操作では必要な音が異なる。現行の使用場面は `tools/audio-report-scenes.ts`、`tools/sound-inputs.ts`、`docs/balance.md` と実装で確認できる。
-- 基準音が指定されていれば、手元のファイルを確認する。既存SEは `assets/source/README.md` の対応表で原本を探す。原本がなければ `tools/audio-report.ts` の `readBank` の使い方を参考に、音源パック `assets/cabinet.sfx` から抽出する。パックの準備は `docs/testing.md` の「非公開音源の準備」に従う。
+- 基準音が指定されていれば、手元のファイルを確認する。既存SEは `assets/source/README.md` の対応表で原本を探す。原本がなければ `tools/read-banks.ts` の `readBanks` で音源パックから抽出する（使用例は `tools/audio-report.ts`）。パックの準備は `docs/testing.md` の「非公開音源の準備」に従う。
 - 基準音の立ち上がり、音の高さ・帯域、長さ、余韻、音色と演出の役割から検索語を展開する。擬音の印象や場面に合う音も含め、似た音だけに絞り込みすぎない。既存の試聴レポートがあれば、以前に好まれた音や追加候補の希望を反映する。
 
 ## 2. 候補を広く集める

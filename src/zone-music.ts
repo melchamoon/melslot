@@ -27,6 +27,7 @@ import {
 } from "./zone-score.ts";
 import { decode } from "./decode.ts";
 import { asset } from "./files.ts";
+import { takeFile } from "./sound-files.ts";
 
 const loops = new Map<
   Track,
@@ -35,14 +36,11 @@ const loops = new Map<
 /** A recording that can start at once, if it has been decoded. */
 export const decodedLoop = (mode: Music) =>
   isBonusMusic(mode) || isPart(mode) ? undefined : loops.get(mode)?.buffer;
+export const loopURL = (mode: Track) => asset("audio/" + mode + ".mp3");
 export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
   const cached = loops.get(mode);
   if (cached) return cached.job;
-  const job = fetch(asset("audio/" + mode + ".mp3"))
-    .then((r) => {
-      if (!r.ok) throw Error("track");
-      return r.arrayBuffer();
-    })
+  const job = takeFile(loopURL(mode))
     .then(async (data) => {
       const bytes = new Uint8Array(data);
       if (mode === "finale") return decode(ctx, bytes);
@@ -204,17 +202,15 @@ function sceneTrack(s: MusicScene) {
   return s.upper ? "upper" : "rush";
 }
 
+export const scoreURL = () =>
+  globalThis.melslotFiles?.["stage.score"] ??
+  new URL("../assets/stage.score", import.meta.url).href;
 let sheet: ReturnType<typeof readScore> | undefined;
-function score() {
+/** The songs of the zones, which arrive together. */
+export function score() {
   if (sheet) return sheet;
-  const url =
-    globalThis.melslotFiles?.["stage.score"] ??
-    new URL("../assets/stage.score", import.meta.url).href;
-  sheet = fetch(url)
-    .then(async (response) => {
-      if (!response.ok) throw Error("zone score unavailable");
-      return readScore(await response.arrayBuffer());
-    })
+  sheet = takeFile(scoreURL())
+    .then(readScore)
     .catch((error) => {
       // A failed transfer should not download the entire score on every reel stop.
       // Retry the package after connectivity returns or the next load.
@@ -243,9 +239,6 @@ function loadPart(part: Part) {
   return job;
 }
 export const prepareSkySong = () => loadPart("starMine");
-export function prepareMusic() {
-  if (!sheet) score().catch(() => {});
-}
 
 // A direct award already knows its song. LIVE JUDGE must wait for
 // the seven lever, without even fetching a provisional recording.

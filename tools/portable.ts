@@ -21,9 +21,15 @@ const mime: Record<string, string> = {
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".score": "application/octet-stream",
+  ".sfx": "application/octet-stream",
   ".encore": "application/octet-stream",
   ".woff2": "font/woff2",
   ".txt": "text/plain;charset=utf-8",
+};
+// Vite adds a hash to the names of the banks, of which there is one each.
+const single: Record<string, string> = {
+  ".score": "stage.score",
+  ".sfx": "cabinet.sfx",
 };
 const files: Archive = {};
 const paths = distributionFiles("dist");
@@ -31,9 +37,7 @@ const packedSongs = bonusFiles(paths);
 for (const path of paths) {
   const type = mime[extname(path)];
   if (!type || path.startsWith("icon-")) continue;
-  const key = path.endsWith(".score")
-    ? "stage.score"
-    : (packedSongs.get(path) ?? path);
+  const key = single[extname(path)] ?? packedSongs.get(path) ?? path;
   assert(!Object.hasOwn(files, key), "Duplicate portable asset: " + key);
   files[key] = [type, readFileSync("dist/" + path, "base64")];
 }

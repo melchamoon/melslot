@@ -1,0 +1,18 @@
+/* It sits on the frame above the glass, next to the switch of the sound, where
+   nothing of the game is ever drawn. */
+#soundMeter {
+  position: absolute;
+  left: 50%;
+  top: 13.55cqw;
+  z-index: 2;
+  translate: -50%;
+  padding: 0.35cqw 2.2cqw;
+  border-radius: 2cqw;
+  background:
+    linear-gradient(90deg, #2c78e6 var(--loaded), transparent 0), #0a1226;
+  color: #fff;
+  font: 700 2.5cqw/1.15 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}

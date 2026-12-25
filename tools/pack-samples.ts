@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import {
+  banks,
+  type Cue,
   packedCues,
   bankVersion,
   bankHeaderBytes,
@@ -46,26 +48,36 @@ function pcmWave(source: Buffer, seconds: number) {
   return wav;
 }
 
-export function packSamples(read: (name: string) => Buffer) {
-  const [stopName, stopLevel, stopSeconds] = inputs.reelStop;
-  const pcm = pcmWave(
-    read(stopName),
-    stopSeconds ?? strikePcm.seconds,
-  ).subarray(44);
+function strikeOf(source: Buffer) {
+  const pcm = pcmWave(source, strikePcm.seconds).subarray(44);
   let end = pcm.length;
   while (end && pcm.readUInt32LE(end - strikeFrameBytes) === 0)
     end -= strikeFrameBytes;
   if (!end) throw Error("Empty strike");
+  return pcm.subarray(0, end);
+}
+
+/** Packs some of the cues. The places of the others stay empty. */
+export function packSamples(
+  read: (name: string) => Buffer,
+  keys: readonly Cue[],
+) {
+  const [stopName, stopLevel] = inputs.reelStop;
+  const strike = keys.includes("reelStop")
+    ? strikeOf(read(stopName))
+    : Buffer.alloc(0);
   const prefix = Buffer.alloc(prefixSize);
   prefix.writeUInt32BE(bankVersion);
   prefix.writeUInt8(stopLevel, bankHeaderBytes + sampleRecord.level);
-  prefix.writeUInt32BE(end, bankHeaderBytes + sampleRecord.size);
+  prefix.writeUInt32BE(strike.length, bankHeaderBytes + sampleRecord.size);
   const parts = packedCues.flatMap((key) => {
     if (key === "reelStop") return [];
-    if (key === null) return [Buffer.alloc(sampleRecord.bytes)];
-    const [name, level, seconds] = inputs[key];
-    const source = read(name);
-    const clip = seconds ? pcmWave(source, seconds) : source;
+    if (key === null || !keys.includes(key))
+      return [Buffer.alloc(sampleRecord.bytes)];
+    const [name, level] = inputs[key];
+    const clip = read(name);
+    if (clip.toString("ascii", 0, 4) === "RIFF")
+      throw Error("Encode it first with tools/encode-sample.ts: " + name);
     const header = Buffer.alloc(sampleRecord.bytes);
     header.writeUInt8(level, sampleRecord.level);
     header.writeUInt32BE(clip.length, sampleRecord.size);
@@ -73,12 +85,13 @@ export function packSamples(read: (name: string) => Buffer) {
   });
   return Buffer.concat([
     prefix,
-    pcm.subarray(0, end),
+    strike,
     deflateSync(Buffer.concat(parts), { level: 9 }),
   ]);
 }
 if (import.meta.main)
-  writeFileSync(
-    "assets/cabinet.sfx",
-    packSamples((name) => readFileSync(resolve(directory, name))),
-  );
+  for (const [file, keys] of Object.entries(banks))
+    writeFileSync(
+      "assets/" + file,
+      packSamples((name) => readFileSync(resolve(directory, name)), keys),
+    );

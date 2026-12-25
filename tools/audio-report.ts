@@ -15,9 +15,10 @@ import {
   readBonusRecording,
 } from "../src/bonus-track.ts";
 import {
+  banks,
+  basicCues,
   type Cue,
   cues,
-  readBank,
   gainIntros,
   gainIntroSeconds,
   strikeFrames,
@@ -35,10 +36,12 @@ import {
   type Place,
   type Use,
 } from "./audio-report-scenes.ts";
+import { readBanks } from "./read-banks.ts";
 import { bonusInputs, loopInputs, sampleInputs } from "./sound-inputs.ts";
 
 const output = "tmp/audio-report.html";
-const bankPath = "assets/cabinet.sfx";
+const bankPath = (key: Cue) =>
+  "assets/" + (basicCues.includes(key) ? "basic.sfx" : "cabinet.sfx");
 const scorePath = "assets/stage.score";
 const bonusKeys = Object.keys(bonusTracks).filter(isBonusMusic);
 
@@ -312,16 +315,12 @@ function sampleUse(key: Cue): Use {
 }
 
 async function effectEntries(): Promise<Entry[]> {
-  const bank = await readBank(
-    Uint8Array.from(readLocal(bankPath)).buffer,
-    async (input) => Buffer.from(input),
-    strikeWave,
-  );
+  const bank = await readBanks(async (input) => Buffer.from(input), strikeWave);
   const effects = cues.map((key) => {
     const [file] = sampleInputs[key];
     const [kinds, places, scene] = sampleUse(key);
     const sample = bank.get(key);
-    if (!sample) throw new Error(bankPath + " に音源がありません: " + key);
+    if (!sample) throw new Error("音源がありません: " + key);
     return {
       title: file,
       file,
@@ -330,7 +329,7 @@ async function effectEntries(): Promise<Entry[]> {
       kinds,
       places,
       scene,
-      source: bankPath,
+      source: bankPath(key),
       preview: { file, bytes: sample.buffer },
     };
   });
@@ -408,7 +407,7 @@ function row(
 }
 
 const required = [
-  bankPath,
+  ...Object.keys(banks).map((file) => "assets/" + file),
   scorePath,
   ...bonusKeys.map((key) => "assets/" + bonusTracks[key].archive),
   ...trackNames.map((key) => "public/audio/" + key + ".mp3"),

@@ -109,8 +109,13 @@ async function ready(page: Page) {
     jackpot: 10,
     mechanism: 10,
     jackpotHit: 6,
-  }))
-    expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
+  })) {
+    expect(decoded).toHaveProperty([key, "rate"], 44100);
+    expect(decoded).toHaveProperty([key, "channels"], 2);
+    // The encoder can add a few milliseconds of silence.
+    const length = Object.entries(decoded).find(([id]) => id === key)?.[1];
+    expect(length?.seconds, key).toBeCloseTo(seconds, 1);
+  }
 }
 async function sounds(page: Page, ...expected: Cue[]) {
   const { hits, silent } = await read(page);

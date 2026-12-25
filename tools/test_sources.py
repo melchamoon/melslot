@@ -45,7 +45,7 @@ class SourceTests(TestCase):
         self.assertEqual(problems(index), [])
 
     def test_private_audio(self):
-        for path in ("public/audio/new.bin", "assets/bonus.encore", "assets/stage.score", "assets/cabinet.sfx", "song.MP3"):
+        for path in ("public/audio/new.bin", "assets/bonus.encore", "assets/stage.score", "assets/basic.sfx", "assets/cabinet.sfx", "song.MP3"):
             with self.subTest(path=path):
                 self.assertIn(path, problems(f"100644 hash 0\t{path}\0".encode())[0])
 

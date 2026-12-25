@@ -183,6 +183,8 @@ test("スタンプカードの音は、カードが着地する瞬間に合わ�
   }
   expect(await names(page)).not.toContain("stampCard");
   await lever(page, "miss");
+  // The page turns once the picture of the next place is there.
+  await expect(page.locator(".scene-cut:not([data-waiting])")).toHaveCount(1);
   await page.clock.runFor(380);
   await expect(page.locator(".stamp-award")).toHaveCount(1);
   const now = await page.evaluate(() => performance.now());

@@ -159,6 +159,7 @@ test("イントロで音を切り替え、停止・メニュー・復元で当�
     Math.random = () => 0.99;
   });
   await page.reload();
+  await readyTakes(page);
   await forceNext(page, "cz");
   await round(page);
   expect(await timing(page)).toMatchObject({ jackpot: [], old: 0, reveal: 1 });

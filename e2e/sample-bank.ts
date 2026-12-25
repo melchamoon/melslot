@@ -116,6 +116,13 @@ export async function expectBank(page: Page) {
   await expect.poll(async () => (await read()).loaded.length).toBe(cues.length);
   await readyTakes(page);
   const decoded = await page.evaluate(() => window.takes.decoded);
+  const expectStereo = (key: string, seconds: number) => {
+    expect(decoded).toHaveProperty([key, "rate"], 44100);
+    expect(decoded).toHaveProperty([key, "channels"], 2);
+    // The encoder can add a few milliseconds of silence.
+    const length = Object.entries(decoded).find(([id]) => id === key)?.[1];
+    expect(length?.seconds, key).toBeCloseTo(seconds, 1);
+  };
   for (const [key, seconds] of Object.entries({
     rise: 4,
     stEntry: 7,
@@ -128,17 +135,11 @@ export async function expectBank(page: Page) {
     jackpotHit: 6,
     sirenHigh: 7,
   })) {
-    expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
+    expectStereo(key, seconds);
   }
-  for (const key of cues) {
-    if (key.startsWith("overlay")) {
-      expect(decoded).toHaveProperty(key, {
-        rate: 44100,
-        channels: 2,
-        seconds: key.startsWith("overlayIntro") ? 2 : 5,
-      });
-    }
-  }
+  for (const key of cues)
+    if (key.startsWith("overlay"))
+      expectStereo(key, key.startsWith("overlayIntro") ? 2 : 5);
   for (const absent of ["suspense", "sirenLow", "tremor", "impact"])
     expect(decoded).not.toHaveProperty(absent);
   await readyChimes(page);
@@ -157,7 +158,10 @@ export async function expectBank(page: Page) {
     [7, 2],
     [10, 2],
   ])
-    expect(before.loaded.filter((n) => n === seconds)).toHaveLength(total);
+    expect(
+      before.loaded.filter((n) => Math.abs(n - seconds) < 0.011),
+      seconds + "秒の音",
+    ).toHaveLength(total);
   expect(before.loaded.some((n) => Math.abs(n - 4.465) < 0.07)).toBe(false);
   expect(before.boosts).toBe(0);
   for (let game = 1; game <= 16; game++) {

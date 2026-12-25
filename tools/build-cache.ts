@@ -16,13 +16,21 @@ const debugUI = new RegExp(
     "data-draw=|data-edit=|data-visit=|data-talk|drawFields|queueFlag|undoReset|drawSummary|previewCredit|previewGuide|cancelCreditPreview",
   ].join("|"),
 );
-// The game embeds its cabinet sounds. Never ship the originals or a loose bank.
 const publicTracks = new Set(
   trackNames.map((track) => "audio/" + track + ".mp3"),
 );
 if (files.filter((path) => path.endsWith(".score")).length !== 1)
   throw Error(
     "遊技用の楽曲パックが見つかりません。python3 tools/private-assets.py で非公開音源を復元してください",
+  );
+// The basic sounds are part of the program. The others are shipped as one bank,
+// never as originals.
+const effects = readFileSync("assets/cabinet.sfx");
+const shipped = files.filter((path) => path.endsWith(".sfx"));
+if (shipped.length !== 1 || !readFileSync("dist/" + shipped[0]).equals(effects))
+  throw Error(
+    "配信する効果音パックは assets/cabinet.sfx だけです: " +
+      (shipped.join(", ") || "なし"),
   );
 bonusFiles(files);
 for (const path of publicTracks) {
@@ -31,7 +39,7 @@ for (const path of publicTracks) {
 for (const path of files) {
   const file = path.replaceAll("\\", "/");
   if (
-    /\.(?:sfx|wav|ogg|opus)$/i.test(file) ||
+    /\.(?:wav|ogg|opus)$/i.test(file) ||
     (/\.mp3$/i.test(file) && !publicTracks.has(file))
   )
     throw Error("配信対象に単体の音源が含まれています " + path);

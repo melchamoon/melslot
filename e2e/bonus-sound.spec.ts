@@ -1,5 +1,6 @@
 import { followOrder } from "./aim-reel.ts";
-import { observeTakes, playLog } from "./takes.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { basicCues } from "../src/sample-bank.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -208,14 +209,14 @@ async function ending(page: Page, next = "bell") {
   for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   s.left = 1;
   // Keep the sound settings chosen so far. Replace only the game.
-  await page.evaluate((state) => {
+  const audible = await page.evaluate((state) => {
     const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
-    window.testSave.setItem(
-      "melslot.v3",
-      JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
-    );
+    const save = { levels: {}, sound: true, ...saved, s: state };
+    window.testSave.setItem("melslot.v3", JSON.stringify(save));
+    return save.sound && save.levels.fx !== 0;
   }, s);
   await page.reload();
+  await readyTakes(page, audible ? undefined : basicCues);
   await forceNext(page, next);
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -244,6 +245,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(observeChimes);
   await page.addInitScript(listen);
   await page.goto("/");
+  await readyTakes(page);
   await page.click("#menu");
   await page.click("#ok");
 });
@@ -396,6 +398,7 @@ for (const story of [undefined, "answer"] as const) {
         );
       }, s);
       await page.reload();
+      await readyTakes(page);
       const recap = page.locator("#recap");
       const failure = page.locator("#failure");
       if (story) await expect(failure).toHaveText("チャレンジ失敗");

@@ -2,6 +2,7 @@ import { finishDriveJudge, flyDrive, playGame } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { openJudge } from "../src/engine/live-judge.ts";
+import { basicCues } from "../src/sample-bank.ts";
 import { driveAward } from "./award-state.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -23,7 +24,7 @@ async function enter(page: Page, s: GameState, fx = 55, music = 0) {
   await observeTakes(page);
   await seedSave(page, { s, sound: true, levels: { fx, music } }, 0.2);
   await page.goto("/");
-  await readyTakes(page);
+  await readyTakes(page, fx ? undefined : basicCues);
 }
 
 const lever = (page: Page) => page.click("#lowerPanel");
@@ -397,6 +398,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
         await page.click("#menu");
         await page.fill("#fx", "55");
         await page.click("#ok");
+        await readyTakes(page);
       } else {
         await page.click("#sound");
         await expect(page.locator("#sound")).toHaveAttribute(

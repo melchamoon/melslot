@@ -5,6 +5,8 @@ import { finaleGames } from "./engine/rules.ts";
 import { $, element, type DataDialog } from "./dom.ts";
 import { asset } from "./files.ts";
 import { unpacked } from "./inflate.ts";
+import { firstView } from "./first-view.ts";
+import { soundsLoaded } from "./sound-queue.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
@@ -88,6 +90,7 @@ import {
   syncSound,
   waitForSevens,
   sevensShown,
+  loadGameSounds,
   prepareAudio,
   unlock,
   levels,
@@ -732,9 +735,9 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 // Load even the faces used only by later scenes before showing the cabinet, and
-// the effects, or the first press would be silent. Chrome looks up the line that
-// asks for a decode. Outside of a function, it would parse the whole program and
-// its megabytes of effects once more for that.
+// the basic effects, or the first press would be silent. Chrome looks up the line
+// that asks for a decode. Outside of a function, it would parse the whole program
+// once more for that.
 async function loadCabinet() {
   const housing = new Image();
   housing.src = asset("assets/housing.webp");
@@ -744,9 +747,12 @@ async function loadCabinet() {
     ...[...document.fonts].map((face) => face.load()),
   ]);
 }
-await Promise.all([loadCabinet(), startupSeen()]);
+await loadCabinet();
 easeLamps(cabinet, element(".housing"));
 update();
+await Promise.all([firstView(cabinet), startupSeen()]);
+// Everything else can follow while the player is already at the cabinet.
+loadGameSounds(sound, s);
 if (sound) prepareAudio();
 $("cabinet").inert = false;
 const entered = leaveStartup();
@@ -755,6 +761,6 @@ void prepareTitles().then((drawn) =>
   drawn ? prepareGlass(element(".lcd")) : undefined,
 );
 prepareMemo();
-registerServiceWorker();
+void soundsLoaded().then(registerServiceWorker);
 await entered;
 if (broke(s)) credit();

@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { readBank, cues, type Cue } from "../src/sample-bank.ts";
+import { cues, type Cue } from "../src/sample-bank.ts";
+import { readBanks } from "../tools/read-banks.ts";
 import { sampleInputs } from "../tools/sound-inputs.ts";
 import { expect } from "./fixtures.ts";
 
@@ -11,9 +11,9 @@ export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
 const lifts = (key: Cue) =>
   key === "dialogue" || key === "hotDialogue" ? [1, 1.4, 2.5, 3] : [1];
 
-// Several effects are 4, 6, 7 or 10 seconds of stereo PCM. Duration, encoded
-// size and gain cannot distinguish them. Pick a discriminating word from
-// the checked-in bank once per worker. No source WAVs or private paths.
+// Several effects last 2, 5, 7 or 10 seconds at the same bit rate. Duration,
+// encoded size and gain cannot distinguish them. Pick a discriminating word from
+// the packed banks once per worker. No source files or private paths.
 // Identical clips, if two cues ever reuse one, share a word.
 // The bank decodes them in its record order, so name them by call order.
 type Catalog = Record<number, { at: number; keys: Record<number, Cue[]> }>;
@@ -23,14 +23,10 @@ const same = (a: DataView, b: DataView) =>
     (v, i) => v === b.getUint8(i),
   );
 async function catalog() {
-  const raw = await readFile("assets/cabinet.sfx");
-  const bank = await readBank(
-    Uint8Array.from(raw).buffer,
+  const bank = await readBanks(
     async (data) => new DataView(data),
     (pcm) => pcm,
   );
-  if (bank.size !== cues.length)
-    throw Error("The test sound bank is incomplete");
   const groups = new Map<number, [Cue, DataView][]>();
   for (const [key, { buffer, level }] of bank) {
     expect(level, key).toBe(expectedGain(key));
@@ -211,10 +207,11 @@ export async function observeTakes(page: Page) {
   lookup ??= catalog();
   await page.addInitScript(observe, await lookup);
 }
-export async function readyTakes(page: Page) {
+/** While the effects are off, only the basic ones are there. */
+export async function readyTakes(page: Page, keys: readonly Cue[] = cues) {
   await expect
     .poll(() => page.evaluate(() => Object.keys(window.takes.decoded).sort()))
-    .toEqual(cues.filter((key) => key !== "reelStop").sort());
+    .toEqual(keys.filter((key) => key !== "reelStop").sort());
 }
 export async function playLog(page: Page) {
   const log = await page.evaluate(() => ({

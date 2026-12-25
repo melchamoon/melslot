@@ -143,7 +143,8 @@ async function prepare(
     save,
   );
   await page.goto("/");
-  await readyEntry(page);
+  // The opening is not even fetched while nobody can hear it.
+  if (save.sound && save.levels.fx) await readyEntry(page);
 }
 
 async function heard(page: Page, entries: number, loops: number) {
