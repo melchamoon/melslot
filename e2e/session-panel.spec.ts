@@ -1,7 +1,6 @@
 import { test, expect, pullLever } from "./fixtures.ts";
 import { initial } from "../src/engine/game.ts";
 import { productionSetting } from "../src/engine/rules.ts";
-import { reelWait } from "../src/reel-wait.ts";
 import { productionURL } from "./ports.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import { choose, forceDetails, openDebug } from "./debug.ts";
@@ -35,10 +34,7 @@ test("公開版の小画面でSESSION当選からセッション柄を自動で�
   for (const i of [2, 0, 1]) await page.locator(".stops button").nth(i).click();
   await expect(lamp).toHaveCount(0);
   await pullLever(page);
-  // The production build keeps its wait. The guide lights up after it.
-  await expect(page.locator(".light-guide")).toBeVisible({
-    timeout: reelWait + 3000,
-  });
+  await expect(page.locator(".light-guide")).toBeVisible();
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
     timeout: 8000,
   });

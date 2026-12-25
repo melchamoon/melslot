@@ -123,6 +123,7 @@ const checksums = {
     "227449129872b9a36acf320ff09b3006c7dc4d33024a056a221fe47c3d4a5e0c",
   orderBell: "bde14567ef994614a82f8d6eec328d6e1437d4a46765b29f2318fb8d47f52a58",
   navMiss: "bf3d0d57c4ba961acc84460c9aa97a70a497d50e3c056b3e9c82a6e013690c61",
+  waitTone: "c1e652af3a1269ca24bdddeee7c548b28db77b3e389075ebdaa362ed3ee6d2cd",
   strongSession:
     "df2ce255314de8ae1f5c39327d32ffa91839c1fea5b4561dc64f9b2ef0002cca",
   middleCherry:
@@ -248,9 +249,9 @@ const bank = await readBanks(
   roundTrip,
 );
 
-await test("組み込んだ117音のデータ・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ118音のデータ・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 117);
+  assert.equal(bank.size, 118);
   assert(!Array.from<string>(bank.keys()).includes("sessionChime"));
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
@@ -300,6 +301,7 @@ await test("購入した演出音を元の割り当てから3〜4dB上げ、自�
     "giftMiss",
     "navLever",
     "bet",
+    "waitTone",
     "finaleAward",
     "sessionTitle",
   ] as const)

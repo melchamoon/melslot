@@ -96,6 +96,11 @@ export const test = base.extend<{ startupMotion: boolean }>({
           values.set([0, 0, 2 ** 31]);
           return values;
         }
+        // After a reversal all three reels start together.
+        if (values instanceof Uint16Array) {
+          values.fill(0);
+          return values;
+        }
         random(values);
         // The rare pictures and calls take the lowest rolls. They only
         // appear in a spec that asks for them.

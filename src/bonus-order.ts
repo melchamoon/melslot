@@ -126,7 +126,10 @@ function paintStopLights(
 export function paintStops(
   s: GameState,
   stops: HTMLButtonElement[],
+  /** An effect owns the screen, so not even the order shows. */
   blocked: boolean,
+  /** The order shows from the lever, but the reels have yet to turn. */
+  waiting: boolean,
 ) {
   const spin = blocked ? null : s.spin;
   const nav = spin?.nav;
@@ -154,8 +157,8 @@ export function paintStops(
   else if (landed !== undefined && !stops[landed].disabled)
     order.dataset.motion = "handoff";
 
-  // Only the accepted lever can queue an entrance. Wait for the reels to
-  // unlock, then consume it even if motion is disabled on that frame.
+  // Only the accepted lever can queue an entrance. Wait for the screen to be
+  // free, then consume it even if motion is disabled on that frame.
   if (pendingOrderEntrance !== s.spin || !blocked) {
     if (spin && pendingOrderEntrance === spin && !spin.stopped.length) {
       if (animate) order.dataset.motion = "enter";
@@ -190,17 +193,18 @@ export function paintStops(
       button.onanimationend = release;
       button.onanimationcancel = release;
     }
-    button.disabled = !spin || spin.stopped.includes(i);
+    const free = !!spin && !spin.stopped.includes(i);
+    button.disabled = !free || waiting;
     const action = ["左", "中", "右"][i] + "リール停止";
     if (button.getAttribute("aria-label") !== action)
       button.setAttribute("aria-label", action);
-    const number = !button.disabled && nav ? String(nav.indexOf(i) + 1) : "";
+    const number = free && nav ? String(nav.indexOf(i) + 1) : "";
     if (number) button.dataset.nav = number;
     else delete button.dataset.nav;
     button.classList.toggle("next", next === i);
 
     const digit = digits[i];
-    const value = surprise && !button.disabled ? "!" : number;
+    const value = surprise && free ? "!" : number;
     digit.hidden = order.hidden || !value;
     digit.classList.toggle("next", !digit.hidden && next === i);
     if (seven && next === i) {

@@ -329,6 +329,19 @@ def train_d():  # タムのフィルに、最後の2打だけ床を踏むよう�
     return master(x, 0.6, 9, end=t0 + 0.10, fade=0.10)
 
 
+@cue
+def wait_a():  # 途中で切られる待ち時間の音。余韻を頭へ折り返し、どの繰り返しも同じ波形にする
+    step, dur = 0.07, 4.2
+    o = np.zeros((n_(step * 4), 2))
+    for i, q in enumerate(["Ab5", "Eb6", "Ab6", "Eb6"]):
+        octs = ((0, 1), (12, 0.4), (-12, 0.35))
+        t = tone(m(q), 0.075, "sinsq", 0.045, 0.0015, octs=octs, uni=5, det=0.08, bend=7, bt=0.007)
+        x = space(lay((t, 0, 0), (tick(0.03, 6500, 0.7, 0.009), 0, -8)), 0.16, 0.12, 1.0, 0.6)
+        np.add.at(o, (n_(i * step) + np.arange(len(x))) % len(o), x)
+    x = np.tile(o, (int(np.ceil(dur * FS / len(o))) + 1, 1))
+    return master(x, 0.35, 5, end=dur, fade=0.01)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)

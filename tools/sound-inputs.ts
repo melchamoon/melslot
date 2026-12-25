@@ -100,6 +100,7 @@ export const sampleInputs: Record<Cue, [file: string, percent: number]> = {
   practiceRed: ["practice-step-red.mp3", 50],
   orderBell: ["order-bell.mp3", 50],
   navMiss: ["nav-miss.mp3", 50],
+  waitTone: ["wait-tone.mp3", 50],
   strongSession: ["strong-session.mp3", 50],
   middleCherry: ["middle-cherry.mp3", 50],
   gaugeMax: ["gauge-max.mp3", 50],

@@ -53,7 +53,7 @@ import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
-import { reelWait, waitTimer } from "./reel-wait.ts";
+import { reelStart } from "./reel-start.ts";
 import { leverReveal, leverRevealTiming } from "./lever-reveal.ts";
 import { revealGuard } from "./reveal-guard.ts";
 import { leverAccent, startsSet } from "./reveal-timing.ts";
@@ -116,7 +116,6 @@ import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let cancelRevival: (() => void) | undefined;
-const wait = waitTimer();
 // The player's own cabinet while the debug menu rehearses on a copy.
 let resting: GameState | undefined;
 let s = initial({ place: "night", remaining: 40, pending: false }),
@@ -235,7 +234,7 @@ function refreshSnapshot() {
 function clearPlayEffects() {
   cancelRevival?.();
   cancelRevival = undefined;
-  wait.cancel();
+  starting.cancel();
   delete cabinet.dataset.payout;
   for (const reel of reels) resetReelEffects(reel);
   liveVerdict = undefined;
@@ -261,33 +260,33 @@ window.addEventListener("storage", (e) => {
 const { stops, reels } = installReels(halt);
 const cabinet = element("main");
 const lockControls = revealGuard();
+const starting = reelStart(update);
 const reveal = reelReveal(
   reels,
-  () => leverEffects.finish(s),
+  () => {
+    starting.line(s.spin);
+    leverEffects.finish(s);
+  },
   (cue, onset) => lightAward(s, cue, onset),
   update,
   () => sevensShown(s),
 );
-const leverEffects = leverReveal(reveal, update, resume);
-// The reels cannot be stopped during a reversal, a movie or an entry card, nor
-// can a bet follow a lever that is still waiting for them.
-const reelsHeld = () =>
-  !!cancelRevival ||
-  reveal.active ||
-  blockingMovie() ||
-  holdingReels() ||
-  wait.holding;
+const leverEffects = leverReveal(reveal, starting.answer, update, resume);
+// A reversal, a movie or an entry card comes ahead of the reels.
+const reelsCovered = () =>
+  !!cancelRevival || reveal.active || blockingMovie() || holdingReels();
+// Nor can they be stopped before they have kept their distance from the last
+// game and all three are turning.
+const reelsHeld = () => reelsCovered() || starting.holding;
 function action() {
+  const movie = blockingMovie();
   return buttonAction(s, {
-    movie: blockingMovie(),
-    reveal: !!cancelRevival || reveal.active || wait.holding,
+    movie,
+    reveal: !!cancelRevival || reveal.active || (starting.holding && !movie),
   });
 }
 function update(payout?: Role, landing?: ReelStop & { i: number }) {
   clearTimeout(autoTimer);
-  // A waiting lever has drawn and paid nothing yet. Leaving the cabinet for a
-  // menu, a preview or another app takes it back.
-  if (blockingMovie() || $("panel").open || document.hidden) wait.cancel();
   if (s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
   else if (s.spin?.stopped.length) stopSceneChange();
@@ -323,14 +322,18 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
   scheduleAuto();
 }
 function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
-  const held = reelsHeld();
-  if (!held) wait.turn(s.spin);
-  paintStops(s, stops, held);
+  const covered = reelsCovered();
+  starting.paint(s.spin, covered, $("panel").open || document.hidden);
+  paintStops(s, stops, covered, starting.holding);
   if (!reveal.active) {
     const award = payout ?? paidRole(s);
     reels.forEach((el, i) =>
       drawReel(s, el, i, {
-        running: !!s.spin && !stops[i].disabled,
+        running:
+          !!s.spin &&
+          !covered &&
+          !s.spin.stopped.includes(i) &&
+          starting.turning(i),
         award,
         flash: !!payout,
         landing: landing?.i === i ? landing : undefined,
@@ -414,18 +417,7 @@ function play() {
   if (command === "bet") return bet();
   // A big SKY number that is still on its way arrives first.
   if (settleSky()) return strikeLever();
-  if (debug?.leaves()) return;
-  // The lever itself answers the hand. All that it sets off comes with the reels.
-  strikeLever();
-  if (!auto) feedback(s, "lever");
-  if (!wait.hold(debug?.reelWait() ?? reelWait, startGame)) return startGame();
-  // Only this gesture may wake a suspended output, not the end of the wait.
-  unlock(sound, s);
-  paintControls(action());
-}
-function startGame() {
   if (s.resultBet && syncOtherTab(true)) return;
-  const auto = automatic();
   const practising = screenPlace(displayedScene(s)) === "training-room";
   const previousDaily = s.daily.place;
   const notice = openingAward(s);
@@ -440,6 +432,7 @@ function startGame() {
   const finale = s.mode === "finale" && s.left === finaleGames;
   const continuingFinale = s.mode === "finale" && s.left > 0 && !finale;
   if (!(debug ? debug.startSpin() : start(s))) return;
+  starting.pull(s.spin, debug?.reelWait());
   // The song failure shown until this lever decides what follows it. The
   // new spin's result, zone and stamps never stand in for it.
   const loss = result?.kind === "song" && !result.won ? result : undefined;
@@ -484,10 +477,12 @@ function startGame() {
           ? "payout"
           : "lever",
   );
+  strikeLever();
   if (previousPart && s.run && !s.spin?.sessionOrigin && !s.spin?.idle) {
     if (previousPart.clear) playSample("partClear");
     else playSample("sessionRewind");
   }
+  if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
   // Playback and reload both lead to the same saved reel positions.
   if (notice?.kind === "opening" && !verdict) restartPrologue();
@@ -513,6 +508,7 @@ function startGame() {
   ) {
     cancelRevival = startRevival(result.move, () => {
       cancelRevival = undefined;
+      starting.answer();
       if (!document.hidden) playSample("rapidStop");
       update();
     });

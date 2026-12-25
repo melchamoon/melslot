@@ -142,6 +142,8 @@ export const packedCues = [
   ...zoneCues,
   // The golden lightning that wakes the title of DUAL DRIVE.
   "driveBolt",
+  // Repeats until the reels have kept their distance from the last game.
+  "waitTone",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
@@ -329,6 +331,7 @@ export function attackOffset(
     "sessionTitle",
     "superSessionTitle",
     "driveBolt",
+    "waitTone",
   ];
   const threshold =
     key === "session" ? 0.05 : soft.some((id) => key === id) ? 0.005 : 0;

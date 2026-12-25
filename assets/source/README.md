@@ -73,9 +73,9 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 - 「群青リフレイン」のファイルには、64拍のループの前に、原本に残っていたドラムの前奏が0.52秒付いています。前奏は1周目だけ流し、2周目からは0.52秒の位置に戻ります。
 - 「星屑スネア」のファイルは小節の4拍目から始まります。1周目は4拍目を飛ばし、小節の頭の15ミリ秒手前（0.4026秒）から流します。
 
-## 効果音 137 点
+## 効果音 138 点
 
-`assets/source/se/` のうち 117 点を、`assets/basic.sfx` の 6 音と `assets/cabinet.sfx` の 111 音に分けて収めます。
+`assets/source/se/` のうち 118 点を、`assets/basic.sfx` の 6 音と `assets/cabinet.sfx` の 112 音に分けて収めます。
 PSV01・PSV08・PSV09・HSS02・freeze01・sakibare の 30 点と `move-title.mp3` は、WAV を [MP3 に圧縮](/docs/balance.md#遊技中の効果音)したものです。
 WAV のまま収めるのは、押した瞬間に鳴らす `reel-stop.wav` だけです。
 旧確定音と未採用の 20 点はパックへ収録せず、そのまま保管します。
@@ -217,7 +217,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 
 `session-rewind.mp3` は [Vinyl rewind](https://freesound.org/people/TasmanianPower/sounds/162493/)（TasmanianPower、CC0 1.0）の試聴用音源を加工したものです。音色は変えずに約4.5dB上げ、ほぼモノラルだった250Hzより上の音を左右に広げました。冒頭1.07秒を再生し、最後の120msでフェードアウトします。
 
-### 自作の効果音 67 点
+### 自作の効果音 68 点
 
 シンセサイザー・打楽器・ギターの音をプログラムで合成し、ステレオ44.1kHzのWAVに書き出したものです。
 楽曲チャレンジの開始音 `song-entry-drum.mp3`、`song-entry-guitar.mp3`、`song-entry-duo.mp3` だけは、Gemini で生成した演奏から切り出しました。
@@ -242,6 +242,7 @@ DUAL DRIVE と DUAL BONUS の上乗せでも、一部の場面でこの表の打
 | `order-nav.mp3`           | `navi_a.wav`       | 押し順ナビ出現時のレバーオン                   |
 | `practice-step-red.mp3`   | `prac_red.wav`     | 練習の赤                                       |
 | `bet.mp3`                 | `bet_a.wav`        | MAX BET                                        |
+| `wait-tone.mp3`           | `wait_a.wav`       | ウェイトでリールを待っている間                 |
 | `replay-win.mp3`          | `replay_a.wav`     | 未採用（保管）                                 |
 | `order-bell.mp3`          | `bellnavi_a.wav`   | 押し順ナビに従ったベル入賞                     |
 | `nav-miss.mp3`            | `miss_f.wav`       | 押し順ナビのベルを取り損ねた第3停止            |

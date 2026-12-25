@@ -568,6 +568,11 @@ export const cueScenes: Record<CabinetCue, Use> = {
     "SKY BONUSとDUAL DRIVEで、上乗せの合計が液晶の中央に決まった瞬間。",
   ],
   bet: [["操作・停止"], ["共通"], "MAX BET。リザルトを開くBETでは鳴らない。"],
+  waitTone: [
+    ["操作・停止"],
+    ["共通"],
+    "ウェイト中にレバーを入れたとき。リールが回り始めるまで繰り返し、回った瞬間に消える。",
+  ],
   sessionTitle: [
     ["開始・場面転換"],
     ["セッション"],

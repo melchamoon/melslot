@@ -608,7 +608,8 @@ export function pad(i: number) {
     tone(3170, 0.07, 0.14, 0, 3180);
   }
 }
-export function lever() {
+/** The sound of the reels as they begin to turn, not of the lever. */
+export function startSound() {
   hiss(920, 0.12, 0.24);
   tone(140, 0.5, 0.17, 0, 72);
   tone(392, 0.22, 0.2, 0.06, 784);

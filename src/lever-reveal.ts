@@ -1,10 +1,4 @@
-import {
-  bonusSound,
-  lever,
-  noticeShown,
-  playAccent,
-  playSample,
-} from "./audio.ts";
+import { bonusSound, noticeShown, playAccent, playSample } from "./audio.ts";
 import type { Clip, GameState, Verdict } from "./engine/types.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import type { reelReveal } from "./reel-reveal.ts";
@@ -25,10 +19,13 @@ export function leverRevealTiming(
 function playStoryAccent(s: GameState) {
   const cue = storyCue(s);
   if (cue) playSample(cue);
+  return !!cue;
 }
 
 export function leverReveal(
   reveal: Pick<ReturnType<typeof reelReveal>, "active" | "start">,
+  /** Told when a cue takes the place of the start of the reels. */
+  answer: () => void,
   update: () => void,
   resume: () => void,
 ) {
@@ -36,7 +33,7 @@ export function leverReveal(
     delete s.scene;
     bonusSound(s, true);
     noticeShown(s);
-    playStoryAccent(s);
+    if (playStoryAccent(s)) answer();
     resume();
   }
 
@@ -62,7 +59,7 @@ export function leverReveal(
     const onset = performance.now();
     if (accent) playAccent(accent, s);
     if (s.spin?.nav) playSample("navLever");
-    else if (!accent && !rareNavigation(s) && !storyCue(s)) lever();
+    if (accent || s.spin?.nav || rareNavigation(s) || storyCue(s)) answer();
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);
