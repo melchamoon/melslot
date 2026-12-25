@@ -1,5 +1,10 @@
 import { $ } from "./dom.ts";
 
+declare global {
+  /** Fills the bar from index.html. The standalone build has no files to count. */
+  var startupFiles: PerformanceObserver | undefined;
+}
+
 export const startupScreen = $("startupLoading");
 /** Where the stylesheet asks for no motion, there is nothing to wait for. */
 const played = () =>
@@ -27,6 +32,8 @@ const firstPaint = () =>
  * brief load the picture only fades, and the cabinet can be played at once.
  */
 export async function leaveStartup(began = firstPaint()) {
+  globalThis.startupFiles?.disconnect();
+  if (startupScreen.classList.contains("counting")) fillStartup(100);
   startupScreen.classList.toggle("brief", performance.now() - began < brief);
   startupScreen.classList.add("leaving");
   await played();

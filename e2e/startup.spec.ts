@@ -209,6 +209,57 @@ async function hold(page: Page, files: RegExp) {
   return { release, requests };
 }
 
+test("届いた絵と書体の割合だけゲージを伸ばし、プログラムが届く前から進めて100%で筐体に替わる", async ({
+  page,
+}) => {
+  const program = await hold(page, /\.js(?:[?#]|$)/);
+  const last = await hold(page, /\/assets\/housing-cap-red\.webp/);
+  await page.goto("/", { waitUntil: "commit" });
+  const loading = page.locator("#startupLoading");
+  const progress = () =>
+    loading.evaluate((screen: HTMLElement) =>
+      Number(screen.style.getPropertyValue("--progress")),
+    );
+  await expect(loading).toHaveClass("counting");
+  // The stylesheet asks for a good quarter of the files on its own.
+  await expect.poll(progress).toBeGreaterThan(15);
+  expect(await progress()).toBeLessThan(50);
+  const steps = loading.evaluate(
+    (screen: HTMLElement) =>
+      new Promise<number[]>((resolve) => {
+        const seen: number[] = [];
+        new MutationObserver(() => {
+          seen.push(Number(screen.style.getPropertyValue("--progress")));
+          if (screen.classList.contains("leaving")) resolve(seen);
+        }).observe(screen, { attributes: true });
+      }),
+  );
+  program.release();
+  // All but one small picture.
+  await expect.poll(progress).toBeGreaterThanOrEqual(90);
+  expect(await progress()).toBeLessThanOrEqual(99);
+  await expect(loading).toBeVisible();
+  const shared = await page.evaluate(() => {
+    const sizes = new Map<string, number>();
+    for (const file of performance.getEntriesByType("resource"))
+      if (
+        file instanceof PerformanceResourceTiming &&
+        /\/(?!daily-)[^/]+\.(?:webp|png|jpg|svg|woff2)$/.test(file.name)
+      )
+        sizes.set(file.name, file.encodedBodySize);
+    return [...sizes.values()].reduce((sum, size) => sum + size, 0) / 1e6;
+  });
+  // If this fails, the first view has become lighter or heavier. Correct the
+  // sizes in index.html.
+  expect(shared).toBeGreaterThan(3.4);
+  expect(shared).toBeLessThan(4.2);
+  last.release();
+  const seen = await steps;
+  expect(seen).toEqual(seen.toSorted((a, b) => a - b));
+  expect(seen.at(-1)).toBe(100);
+  await loading.waitFor({ state: "detached" });
+});
+
 test("最初の画面の絵がそろうまで Loading を続け、欠けた筐体や暗い液晶を見せない", async ({
   page,
 }) => {

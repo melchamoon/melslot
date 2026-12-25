@@ -115,8 +115,8 @@
     0 1px 3px #24275e;
   isolation: isolate;
 }
-/* The bar is full, and only its stripes run along, until src/startup.ts tells
-   how far the game has come. */
+/* index.html fills the bar as the files arrive. In the standalone build it is
+   full from the start, and only its stripes run along. */
 .startup-scene p i {
   position: absolute;
   inset: 0;

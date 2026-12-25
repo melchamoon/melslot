@@ -57,6 +57,36 @@
         <p lang="en"><i></i>Loading</p>
       </div>
     </div>
+    <script>
+      // Fills the bar of the loading screen while the files arrive, long before
+      // the program can run. Pictures and faces take 3.8 MB in every place, the
+      // program about 0.5 MB once compressed, and the picture of the place 0.2 to
+      // 1.1 MB. The last percent is up to src/startup.ts.
+      {
+        const { style, classList } = document.getElementById("startupLoading");
+        const whole = 5e6;
+        const program = 0.5e6;
+        const sizes = new Map();
+        const count = (files) => {
+          for (const { name, encodedBodySize } of files)
+            if (/\.(?:webp|png|jpg|svg|woff2)$/.test(name))
+              // Safari and Firefox do not tell the size of a file that the
+              // service worker has kept. This is the average.
+              sizes.set(name, encodedBodySize || 1e5);
+            else if (/\.js$/.test(name)) sizes.set("program", program);
+          let sum = 0;
+          for (const size of sizes.values()) sum += size;
+          const percent = Math.min(99, Math.floor((sum / whole) * 100));
+          style.setProperty("--progress", percent);
+        };
+        classList.add("counting");
+        count([]);
+        var startupFiles = new PerformanceObserver((list) =>
+          count(list.getEntries()),
+        );
+        startupFiles.observe({ type: "resource", buffered: true });
+      }
+    </script>
     <div id="cabinet" inert>
       <main>
         <div class="housing" aria-hidden="true">

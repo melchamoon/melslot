@@ -43,10 +43,12 @@ for (const path of paths) {
 }
 const source = readFileSync("dist/index.html", "utf8");
 const style = source.match(/<link rel="stylesheet"[^>]+href="([^"]+)">/);
+const counter = source.match(/<script>[^]+?startupFiles[^]+?<\/script>\s*/);
 const script = source.match(
   /<script type="module"[^>]+src="([^"]+)"><\/script>/,
 );
 assert(style && script, "Expected one Vite entry and stylesheet");
+assert(counter, "Expected the script that fills the bar of the loading screen");
 const css = readFileSync("dist/" + style[1], "utf8");
 const js = readFileSync("dist/" + script[1], "utf8");
 for (const [, key] of css.matchAll(/url\(\.\.\/([^)]+)\)/g))
@@ -85,6 +87,8 @@ const notices = [
   .replaceAll("&", "&amp;")
   .replaceAll("<", "&lt;");
 const html = source
+  // All files are part of the page, so there is no progress to show.
+  .replace(counter[0], "")
   // The loading screen shows before the script has unpacked the files.
   .replace(/(<img[^>]+src=")\.\/([^"]+)/g, (_, tag: string, path: string) => {
     const [type, data] = files[path];

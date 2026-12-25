@@ -43,7 +43,6 @@ export async function replayStartup(seconds: number) {
   });
   await Promise.all([loaded, startupSeen()]);
   over.abort();
-  fillStartup(100);
   $("cabinet").inert = false;
   await leaveStartup(began);
 }
