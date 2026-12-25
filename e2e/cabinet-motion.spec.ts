@@ -361,6 +361,10 @@ test("ボーナスの押し順は次に止めるリールの下だけを金色�
   await expect(page.locator("#pay")).toHaveText("15");
   for (const { role } of await page.evaluate(jewels))
     expect(role).toMatchObject({ name: "jewel-pay", times: "1" });
+  // The answer to the bell hides the light of the scene until it has faded.
+  await expect
+    .poll(async () => (await lights(page)).map((x) => x.lit))
+    .toEqual([true, true, true]);
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
   const total = await page.evaluate(readLamps);
