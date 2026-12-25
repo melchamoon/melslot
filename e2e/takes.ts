@@ -207,10 +207,15 @@ export async function observeTakes(page: Page) {
   lookup ??= catalog();
   await page.addInitScript(observe, await lookup);
 }
-/** While the effects are off, only the basic ones are there. */
+/**
+ * While the effects are off, only the basic ones are there. A loaded runner
+ * that draws a restored title at the same time takes over 5s to decode them.
+ */
 export async function readyTakes(page: Page, keys: readonly Cue[] = cues) {
   await expect
-    .poll(() => page.evaluate(() => Object.keys(window.takes.decoded).sort()))
+    .poll(() => page.evaluate(() => Object.keys(window.takes.decoded).sort()), {
+      timeout: 20000,
+    })
     .toEqual(keys.filter((key) => key !== "reelStop").sort());
 }
 export async function playLog(page: Page) {
