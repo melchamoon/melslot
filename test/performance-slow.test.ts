@@ -16,15 +16,16 @@ import {
   smoothness,
 } from "../tools/performance/smoothness.ts";
 
-const cost = (drawn: number, effort: number): PressCost => ({
+const cost = (drawn: number, effort: number, screens = 1): PressCost => ({
   action: "start",
-  screens: 1,
+  screens,
   pictures: [{ moment: 0, since: 0, place: "skyView", drawn, effort }],
 });
 
 /** Runs the page side with a clock of its own. */
 function phone({ load, step = refresh }: { load?: Load; step?: number } = {}) {
   let now = 0;
+  let lean = false;
   let tick: (now: number) => void = () => {};
   let mark: (entry: { name: string; startTime: number }) => void = () => {};
   let ask: (callback: typeof tick) => void = () => {};
@@ -54,7 +55,10 @@ function phone({ load, step = refresh }: { load?: Load; step?: number } = {}) {
   const page = {
     performance: { now: () => now },
     requestAnimationFrame: (callback: typeof tick) => (tick = callback),
-    document: { querySelector: () => ({ clientWidth: 100 }) },
+    document: {
+      querySelector: (asked: string) =>
+        asked === ".lcd" ? { clientWidth: 100 } : lean ? {} : null,
+    },
     HTMLCanvasElement: Canvas,
     WebGL2RenderingContext: Context,
     PerformanceObserver: class {
@@ -66,7 +70,10 @@ function phone({ load, step = refresh }: { load?: Load; step?: number } = {}) {
       }
     },
   };
-  const played: Played = { shown: [], missed: [], looks: [], unknown: 0 };
+  const played: Played = {
+    ...{ shown: [], missed: [], looks: [], lean: [] },
+    unknown: 0,
+  };
   const window = {
     set played(made: Played) {
       Object.assign(made, played);
@@ -84,8 +91,8 @@ function phone({ load, step = refresh }: { load?: Load; step?: number } = {}) {
   assert(typeof run === "function");
   const options: SlowGpu = {
     high: [cost(200 * 100, 10)],
-    light: [cost(100 * 50, 4)],
-    ...{ plain: false, perEffort: 1, perScreen: 5 },
+    light: [cost(100 * 50, 4, 0.4)],
+    ...{ perEffort: 1, perScreen: 5 },
     ...{ refresh: step, load, timer: false },
   };
   Reflect.apply(run, undefined, [options]);
@@ -112,6 +119,7 @@ function phone({ load, step = refresh }: { load?: Load; step?: number } = {}) {
       }
     },
     pass: (ms: number) => (now += ms),
+    ease: () => (lean = true),
     played,
     /** From the first picture to the end of the last one. */
     all: (): [number, number] => [refresh, now + refresh],
@@ -147,6 +155,19 @@ await test("画質を下げた分だけ描画が軽くなり、合成の分は�
       ["sky", 2],
       ["sky", 1],
     ],
+  );
+});
+
+await test("ランプを簡略化しているあいだは、画面の合成も軽い", async () => {
+  const { play: draw, ease, played } = phone();
+  await draw(1, 200);
+  ease();
+  await draw(1, 200);
+  const spent = played.shown.map(([at, done]) => Math.round(done - at));
+  assert.deepEqual(spent, [15, 12]);
+  assert.deepEqual(
+    played.lean.map(([, on]) => on),
+    [true],
   );
 });
 

@@ -99,6 +99,7 @@ interface Outcome {
   /** The press with the picture that stayed the longest. */
   stuck: string;
   looks: Look[];
+  lean: Played["lean"];
   unknown: number;
 }
 
@@ -165,7 +166,6 @@ async function playSlowly(
   } = await openScene(browser, scene, place);
   await page.addInitScript(slowDownGpu, {
     ...costs,
-    plain: quality === "light",
     perEffort: phoneTime(1, phone),
     perScreen: assemblyTime(1, phone),
     refresh: step,
@@ -216,6 +216,7 @@ function judged(
     worst: { label: worst.label, fps: worst.fps },
     stuck: stuck.label,
     looks: played.looks,
+    lean: played.lean,
     unknown: played.unknown,
   };
 }
@@ -236,8 +237,9 @@ function outcomes(all: readonly Outcome[]) {
       "CPU で落ちたコマ",
       "見出しの画質",
       "上乗せの画質",
+      "ランプの簡略化",
     ],
-    all.map(({ whole, worst, stuck, looks, ...one }) => [
+    all.map(({ whole, worst, stuck, looks, lean, ...one }) => [
       one.scene + (one.finished ? "" : "（途中まで）"),
       one.phone,
       qualityNames[one.quality],
@@ -256,6 +258,9 @@ function outcomes(all: readonly Outcome[]) {
         const best = one.quality === "auto" ? `、最高${percent(sharp)}` : "";
         return `${steps}最低${least.toFixed(1)}${best}`;
       }),
+      lean
+        .map(([at, on]) => `${Math.round(at / 1000)}秒${on ? "入" : "切"}`)
+        .join("、") || "なし",
     ]),
   );
 }

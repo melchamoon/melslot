@@ -29,8 +29,6 @@ export interface SlowGpu {
   /** Costs in high quality and in light quality. */
   high: PressCost[];
   light: PressCost[];
-  /** The page itself is put together as in light quality. */
-  plain: boolean;
   /** Milliseconds for one multiply-add, and to paint one screen. */
   perEffort: number;
   perScreen: number;
@@ -55,6 +53,8 @@ export interface Played {
   /** Refreshes without a picture, because the chip was still busy. */
   missed: number[];
   looks: Look[];
+  /** When the page began (true) or ended being put together more lightly. */
+  lean: [at: number, on: boolean][];
   /** Pictures of a canvas that was never measured. */
   unknown: number;
 }
@@ -74,14 +74,16 @@ declare global {
 export function slowDownGpu({
   high,
   light,
-  plain,
   perEffort,
   perScreen,
   refresh,
   load,
   timer,
 }: SlowGpu) {
-  const played: Played = { shown: [], missed: [], looks: [], unknown: 0 };
+  const played: Played = {
+    ...{ shown: [], missed: [], looks: [], lean: [] },
+    unknown: 0,
+  };
   window.played = played;
   let press = -1;
   let pressed = 0;
@@ -223,7 +225,11 @@ export function slowDownGpu({
     running.delete(id);
   };
   const screensNow = () => {
-    const costs = plain ? light : high;
+    // The page tells when it is put together as in light quality.
+    const lean = !!document.querySelector("main[data-lean]");
+    const costs = lean ? light : high;
+    if (lean !== (played.lean.at(-1)?.[1] ?? false))
+      played.lean.push([performance.now(), lean]);
     const known = costs[press]?.screens;
     if (known !== undefined) return known;
     const all = costs.flatMap(({ screens }) => screens ?? []);

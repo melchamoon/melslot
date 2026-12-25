@@ -46,6 +46,7 @@
   transform: scaleX(-1);
 }
 .housing .pillar {
+  --breath: lamp-breath-pillar;
   --shape: var(--pillar, url(/assets/housing-pillar.webp));
   --top: 4;
   top: 4cqw;
@@ -53,6 +54,7 @@
   height: 130cqw;
 }
 .housing .plume {
+  --breath: lamp-breath-plume;
   --shape: var(--plume, url(/assets/housing-plume.webp));
   --top: 0;
   top: 0;
@@ -72,6 +74,7 @@
     var(--lamp-clock, running);
 }
 .housing .ring {
+  --breath: lamp-breath-ring;
   --shape: url(/assets/housing-ring.webp);
   inset: 62cqw 10cqw auto;
   height: 42cqw;
@@ -81,12 +84,48 @@
   }
 }
 .housing .base {
+  --breath: lamp-breath-base;
   --shape: url(/assets/housing-frame.webp);
   inset: 128cqw 0 auto;
   height: 46cqw;
   &::before {
     top: 22cqw;
     width: 112cqw;
+  }
+}
+/* What shines behind the lamps while they brighten in turn: all of them in the
+   dark end of the colour. It never moves, so it is part of the cabinet picture.
+   The second half is the mirror of the pillar and the feathers. */
+.housing {
+  isolation: isolate;
+  &::before,
+  &::after {
+    --low: color-mix(in srgb, var(--lamp-shade, var(--lamp-tint)) 45%, #06091b);
+    --sides:
+      var(--pillar, url(/assets/housing-pillar.webp)) 0 4cqw / 30cqw 130cqw
+        no-repeat,
+      var(--plume, url(/assets/housing-plume.webp)) 0 0 / 50cqw 20cqw no-repeat;
+    --middle:
+      url(/assets/housing-ring.webp) 10cqw 62cqw / 80cqw 42cqw no-repeat,
+      url(/assets/housing-frame.webp) 0 128cqw / 100cqw 46cqw no-repeat;
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    /* A dim lamp in front lets this one through, so it is dimmer still. */
+    opacity: calc(
+      var(--lamp-rest, 0) * var(--lamp-level, 1) * var(--lamp-level, 1)
+    );
+    background: var(--sides), var(--middle), var(--lamp-behind, var(--low));
+    background-blend-mode: color-dodge;
+    mask: var(--sides), var(--middle);
+    transition: opacity 600ms;
+  }
+  &::after {
+    background: var(--sides), var(--lamp-behind, var(--low));
+    background-blend-mode: color-dodge;
+    mask: var(--sides);
+    transform: scaleX(-1);
   }
 }
 @keyframes lamp-wave {

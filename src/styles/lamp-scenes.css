@@ -219,6 +219,7 @@ main:where(
 ) {
   --lamp-band: linear-gradient(var(--spectrum));
   --lamp-sweep: conic-gradient(var(--spectrum));
+  --lamp-behind: linear-gradient(var(--spectrum)) 0 50cqw / 100% 100cqw;
   --lamp-pitch: 100cqw;
   --lamp-turn: 1turn;
   --lamp-pace: 1.6s;
@@ -258,12 +259,25 @@ main:is([data-zone="normal"], :has(> * > #failure[data-kind="song"])):not(
     --lamp-wave: lamp-wave;
     --lamp-spin: lamp-spin;
   }
+  /* A graphics chip that is short of time. Each lamp is then one picture with a
+     resting band. They brighten one after another, from the foot to the top. */
+  main[data-lean]:not([data-calm]) {
+    --lamp-wave: none;
+    --lamp-spin: none;
+    --lamp-rest: 1;
+    & .housing :is(.pillar, .plume, .ring, .base) {
+      animation: var(--lamp-breath, var(--breath))
+        calc(var(--lamp-pace, 6s) * 1.5) ease-in-out infinite
+        var(--lamp-clock, running);
+    }
+  }
   /* The lamps hold their breath with the player until the lever answers. */
   main:has(> * > #suspense:not([hidden])):not(
       :has(> * > .light-guide, > * > .frame[data-reveal])
     ) {
     --lamp-wave: none;
     --lamp-spin: none;
+    --lamp-breath: none;
   }
 
   /* A paid line answers from the frame of the reels. A rare role climbs the
@@ -311,6 +325,26 @@ main:is([data-zone="normal"], :has(> * > #failure[data-kind="song"])):not(
     .housing
     .ring {
     animation: lamp-charge 2s linear both var(--lamp-clock, running);
+  }
+}
+@keyframes lamp-breath-base {
+  20% {
+    opacity: calc(var(--level) * 0.15);
+  }
+}
+@keyframes lamp-breath-ring {
+  40% {
+    opacity: calc(var(--level) * 0.15);
+  }
+}
+@keyframes lamp-breath-pillar {
+  60% {
+    opacity: calc(var(--level) * 0.15);
+  }
+}
+@keyframes lamp-breath-plume {
+  80% {
+    opacity: calc(var(--level) * 0.15);
   }
 }
 @keyframes lamp-answer {

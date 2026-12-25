@@ -8,6 +8,7 @@ import { unpacked } from "./inflate.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
+import { easeLamps } from "./cabinet-lamps.ts";
 import { bindCabinetKeys } from "./cabinet-keys.ts";
 import { installCabinetPanel } from "./cabinet-panel.ts";
 import { registerServiceWorker } from "./service-worker.ts";
@@ -721,6 +722,7 @@ async function loadCabinet() {
   ]);
 }
 await loadCabinet();
+easeLamps(cabinet, element(".housing"));
 update();
 if (sound) prepareAudio();
 $("cabinet").inert = false;

@@ -20,6 +20,17 @@ const apart = 60000;
 /** High quality only gives up what nobody can see, in one step. */
 const lowest = { auto: 3, high: 1, light: 3 } satisfies Record<Quality, number>;
 
+/** From this step on, the page takes more of the chip than its pictures do. */
+const heavy = 2;
+/** Ladders that went far down and are not back at the top yet. */
+const spent = new Set<object>();
+/**
+ * Whether the page itself has to become lighter, because smaller pictures do
+ * not save enough. It returns last, or it would change back and forth.
+ */
+export const lean = () =>
+  drawing.quality === "light" || (drawing.quality === "auto" && spent.size > 0);
+
 /**
  * Counts how many steps the picture is below the best. It drops quickly while
  * frames come late, waits until the load has passed, and then climbs back.
@@ -31,6 +42,7 @@ export function createLadder(quality: () => Quality = () => drawing.quality) {
   let troubled = -Infinity;
   let climbed = -Infinity;
   let climbing = false;
+  const own = {};
   return {
     get level() {
       return Math.min(level, lowest[quality()]);
@@ -47,6 +59,7 @@ export function createLadder(quality: () => Quality = () => drawing.quality) {
       strikes = 0;
       climbing = false;
       level = Math.min(level + 1, lowest[quality()]);
+      if (level >= heavy) spent.add(own);
     },
     punctual(now: number) {
       if (++inTime >= steady) strikes = 0;
@@ -57,6 +70,7 @@ export function createLadder(quality: () => Quality = () => drawing.quality) {
       }
       inTime = 0;
       climbing = --level > 0;
+      if (!level) spent.delete(own);
     },
   };
 }

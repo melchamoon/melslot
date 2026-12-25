@@ -2,6 +2,7 @@ import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
+import type { Quality } from "../src/picture-quality.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Lamps, readLamps } from "./lamps.ts";
@@ -12,15 +13,19 @@ function play(s: GameState, flag: Flag) {
   for (const id of s.spin?.nav ?? [0, 1, 2]) expect(stop(s, id)).toBe(true);
 }
 
-async function restore(page: Page, fields: Partial<GameState>) {
+async function restore(
+  page: Page,
+  fields: Partial<GameState>,
+  quality: Quality = "auto",
+) {
   await page.evaluate(
-    (s) => {
-      window.testSave.setItem(
-        "melslot.v3",
-        JSON.stringify({ s, sound: false, levels: {} }),
-      );
+    (save) => {
+      window.testSave.setItem("melslot.v3", JSON.stringify(save));
     },
-    { ...initial(), games: 80, ...fields },
+    {
+      s: { ...initial(), games: 80, ...fields },
+      ...{ sound: false, levels: {}, quality },
+    },
   );
   await page.reload();
 }
@@ -76,6 +81,33 @@ test("通常時は青くゆっくり流れ、STでは曲ごとの色で速く回
     expect(rise[1]).toBeLessThan(rise[0]);
     expect(rise[2]).toBeCloseTo(rise[1] * 2, 0);
   }
+});
+
+test("軽量モードのランプは帯を止めて足元から順に明るくなり、画質を戻すと1周の切れ目で流れ始める", async ({
+  page,
+}) => {
+  const rush = { mode: "rush", phase: "main", left: 17 } as const;
+  await restore(page, { ...rush, track: "drum" }, "light");
+  const main = page.locator("main");
+  await expect(main).toHaveAttribute("data-lean");
+  const { left, ring, topLeft, base } = await page.evaluate(readLamps);
+  expect([base, ring, left, topLeft].map(({ answer }) => answer)).toEqual([
+    "lamp-breath-base",
+    "lamp-breath-ring",
+    "lamp-breath-pillar",
+    "lamp-breath-plume",
+  ]);
+  expect([left.name, ring.name]).toEqual(["none", "none"]);
+
+  await page.click("#menu");
+  await page.getByLabel("演出の画質").selectOption("high");
+  // The menu holds the lamps, so nothing changes in the middle of a round.
+  await expect(main).toHaveAttribute("data-lean");
+  await page.click("#ok");
+  await expect(main).not.toHaveAttribute("data-lean");
+  const again = await page.evaluate(readLamps);
+  expect([again.left.name, again.ring.name]).toEqual(waves);
+  expect(again.left.answer).toBe("none");
 });
 
 function geometry() {
