@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { bonusFiles } from "./bonus-files.ts";
 import { distributionFiles } from "./public-files.ts";
 const files = distributionFiles("dist")
-  .filter((f) => f !== "sw.js")
+  .filter((f) => f !== "sw.js" && f !== "files.json")
   .sort();
 // Refuse to publish local controls, even in an unreferenced chunk.
 const debugUI = new RegExp(
@@ -54,7 +54,5 @@ for (const path of files.toSorted((a, b) => rank(a) - rank(b))) {
     throw Error("本番ファイルにデバッグ用の操作が含まれています " + path);
   saved.push([file, createHash("sha256").update(content).digest("hex")]);
 }
-writeFileSync(
-  "dist/sw.js",
-  `(${install.toString()})(self,${JSON.stringify(saved)});\n`,
-);
+writeFileSync("dist/files.json", JSON.stringify(saved) + "\n");
+writeFileSync("dist/sw.js", `(${install.toString()})(self);\n`);

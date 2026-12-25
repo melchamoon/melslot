@@ -35,7 +35,7 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
       execFileSync(process.execPath, [resolve("tools/" + tool + ".ts")], {
         cwd: root,
       });
-    return ["dist/sw.js", "standalone/melslot.html"].map((path) =>
+    return ["dist/files.json", "standalone/melslot.html"].map((path) =>
       readFileSync(join(root, path), "utf8"),
     );
   };

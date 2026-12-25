@@ -1,43 +1,73 @@
 /// <reference lib="webworker" />
 // The build emits this function as a classic service worker. Keep all
-// runtime dependencies inside its body or pass them as arguments.
-export function install(
-  scope: ServiceWorkerGlobalScope,
+// runtime dependencies inside its body. It stays the same from one version of
+// the game to the next, which only bring another list of files: Chrome can lose
+// the page that it is opening while one worker replaces another.
+export function install(scope: ServiceWorkerGlobalScope) {
   /** Every file with its SHA-256, in the order to save them. The page is last. */
-  files: [path: string, hash: string][],
-) {
+  type Files = Map<string, string>;
   const base = scope.registration.scope;
   const prefix = "melslot-" + base + "-";
   const storeName = prefix + "files";
-  const hashes = new Map(
-    files.map(([path, hash]) => [new URL(path, base).href, hash]),
-  );
   // One store holds the files of every version. An update adds only what has
-  // changed, and an interrupted one goes on where it stopped.
-  const keyOf = (url: string) => url + "?" + hashes.get(url);
+  // changed, and an interrupted one goes on where it stopped. WebKit takes the
+  // store for empty when no worker has kept it open.
+  const store = caches.open(storeName);
   const page = new URL("index.html", base).href;
+  const list = new URL("files.json", base).href;
   const roundMs = 20000;
+  const pageMs = 3000;
 
-  let whole = false;
-  async function saved() {
-    const store = await caches.open(storeName);
-    whole ||= !!(await store.match(keyOf(page)));
-    return whole;
+  async function parse(response: Response): Promise<Files> {
+    const files: [path: string, hash: string][] = await response.json();
+    return new Map(
+      files.map(([path, hash]) => [new URL(path, base).href, hash]),
+    );
+  }
+  let newest: Files | undefined;
+  /** Whether the page on screen belongs to an older version. */
+  let older = false;
+  /** The files of the newest version that this device knows. */
+  async function known() {
+    const copy = newest ? undefined : await (await store).match(list);
+    if (copy) newest ??= await parse(copy);
+    return newest ?? new Map<string, string>();
+  }
+  async function copyOf(url: string, files: Files) {
+    return (await store).match(url + "?" + files.get(url));
   }
 
-  async function verified(response: Response, hash: string | undefined) {
+  /** Gets the list of files from the server. It has to fit the page, if given. */
+  async function learn(hash?: string, signal?: AbortSignal) {
+    const response = await fetch(list, { cache: "no-cache", signal });
+    if (!response.ok) throw Error("No list of files: " + response.status);
+    const files = await parse(response.clone());
+    if (hash && files.get(page) !== hash)
+      throw Error("Another version is being served");
+    newest = files;
+    // A full device must not keep the player from the newest version.
+    await (await store).put(list, response).catch(() => {});
+  }
+
+  /** A copy to keep, with the hash of its content. */
+  async function hashed(response: Response) {
     const data = await response.arrayBuffer();
     const digest = await crypto.subtle.digest("SHA-256", data);
-    const found = Array.from(new Uint8Array(digest), (byte) =>
+    const hash = Array.from(new Uint8Array(digest), (byte) =>
       byte.toString(16).padStart(2, "0"),
     ).join("");
-    if (found !== hash) return undefined;
     // The body is already unpacked, so its other headers no longer apply.
     const type = response.headers.get("Content-Type") ?? "";
-    return new Response(data, { headers: { "Content-Type": type } });
+    const copy = new Response(data, { headers: { "Content-Type": type } });
+    return { copy, hash };
   }
 
-  /** A copy that an earlier version has saved, whatever its content. */
+  async function verified(response: Response, expected: string) {
+    const { copy, hash } = await hashed(response);
+    return hash === expected ? copy : undefined;
+  }
+
+  /** The oldest copy that any version has saved, whatever its content. */
   async function earlier(url: string) {
     for (const name of await caches.keys()) {
       if (!name.startsWith(prefix)) continue;
@@ -48,8 +78,7 @@ export function install(
     return undefined;
   }
 
-  async function obtain(url: string) {
-    const hash = hashes.get(url);
+  async function obtain(url: string, hash: string) {
     const copy = await earlier(url);
     const kept = copy && (await verified(copy, hash));
     if (kept) return kept;
@@ -63,56 +92,60 @@ export function install(
     throw Error("Another version is being served: " + url);
   }
 
-  /** Once this version is whole and in use, nothing needs the older ones. */
-  async function tidy() {
-    const { installing, waiting } = scope.registration;
-    if (installing || waiting) return;
+  /** Once the newest version is whole and on screen, nothing needs the others. */
+  async function tidy(files: Files) {
+    // An older page that is still open may need more of its own files.
+    const pages = await scope.clients.matchAll({ type: "window" });
+    if (older || files !== newest || pages.length > 1) return;
     for (const name of await caches.keys())
       if (name.startsWith(prefix) && name !== storeName)
         await caches.delete(name);
-    const store = await caches.open(storeName);
-    const keys = new Set(Array.from(hashes.keys(), keyOf));
-    for (const request of await store.keys())
-      if (!keys.has(request.url)) await store.delete(request);
+    const keys = new Set(Array.from(files, ([url, hash]) => url + "?" + hash));
+    for (const request of await (await store).keys())
+      if (request.url !== list && !keys.has(request.url))
+        await (await store).delete(request);
   }
 
   /** Saves files for a while and counts those that are left. */
-  async function save(loaded: string[]) {
+  async function save(program: string, loaded: string[]) {
     const until = Date.now() + roundMs;
-    const store = await caches.open(storeName);
-    const kept = new Set((await store.keys()).map(({ url }) => url));
+    await learn().catch(() => {});
+    const files = await known();
+    if (!files.size) return null;
+    older = !files.has(program);
+    const kept = new Set((await (await store).keys()).map(({ url }) => url));
     // What the page has loaded costs nothing until the browser drops it.
     const turn = (url: string) =>
       url === page ? 2 : loaded.includes(url) ? 0 : 1;
-    const missing = [...hashes.keys()]
-      .filter((url) => !kept.has(keyOf(url)))
-      .sort((a, b) => turn(a) - turn(b));
+    const missing = [...files]
+      .filter(([url, hash]) => !kept.has(url + "?" + hash))
+      .sort(([a], [b]) => turn(a) - turn(b));
     let left = missing.length;
-    for (const url of missing) {
+    for (const [url, hash] of missing) {
       if (Date.now() > until) return left;
-      await store.put(keyOf(url), await obtain(url));
+      await (await store).put(url + "?" + hash, await obtain(url, hash));
       left--;
     }
-    await tidy();
+    await tidy(files);
     return left;
   }
 
   let saving: Promise<number | null> | undefined;
   scope.addEventListener("message", (event) => {
     // Two pages share one round.
-    saving ??= save(event.data)
+    saving ??= save(event.data.program, event.data.loaded)
       .catch(() => null)
       .finally(() => (saving = undefined));
     const [port] = event.ports;
     event.waitUntil(saving.then((left) => port.postMessage(left)));
   });
+  // By default, a new worker waits until every page of the old one is closed.
+  // Loading a page again does not count, so the old one would stay for days.
+  scope.addEventListener("install", (event) => {
+    event.waitUntil(scope.skipWaiting());
+  });
   scope.addEventListener("activate", (event) => {
-    event.waitUntil(
-      (async () => {
-        if (await saved()) await tidy();
-        await scope.clients.claim();
-      })(),
-    );
+    event.waitUntil(scope.clients.claim());
   });
 
   // Safari requests video metadata and frames in separate byte ranges.
@@ -145,19 +178,39 @@ export function install(
   async function respond(request: Request, url: string) {
     const range = request.headers.get("Range");
     const answer = (copy: Response) => (range ? part(copy, range) : copy);
-    const store = await caches.open(storeName);
-    if (await saved()) {
-      const copy = await store.match(keyOf(url));
-      return copy ? answer(copy) : fetch(request);
-    }
-    // Until this version is whole, the server knows best which files belong
-    // together. Without a connection, an earlier version can still be played.
+    const files = await known();
+    // An older page also asks for files that the newest version has not.
+    const own = !older && files.has(url);
+    const copy = await (own ? copyOf(url, files) : earlier(url));
+    if (copy) return answer(copy);
+    const response = await fetch(request).catch((error: unknown) => error);
+    if (response instanceof Response && response.ok) return response;
+    const other = await earlier(url);
+    if (other) return answer(other);
+    if (response instanceof Response) return response;
+    throw response;
+  }
+
+  /** The page as the server has it now, after its list of files. */
+  async function latest(signal?: AbortSignal) {
+    const response = await fetch(page, { cache: "no-cache", signal });
+    if (!response.ok) throw Error("No page: " + response.status);
+    const { copy, hash } = await hashed(response);
+    if (hash !== (await known()).get(page)) await learn(hash, signal);
+    return copy;
+  }
+  /** The newest page there is. Without a connection, that is a saved one. */
+  async function open(request: Request) {
+    const own = await copyOf(page, await known());
+    const copy = own ?? (await earlier(page));
     try {
-      return await fetch(request);
-    } catch (error) {
-      const copy = (await store.match(keyOf(url))) ?? (await earlier(url));
-      if (copy) return answer(copy);
-      throw error;
+      const response = await latest(copy && AbortSignal.timeout(pageMs));
+      older = false;
+      return response;
+    } catch {
+      if (!copy) return fetch(request);
+      older = !own;
+      return copy;
     }
   }
   scope.addEventListener("fetch", (event) => {
@@ -166,7 +219,9 @@ export function install(
     if (event.request.mode === "navigate") url.search = "";
     if (!url.href.startsWith(base)) return;
     event.respondWith(
-      respond(event.request, url.href === base ? page : url.href),
+      url.href === base || url.href === page
+        ? open(event.request)
+        : respond(event.request, url.href),
     );
   });
 }

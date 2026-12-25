@@ -3,7 +3,7 @@ import { debugBuild } from "./build.ts";
 /**
  * Asks a worker to save what it still lacks, beginning with the files that this
  * page has loaded. It answers with the number of files left, or with nothing
- * when it cannot go on.
+ * when it cannot go on. From the program, it knows the version of this page.
  */
 function save(worker: ServiceWorker) {
   return new Promise<number | null>((resolve) => {
@@ -11,7 +11,7 @@ function save(worker: ServiceWorker) {
     port1.onmessage = ({ data }: MessageEvent<number | null>) => resolve(data);
     const loaded = performance.getEntriesByType("resource");
     worker.postMessage(
-      loaded.map(({ name }) => name),
+      { program: import.meta.url, loaded: loaded.map(({ name }) => name) },
       [port2],
     );
   });

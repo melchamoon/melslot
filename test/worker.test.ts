@@ -42,39 +42,50 @@ function storage() {
   };
 }
 
+const addressOf = (input: RequestInfo | URL) =>
+  input instanceof Request ? input.url : String(input);
 const { fetch: realFetch } = globalThis;
 afterEach(() => {
   globalThis.fetch = realFetch;
   Reflect.deleteProperty(globalThis, "caches");
 });
 
-/** Runs a worker for one version of the site, with a server that may be gone. */
+/** Runs workers with one Cache Storage, and with a server that may be gone. */
 function browser(caches = storage()) {
   Object.assign(globalThis, { caches: caches.api });
   const requests: string[] = [];
-  let served: Site | undefined;
+  let served: Site | "silent" | undefined;
   globalThis.fetch = async (input, options) => {
-    const url = input instanceof Request ? input.url : String(input);
-    const path = url.slice(home.length) || "index.html";
+    const path = addressOf(input).slice(home.length) || "index.html";
     requests.push((options?.cache ?? "page") + " " + path);
-    if (!served) throw TypeError("offline");
-    const text = served[path];
+    if (served === "silent")
+      await new Promise((_, reject) => {
+        const wait = setTimeout(reject, 10_000);
+        options?.signal?.addEventListener("abort", () => {
+          clearTimeout(wait);
+          reject(TypeError("aborted"));
+        });
+      });
+    if (!served || served === "silent") throw TypeError("offline");
+    const text =
+      path === "files.json" ? JSON.stringify(list(served)) : served[path];
     return new Response(text, { status: text === undefined ? 404 : 200 });
   };
-  function start(site: Site) {
+  function start() {
     const handlers = new Map<string, (event: object) => void>();
-    const registration = {
-      scope: home,
-      installing: null as object | null,
-      waiting: null as object | null,
-    };
+    const calls: string[] = [];
+    const pages = [{}];
     const scope = {
-      registration,
-      clients: { claim: async () => {} },
+      registration: { scope: home },
+      clients: {
+        claim: async () => void calls.push("claim"),
+        matchAll: async () => pages,
+      },
+      skipWaiting: async () => void calls.push("skipWaiting"),
       addEventListener: (name: string, run: (event: object) => void) =>
         handlers.set(name, run),
     };
-    Reflect.apply(install, undefined, [scope, list(site)]);
+    Reflect.apply(install, undefined, [scope]);
     const wait = async (name: string, event: object) => {
       const jobs: Promise<unknown>[] = [];
       handlers.get(name)!({
@@ -85,13 +96,19 @@ function browser(caches = storage()) {
       return Promise.all(jobs);
     };
     return {
-      registration,
+      calls,
+      pages,
+      install: () => wait("install", {}),
       activate: () => wait("activate", {}),
-      async save(...loaded: string[]) {
+      /** Asked by a page that runs a program and has loaded some files. */
+      async save(program: string, ...loaded: string[]) {
         let left: unknown;
         const ports = [{ postMessage: (value: unknown) => (left = value) }];
         await wait("message", {
-          data: loaded.map((path) => home + path),
+          data: {
+            program: home + program,
+            loaded: loaded.map((path) => home + path),
+          },
           ports,
         });
         return left;
@@ -110,96 +127,200 @@ function browser(caches = storage()) {
     ...caches,
     requests,
     start,
-    serve: (site: Site | undefined) => (served = site),
+    serve: (site: Site | "silent" | undefined) => {
+      served = site;
+      requests.length = 0;
+    },
   };
 }
 
-const first = { "song.mp3": "la la", "room.jpg": "room", "index.html": "one" };
-const second = { ...first, "room.jpg": "new room", "index.html": "two" };
+const first = {
+  "one.js": "first program",
+  "song.mp3": "la la",
+  "room.jpg": "room",
+  "index.html": "one",
+};
+const second = {
+  "two.js": "second program",
+  "song.mp3": "la la",
+  "room.jpg": "new room",
+  "index.html": "two",
+};
 
-await test("全部を保存し終えるまでは通信を優先し、終わると保存済みだけで動く", async () => {
+await test("保存したファイルは通信せずに使い、通信がなくても遊べる", async () => {
   const { start, serve, requests } = browser();
   serve(first);
-  const worker = start(first);
-  await worker.activate();
+  const worker = start();
   assert.equal(await worker.read("room.jpg"), "room");
-  assert.equal(await worker.save(), 0);
-  assert.deepEqual(requests.slice(1), [
+  assert.equal(await worker.save("one.js"), 0);
+  assert.deepEqual(requests, [
+    "page room.jpg",
+    "no-cache files.json",
+    "force-cache one.js",
     "force-cache song.mp3",
     "force-cache room.jpg",
     "force-cache index.html",
   ]);
-  serve(undefined);
-  requests.length = 0;
-  assert.equal(await worker.read(""), "one");
-  assert.equal(await worker.read("song.mp3"), "la la");
-  assert.equal(await worker.read("song.mp3", "bytes=3-4"), "la");
-  assert.deepEqual(requests, []);
+  for (const site of [first, undefined]) {
+    serve(site);
+    // The browser ends an idle worker and starts it again.
+    for (const next of [worker, start()]) {
+      assert.equal(await next.read(""), "one");
+      assert.equal(await next.read("song.mp3"), "la la");
+      assert.equal(await next.read("song.mp3", "bytes=3-4"), "la");
+    }
+    assert.deepEqual(requests, ["no-cache index.html", "no-cache index.html"]);
+  }
+});
+
+await test("新しい Service Worker は、開いているページが閉じるのを待たずに交代する", async () => {
+  const worker = browser().start();
+  await worker.install();
+  await worker.activate();
+  assert.deepEqual(worker.calls, ["skipWaiting", "claim"]);
 });
 
 await test("ページが読み込み済みのファイルを先に保存し、入口のページは最後に残す", async () => {
   const { start, serve, requests } = browser();
   serve(first);
-  assert.equal(await start(first).save("room.jpg", "index.html"), 0);
+  assert.equal(await start().save("one.js", "room.jpg", "index.html"), 0);
   assert.deepEqual(requests, [
+    "no-cache files.json",
     "force-cache room.jpg",
+    "force-cache one.js",
     "force-cache song.mp3",
     "force-cache index.html",
   ]);
 });
 
 await test("途中で切れた保存は、保存済みのファイルを取り直さずに続きから再開する", async () => {
-  const { start, serve, requests, ...rest } = browser();
-  serve({ "song.mp3": "la la" });
-  assert.equal(await start(first).save(), null);
+  const { start, serve, requests, stores } = browser();
+  serve(undefined);
+  assert.equal(await start().save("one.js"), null);
   serve(first);
+  const network = globalThis.fetch;
+  globalThis.fetch = async (input, options) => {
+    if (addressOf(input).endsWith("room.jpg")) throw TypeError("offline");
+    return network(input, options);
+  };
+  assert.equal(await start().save("one.js"), null);
+  globalThis.fetch = network;
   requests.length = 0;
-  // The browser has ended the worker in the meantime.
-  const worker = start(first);
-  assert.equal(await worker.save(), 0);
+  assert.equal(await start().save("one.js"), 0);
   assert.deepEqual(requests, [
+    "no-cache files.json",
     "force-cache room.jpg",
     "force-cache index.html",
   ]);
-  assert.equal([...rest.stores.values()][0].size, 3);
+  // The files and their list.
+  assert.equal([...stores.values()][0].size, 5);
 });
 
-await test("更新では変わったファイルだけを取得し、使い終えた版だけを消す", async () => {
+await test("保存済みの版があっても、開き直すとサーバーにある新しい版に替わる", async () => {
   const { start, serve, requests, stores } = browser();
   serve(first);
-  const old = start(first);
-  await old.save();
+  const worker = start();
+  await worker.save("one.js");
   serve(second);
-  requests.length = 0;
-  const next = start(second);
-  next.registration.waiting = {};
-  assert.equal(await next.save(), 0);
+  assert.equal(await worker.read(""), "two");
+  for (const next of [worker, start()]) {
+    assert.equal(await next.read("two.js"), "second program");
+    assert.equal(await next.read("room.jpg"), "new room");
+    assert.equal(await next.read("song.mp3"), "la la");
+  }
   assert.deepEqual(requests, [
+    "no-cache index.html",
+    "no-cache files.json",
+    "page two.js",
+    "page room.jpg",
+    "page two.js",
+    "page room.jpg",
+  ]);
+  requests.length = 0;
+  assert.equal(await worker.save("two.js"), 0);
+  assert.deepEqual(requests, [
+    "no-cache files.json",
+    "force-cache two.js",
     "force-cache room.jpg",
     "force-cache index.html",
   ]);
-  // The page on screen still belongs to the old version.
+  assert.equal([...stores.values()][0].size, 5);
   serve(undefined);
-  assert.equal(await old.read("room.jpg"), "room");
-  assert.equal(await old.read(""), "one");
-  next.registration.waiting = null;
-  await next.activate();
-  assert.equal(await next.read("room.jpg"), "new room");
-  assert.equal([...stores.values()][0].size, 3);
+  assert.equal(await worker.read(""), "two");
+  assert.equal(await worker.read("room.jpg"), "new room");
 });
 
-await test("更新の保存が終わる前に通信が切れても、前の版で遊べる", async () => {
+await test("前の版のページが開いている間は、前の版のファイルを消さない", async () => {
   const { start, serve } = browser();
   serve(first);
-  await start(first).save();
-  serve({ ...second, "index.html": "three" });
-  const next = start(second);
-  // The server has moved on once more, so this version can never be whole.
-  assert.equal(await next.save(), null);
-  await next.activate();
+  const worker = start();
+  await worker.save("one.js");
+  serve(second);
+  // The page on screen does not change until it is loaded again.
+  assert.equal(await worker.save("one.js"), 0);
+  assert.equal(await worker.read("room.jpg"), "room");
+  assert.equal(await worker.read("one.js"), "first program");
+  // One of two pages has been loaded again.
+  worker.pages.push({});
+  assert.equal(await worker.read(""), "two");
+  assert.equal(await worker.save("two.js"), 0);
+  assert.equal(await worker.read("room.jpg"), "new room");
+  assert.equal(await worker.read("one.js"), "first program");
+  worker.pages.pop();
+  assert.equal(await worker.save("two.js"), 0);
+  await assert.rejects(async () => {
+    serve(undefined);
+    await worker.read("one.js");
+  });
+});
+
+await test("ページが3秒届かなければ、保存済みの版をそろえて返す", async () => {
+  const { start, serve } = browser();
+  serve(first);
+  const worker = start();
+  await worker.save("one.js");
+  serve("silent");
+  const started = performance.now();
+  assert.equal(await worker.read(""), "one");
+  assert.ok(performance.now() - started < 5000);
+  assert.equal(await worker.read("room.jpg"), "room");
+});
+
+await test("新しい版の保存が終わる前に通信が切れても、前の版で遊べる", async () => {
+  const { start, serve } = browser();
+  serve(first);
+  const worker = start();
+  await worker.save("one.js");
+  serve(second);
+  await worker.read("");
+  const network = globalThis.fetch;
+  globalThis.fetch = async (input, options) => {
+    if (addressOf(input).endsWith("index.html")) throw TypeError("offline");
+    return network(input, options);
+  };
+  assert.equal(await worker.save("two.js", "room.jpg"), null);
+  globalThis.fetch = network;
   serve(undefined);
-  assert.equal(await next.read(""), "one");
-  assert.equal(await next.read("song.mp3"), "la la");
+  assert.equal(await worker.read(""), "one");
+  assert.equal(await worker.read("one.js"), "first program");
+  assert.equal(await worker.read("room.jpg"), "room");
+});
+
+await test("配信が切り替わる途中でページと一覧が食い違えば、保存済みの版を使う", async () => {
+  const { start, serve } = browser();
+  serve(first);
+  const worker = start();
+  await worker.save("one.js");
+  serve(second);
+  const network = globalThis.fetch;
+  globalThis.fetch = async (input, options) =>
+    addressOf(input).endsWith("files.json")
+      ? new Response(JSON.stringify(list(first)))
+      : network(input, options);
+  assert.equal(await worker.read(""), "one");
+  assert.equal(await worker.read("room.jpg"), "room");
+  globalThis.fetch = network;
+  assert.equal(await worker.read(""), "two");
 });
 
 await test("以前の形式で保存した版から、同じ内容のファイルを引き継ぐ", async () => {
@@ -215,11 +336,16 @@ await test("以前の形式で保存した版から、同じ内容のファイ�
     ),
   );
   serve(second);
-  const worker = start(second);
-  await worker.activate();
+  const worker = start();
+  // The page of the old version stays until it is loaded again.
+  assert.equal(await worker.read("one.js"), "first program");
+  assert.equal(await worker.read(""), "two");
   assert.ok(stores.has(cache));
-  assert.equal(await worker.save(), 0);
+  requests.length = 0;
+  assert.equal(await worker.save("two.js"), 0);
   assert.deepEqual(requests, [
+    "no-cache files.json",
+    "force-cache two.js",
     "force-cache room.jpg",
     "force-cache index.html",
   ]);
@@ -234,9 +360,9 @@ await test("ブラウザが古い内容を返したファイルは、取り直�
     const response = await network(input, options);
     return options?.cache === "force-cache" ? new Response("stale") : response;
   };
-  const worker = start(second);
-  assert.equal(await worker.save(), 0);
-  assert.equal(requests.length, 6);
+  const worker = start();
+  assert.equal(await worker.save("two.js"), 0);
+  assert.equal(requests.length, 9);
   serve(undefined);
   assert.equal(await worker.read("room.jpg"), "new room");
 });
