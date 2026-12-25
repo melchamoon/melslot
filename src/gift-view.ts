@@ -5,10 +5,19 @@ import {
 } from "./engine/live-points.ts";
 import { giftTone, previewSkills } from "./engine/gifts.ts";
 import { chest } from "./gift-chest.ts";
-import { playAdditionSound } from "./audio.ts";
+import { beat, playAdditionSound } from "./audio.ts";
 import { gainResultSound } from "./engine/sound-cues.ts";
 import { gainIntroSeconds } from "./sample-bank.ts";
 import { pointMeter } from "./point-gain.ts";
+import {
+  afterglow,
+  moves,
+  runGauge,
+  showGauge,
+  stopGauge,
+} from "./gauge/gauge.ts";
+import { planSweep } from "./gauge/sweep.ts";
+import "./styles/gauge.css";
 import "./styles/gift-chest.css";
 import { $, element } from "./dom.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
@@ -17,13 +26,21 @@ import "./styles/point-gain.css";
 import { revealGifts, paintSkills, openingDuration } from "./gift-reveal.ts";
 const presents = $("gifts");
 const meter = $("points");
-const fill = element("i", meter);
 const label = element("b", meter);
+const digits = document.createElement("span");
+const limit = document.createElement("small");
+limit.textContent = limit.dataset.ink = "/" + giftInterval;
 const centerHold = gainIntroSeconds * 1000;
 const centerFlight = 220;
 const pointHold = 300;
 const pointFlight = 200;
+/** No label flies on the last payout, so the ring starts after a short pause. */
+const quietStart = 200;
 
+type Stage = GameState["accel"];
+/** The speed on the glass, and the game whose music the ring follows. */
+let stage: Stage = 0;
+let game: GameState | undefined;
 type FinalGifts = { scene: SceneHold; points: number };
 let gain:
   | {
@@ -33,7 +50,10 @@ let gain:
       pending: number;
       timer: number;
       nodeTimer?: number;
-      heldPoints?: number;
+      /** What the ring still shows, until the award arrives. */
+      held?: { points: number; stage: Stage };
+      /** The points run in. Then the ring writes the digits itself. */
+      running?: boolean;
       arrivalTimer?: number;
       closing?: FinalGifts;
     }
@@ -67,7 +87,7 @@ function clearGain() {
   clearTimeout(gain.arrivalTimer);
   gain.node?.remove();
   gain.reveal?.remove();
-  delete meter.dataset.arrived;
+  stopGauge();
   gain = undefined;
 }
 
@@ -94,12 +114,23 @@ export function showPointGain(
   const node =
     closing && !center ? undefined : gainLabel(s, spin, value, pulse, center);
   const flying = center || !!node?.hasAttribute("data-flight");
-  const arrival = center ? centerHold + centerFlight : pointHold + pointFlight;
-  const delay = flying ? arrival + 20 : 470;
+  const arrival = center
+    ? centerHold + centerFlight
+    : flying
+      ? pointHold + pointFlight
+      : quietStart;
+  // A direct fill runs in one turn, because it delivers no chests.
+  const sweep =
+    moves() && (flying || closing)
+      ? planSweep(from, max ? giftInterval - (from % giftInterval) : value)
+      : undefined;
+  const launches = gifts.map((_, i) =>
+    sweep ? arrival + sweep.turns[i] : flying ? arrival + 20 : 470,
+  );
   const reveal = gifts.length
     ? revealGifts(
         gifts,
-        delay,
+        launches,
         previewSkills(
           {
             ...s,
@@ -116,6 +147,7 @@ export function showPointGain(
       )
     : undefined;
   if (!node && !reveal) return;
+  const start = performance.now() + arrival;
   gain = {
     state: s,
     node,
@@ -123,34 +155,69 @@ export function showPointGain(
     reveal,
     pending: gifts.length,
     nodeTimer:
-      node && reveal && !center
+      node && reveal && !flying
         ? window.setTimeout(() => node.remove(), 1000)
         : undefined,
     timer: window.setTimeout(
       () => {
+        // A page that has stopped painting never saw the ring come to rest.
+        const cut = gain?.running;
         clearGain();
-        if (reveal || closing) onFinish();
+        if (cut || reveal || closing) onFinish();
       },
-      reveal ? delay + openingDuration : center ? arrival + 320 : 1000,
+      reveal
+        ? launches[launches.length - 1] + openingDuration
+        : sweep
+          ? arrival + sweep.span + afterglow
+          : center
+            ? arrival + 320
+            : 1000,
     ),
   };
   if (center) {
     const sound = gainResultSound(max ? livePointLimit : value);
     if (sound) playAdditionSound(sound);
   }
-  if (flying) {
-    gain.heldPoints = from;
-    gain.arrivalTimer = window.setTimeout(() => {
-      if (!gain) return;
-      gain.heldPoints = undefined;
-      if (center) node?.remove();
-      meter.dataset.arrived = "";
-      // Refresh just the meter so the auto-play timer keeps its cadence.
-      const points = closing?.points ?? s.points;
-      paintMeter(points);
-      if (points >= livePointLimit && !reveal) presents.hidden = true;
-    }, arrival);
-  }
+  if (!flying && !sweep) return;
+  const old = stage;
+  gain.held = { points: from, stage: old };
+  gain.arrivalTimer = window.setTimeout(() => {
+    if (!gain) return;
+    if (flying) node?.remove();
+    // Refresh just the meter so the auto-play timer keeps its cadence.
+    const points = closing?.points ?? s.points;
+    if (!sweep) {
+      gain.held = undefined;
+      return settle(points, s.accel);
+    }
+    gain.running = true;
+    announce(points);
+    // More speed shows as the award strikes, less only after it has run in.
+    if (s.accel > old) showStage(from, s.accel);
+    const full = points >= livePointLimit;
+    let passed = 0;
+    runGauge({
+      sweep,
+      start,
+      from,
+      full,
+      force: center ? 1 : 0.5,
+      step(at, turns, running) {
+        if (!gain?.running) return;
+        const refill = turns > passed;
+        passed = turns;
+        if (refill) bump();
+        if (!running) {
+          gain.running = false;
+          gain.held = undefined;
+          return settle(points, s.accel, refill);
+        }
+        write(String(Math.floor(at)));
+        showChest(giftCount(from) + turns, refill);
+      },
+    });
+    bump();
+  }, arrival);
 }
 function gainLabel(
   s: GameState,
@@ -195,26 +262,50 @@ function gainLabel(
   meter.after(node);
   return node;
 }
-function paintMeter(points: number) {
-  const total = pointMeter(
-    points,
-    !!gain?.reveal && gain.heldPoints === undefined,
-  );
-  meter.classList.toggle("full", total.full);
-  if (meter.getAttribute("aria-valuetext") !== total.spoken) {
-    fill.style.width = (total.value * 100) / giftInterval + "%";
-    meter.setAttribute("aria-valuemax", String(giftInterval));
-    meter.setAttribute("aria-valuenow", String(total.value));
-    meter.setAttribute("aria-valuetext", total.spoken);
+/** The digits jump as an award or a full turn strikes the ring. */
+function bump() {
+  label.animate([{ scale: 1.16 }, { scale: 1 }], {
+    duration: 320,
+    easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+  });
+}
+function write(text: string) {
+  meter.classList.toggle("full", text === "MAX");
+  if (text === "MAX") {
+    if (label.textContent !== text) label.textContent = text;
+    return;
   }
-  if (label.textContent !== total.label) {
-    if (total.full) label.textContent = total.label;
-    else {
-      const suffix = document.createElement("small");
-      suffix.textContent = "/" + giftInterval;
-      label.replaceChildren(String(total.value), suffix);
-    }
-  }
+  if (digits.textContent !== text)
+    digits.textContent = digits.dataset.ink = text;
+  if (!digits.isConnected) label.replaceChildren(digits, limit);
+}
+function announce(points: number) {
+  const { value, spoken } = pointMeter(points);
+  if (meter.getAttribute("aria-valuetext") === spoken) return;
+  meter.setAttribute("aria-valuemax", String(giftInterval));
+  meter.setAttribute("aria-valuenow", String(value));
+  meter.setAttribute("aria-valuetext", spoken);
+}
+/** The chest that the ring fills next. A new one pops up after each turn. */
+function showChest(opened: number, refill = false) {
+  const tone = giftTone(opened + 1);
+  if (!refill && presents.dataset.tone === tone) return;
+  presents.dataset.tone = tone;
+  presents.toggleAttribute("data-refill", refill);
+  presents.innerHTML = chest(tone);
+}
+function showStage(points: number, next: Stage) {
+  stage = next;
+  meter.dataset.speed = String(next);
+  showGauge({ points, stage }, () => (game ? beat(game).phase : 0));
+}
+function settle(points: number, next: Stage, refill = false) {
+  const { value, full } = pointMeter(points);
+  announce(points);
+  write(full ? "MAX" : String(value));
+  showStage(points, next);
+  if (full) presents.hidden = true;
+  if (!presents.hidden) showChest(giftCount(points), refill);
 }
 export function showGifts(
   s: GameState,
@@ -225,6 +316,7 @@ export function showGifts(
     collecting,
   }: { points: number; hidden: boolean; bonus: boolean; collecting: boolean },
 ) {
+  game = s;
   if (
     gain &&
     (s !== gain.state ||
@@ -235,14 +327,13 @@ export function showGifts(
   )
     clearGain();
   meter.hidden = hidden;
-  points = gain?.heldPoints ?? points;
-  paintMeter(points);
-  presents.hidden = !collecting || (points >= livePointLimit && !gain?.reveal);
-  meter.dataset.speed = bonus ? String(s.accel) : "0";
-  if (gain?.reveal || presents.hidden) return;
-  const tone = giftTone(giftCount(points) + 1);
-  if (presents.dataset.tone !== tone) {
-    presents.dataset.tone = tone;
-    presents.innerHTML = chest(tone);
+  if (gain?.running) {
+    if (moves()) return;
+    stopGauge();
+    gain.running = false;
+    gain.held = undefined;
   }
+  const held = gain?.held;
+  presents.hidden = !collecting;
+  settle(held?.points ?? points, held?.stage ?? (bonus ? s.accel : 0));
 }

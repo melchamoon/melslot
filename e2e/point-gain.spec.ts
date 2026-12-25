@@ -4,6 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { payingBonus } from "./bonus-entry.ts";
 import { toggleAuto } from "./debug.ts";
+import { gaugeRun } from "./gauge.ts";
 import { test, expect } from "./fixtures.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -120,16 +121,14 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
   await expect(total).toHaveText("95/100");
   await expect(page.locator("#points")).toHaveAttribute("aria-valuenow", "95");
   await page.clock.runFor(1);
-  await expect(total).toHaveText("100/100");
-  await expect(page.locator("#points")).toHaveAttribute("aria-valuenow", "100");
-  await page.clock.runFor(499);
-  await expect(gain).toHaveCount(1);
-  await page.clock.runFor(1);
+  // The label ends in the ring, and the ring takes over from there.
   await expect(gain).toHaveCount(0);
-  await expect(total).toHaveText("100/100");
+  await expect(page.locator("#points")).toHaveAttribute("aria-valuenow", "0");
+  await page.clock.runFor(gaugeRun(95, 5, 500).rest - 500);
+  await expect(total).toHaveText("0/100");
 });
 
-test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・次のナビでも位置と光が一定", async ({
+test("満タンのMAXは輪が満ちてから一度だけ現れ、再読込・次のナビでも位置と光が一定", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -141,7 +140,6 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   const lcd = page.locator(".lcd");
   await expect(nav).toBeVisible();
   await expect(label).toHaveText("95/100");
-  const anchor = await label.boundingBox();
   await press(page, order.slice(0, 2));
   await expect(meter).toHaveText("95/100");
   await press(page, order.slice(2));
@@ -150,8 +148,14 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   expect(await saved(page)).toMatchObject({ points: 1000, pay: 15 });
   await page.clock.runFor(499);
   await expect(label).toHaveText("95/100");
-  await page.clock.runFor(1);
+  await page.clock.runFor(gaugeRun(995, 5, 500).rest - 499);
+  await expect(label).toHaveText("MAX");
+  await expect(gain).toHaveCount(0);
   await expect(label).not.toHaveCSS("text-shadow", "none");
+  await label.evaluate((el) =>
+    Promise.all(el.getAnimations().map((bump) => bump.finished)),
+  );
+  const anchor = await label.boundingBox();
   const glow = await label.evaluate((el) => getComputedStyle(el).textShadow);
   const steady = async () => {
     await expect(meter).toHaveText("MAX");
@@ -161,9 +165,6 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
     await expect(label).toHaveCSS("animation-name", "none");
     expect(await label.boundingBox()).toEqual(anchor);
   };
-  await steady();
-  await page.clock.runFor(550);
-  await expect(gain).toHaveCount(0);
   await steady();
   await page.reload();
   await expect(gain).toHaveCount(0);
@@ -188,20 +189,21 @@ for (const points of [90, 95]) {
     const label = page.locator("#points b");
     const chest = page.locator("#gifts .chest");
     await expect(label).toBeVisible();
-    const anchor = await label.boundingBox();
-    const fontSize = await label.evaluate(
-      (el) => getComputedStyle(el).fontSize,
-    );
-    const steady = async (opening = false) => {
-      await expect(label).toHaveText(
-        `${opening ? points + 5 : (points + 5) % 100}/100`,
-      );
-      await expect(label).toHaveCSS("font-size", fontSize);
-      expect(await label.boundingBox()).toEqual(anchor);
+    // The digits grow and shrink to the left.
+    const place = () =>
+      label.evaluate((el) => {
+        const { right, bottom } = el.getBoundingClientRect();
+        return { right, bottom, size: getComputedStyle(el).fontSize };
+      });
+    const anchor = await place();
+    const steady = async (value = (points + 5) % 100) => {
+      await expect(label).toHaveText(`${value}/100`);
+      await expect.poll(place).toEqual(anchor);
     };
     await press(page, order);
-    await steady(true);
-    if (points === 90) await expect(chest).toBeVisible();
+    // The last chest leaves without a label, so the ring runs right away.
+    await steady(95);
+    await expect(chest).toBeVisible();
     await page.clock.runFor(2500);
     await expect(page.locator("#giftReveal")).toHaveCount(0);
     await expect(chest).toBeVisible();
@@ -266,11 +268,8 @@ test("連続加算時は次レバーですぐ切り替え、メニューや再�
   await expect(gain).toHaveText("+5");
   expect(await saved(page)).toMatchObject({ points: 15, pay: 1 });
   await expect(page.locator("#points b")).toHaveText("10/100");
-  await page.clock.runFor(499);
-  await expect(page.locator("#points b")).toHaveText("10/100");
-  await page.clock.runFor(1);
-  await expect(page.locator("#points b")).toHaveText("15/100");
   await page.clock.runFor(250);
+  await expect(page.locator("#points b")).toHaveText("10/100");
   await expect(gain).toHaveText("+5");
   await page.click("#menu");
   await page.click("#ok");
@@ -333,8 +332,9 @@ test("最終ベルの30ptも中央表示の後に加算し、BETで表示を終�
   await expect(meter).toHaveText("25/100");
   await page.clock.runFor(720);
   await expect(gain).toHaveCount(0);
+  await page.clock.runFor(gaugeRun(25, 30, 720).rest - 720);
   await expect(meter).toHaveText("55/100");
-  await page.clock.runFor(320);
+  await page.clock.runFor(460);
   await expect(page.locator("#gifts .chest")).toBeVisible();
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();

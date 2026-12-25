@@ -1,6 +1,7 @@
 import { initial, start, stop } from "../src/engine/game.ts";
 import { payingBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
+import { gaugeRun } from "./gauge.ts";
 import { seedSave, savedGame } from "./save.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
@@ -63,8 +64,10 @@ for (const [role, rate, points, text, tier] of [
         ).toBe("none");
       await page.clock.runFor(720);
       await expect(award).toHaveCount(0);
+      const { rest } = gaugeRun(points, max ? 5 : Number(text), 720);
+      await page.clock.runFor(rest - 720);
       await expect(meter).toHaveText(
-        max ? "MAX" : text === "+30" ? "30/100" : "100/100",
+        max ? "MAX" : text === "+30" ? "30/100" : "0/100",
       );
       expect((await savedGame(page)).points).toBe(max ? 1000 : Number(text));
       expect(await log()).toHaveLength(2);
@@ -106,7 +109,9 @@ for (const hit of [false, true]) {
             t.key,
           ),
         );
-      await page.clock.runFor(hit ? 1079 : 1359);
+      // The lids move 710ms after the last chest has left the ring.
+      const { launch } = hit ? gaugeRun(95, 300, 720) : gaugeRun(95, 5, 500);
+      await page.clock.runFor(launch + (hit ? 339 : 839));
       expect(await log()).toHaveLength(0);
       await page.clock.runFor(1);
       const takes = await log();

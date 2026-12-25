@@ -134,6 +134,12 @@
     0 1.57cqw #6e1832,
     0 0 3.1cqw #ffbf6475;
 }
-.lcd:has(> #bonusResult:not([hidden])) :is(#skills, #points) {
-  visibility: hidden;
+.lcd:has(> #bonusResult:not([hidden])) {
+  & #skills {
+    visibility: hidden;
+  }
+  /* The ring rests while it is out of sight. */
+  & #points {
+    display: none;
+  }
 }

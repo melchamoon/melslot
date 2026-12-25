@@ -5,6 +5,11 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
+import { gaugeRun } from "./gauge.ts";
+
+// From the moment the last chest leaves the ring.
+const landed = 1710;
+const opened = 2030;
 
 function settle(s: GameState, flag: Flag, rate = 0.5) {
   expect(start(s, flag, () => rate)).toBe(true);
@@ -51,8 +56,7 @@ for (const [points, flag, rate, total, level, tones] of [
   [995, "bell", 0.91, 1000, "full", ["max"]],
 ] as const) {
   test(
-    "加算分は一瞬止まって数値欄へ吸い込まれ、当たりの箱からアイコンが飛ぶ " +
-      level,
+    "加算分は一瞬止まって輪へ吸い込まれ、当たりの箱からアイコンが飛ぶ " + level,
     async ({ page }) => {
       const s = initial();
       enterBonus(s, "bonus");
@@ -65,7 +69,9 @@ for (const [points, flag, rate, total, level, tones] of [
       }
       await restore(page, s);
       const meter = page.locator("#points b");
-      const anchor = await meter.boundingBox();
+      const anchor = await page.locator("#gifts").boundingBox();
+      const arrival = level === "large" ? 720 : 500;
+      const run = gaugeRun(points, total - points, arrival);
       await stopAll(page, s);
       if (level === "large") {
         const award = page.locator("#pointGain[data-center]");
@@ -139,11 +145,11 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(meter).toHaveText(`${points % 100}/100`);
         await page.clock.runFor(1);
       }
-      await expect(meter).toHaveText(total === 1000 ? "MAX" : "100/100");
+      await page.clock.runFor(run.rest - arrival);
+      await expect(meter).toHaveText(
+        total === 1000 ? "MAX" : (total % 100) + "/100",
+      );
       await expect(meter).toHaveCSS("animation-name", "none");
-      expect(
-        await meter.evaluate((el) => getComputedStyle(el, "::after").content),
-      ).toBe("none");
       if (level === "full") {
         await expect(meter).not.toHaveCSS("text-shadow", "none");
       }
@@ -160,9 +166,19 @@ for (const [points, flag, rate, total, level, tones] of [
         "animation-name",
         "gift-lid",
       );
+      // Each chest leaves as the ring passes its mark, the lids open together.
+      expect(
+        await reveal
+          .locator(":scope > div")
+          .evaluateAll((nodes: HTMLElement[]) =>
+            nodes.map((el) =>
+              parseFloat(el.style.getPropertyValue("--launch")),
+            ),
+          ),
+      ).toEqual(run.launches);
       const pause = await reveal
         .locator(".chest")
-        .first()
+        .last()
         .evaluate((box) => {
           const zoom = box.getAnimations()[0].effect!.getComputedTiming();
           const lid = box
@@ -179,7 +195,10 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(icon).toHaveAttribute("aria-label", "リプレイ Lv.2");
         await expect(icon.locator(".gift-shield")).toHaveCount(1);
         await expect(reveal.locator(".gift-smoke")).toHaveCount(2);
-        await page.clock.runFor(360);
+        // Just after the icon has got its path, and before the lamp lights.
+        const aimed = run.launch + 400;
+        if (aimed > run.rest) await page.clock.runFor(aimed - run.rest);
+        const now = Math.max(aimed, run.rest);
         const [peak, mid, seated, end] = await icon.evaluate((el) => {
           const animation = el.getAnimations()[0];
           animation.pause();
@@ -211,7 +230,7 @@ for (const [points, flag, rate, total, level, tones] of [
         expect(down).toBeGreaterThan(0);
         expect(across).toBeGreaterThan(down + 0.15);
         expect(across).toBeLessThan(1);
-        await page.clock.runFor(1369);
+        await page.clock.runFor(run.launch + landed - now - 1);
         await expect(replay).toHaveAttribute("data-level", "1");
         await page.clock.runFor(1);
         await expect(replay).toHaveAttribute("data-level", "2");
@@ -239,11 +258,18 @@ for (const [points, flag, rate, total, level, tones] of [
           "2",
         );
       }
-      expect(await meter.boundingBox()).toEqual(anchor);
+      if (level === "full") {
+        await expect(page.locator("#gifts")).toBeHidden();
+        const middle = async () => {
+          const box = (await meter.boundingBox())!;
+          return box.x + box.width / 2;
+        };
+        await expect.poll(middle).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
+      } else expect(await page.locator("#gifts").boundingBox()).toEqual(anchor);
       await page.keyboard.press("Space");
       await expect(page.locator(".reel.spinning")).toHaveCount(3);
       await expect(
-        page.locator("#pointGain,#points[data-arrived],#giftReveal"),
+        page.locator("#pointGain,#points[data-opening],#giftVeil,#giftReveal"),
       ).toHaveCount(0);
       if (level === "large") {
         await page.reload();
@@ -269,9 +295,7 @@ test("超加速中も次の宝箱だけを表示し、上位の特別枠は第3�
   expect(start(s, "bell", () => 0.01)).toBe(true);
   expect(s.spin!.points!.gifts[0].tone).toBe("special");
   await restore(page, s);
-  const arrows = page.locator("#accel");
-  await expect(arrows).toBeEmpty();
-  await expect(arrows).toHaveCSS("animation-duration", "0.29s");
+  await expect(page.locator("#points")).toHaveAttribute("data-speed", "2");
   const order = s.spin!.nav!;
   for (const reel of order.slice(0, 2))
     await page.keyboard.press(String(reel + 1));
@@ -284,9 +308,10 @@ test("超加速中も次の宝箱だけを表示し、上位の特別枠は第3�
   await page.clock.runFor(499);
   await expect(page.locator("#points b")).toHaveText("90/100");
   await page.clock.runFor(1);
-  await expect(page.locator("#points b")).toHaveText("100/100");
-  await page.clock.runFor(2050);
+  const run = gaugeRun(90, 20, 500);
+  await page.clock.runFor(run.rest - 500);
   await expect(page.locator("#points b")).toHaveText("10/100");
+  await page.clock.runFor(run.launch + opened - run.rest);
   await expect(page.locator("#gifts")).toHaveAttribute("data-tone", "red");
   await page.reload();
   await expect(page.locator("#giftReveal")).toHaveCount(0);
@@ -374,7 +399,7 @@ test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対�
   const lamps = page.locator('#skills [data-part="0"],#skills [data-part="4"]');
   await expect(lamps.last()).toHaveAttribute("aria-label", "ダブル消灯");
   const offW = await lamps.last().evaluate(art);
-  await page.clock.runFor(2449);
+  await page.clock.runFor(gaugeRun(0, 300, 720).launch + landed - 1);
   for (const lamp of await lamps.all())
     await expect(lamp).toHaveAttribute("data-level", "0");
   await page.clock.runFor(1);
@@ -414,7 +439,7 @@ test("左端の箱がスイカ枠の真上でも横に弧を描き、枠に重�
   s.spin!.points!.gifts[0].reward = { kind: "lamp", part: 2, level: 1 };
   await restore(page, s);
   await stopAll(page, s);
-  await page.clock.runFor(1100);
+  await page.clock.runFor(gaugeRun(0, 300, 720).launch + 400);
   const icon = page.locator("#giftReveal .gift-icon").first();
   const [peak, arc, seat] = await icon.evaluate((el) => {
     const animation = el.getAnimations()[0];

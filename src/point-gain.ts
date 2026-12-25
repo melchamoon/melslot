@@ -2,13 +2,12 @@ import { giftInterval, livePointLimit } from "./engine/live-points.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
 // The bonus and ST share the same progress, even after restoring a save.
-export function pointMeter(points: number, opening = false) {
+export function pointMeter(points: number) {
   const full = points >= livePointLimit;
-  const value = full || opening ? giftInterval : points % giftInterval;
+  const value = full ? giftInterval : points % giftInterval;
   return {
     value,
     full,
-    label: full ? "MAX" : value + "/" + giftInterval,
     spoken: giftInterval + "ポイント中" + value + "ポイント",
   };
 }

@@ -110,11 +110,7 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
     );
   }, s);
   await page.reload();
-  await expect(page.locator("#accel")).toHaveCSS(
-    "animation-name",
-    "gift-arrows",
-  );
-  await expect(page.locator("#accel")).toBeEmpty();
+  await expect(page.locator("#points")).toHaveAttribute("data-speed", "1");
   await expect(page.locator('#gifts[data-tone="white"] .chest')).toHaveCount(1);
   await expect(page.locator("#points b")).toHaveText("0/100");
   for (const i of order.slice(0, 2)) await page.keyboard.press(String(i + 1));

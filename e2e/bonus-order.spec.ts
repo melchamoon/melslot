@@ -508,7 +508,8 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
   expect(start(s, "cherry", () => 0.69)).toBe(true);
   await resume(page, s);
   const hud = page.locator("#points");
-  const row = page.locator("#points > span");
+  const ring = page.locator("#gifts");
+  const digits = page.locator("#points b");
   await expect(hud).toBeVisible();
   await hud.evaluate(async (el) => {
     await document.fonts.ready;
@@ -523,12 +524,13 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
     );
   const original = await stopBounds();
   const frame = await hud.boundingBox();
-  const first = await row.boundingBox();
-  if (!frame || !first) throw Error("Missing bonus indicators");
+  const first = await ring.boundingBox();
+  const label = await digits.boundingBox();
+  if (!frame || !first || !label) throw Error("Missing bonus indicators");
   const ensureClear = async (dialogue: boolean) => {
     expect(await stopBounds()).toEqual(original);
     expect(await hud.boundingBox()).toEqual(frame);
-    expect(await row.boundingBox()).toEqual(first);
+    expect(await ring.boundingBox()).toEqual(first);
     const targets = dialogue
       ? [".lyric", ".lyric [data-speaker]"]
       : ["#bonusOrder"];
@@ -537,18 +539,21 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
       await expect(el).toBeVisible();
       const bounds = await el.boundingBox();
       if (!bounds) throw Error("Missing " + target);
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(frame.y);
+      // The face stands to the left of the gauge. The buttons may reach down
+      // beside the ring, but not to the digits.
+      const above = bounds.y + bounds.height <= (dialogue ? frame.y : label.y);
+      expect(above || bounds.x + bounds.width <= frame.x, target).toBe(true);
     }
   };
   await ensureClear(true);
   for (const role of ["bell", "melon"]) {
     for (let n = 0; n < 3; n++) await page.click("#lowerPanel");
-    expect(await row.boundingBox()).toEqual(first);
+    expect(await ring.boundingBox()).toEqual(first);
     await forceNext(page, role);
     await page.click("#lowerPanel");
     await ensureClear(role !== "bell");
   }
-  await expect(page.locator("#accel")).toHaveCSS("animation-name", "none");
+  await expect(hud).toHaveAttribute("data-speed", "0");
 });
 
 test("押し順の光は次の一枚に渡る", async ({ page }) => {

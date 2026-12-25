@@ -13,7 +13,6 @@ await test("ライブポイントは満タンの間だけMAX。再表示・消�
     assert.deepEqual(pointMeter(points), {
       value,
       full: points >= 1000,
-      label: points < 1000 ? value + "/100" : "MAX",
       spoken: "100ポイント中" + value + "ポイント",
     });
   }
@@ -62,7 +61,7 @@ await test("上限直前と中段チェリーは満タンまでの差分だけ�
   s.points = 995;
   assert.equal(turn(s, "strong", 0.99), 5);
   assert.equal(s.points, 1000);
-  assert.equal(pointMeter(s.points).label, "MAX");
+  assert(pointMeter(s.points).full);
   assert.equal(turn(s, "bell"), 0);
   const cherry = bonus("blue");
   assert.equal(turn(cherry, "middleCherry"), 1000);
@@ -76,7 +75,7 @@ await test("最終Gで和楽器か上位再セットに消費しても、そのG
     assert.equal(turn(s, "bell", 0.91), 5);
     assert.equal(s.mode, upper ? "rush" : "extra");
     assert.equal(s.points, 0);
-    assert.equal(pointMeter(s.points).label, "0/100");
+    assert.equal(pointMeter(s.points).value, 0);
     assert.equal(s.boxes.at(-1)?.reward, "max");
     assert(s.bonusResult);
   }

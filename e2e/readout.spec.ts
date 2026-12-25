@@ -8,6 +8,7 @@ import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { ringColor } from "./gauge.ts";
 import { flightView } from "./sky-stage.ts";
 
 function play(s: GameState, flag: Flag, random = 0.93) {
@@ -131,7 +132,6 @@ function collisions(lcd: HTMLElement) {
   const areas = [
     "#stage",
     "#count",
-    "#points > span",
     "#points b",
     "#stamp",
     "#skills",
@@ -255,35 +255,33 @@ for (const [part, points] of [
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), part + " " + width).toEqual([]);
       const position = await meter.evaluate((node) => {
-        const bar = node.querySelector("span")!.getBoundingClientRect();
+        const frame = node.closest(".lcd")!.getBoundingClientRect();
         const label = node.querySelector("b")!.getBoundingClientRect();
         const nav = document.querySelector("#bonusOrder:not([hidden])");
         return {
-          percent:
-            node.querySelector("i")!.getBoundingClientRect().width / bar.width,
-          aligned:
-            Math.abs(node.getBoundingClientRect().right - label.right) < 1,
-          gap:
-            (label.left - bar.right) /
-            node.closest(".lcd")!.getBoundingClientRect().width,
+          // Distances from the right edge, in percent of the glass.
+          right: ((frame.right - label.right) / frame.width) * 100,
+          middle:
+            ((frame.right - (label.left + label.right) / 2) / frame.width) *
+            100,
           above: !nav || nav.getBoundingClientRect().bottom < label.top,
         };
       });
-      expect(position.percent).toBeCloseTo(
-        value < 1000 ? (value % 100) / 100 : value / 1000,
-        2,
-      );
-      expect(position.aligned).toBe(true);
       expect(position.above).toBe(true);
-      expect(position.gap).toBeGreaterThanOrEqual(0);
-      // Reserve space between the bar and the label for the chest.
-      if (value < 1000) {
-        expect(position.gap).toBeGreaterThan(0.09);
-        expect(position.gap).toBeLessThan(0.11);
-      } else {
-        expect(position.gap).toBeLessThan(0.02);
-      }
+      // The digits stand beside the ring, and only MAX inside it.
+      if (value < 1000) expect(position.right).toBeCloseTo(13.8, 1);
+      else expect(position.middle).toBeCloseTo(7, 1);
     }
+    // The light of the ring ends at the same value as the digits.
+    const light = async (percent: number) => {
+      const { red, green, blue } = await ringColor(page, percent);
+      return Math.max(red, green, blue);
+    };
+    const filled = value < 1000 ? value % 100 : 100;
+    if (filled)
+      await expect.poll(() => light(filled - 7.5)).toBeGreaterThan(150);
+    if (filled < 80)
+      await expect.poll(() => light(filled + 12.5)).toBeLessThan(110);
     if (points > 1000) {
       await page.keyboard.press("3");
       const saved = await page.evaluate(

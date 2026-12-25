@@ -1,8 +1,0 @@
-#points > span > i {
-  transition: none;
-}
-
-/* The award commits the meter only when it arrives. */
-main:not([data-calm]) #points[data-arrived] > span > i {
-  transition: width 160ms ease-out;
-}

@@ -80,24 +80,34 @@ function absorbSkill(
   }
 }
 
+/** Each chest leaves the ring at its own time, and all of them open together. */
 export function revealGifts(
   gifts: Gift[],
-  delay: number,
+  launches: number[],
   preview: GameState,
   land: () => void,
 ) {
+  const first = launches[0];
+  const delay = launches[launches.length - 1];
+  const end = delay + openingDuration;
+  const veil = document.createElement("div");
+  veil.id = "giftVeil";
+  veil.style.setProperty("--first", first + "ms");
+  veil.style.setProperty("--opening", end - first + "ms");
   const stage = document.createElement("div");
   stage.id = "giftReveal";
   stage.setAttribute("role", "status");
-  stage.style.setProperty("--gift-delay", delay + "ms");
-  $("gifts").style.setProperty("--gift-delay", delay + "ms");
   stage.style.setProperty("--zoom", zoom + "ms");
   stage.style.setProperty("--open-lid", delay + openLid + "ms");
-  stage.style.setProperty("--duration", openingDuration + "ms");
+  stage.style.setProperty("--leave", end - 300 + "ms");
   stage.style.setProperty("--emerge", delay + emerge + "ms");
   stage.style.setProperty("--flight", flight + "ms");
   const meter = $("points");
-  const prizes = new Map<HTMLElement, HTMLElement>();
+  // The ring may be full by the time the prize gets there.
+  const ring = () =>
+    meter.classList.contains("full") ? element("b", meter) : $("gifts");
+  const prizes = new Map<HTMLElement, () => HTMLElement>();
+  const received: HTMLElement[] = [];
   for (const [i, { tone, reward }] of gifts.entries()) {
     const item = document.createElement("div");
     item.dataset.tone = tone;
@@ -105,6 +115,7 @@ export function revealGifts(
       "--offset",
       (i - (gifts.length - 1) / 2) * 30 + "cqw",
     );
+    item.style.setProperty("--launch", launches[i] + "ms");
     item.innerHTML = chest(tone);
     stage.append(item);
     if (!reward) {
@@ -121,17 +132,19 @@ export function revealGifts(
     if (reward === "max") {
       prize.textContent = "MAX";
       prize.setAttribute("aria-label", "ライブポイント満タン");
-      prizes.set(prize, element("b", meter));
+      prizes.set(prize, ring);
     } else {
       // Project in opening order, including a duplicate V that becomes W.
       const skill = applySkill(preview, reward);
       const part = skill.kind === "double" ? skillParts.length : skill.part;
       const lamp = lamps[part];
       drawLamp(prize, part, skill.kind === "double" ? 2 : skill.level);
-      prizes.set(prize, lamp);
+      prizes.set(prize, () => lamp);
     }
     item.append(prize);
   }
+  meter.dataset.opening = "";
+  meter.before(veil);
   meter.after(stage);
   let introStarted = false;
   const sound = window.setTimeout(
@@ -139,7 +152,8 @@ export function revealGifts(
       if (prizes.size) {
         // Wait until the lamp row has finished its scene entrance.
         // Measure the untransformed chest slot, so a scaled cabinet keeps its aim.
-        for (const [prize, target] of prizes) {
+        for (const [prize, destination] of prizes) {
+          const target = destination();
           const slot = prize.parentElement!;
           const from = slot.getBoundingClientRect();
           const to = target.getBoundingClientRect();
@@ -148,7 +162,7 @@ export function revealGifts(
             (to.left + to.width / 2 - from.left - from.width / 2) / unit;
           const dy =
             (to.top + to.height / 2 - from.top - from.height / 2) / unit;
-          if (target.parentElement === meter) {
+          if (destination === ring) {
             slot.style.setProperty("--dx", dx + "cqw");
             slot.style.setProperty("--dy", dy + "cqw");
           } else if (!stage.closest("[data-calm]")) {
@@ -165,7 +179,11 @@ export function revealGifts(
     () => {
       land();
       stage.dataset.landed = "";
-      for (const target of prizes.values()) target.dataset.received = "";
+      for (const destination of prizes.values()) {
+        const target = destination();
+        target.dataset.received = "";
+        received.push(target);
+      }
     },
     delay + emerge + flight,
   );
@@ -177,7 +195,9 @@ export function revealGifts(
         stopSample("overlayResultSmallA");
         stopSample("overlayIntroAHalf");
       }
-      for (const target of prizes.values()) delete target.dataset.received;
+      for (const target of received) delete target.dataset.received;
+      delete meter.dataset.opening;
+      veil.remove();
       stage.remove();
     },
   };
