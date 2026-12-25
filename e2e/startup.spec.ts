@@ -59,10 +59,10 @@ for (const hasSave of [false, true]) {
 test.describe("起動画面の切り替わり", () => {
   test.use({ startupMotion: true, reducedMotion: "no-preference" });
 
-  test("準備が先に終わっても起動画面を0.3秒見せ、二人が跳んでから遊技画面に替わる", async ({
+  test("読み込みが長いときは、二人が跳んでから遊技画面に替わる", async ({
     page,
   }) => {
-    // Stop that moment itself, so that the game is always ready before it ends.
+    // Stop the moment that the screen stays at least, so that the load is long.
     await page.addInitScript(() => {
       const pause = new CSSStyleSheet();
       pause.replaceSync("#startupLoading { animation-play-state: paused }");
@@ -71,12 +71,15 @@ test.describe("起動画面の切り替わり", () => {
     await page.goto("/", { waitUntil: "commit" });
     const loading = page.locator("#startupLoading");
     const cabinet = page.locator("#cabinet");
-    await expect(loading).toHaveCSS("animation-duration", "0.3s");
     // The program has started and has every face it asks for.
     await expect(page.locator(".reel")).toHaveCount(3);
     await page.waitForFunction(() =>
       [...document.fonts].every(({ status }) => status === "loaded"),
     );
+    await page.waitForFunction(() => {
+      const [paint] = performance.getEntriesByName("first-contentful-paint");
+      return paint && performance.now() - paint.startTime > 1000;
+    });
     await expect(loading).not.toHaveClass("leaving");
     await expect(cabinet).toBeHidden();
 
@@ -104,33 +107,44 @@ test.describe("起動画面の切り替わり", () => {
     await expect(cabinet.locator(".spinning")).toHaveCount(3);
   });
 
-  test("デバッグの「一瞬」でも同じ順に切り替わる", async ({ page }) => {
+  test("一瞬で読み込めたときは、起動画面を合計0.3秒だけ見せてすぐ遊べる", async ({
+    page,
+  }) => {
     await page.goto("/");
     await openDebug(page, "films");
-    const names = page.evaluate(
+    const steps = page.evaluate(
       () =>
         new Promise<string[]>((resolve) => {
           const seen: string[] = [];
-          // The screen is gone before the last animation reports its end.
-          document.addEventListener("animationstart", ({ animationName }) => {
-            if (!/^startup-(hold|jump|fade)$/.test(animationName)) return;
-            seen.push(animationName);
+          document.addEventListener("animationstart", (event) => {
+            const { target, animationName } = event;
+            if (!(target instanceof Element) || target.id !== "startupLoading")
+              return;
+            const style = getComputedStyle(target);
+            seen.push(
+              [
+                animationName,
+                style.animationDuration,
+                style.animationDelay,
+                style.pointerEvents,
+              ].join(" "),
+            );
             if (animationName === "startup-fade") resolve(seen);
           });
         }),
     );
     await page.click('[data-startup="0"]');
-    expect(await names).toEqual([
-      "startup-hold",
-      "startup-jump",
-      "startup-fade",
+    expect(await steps).toEqual([
+      "startup-hold 0.18s 0s auto",
+      "startup-fade 0.12s 0s none",
     ]);
     await expect(page.locator("#startupLoading")).toHaveCount(0);
-    await expect(page.locator("#cabinet")).toBeVisible();
+    await page.locator("#lowerPanel").click();
+    await expect(page.locator(".spinning")).toHaveCount(3);
   });
 });
 
-test("デバッグから起動画面を3秒と20秒で表示し、タップか Esc で早く終える", async ({
+test("デバッグから起動画面を3秒と20秒で表示してゲージを伸ばし、タップか Esc で早く終える", async ({
   page,
 }) => {
   await page.clock.install();
@@ -144,14 +158,23 @@ test("デバッグから起動画面を3秒と20秒で表示し、タップか E
     await expect(loading).toBeVisible();
     await expect(cabinet).toBeHidden();
   };
+  const progress = () =>
+    loading.evaluate((screen) =>
+      Number(getComputedStyle(screen).getPropertyValue("--progress")),
+    );
   const gone = async () => {
     await expect(loading).toHaveCount(0);
     await expect(cabinet).toBeVisible();
   };
   for (const seconds of [3, 20]) {
     await show(seconds);
-    await page.clock.runFor(seconds * 1000 - 100);
+    expect(await progress()).toBe(0);
+    await page.clock.runFor(seconds * 500);
+    expect(await progress()).toBeGreaterThanOrEqual(48);
+    expect(await progress()).toBeLessThanOrEqual(50);
+    await page.clock.runFor(seconds * 500 - 100);
     await expect(loading).toBeVisible();
+    expect(await progress()).toBeGreaterThanOrEqual(95);
     await page.clock.runFor(100);
     await gone();
   }

@@ -260,7 +260,7 @@ Firefox と WebKit は、同じ見た目でも Chrome と違う値を返すこ�
   固定の待ち時間を表示内容の確認に替え、長い試験だけ `test.slow()` で全体の時間を確保します。
 - 起動が終わる前に引いたレバーでもゲームは進みますが、場面転換と見出しは出ません。
   [共通の fixture](/e2e/fixtures.ts) の `page.goto` と `page.reload` は、筐体が表示されるまで待ちます。起動中の画面を見る試験では `waitUntil: "commit"` を指定します。
-  起動画面を0.3秒見せる時間と切り替わりの動きは、fixture が省きます。動きを確かめる試験では `test.use({ startupMotion: true })` を指定します。
+  起動画面を最低限見せる時間と切り替わりの動きは、fixture が省きます。動きを確かめる試験では `test.use({ startupMotion: true })` を指定します。
   `context.newPage()` で開いたページは待たないので、`#startupLoading` が消えてから操作します。
 
 ## 既知の失敗
