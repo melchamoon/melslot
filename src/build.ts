@@ -1,5 +1,6 @@
 declare global {
   const SLOT_LOCAL_DEBUG: boolean;
+  const SLOT_VERSION: string;
 }
 
 // Vite replaces the constant with a literal. The Node CLI runs without

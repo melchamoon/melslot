@@ -4,6 +4,7 @@ import { test, expect } from "./fixtures.ts";
 import { initial } from "../src/engine/game.ts";
 import { key } from "../src/storage.ts";
 import { sealRecord } from "../src/save-codec.ts";
+import { version } from "../tools/version.ts";
 
 const production = productionURL;
 const read = (page: Page) =>
@@ -37,6 +38,9 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await expect(missing).toHaveCount(0);
   await expect(page.locator("#panel")).not.toContainText(
     /オート|台設定|強制フラグ/,
+  );
+  await expect(page.locator("#settingsTabPanel > :last-child")).toHaveText(
+    "バージョン " + version(),
   );
   await page.click("#stripGuide");
   await expect(page.locator('.strip-layout img[src$="/bar.png"]')).toHaveCount(

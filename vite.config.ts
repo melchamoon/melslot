@@ -3,6 +3,7 @@ import { relative } from "node:path";
 import { defineConfig, resolveConfig, type Plugin } from "vite";
 import { liveAudio } from "./tools/live-audio.ts";
 import { publishable } from "./tools/public-files.ts";
+import { version } from "./tools/version.ts";
 
 // A custom fs.deny replaces Vite's list. Keep its full, version-specific
 // defaults for keys, credentials and local Git metadata.
@@ -56,5 +57,6 @@ export default defineConfig(async ({ command, mode }) => ({
     SLOT_LOCAL_DEBUG:
       process.env.VERCEL !== "1" &&
       (mode === "debug" || (command === "serve" && mode === "development")),
+    SLOT_VERSION: JSON.stringify(version()),
   },
 }));

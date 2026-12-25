@@ -45,7 +45,10 @@ function settingsOptions() {
           levels[key] +
           "</output></label>",
       )
-      .join("")
+      .join("") +
+    '<p class="version">バージョン ' +
+    SLOT_VERSION +
+    "</p>"
   );
 }
 
