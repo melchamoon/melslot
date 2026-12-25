@@ -67,8 +67,9 @@ test("新しい版を配信すると、1回の再読み込みで切り替わり�
         const cache = await caches.open(name);
         for (const request of await cache.keys())
           if (/\/index\.html\?|loading-logo/.test(request.url)) {
-            const text = await (await cache.match(request))!.text();
-            found.push(/初版|改訂版/.exec(text)![0]);
+            // The worker may delete an old file in the meantime.
+            const text = await (await cache.match(request))?.text();
+            if (text) found.push(/初版|改訂版/.exec(text)![0]);
           }
       }
       const shown = await (await fetch(path)).text();
