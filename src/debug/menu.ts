@@ -477,11 +477,7 @@ export function setupDebug(host: Cabinet) {
         booking.settle();
         return startDebug(host.state(), preferences);
       }
-      // The lever after the last line gives the cabinet back.
-      if (rehearsal.games-- < 1) {
-        endRehearsal();
-        return false;
-      }
+      rehearsal.games--;
       return startDebug(host.state(), rehearsal.prefs);
     },
     stopReel: (index: number, elapsed?: number) =>

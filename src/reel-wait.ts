@@ -3,9 +3,10 @@ import type { Spin } from "./engine/types.ts";
 // The least time between two starts of the reels, as on a real machine.
 export const reelWait = 4100;
 
-// A lever within that time is accepted, drawn and shown at once. Only the
-// reels start late, by themselves. The time runs from their actual start, so an
-// entry card or a reverse spin that held them counts toward the next game.
+// A lever within that time is accepted at once, but its whole game waits: the
+// draw, the sounds and the pictures begin together with the reels. The time runs
+// from their actual start, so an entry card or a reverse spin that held them
+// counts toward the next game.
 export function waitTimer(now = () => performance.now()) {
   let turning: Spin | undefined;
   let started = -Infinity;
@@ -18,15 +19,16 @@ export function waitTimer(now = () => performance.now()) {
     get holding() {
       return timer !== undefined;
     },
-    /** Holds the reels of an accepted lever, then lets them go. */
-    hold(length: number, release: () => void) {
+    /** Keeps an accepted lever for later. False when its game can begin now. */
+    hold(length: number, begin: () => void) {
       cancel();
       const rest = started + length - now();
-      if (rest <= 0) return;
+      if (rest <= 0) return false;
       timer = setTimeout(() => {
         timer = undefined;
-        release();
+        begin();
       }, rest);
+      return true;
     },
     /** Every paint reports the game whose reels are free to turn. */
     turn(spin: Spin | null) {

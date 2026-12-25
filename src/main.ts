@@ -267,7 +267,7 @@ const reveal = reelReveal(
 );
 const leverEffects = leverReveal(reveal, update, resume);
 // The reels cannot be stopped during a reversal, a movie or an entry card, nor
-// before they have kept their distance from the last game.
+// can a bet follow a lever that is still waiting for them.
 const reelsHeld = () =>
   !!cancelRevival ||
   reveal.active ||
@@ -277,11 +277,14 @@ const reelsHeld = () =>
 function action() {
   return buttonAction(s, {
     movie: blockingMovie(),
-    reveal: !!cancelRevival || reveal.active,
+    reveal: !!cancelRevival || reveal.active || wait.holding,
   });
 }
 function update(payout?: Role, landing?: ReelStop & { i: number }) {
   clearTimeout(autoTimer);
+  // A waiting lever has drawn and paid nothing yet. Leaving the cabinet for a
+  // menu, a preview or another app takes it back.
+  if (blockingMovie() || $("panel").open || document.hidden) wait.cancel();
   if (s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
   else if (s.spin?.stopped.length) stopSceneChange();
@@ -408,7 +411,18 @@ function play() {
   if (command === "bet") return bet();
   // A big SKY number that is still on its way arrives first.
   if (settleSky()) return strikeLever();
+  if (debug?.leaves()) return;
+  // The lever itself answers the hand. All that it sets off comes with the reels.
+  strikeLever();
+  if (!auto) feedback(s, "lever");
+  if (!wait.hold(debug?.reelWait() ?? reelWait, startGame)) return startGame();
+  // Only this gesture may wake a suspended output, not the end of the wait.
+  unlock(sound, s);
+  paintControls(action());
+}
+function startGame() {
   if (s.resultBet && syncOtherTab(true)) return;
+  const auto = automatic();
   const practising = screenPlace(displayedScene(s)) === "training-room";
   const previousDaily = s.daily.place;
   const notice = openingAward(s);
@@ -423,7 +437,6 @@ function play() {
   const finale = s.mode === "finale" && s.left === finaleGames;
   const continuingFinale = s.mode === "finale" && s.left > 0 && !finale;
   if (!(debug ? debug.startSpin() : start(s))) return;
-  wait.hold(debug?.reelWait() ?? reelWait, update);
   // The song failure shown until this lever decides what follows it. The
   // new spin's result, zone and stamps never stand in for it.
   const loss = result?.kind === "song" && !result.won ? result : undefined;
@@ -468,12 +481,10 @@ function play() {
           ? "payout"
           : "lever",
   );
-  strikeLever();
   if (previousPart && s.run && !s.spin?.sessionOrigin && !s.spin?.idle) {
     if (previousPart.clear) playSample("partClear");
     else playSample("sessionRewind");
   }
-  if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
   // Playback and reload both lead to the same saved reel positions.
   if (notice?.kind === "opening" && !verdict) restartPrologue();

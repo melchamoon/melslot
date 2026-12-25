@@ -1,10 +1,14 @@
 import type { Page } from "@playwright/test";
 import { waitKey } from "../src/debug/wait.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { wager } from "../src/engine/medals.ts";
 import { reelWait } from "../src/reel-wait.ts";
-import { choose, chosen, openDebug } from "./debug.ts";
+import { enterBonus } from "./bonus-entry.ts";
+import { choose, chosen, forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { productionURL } from "./ports.ts";
-import { savedGame } from "./save.ts";
+import { savedGame, seedSave } from "./save.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 const spinning = (page: Page) => page.locator(".spinning");
 const pull = (page: Page) => page.keyboard.press("Space");
@@ -26,7 +30,7 @@ async function setup(page: Page, wait: number, url = "/") {
   await page.clock.pauseAt(epoch + 60_000);
 }
 
-test("レバーは1回で受け付け、前の回転開始から4.1秒でリールが自動で回る", async ({
+test("レバーは1回で受け付け、前の回転開始から4.1秒で抽選してリールが回る", async ({
   page,
 }) => {
   await setup(page, reelWait);
@@ -36,20 +40,27 @@ test("レバーは1回で受け付け、前の回転開始から4.1秒でリー�
   await stopAll(page);
   await page.clock.runFor(500);
 
+  const before = await savedGame(page);
+  expect(before.spin).toBeNull();
   await pull(page);
-  const drawn = await savedGame(page);
-  expect(drawn.spin?.stopped).toEqual([]);
-  expect(drawn.games).toBe(1);
-  await expect(page.locator("#coins")).toHaveText(String(drawn.coins));
-  // Neither another lever nor a stop is kept for the start.
+  const panel = page.locator("#lowerPanel");
+  await expect(panel).toHaveAttribute("data-action", "wait");
+  // Neither another lever, a bet nor a stop is kept for the start.
   await pull(page);
+  await page.keyboard.press("b");
   await page.keyboard.press("1");
   await page.clock.runFor(reelWait - 1001);
   await expect(spinning(page)).toHaveCount(0);
   await expect(page.getByLabel("左リール停止")).toBeDisabled();
+  expect(await savedGame(page)).toEqual(before);
+  await expect(page.locator("#coins")).toHaveText(String(before.coins));
   await page.clock.runFor(1);
   await expect(spinning(page)).toHaveCount(3);
-  expect((await savedGame(page)).spin).toEqual(drawn.spin);
+  await expect(panel).toHaveAttribute("data-action", "stop");
+  const drawn = await savedGame(page);
+  expect(drawn.spin?.stopped).toEqual([]);
+  expect(drawn.coins).toBe(before.coins - wager);
+  await expect(page.locator("#coins")).toHaveText(String(drawn.coins));
 
   // A game that took longer starts at once.
   await page.clock.runFor(reelWait);
@@ -58,19 +69,67 @@ test("レバーは1回で受け付け、前の回転開始から4.1秒でリー�
   await expect(spinning(page)).toHaveCount(3);
 });
 
-test("ウェイト中に再読み込みすると、抽選を変えずにリールが回る", async ({
+test("レバーの効果音とナビは、ウェイトが明けてリールが回る時に出る", async ({
+  page,
+}) => {
+  const s = initial();
+  enterBonus(s, "bonus");
+  // The opening of the bonus has a sound of its own.
+  expect(start(s, "common", () => 0.92)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  await observeTakes(page);
+  await seedSave(page, { s, sound: true }, 0.92);
+  await setup(page, reelWait);
+  await readyTakes(page);
+  const chimes = async () =>
+    (await playLog(page)).filter(({ key }) => key === "navLever").length;
+  const nav = page.locator("#bonusOrder");
+  await forceNext(page, "bell");
+  await pull(page);
+  await expect(nav).toBeVisible();
+  expect(await chimes()).toBe(1);
+  await stopAll(page);
+
+  await forceNext(page, "bell");
+  const heard = (await playLog(page)).length;
+  await pull(page);
+  await page.clock.runFor(reelWait - 1);
+  await expect(nav).toBeHidden();
+  expect(await playLog(page)).toHaveLength(heard);
+  await page.clock.runFor(1);
+  await expect(spinning(page)).toHaveCount(3);
+  await expect(nav).toBeVisible();
+  expect(await chimes()).toBe(2);
+});
+
+test("ウェイト中に再読み込みするかメニューを開くと、レバーを入れる前に戻る", async ({
   page,
 }) => {
   await setup(page, reelWait);
   await pull(page);
   await stopAll(page);
+  const before = await savedGame(page);
+  const panel = page.locator("#lowerPanel");
   await pull(page);
+  await expect(panel).toHaveAttribute("data-action", "wait");
+  await page.click("#menu");
+  await page.clock.runFor(reelWait);
+  await page.click("#ok");
+  await expect(panel).toHaveAttribute("data-action", "start");
   await expect(spinning(page)).toHaveCount(0);
-  const { spin } = await savedGame(page);
+  expect(await savedGame(page)).toEqual(before);
+
+  await pull(page);
+  await expect(spinning(page)).toHaveCount(3);
+  await stopAll(page);
+  const { coins } = await savedGame(page);
+  await pull(page);
+  await expect(panel).toHaveAttribute("data-action", "wait");
   await page.clock.resume();
   await page.reload();
-  await expect(spinning(page)).toHaveCount(3);
-  expect((await savedGame(page)).spin).toEqual(spin);
+  await expect(panel).toHaveAttribute("data-action", "start");
+  await expect(spinning(page)).toHaveCount(0);
+  expect(await savedGame(page)).toMatchObject({ coins, spin: null });
 });
 
 test("デバッグで短縮とカットを選べ、選択は再読み込み後も残る", async ({
