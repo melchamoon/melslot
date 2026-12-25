@@ -58,17 +58,21 @@
       </div>
     </div>
     <script>
-      // Fills the bar of the loading screen while the files arrive, long before
-      // the program can run. Pictures and faces take 3.8 MB in every place, the
-      // program about 0.5 MB once compressed, and the picture of the place 0.2 to
-      // 1.1 MB. The last percent is up to src/startup.ts.
-      {
+      // Moves the bar of the loading screen, long before the program can run. The
+      // browser only tells when a whole file has arrived, and a bar that stops
+      // makes the wait feel longer, most of all near its end. So the bar goes on at
+      // the average pace so far, slower when it is ahead of the files and faster
+      // when it is behind. The last step to 100% is up to src/startup.ts.
+      var stopStartupBar = (() => {
         const { style, classList } = document.getElementById("startupLoading");
+        // Pictures and faces take 3.8 MB in every place, the program about 0.5 MB
+        // once compressed, and the picture of the place 0.2 to 1.1 MB.
         const whole = 5e6;
         const program = 0.5e6;
         const sizes = new Map();
-        const count = (files) => {
-          for (const { name, encodedBodySize } of files)
+        let arrived = 0;
+        const files = new PerformanceObserver((list) => {
+          for (const { name, encodedBodySize } of list.getEntries())
             if (/\.(?:webp|png|jpg|svg|woff2)$/.test(name))
               // Safari and Firefox do not tell the size of a file that the
               // service worker has kept. This is the average.
@@ -76,16 +80,36 @@
             else if (/\.js$/.test(name)) sizes.set("program", program);
           let sum = 0;
           for (const size of sizes.values()) sum += size;
-          const percent = Math.min(99, Math.floor((sum / whole) * 100));
-          style.setProperty("--progress", percent);
+          arrived = Math.min(99, (sum / whole) * 100);
+        });
+        files.observe({ type: "resource", buffered: true });
+
+        let shown = 0;
+        let last = performance.now();
+        let frame = 0;
+        const move = (now) => {
+          // A page that was blocked or hidden catches up without a jump.
+          const time = Math.min(50, Math.max(0, now - last));
+          last = now;
+          // About a tenth of the files is on its way at any time.
+          const goal = arrived + 10;
+          const haste = Math.min(2.5, Math.max(0.35, 1 + (goal - shown) / 30));
+          // The rest of the way shrinks near the end, so that it never runs out.
+          const rest = (99.5 - shown) * Math.min(1, time / (now / 10));
+          shown += Math.min((goal / now) * haste * time, rest);
+          style.setProperty("--progress", Math.floor(shown));
+          style.setProperty("--filled", shown);
+          frame = requestAnimationFrame(move);
         };
         classList.add("counting");
-        count([]);
-        var startupFiles = new PerformanceObserver((list) =>
-          count(list.getEntries()),
-        );
-        startupFiles.observe({ type: "resource", buffered: true });
-      }
+        style.setProperty("--progress", 0);
+        style.setProperty("--filled", 0);
+        frame = requestAnimationFrame(move);
+        return () => {
+          files.disconnect();
+          cancelAnimationFrame(frame);
+        };
+      })();
     </script>
     <div id="cabinet" inert>
       <main>

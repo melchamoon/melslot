@@ -41,7 +41,7 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
   };
   put(
     "index.html",
-    '<link rel="stylesheet" href="/demo.css"><script>var startupFiles;</script>' +
+    '<link rel="stylesheet" href="/demo.css"><script>var stopStartupBar;</script>' +
       '<script type="module" src="/demo.js"></script>',
   );
   put("demo.css", "body{color:red}");
@@ -70,7 +70,7 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
   await compile("production", "dist");
   const clean = pack();
   // The single file has nothing to wait for.
-  assert.ok(!clean[1].includes("startupFiles"));
+  assert.ok(!clean[1].includes("stopStartupBar"));
   // The packs of the bonuses come first. The page marks the copy as complete.
   const listed = [...clean[0].matchAll(/\["([^"]+)","[0-9a-f]{64}"\]/g)];
   assert.match(listed[0][1], /\.(?:encore|mp3)$/);

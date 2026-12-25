@@ -43,12 +43,12 @@ for (const path of paths) {
 }
 const source = readFileSync("dist/index.html", "utf8");
 const style = source.match(/<link rel="stylesheet"[^>]+href="([^"]+)">/);
-const counter = source.match(/<script>[^]+?startupFiles[^]+?<\/script>\s*/);
+const counter = source.match(/<script>[^]+?stopStartupBar[^]+?<\/script>\s*/);
 const script = source.match(
   /<script type="module"[^>]+src="([^"]+)"><\/script>/,
 );
 assert(style && script, "Expected one Vite entry and stylesheet");
-assert(counter, "Expected the script that fills the bar of the loading screen");
+assert(counter, "Expected the script that moves the bar of the loading screen");
 const css = readFileSync("dist/" + style[1], "utf8");
 const js = readFileSync("dist/" + script[1], "utf8");
 for (const [, key] of css.matchAll(/url\(\.\.\/([^)]+)\)/g))

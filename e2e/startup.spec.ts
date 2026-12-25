@@ -209,7 +209,7 @@ async function hold(page: Page, files: RegExp) {
   return { release, requests };
 }
 
-test("届いた絵と書体の割合だけゲージを伸ばし、プログラムが届く前から進めて100%で筐体に替わる", async ({
+test("何も届かない間もゲージを動かし続け、準備が終わると100%にして筐体に替わる", async ({
   page,
 }) => {
   const program = await hold(page, /\.js(?:[?#]|$)/);
@@ -220,49 +220,41 @@ test("届いた絵と書体の割合だけゲージを伸ばし、プログラ�
     loading.evaluate((screen: HTMLElement) =>
       Number(screen.style.getPropertyValue("--progress")),
     );
-  const arrived = (files: RegExp) =>
-    page.evaluate((pattern) => {
-      const sizes = new Map<string, number>();
-      for (const file of performance.getEntriesByType("resource"))
-        if (
-          file instanceof PerformanceResourceTiming &&
-          new RegExp(pattern).test(file.name)
-        )
-          sizes.set(file.name, file.encodedBodySize);
-      return [...sizes.values()].reduce((sum, size) => sum + size, 0) / 1e6;
-    }, files.source);
   await expect(loading).toHaveClass("counting");
-  // How many files the browser asks for before the program runs is up to it.
-  await expect.poll(progress).toBeGreaterThan(5);
-  await expect
-    .poll(async () => {
-      const sum = await arrived(/\.(?:webp|png|jpg|svg|woff2)$/);
-      return (await progress()) - Math.floor((sum / 5) * 100);
-    })
-    .toBe(0);
-  expect(await progress()).toBeLessThan(50);
   const steps = loading.evaluate(
     (screen: HTMLElement) =>
       new Promise<number[]>((resolve) => {
         const seen: number[] = [];
         new MutationObserver(() => {
-          seen.push(Number(screen.style.getPropertyValue("--progress")));
+          seen.push(Number(screen.style.getPropertyValue("--filled")));
           if (screen.classList.contains("leaving")) resolve(seen);
         }).observe(screen, { attributes: true });
       }),
   );
+  // The program does not arrive, but the bar goes on.
+  for (let i = 0; i < 3; i++) {
+    const before = await progress();
+    await expect.poll(progress).toBeGreaterThan(before);
+  }
   program.release();
-  // All but one small picture.
+  // The same for the last picture.
   await expect.poll(progress).toBeGreaterThanOrEqual(90);
-  expect(await progress()).toBeLessThanOrEqual(99);
   await expect(loading).toBeVisible();
-  const shared = await arrived(
-    /\/(?!daily-)[^/]+\.(?:webp|png|jpg|svg|woff2)$/,
-  );
+  const shared = await page.evaluate(() => {
+    const sizes = new Map<string, number>();
+    for (const file of performance.getEntriesByType("resource"))
+      if (
+        file instanceof PerformanceResourceTiming &&
+        /\/(?!daily-)[^/]+\.(?:webp|png|jpg|svg|woff2)$/.test(file.name)
+      )
+        sizes.set(file.name, file.encodedBodySize);
+    return [...sizes.values()].reduce((sum, size) => sum + size, 0) / 1e6;
+  });
   // If this fails, the first view has become lighter or heavier. Correct the
   // sizes in index.html.
   expect(shared).toBeGreaterThan(3.4);
   expect(shared).toBeLessThan(4.2);
+  expect(await progress()).toBeLessThan(100);
   last.release();
   const seen = await steps;
   expect(seen).toEqual(seen.toSorted((a, b) => a - b));

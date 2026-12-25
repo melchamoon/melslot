@@ -1,8 +1,8 @@
 import { $ } from "./dom.ts";
 
 declare global {
-  /** Fills the bar from index.html. The standalone build has no files to count. */
-  var startupFiles: PerformanceObserver | undefined;
+  /** From index.html. The standalone build has no files to wait for. */
+  var stopStartupBar: (() => void) | undefined;
 }
 
 export const startupScreen = $("startupLoading");
@@ -19,6 +19,7 @@ export const startupSeen = played;
 export function fillStartup(percent: number) {
   startupScreen.classList.add("counting");
   startupScreen.style.setProperty("--progress", String(Math.floor(percent)));
+  startupScreen.style.setProperty("--filled", String(percent));
 }
 
 /** After a load this short, in milliseconds, nobody has to wait for a jump. */
@@ -32,7 +33,7 @@ const firstPaint = () =>
  * brief load the picture only fades, and the cabinet can be played at once.
  */
 export async function leaveStartup(began = firstPaint()) {
-  globalThis.startupFiles?.disconnect();
+  globalThis.stopStartupBar?.();
   if (startupScreen.classList.contains("counting")) fillStartup(100);
   startupScreen.classList.toggle("brief", performance.now() - began < brief);
   startupScreen.classList.add("leaving");
