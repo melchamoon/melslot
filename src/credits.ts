@@ -11,6 +11,9 @@ export const bonusCredit = bonusSongs.join("\n");
 export const soundCredit = "効果音：hitoshi by Senses Circuit";
 export const soundSource = "https://www.senses-circuit.com/";
 
+export const hungryGuyCredit = "効果音：ハングリーガイ";
+export const hungryGuySource = "https://hungryguy.booth.pm/";
+
 export const rareNavCredit = "効果音：New Skill 02.wav by LilMati";
 export const rareNavSource =
   "https://freesound.org/people/LilMati/sounds/523754/";
@@ -59,6 +62,7 @@ export function credits() {
     bonusSongs.map((line) => "<span>" + line + "</span>").join("") +
     "</div>" +
     creditLink(soundSource, soundCredit) +
+    creditLink(hungryGuySource, hungryGuyCredit) +
     creditLink(rareNavSource, rareNavCredit, rareNavLicense) +
     musicCredits
       .map(

@@ -57,6 +57,16 @@ for (const [edition, path] of [
       // Sources whose sounds have all been replaced are no longer listed.
       await expect(panel).not.toContainText(/Springin|Mixkit/i);
       await expect(
+        panel.getByRole("link", {
+          name: "効果音：ハングリーガイ",
+          exact: true,
+        }),
+      ).toHaveAttribute("href", "https://hungryguy.booth.pm/");
+      if (standalone)
+        await expect(page.locator("#notices")).toContainText(
+          "効果音：ハングリーガイ https://hungryguy.booth.pm/",
+        );
+      await expect(
         panel.getByRole("link", { name: /New Skill 02.wav by LilMati/ }),
       ).toHaveAttribute(
         "href",
@@ -110,7 +120,7 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(music.length + 3);
+      await expect(links).toHaveCount(music.length + 4);
       await expect(panel).not.toContainText("ジングル#24");
       if (standalone)
         await expect(page.locator("#notices")).not.toContainText("jingle-24");
