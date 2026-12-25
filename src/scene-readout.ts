@@ -1,4 +1,4 @@
-import { validSkills } from "./engine/skills.ts";
+import { validStLamps } from "./engine/st-lamps.ts";
 import { isSetting } from "./engine/settings.ts";
 import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
@@ -27,7 +27,7 @@ export interface Readout extends Counts {
   finales: number;
   live: GameState["live"];
   stamps: number | null;
-  skills: number[];
+  stLamps: number[];
   doubleNext: boolean;
 }
 
@@ -48,7 +48,7 @@ export function beforeReadout(s: GameState): Readout {
     finales: s.finales,
     live: s.live ? { ...s.live } : null,
     stamps: s.stamps,
-    skills: s.skills.slice(),
+    stLamps: s.stLamps.slice(),
     doubleNext: s.doubleNext,
     meter: { ...(s.meters[setting] ?? emptyMeter()) },
   };
@@ -67,7 +67,7 @@ export function validReadout(r: Readout, state: GameState) {
       (!Number.isInteger(r.stamps) ||
         r.stamps < 0 ||
         r.stamps > stampCapacity)) ||
-    !validSkills(r.skills) ||
+    !validStLamps(r.stLamps) ||
     typeof r.doubleNext !== "boolean" ||
     !isSetting(r.setting)
   )
@@ -94,7 +94,7 @@ export function displayedReadout(
     ...counters(r),
     high: r.high,
     track: r.track,
-    skills: r.skills,
+    stLamps: r.stLamps,
     stamps: r.stamps,
     doubleNext: r.doubleNext,
     meters: { ...meters, [r.setting]: r.meter },

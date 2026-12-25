@@ -1,18 +1,18 @@
 import { $, element } from "./dom.ts";
 import { playAdditionSound, playSample, stopSample } from "./audio.ts";
 import { gainIntroSeconds } from "./sample-bank.ts";
-import { applySkill } from "./engine/gifts.ts";
+import { applyStLamp } from "./engine/gifts.ts";
 import type { GameState, Gift } from "./engine/types.ts";
-import { skillParts } from "./engine/skills.ts";
+import { stLampParts } from "./engine/st-lamps.ts";
 import { level } from "./engine/rush.ts";
 import { drawLamp } from "./gift-lamp.ts";
 import { chest } from "./gift-chest.ts";
 
-const lamps = [...$("skills").querySelectorAll<HTMLElement>("[data-part]")];
-export function paintSkills(skills: GameState, fresh = true) {
+const lamps = [...$("stLamps").querySelectorAll<HTMLElement>("[data-part]")];
+export function paintStLamps(stLamps: GameState, fresh = true) {
   for (let i = 0; i < lamps.length; i++) {
     const value =
-      i < skillParts.length ? level(skills, i) : skills.doubleNext ? 2 : 0;
+      i < stLampParts.length ? level(stLamps, i) : stLamps.doubleNext ? 2 : 0;
     const el = lamps[i];
     const animate = fresh && !el.closest("[hidden], [data-calm]");
     if (el.dataset.level !== String(value)) {
@@ -38,7 +38,7 @@ const flight = 870;
 export const openingDuration = emerge + flight + 320;
 // Build the whole transform after measuring the destination. Even a chest
 // directly above its lamp takes a visible detour to the left.
-function absorbSkill(
+function absorbStLamp(
   prize: HTMLElement,
   dx: number,
   dy: number,
@@ -135,10 +135,10 @@ export function revealGifts(
       prizes.set(prize, ring);
     } else {
       // Project in opening order, including a duplicate V that becomes W.
-      const skill = applySkill(preview, reward);
-      const part = skill.kind === "double" ? skillParts.length : skill.part;
+      const stLamp = applyStLamp(preview, reward);
+      const part = stLamp.kind === "double" ? stLampParts.length : stLamp.part;
       const lamp = lamps[part];
-      drawLamp(prize, part, skill.kind === "double" ? 2 : skill.level);
+      drawLamp(prize, part, stLamp.kind === "double" ? 2 : stLamp.level);
       prizes.set(prize, () => lamp);
     }
     item.append(prize);
@@ -166,7 +166,7 @@ export function revealGifts(
             slot.style.setProperty("--dx", dx + "cqw");
             slot.style.setProperty("--dy", dy + "cqw");
           } else if (!stage.closest("[data-calm]")) {
-            absorbSkill(prize, dx, dy, to.width / (unit * 12));
+            absorbStLamp(prize, dx, dy, to.width / (unit * 12));
           }
         }
         introStarted = true;

@@ -191,7 +191,7 @@ for (const [index, [flag, keys, seven, width, height]] of variants.entries()) {
     const notice = page.locator("#awardArt[data-confirmed]");
     if (s.bonusNotice) await expect(notice).toBeVisible();
     else await expect(notice).toBeHidden();
-    await expect(page.locator("#skills")).toBeVisible();
+    await expect(page.locator("#stLamps")).toBeVisible();
     await checkOrder(page, order, seven);
     await expect(page.locator("#bonusOrder > .next > div > svg")).toHaveCSS(
       "animation-name",
@@ -209,7 +209,7 @@ for (const [index, [flag, keys, seven, width, height]] of variants.entries()) {
       if (stopped.length < 3) await checkOrder(page, order, stopped);
     }
     await expect(page.locator("#bonusOrder")).toBeHidden();
-    await expect(page.locator("#skills")).toBeVisible();
+    await expect(page.locator("#stLamps")).toBeVisible();
     await expect(page.locator("#pay")).toHaveText("15");
   });
 }

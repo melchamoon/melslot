@@ -1,4 +1,4 @@
-import { parts, skillLevels } from "../engine/skills.ts";
+import { parts, stLampLevels } from "../engine/st-lamps.ts";
 import { livePointLimit } from "../engine/live-points.ts";
 import { climbGames } from "../engine/climb.ts";
 import { maxStageGames, stageLengths } from "../engine/boost.ts";
@@ -225,17 +225,17 @@ function session(kind: CZPreset["kind"], f: Form) {
 function instrument(f: Form) {
   return f.pick("track", "担当パート", [auto, ...partNames]);
 }
-function skillSet(f: Form) {
+function stLampSet(f: Form) {
   const points = f.number("points", "獲得ポイント", 0, livePointLimit, 0);
   const doubleNext = f.pick("doubleNext", "次回ダブル", options) === "on";
-  const skills = parts.map((name, i) =>
+  const stLamps = parts.map((name, i) =>
     f.pick(
-      "skill" + i,
+      "stLamp" + i,
       name,
-      skillLevels.map((level) => [level, "Lv." + level] as const),
+      stLampLevels.map((level) => [level, "Lv." + level] as const),
     ),
   );
-  return { points, doubleNext, skills };
+  return { points, doubleNext, stLamps };
 }
 function rush(flag: Flag, f: Form) {
   const upper =
@@ -274,8 +274,8 @@ function rush(flag: Flag, f: Form) {
     prize === "none"
       ? null
       : holdDetails(f, prize === "judge", prize === "overturn");
-  const skills = skillSet(f);
-  const elevated = upper || skills.doubleNext;
+  const stLamps = stLampSet(f);
+  const elevated = upper || stLamps.doubleNext;
   if (hold?.right && elevated) hold.right.floor = "double";
   const judge =
     prize === "judge" || prize === "overturn"
@@ -289,7 +289,7 @@ function rush(flag: Flag, f: Form) {
     left,
     track,
     hold,
-    ...skills,
+    ...stLamps,
   } as const;
 }
 function build(flag: Flag, f: Form) {

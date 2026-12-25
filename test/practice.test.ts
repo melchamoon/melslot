@@ -138,7 +138,7 @@ await test("8G通過と1曲目失敗からの続行の区別を、16Gの最後�
   for (const flag of ["practice16", "fail16", "retry16"] as const) {
     let s = initial();
     spin(s, flag);
-    for (const hint of ["skillUp", "fullCombo", "excellent"] as const)
+    for (const hint of ["practiceBlue", "fullCombo", "excellent"] as const)
       spin(s, hint);
     spin(s, "miss", 0.1);
     assert.deepEqual(s.cue?.course?.marks, [1, 2, 3, 0]);
@@ -445,7 +445,7 @@ await test("同一設定の色別当選率は3経路と8G目の追加抽選で�
 await test("チャンスアップは楽器ごとの一言。赤だけ相方が驚き、内部キーは変わらない", () => {
   assert.deepEqual(hintColors, ["white", "blue", "green", "red"]);
   for (const [i, key] of (
-    ["skillUp", "fullCombo", "excellent"] as const
+    ["practiceBlue", "fullCombo", "excellent"] as const
   ).entries()) {
     const hint = ([1, 2, 3] as const)[i];
     const words = [cheers.drum[hint], cheers.guitar[hint]];

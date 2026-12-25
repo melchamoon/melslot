@@ -81,7 +81,7 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
   }
 });
 
-await test("スキルVの点灯や当選だけでは無音。Vの対応役を引いたときだけ鳴る", () => {
+await test("STランプVの点灯や当選だけでは無音。Vの対応役を引いたときだけ鳴る", () => {
   for (const [role, lv, sound] of [
     ["miss", 2, ""],
     ["replay", 0, ""],
@@ -93,7 +93,7 @@ await test("スキルVの点灯や当選だけでは無音。Vの対応役を引
     s.mode = "rush";
     s.phase = "st";
     s.left = 3;
-    s.skills[role === "replay" ? 0 : 3] = lv;
+    s.stLamps[role === "replay" ? 0 : 3] = lv;
     assert(start(s, role, () => 0.02));
     const spin = s.spin;
     assert(spin);

@@ -18,7 +18,7 @@ export function gameOnStage(
 }
 
 // The light desk knows only the public segment, game and accepted stops.
-// No result, role, order, skill, guarantee or future story is passed in.
+// No result, role, order, ST lamp, guarantee or future story is passed in.
 export function lastBeat(
   phase: Phase,
   remaining: number,

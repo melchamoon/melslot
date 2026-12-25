@@ -1,5 +1,5 @@
 // node tools/story-rates.ts [stories per setting & section] [seed]
-// Each trial starts a fresh ST at its first spin without temporary skills.
+// Each trial starts a fresh ST at its first spin without temporary ST lamps.
 // Both instruments alternate. No flags, saved prizes or forced outcomes.
 // Report by *last colour*, not by the count of games that displayed it.
 import assert from "node:assert/strict";

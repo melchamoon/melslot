@@ -5,7 +5,7 @@ import { challenges } from "../engine/practice.ts";
 
 // A small role, the color of a mark and an omen belong to the next lever of the
 // game in progress. Every other flag names a place, and pressing it goes there.
-const marks: readonly Flag[] = ["skillUp", "fullCombo", "excellent"];
+const marks: readonly Flag[] = ["practiceBlue", "fullCombo", "excellent"];
 export const staysInPlay = (flag: Flag) =>
   isRole(flag) ||
   // An omen begins on whatever stage of the normal play is on screen.
@@ -35,7 +35,7 @@ export const categories: Record<string, [string, Flag[]]> = {
   park: ["夜の公園", ["park"]],
   omen: ["直撃・天井の予告", ["omen"]],
   practice: ["練習", ["practice8", "practice16", "retry16", "fail8", "fail16"]],
-  hints: ["チャンスアップ", ["skillUp", "fullCombo", "excellent"]],
+  hints: ["チャンスアップ", ["practiceBlue", "fullCombo", "excellent"]],
   song: ["楽曲", ["songDrum", "songGuitar", "songDuo", "prelude"]],
   cz: ["セッション", ["cz", "high", "extra"]],
   at: ["ST", ["at", "top", "hold"]],

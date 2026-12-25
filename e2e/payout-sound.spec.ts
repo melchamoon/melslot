@@ -149,7 +149,7 @@ test("青・緑・赤は新しいマスが灯る第3停止だけ。白、前半�
   await press(page);
   const sounds: string[] = [];
   for (const [flag, sound, color] of [
-    ["skillUp", "skillUp", "blue"],
+    ["practiceBlue", "practiceBlue", "blue"],
     ["fullCombo", "fullCombo", "green"],
     ["excellent", "practiceRed", "red"],
   ]) {
@@ -221,7 +221,7 @@ test("消音とSEゼロでは実入賞も練習の点灯も無音で、解除時
   await page.fill("#fx", "60");
   await page.click("#ok");
   await expectChimes(page);
-  await pull(page, "skillUp");
+  await pull(page, "practiceBlue");
   await press(page);
-  await expectChimes(page, "skillUp");
+  await expectChimes(page, "practiceBlue");
 });

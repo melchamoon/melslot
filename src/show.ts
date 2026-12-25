@@ -1,10 +1,10 @@
-import { paintSkills } from "./gift-reveal.ts";
+import { paintStLamps } from "./gift-reveal.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import type { SceneView } from "./scene-view.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
-import { bonusSkills, finalGifts, showGifts } from "./gift-view.ts";
+import { bonusStLamps, finalGifts, showGifts } from "./gift-view.ts";
 import { altScenery } from "./scenery.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
 import { playSpeech, stopSample } from "./audio.ts";
@@ -29,7 +29,7 @@ let lastRushGame: GameState | undefined;
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting = s.mode === "bonus" && !s.legend;
-  const row = $("skills");
+  const row = $("stLamps");
   const fresh = settled === lastRushGame;
   lastRushGame = settled;
   const hidden = !active || judge || settled.bonusNotice?.kind === "judge";
@@ -52,11 +52,11 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
           (settled.bonusResult ? !settled.resultBet : !settled.scene)),
   });
   if (!active) return;
-  const skills =
+  const stLamps =
     collecting && (settled.mode === "bonus" || finalGifts(settled))
-      ? bonusSkills(s)
+      ? bonusStLamps(s)
       : s;
-  paintSkills(skills, fresh);
+  paintStLamps(stLamps, fresh);
 }
 // A load, settings change or repaint can put words on screen without
 // advancing the reels. Only a new line reached in play gets a sound.

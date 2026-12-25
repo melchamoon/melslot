@@ -6,7 +6,7 @@ import {
   validClimb,
 } from "./climb.ts";
 import { bonusConsumption, lotteryRole } from "./rules.ts";
-import { baseSkills, rushGames } from "./rush.ts";
+import { baseStLamps, rushGames } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import { sum } from "./sky.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
@@ -42,7 +42,7 @@ export function startLegend(s: GameState) {
   s.resume = rushGames.main;
   s.mode = "legend";
   s.bonusType = "legend";
-  s.skills = baseSkills();
+  s.stLamps = baseStLamps();
   resetGifts(s);
   s.doubleNext = false;
   s.upperTicket = false;

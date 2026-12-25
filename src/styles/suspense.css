@@ -66,7 +66,7 @@
 .lcd:has(> #practiceBoard.double:not([hidden])) #suspense {
   bottom: 16.85cqw;
 }
-.lcd:has(> #suspense:not([hidden])) :is(#skills, #points, #stamp) {
+.lcd:has(> #suspense:not([hidden])) :is(#stLamps, #points, #stamp) {
   display: none;
 }
 main:has(> * > .frame:is([data-reveal="session"], [data-reveal="release"]))

@@ -134,7 +134,7 @@ function collisions(lcd: HTMLElement) {
     "#count",
     "#points b",
     "#stamp",
-    "#skills",
+    "#stLamps",
     "#stStory > b",
     "#gifts",
     "#practiceBoard",
@@ -239,7 +239,7 @@ for (const [part, points] of [
     await openSaved(page, s);
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
-    await expect(lcd.locator("#skills")).toBeVisible();
+    await expect(lcd.locator("#stLamps")).toBeVisible();
     const value = Math.min(1000, points);
     await expectPointLabel(meter, value);
     await expect(meter.locator("#gifts .chest")).toBeVisible({
@@ -515,18 +515,18 @@ test("全役VとW点灯はボーナス・STで同じ意匠になり、隣の図�
   const bonus = initial();
   enterBonus(bonus, "bonus");
   play(bonus, "miss");
-  bonus.skills = [2, 2, 2, 2];
+  bonus.stLamps = [2, 2, 2, 2];
   bonus.doubleNext = true;
   const st: GameState = {
     ...initial(),
     mode: "rush",
     phase: "main",
     left: 9,
-    skills: [2, 2, 2, 2],
+    stLamps: [2, 2, 2, 2],
     doubleNext: true,
   };
   await openSaved(page, bonus);
-  const row = page.locator("#skills");
+  const row = page.locator("#stLamps");
   const art = () =>
     row
       .locator("[data-part]")
@@ -584,10 +584,10 @@ test("全役VとW点灯はボーナス・STで同じ意匠になり、隣の図�
     left: "9",
     track: "drum",
     hold: "none",
-    skill0: "2",
-    skill1: "2",
-    skill2: "2",
-    skill3: "2",
+    stLamp0: "2",
+    stLamp1: "2",
+    stLamp2: "2",
+    stLamp3: "2",
     doubleNext: "on",
   });
   await page.click("#lowerPanel");

@@ -33,7 +33,7 @@ await test("アンコールは非Vのリプレイ・レア役も必ず発展。�
   ] as const) {
     const s = encore();
     if (role === "cherry") s.track = "guitar";
-    const gifted: GameState = { ...s, phase: "intro", skills: [1, 1, 1, 1] };
+    const gifted: GameState = { ...s, phase: "intro", stLamps: [1, 1, 1, 1] };
     for (const value of [0, win - 1e-6, win, oldLimit, 1 - Number.EPSILON]) {
       let calls = 0;
       const hold = rushDraw(s, role, () => (calls++ ? 0.98 : value))?.hold;
@@ -67,8 +67,8 @@ await test("すべてのVと確定役で当選を維持。初回だけ3輪が中
   ] as const) {
     let s = encore();
     if (role === "melon") s.upper = true;
-    if (role === "chance") s.skills[3] = 2;
-    if (role === "replay") s.skills[0] = 2;
+    if (role === "chance") s.stLamps[3] = 2;
+    if (role === "replay") s.stLamps[0] = 2;
     assert(start(s, role, () => 0.99999));
     assert(stop(s, 2));
     s = reload(s);

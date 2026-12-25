@@ -3,7 +3,7 @@ import {
   giftInterval,
   livePointLimit,
 } from "./engine/live-points.ts";
-import { giftTone, previewSkills } from "./engine/gifts.ts";
+import { giftTone, previewStLamps } from "./engine/gifts.ts";
 import { chest } from "./gift-chest.ts";
 import { beat, playAdditionSound } from "./audio.ts";
 import { gainResultSound } from "./engine/sound-cues.ts";
@@ -23,7 +23,7 @@ import { $, element } from "./dom.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 import { rewardStep } from "./reward-steps.ts";
 import "./styles/point-gain.css";
-import { revealGifts, paintSkills, openingDuration } from "./gift-reveal.ts";
+import { revealGifts, paintStLamps, openingDuration } from "./gift-reveal.ts";
 const presents = $("gifts");
 const meter = $("points");
 const label = element("b", meter);
@@ -71,13 +71,13 @@ export function finalGifts(s: GameState) {
   return undefined;
 }
 
-export function bonusSkills(s: GameState) {
+export function bonusStLamps(s: GameState) {
   // On the last payout the engine has already applied all the rewards.
   const before = gain?.closing?.scene.readout;
   const base = before
-    ? { ...s, skills: before.skills, doubleNext: before.doubleNext }
+    ? { ...s, stLamps: before.stLamps, doubleNext: before.doubleNext }
     : s;
-  return previewSkills(base, gain?.pending ?? 0);
+  return previewStLamps(base, gain?.pending ?? 0);
 }
 
 function clearGain() {
@@ -131,10 +131,10 @@ export function showPointGain(
     ? revealGifts(
         gifts,
         launches,
-        previewSkills(
+        previewStLamps(
           {
             ...s,
-            skills: before.readout.skills,
+            stLamps: before.readout.stLamps,
             doubleNext: before.readout.doubleNext,
           },
           gifts.length,
@@ -142,7 +142,7 @@ export function showPointGain(
         () => {
           if (!gain) return;
           gain.pending = 0;
-          paintSkills(bonusSkills(s));
+          paintStLamps(bonusStLamps(s));
         },
       )
     : undefined;

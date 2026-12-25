@@ -93,7 +93,7 @@
 .lcd:has(
   > :is(#judgeView:not([hidden]), #skyView:not([hidden], [data-leaving]))
 ) {
-  & :is(#stage, #count, #event, #skills, .lyric) {
+  & :is(#stage, #count, #event, #stLamps, .lyric) {
     display: none;
   }
   & #points:not([hidden]) {

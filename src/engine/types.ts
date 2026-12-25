@@ -132,11 +132,11 @@ export interface RushDraw {
   final?: boolean;
   up?: boolean;
 }
-export type Skill =
+export type StLamp =
   { kind: "lamp"; part: number; level: 1 | 2 } | { kind: "double" };
 export interface Gift {
   tone: "white" | "red" | "special" | "max";
-  reward: Skill | "max" | null;
+  reward: StLamp | "max" | null;
 }
 export interface Points {
   gain: number;
@@ -307,7 +307,7 @@ export interface GameState {
   boxes: Gift[];
   accel: 0 | 1 | 2;
   accelLeft: number;
-  skills: number[];
+  stLamps: number[];
   doubleNext: boolean;
   hold: Hold | null;
   rematch: Rematch | null;

@@ -1,4 +1,4 @@
-#skills:not([hidden]) {
+#stLamps:not([hidden]) {
   position: absolute;
   bottom: 3.9cqw;
   left: 2.6cqw;
@@ -6,7 +6,7 @@
   gap: 0.75cqw;
   pointer-events: none;
 }
-#skills > span {
+#stLamps > span {
   position: relative;
   display: grid;
   place-items: center;

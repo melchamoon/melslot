@@ -322,7 +322,7 @@ test("上位STの途中開始と、次のボーナス詳細を同時に記憶で
     left: "6",
     track: "guitar",
     points: "940",
-    skill3: "2",
+    stLamp3: "2",
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("1");
@@ -339,7 +339,7 @@ test("上位STの途中開始と、次のボーナス詳細を同時に記憶で
     left: 6,
     track: "guitar",
     points: 940,
-    skills: [0, 0, 0, 2],
+    stLamps: [0, 0, 0, 2],
   });
   await play(page);
   expect((await read(page)).s).toMatchObject({

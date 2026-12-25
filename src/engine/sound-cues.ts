@@ -118,7 +118,12 @@ export function storyStopCut(s: GameState, random: () => number) {
 
 // Compare the current row before and after this stop. Restored lamps,
 // a checkpoint and a previous row carried into guitar practice are silent.
-const practiceSounds = ["", "skillUp", "fullCombo", "practiceRed"] as const;
+const practiceSounds = [
+  "",
+  "practiceBlue",
+  "fullCombo",
+  "practiceRed",
+] as const;
 export function practiceCue(s: GameState, before?: Cue) {
   const next = s.cue;
   if (

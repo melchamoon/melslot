@@ -105,7 +105,7 @@ async function plate(page: Page, shot: string, pair: boolean) {
     const rig = room.querySelector(".concert-rig")!;
     const lamps = rig.querySelectorAll(".concert-lamp");
     const mask = getComputedStyle(rig).maskImage;
-    const overlay = ["#count", "#points b", "#stage", "#skills"];
+    const overlay = ["#count", "#points b", "#stage", "#stLamps"];
     const camera = (el: Element) =>
       el.getAnimations().find((a) => {
         const effect = a.effect;

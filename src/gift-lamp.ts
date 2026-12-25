@@ -1,4 +1,4 @@
-import { parts, skillParts } from "./engine/skills.ts";
+import { parts, stLampParts } from "./engine/st-lamps.ts";
 import { symbolSource } from "./symbols.ts";
 
 const colors = ["#46caff", "#ff4269", "#4cff9c", "#cc71ff", "#ffcd40"];
@@ -24,7 +24,7 @@ function glyph(d: string, transform: string, fill: string, stroke: string) {
 
 // Both the fixed lamp and the flying reward use the same proportions and art.
 export function drawLamp(el: HTMLElement, part: number, value: number) {
-  const double = part === skillParts.length;
+  const double = part === stLampParts.length;
   const color = colors[part];
   const id = `gift-lamp-${++uid}-`;
   let defs = "";
@@ -70,7 +70,7 @@ export function drawLamp(el: HTMLElement, part: number, value: number) {
   el.innerHTML = svg(`<defs>${defs}</defs>${face}`, "gift-face");
   if (double) return;
   const image = new Image();
-  image.src = symbolSource(skillParts[part].symbol);
+  image.src = symbolSource(stLampParts[part].symbol);
   image.alt = "";
   el.append(image);
   if (value === 2) {

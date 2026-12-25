@@ -58,9 +58,9 @@ await test("HOLD中の強セッション目でダブルへ昇格", () => {
   assert.equal(s.bonusType, "double");
   assert.equal(s.left, 200);
 });
-await test("一時スキルとWを外れHOLDで失わず、次のボーナスでまとめて消灯", () => {
+await test("一時STランプとWを外れHOLDで失わず、次のボーナスでまとめて消灯", () => {
   const s = live();
-  s.skills = [1, 0, 2, 1];
+  s.stLamps = [1, 0, 2, 1];
   s.doubleNext = true;
   round(s, "replay");
   assert.equal(level(s, 0), 1);
@@ -72,14 +72,14 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   round(s, "miss");
   assert.equal(s.left, 19);
   assert(s.doubleNext);
-  assert.deepEqual(s.skills, [1, 0, 2, 1]);
+  assert.deepEqual(s.stLamps, [1, 0, 2, 1]);
   round(s, "cherry", () => 0.99999);
   for (let i = 0; i < 4; i++) round(s, "miss");
   assert(s.doubleNext);
   choose(s);
   assert.equal(s.bonusType, "double");
   assert(!s.doubleNext);
-  assert.deepEqual(s.skills, [0, 0, 0, 0]);
+  assert.deepEqual(s.stLamps, [0, 0, 0, 0]);
   assert.equal(level(s, 1), 2);
 });
 await test("上位は常にチェリーとスイカがVで、当選は200枚以上", () => {
@@ -104,7 +104,7 @@ await test("レベルごとに100等分して変換・ボーナス・フェイ�
   ] as const) {
     const s = live(role === "cherry" ? "guitar" : "drum");
     for (const [lv, expected] of wins.entries()) {
-      s.skills[part] = lv;
+      s.stLamps[part] = lv;
       const draws = Array.from({ length: 100 }, (_, i) =>
         rushDraw(s, role, () => (i + 0.5) / 100),
       );
@@ -119,25 +119,25 @@ await test("レベルごとに100等分して変換・ボーナス・フェイ�
     );
 });
 
-await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50Gのあと後半10Gでは全ランプを点灯", () => {
+await test("プロローグBONUSのSTランプを初回20Gへ継承し、前半50Gのあと後半10Gでは全ランプを点灯", () => {
   const s = initial();
   round(s, "at");
   assert.equal(s.left, 100);
   round(s, "miss");
   s.points = 195;
-  // The red gift at 200pt always holds a skill. It opens after the last payout.
+  // The red gift at 200pt always holds an ST lamp. It opens after the last payout.
   round(s, "strong", () => 0.45);
   assert.equal(s.left, 100);
-  assert.deepEqual(s.skills, [0, 0, 0, 0]);
+  assert.deepEqual(s.stLamps, [0, 0, 0, 0]);
   for (let i = 0; i < 7; i++) round(s, "bell");
   assert.equal(s.phase, "intro");
   assert.equal(s.left, 20);
   assert.equal(
-    s.skills.reduce((a, b) => a + b),
+    s.stLamps.reduce((a, b) => a + b),
     1,
   );
   enterBonus(s, "bonus");
-  assert.deepEqual(s.skills, [0, 0, 0, 0]);
+  assert.deepEqual(s.stLamps, [0, 0, 0, 0]);
   for (let i = 0; i < 7; i++) round(s, "bell", () => 0.5);
   assert.equal(s.left, 50);
   assert.equal(s.phase, "main");
@@ -194,7 +194,7 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
 await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
   const s = live();
   s.hold = { left: 1, part: 0, total: 2, peak: 1, move: 1, story: "count" };
-  s.skills[2] = 2;
+  s.stLamps[2] = 2;
   const t = structuredClone(s);
   assert(start(s, "melon", () => 0.45));
   assert(start(t, "melon", () => 0.45));
@@ -223,7 +223,7 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
 });
 await test("最終HOLDのリプレイで当選したら次のBETは無料", () => {
   const s = live();
-  s.skills[0] = 2;
+  s.stLamps[0] = 2;
   s.hold = { left: 1, part: 0, total: 2, peak: 1, move: 1, story: "count" };
   round(s, "replay");
   assert(s.replay);

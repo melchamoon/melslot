@@ -95,7 +95,7 @@ export const substitutes: Substitute[] = [
   {
     scene: "practice",
     why: "最も強い赤の目盛りを測っていて、色と言葉だけが替わる",
-    keys: ["flag:skillUp", "flag:fullCombo", "flag:excellent"],
+    keys: ["flag:practiceBlue", "flag:fullCombo", "flag:excellent"],
   },
   {
     scene: "song",

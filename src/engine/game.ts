@@ -28,7 +28,7 @@ import type { Flag, Random, GameState, Spin } from "./types.ts";
 import { beforeStop, afterStop } from "./counters.ts";
 import { awaitsJudge } from "./live-judge.ts";
 import { hasBetResult } from "./results.ts";
-import { baseSkills } from "./rush.ts";
+import { baseStLamps } from "./rush.ts";
 import { announcedVictory, moveRim } from "./hold-story.ts";
 import {
   land,
@@ -94,7 +94,7 @@ export function initial(daily = newDaily()): GameState {
     accel: 0,
     accelLeft: 0,
     boxes: [],
-    skills: baseSkills(),
+    stLamps: baseStLamps(),
     doubleNext: false,
     hold: null,
     rematch: null,

@@ -30,14 +30,19 @@ function rush(phase: Phase): GameState {
   };
 }
 
-// Start just before the last payment. Use a real skill roll and open the
+// Start just before the last payment. Use a real ST lamp roll and open the
 // actual gift in the browser rather than pre-lighting the corresponding lamp.
 function lastPayment(phase: "intro" | "main", draw: number, level: number) {
   const s = initial();
   const opening = phase === "intro";
   if (opening) {
-    expect(start(s, "at", () => 0.25)).toBe(true);
-    for (const i of [0, 1, 2]) stop(s, i);
+    // The card of the award settles first. Then the points count.
+    for (const flag of ["at", "miss"] as const) {
+      expect(start(s, flag, () => 0.25)).toBe(true);
+      for (const i of [0, 1, 2]) stop(s, i);
+    }
+    // The next strong role reaches only the red gift at 200pt.
+    s.points = 100;
   } else {
     // A seven won in the prologue returns to a full 50G main set.
     Object.assign(s, { mode: "rush", phase: "intro", left: 20, track: "drum" });
@@ -80,7 +85,7 @@ async function load(page: Page, seed: GameState) {
 }
 
 for (const [phase, role, part, draw, level] of [
-  ["intro", "replay", 0, 0.25, 1],
+  ["intro", "replay", 0, 0.12, 1],
   ["main", "chance", 3, 0.999, 1],
   ["main", "replay", 0, 0.12, 2],
   ["st", "chance", 3, 0, 1],
@@ -113,7 +118,7 @@ for (const [phase, role, part, draw, level] of [
       }
       await passEntryTitle(page);
       const medal = page.locator("#stStory[data-step=v] .st-v");
-      const lamp = page.locator('#skills [data-part="' + part + '"]');
+      const lamp = page.locator('#stLamps [data-part="' + part + '"]');
       await expect(lamp).toBeVisible();
       await expect(lamp).toHaveAttribute("data-level", String(level));
       await expect(page.locator(".lyric")).toBeVisible();
@@ -197,7 +202,7 @@ for (const [phase, role, part, draw, level] of [
       expect(result.verdict).toMatchObject({ won: false, kind: "hold" });
       // The failure card's game spends that one game at its third stop.
       expect(result.left).toBe(initialLeft);
-      expect(result.skills).toEqual(before.skills);
+      expect(result.stLamps).toEqual(before.stLamps);
       await expect(page.locator("#suspense")).toBeVisible();
       await pull(page);
       await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
@@ -230,7 +235,7 @@ for (const phase of ["intro", "main", "st"] as const) {
         if (role === "chance" || role === "replay")
           await expect(
             page.locator(
-              '#skills [data-part="' + (role === "replay" ? 0 : 3) + '"]',
+              '#stLamps [data-part="' + (role === "replay" ? 0 : 3) + '"]',
             ),
           ).toHaveAttribute("data-level", "0");
         await halt(page);

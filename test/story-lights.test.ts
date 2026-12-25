@@ -78,7 +78,7 @@ await test("上位前半の色別期待度・復活比率を維持し、全区�
             upper,
             track,
           });
-          s.skills = s.skills.map((_, i) => Math.floor(lamps / 3 ** i) % 3);
+          s.stLamps = s.stLamps.map((_, i) => Math.floor(lamps / 3 ** i) % 3);
           const rates = storyRates(s);
           const weights = chargeWeights(s, rates);
           const { miss, upgrade } = rates;

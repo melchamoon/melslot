@@ -62,7 +62,7 @@ for (const [points, flag, rate, total, level, tones] of [
       enterBonus(s, "bonus");
       settle(s, "miss");
       s.points = points;
-      if (level === "large") s.skills[0] = 1;
+      if (level === "large") s.stLamps[0] = 1;
       expect(start(s, flag, () => rate)).toBe(true);
       if (level === "large") {
         s.spin!.points!.gifts[1].reward = { kind: "lamp", part: 0, level: 1 };
@@ -189,7 +189,7 @@ for (const [points, flag, rate, total, level, tones] of [
         });
       expect(pause).toBeCloseTo(330);
       if (level === "large") {
-        const replay = page.locator('#skills [data-part="0"]');
+        const replay = page.locator('#stLamps [data-part="0"]');
         await expect(replay).toHaveAttribute("data-level", "1");
         const icon = reveal.locator(".gift-icon");
         await expect(icon).toHaveAttribute("aria-label", "リプレイ Lv.2");
@@ -253,7 +253,7 @@ for (const [points, flag, rate, total, level, tones] of [
       }
       if (level === "large") {
         await page.clock.runFor(2500);
-        await expect(page.locator('#skills [data-part="0"]')).toHaveAttribute(
+        await expect(page.locator('#stLamps [data-part="0"]')).toHaveAttribute(
           "data-level",
           "2",
         );
@@ -274,7 +274,7 @@ for (const [points, flag, rate, total, level, tones] of [
       if (level === "large") {
         await page.reload();
         await expect(page.locator("#giftReveal")).toHaveCount(0);
-        await expect(page.locator('#skills [data-part="0"]')).toHaveAttribute(
+        await expect(page.locator('#stLamps [data-part="0"]')).toHaveAttribute(
           "data-level",
           "2",
         );
@@ -396,7 +396,9 @@ test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対�
       .map((node) => node.innerHTML.replace(/gift-lamp-\d+-/g, "gift-lamp-")),
   );
   await expect(icons).toHaveText(["", "", ""]);
-  const lamps = page.locator('#skills [data-part="0"],#skills [data-part="4"]');
+  const lamps = page.locator(
+    '#stLamps [data-part="0"],#stLamps [data-part="4"]',
+  );
   await expect(lamps.last()).toHaveAttribute("aria-label", "ダブル消灯");
   const offW = await lamps.last().evaluate(art);
   await page.clock.runFor(gaugeRun(0, 300, 720).launch + landed - 1);
@@ -424,7 +426,7 @@ test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対�
     "animation-name",
     "none",
   );
-  await expect(page.locator("#skills")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#stLamps")).toHaveCSS("animation-name", "none");
   expect(await lamps.first().evaluate(art)).toBe(flying[0]);
   expect(await lamps.last().evaluate(art)).toBe(flying[1]);
 });
@@ -455,7 +457,7 @@ test("左端の箱がスイカ枠の真上でも横に弧を描き、枠に重�
       };
     });
   });
-  const lamp = (await page.locator('#skills [data-part="2"]').boundingBox())!;
+  const lamp = (await page.locator('#stLamps [data-part="2"]').boundingBox())!;
   expect(arc.x).toBeLessThan(peak.x - lamp.width * 1.5);
   expect(arc.opacity).toBe("1");
   expect(seat.opacity).toBe("1");

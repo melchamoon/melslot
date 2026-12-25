@@ -37,7 +37,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   await finishReveal(page, "paused");
   await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
   await expect(page.locator("#hold")).toHaveCount(0);
-  await expect(page.locator('#skills [data-level="2"]')).toHaveCount(1);
+  await expect(page.locator('#stLamps [data-level="2"]')).toHaveCount(1);
   await expect(page.locator("#count")).toHaveText("残り 20 G");
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/hold.png",
@@ -125,7 +125,7 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
   await expect(page.locator("#gifts")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(page.locator("#gifts .chest")).toBeVisible();
-  await expect(page.locator('#skills [data-level="1"]')).toHaveCount(1);
+  await expect(page.locator('#stLamps [data-level="1"]')).toHaveCount(1);
   // A win from the normal game leaves the main set whole.
   await expect(page.locator("#count")).toHaveText("残り 50 G");
 });

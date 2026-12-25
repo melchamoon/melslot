@@ -1,6 +1,6 @@
-import { baseSkills, skillParts } from "./skills.ts";
+import { baseStLamps, stLampParts } from "./st-lamps.ts";
 import { giftCount, giftLimit, livePointLimit } from "./live-points.ts";
-import type { GameState, Gift, Points, Random, Role, Skill } from "./types.ts";
+import type { GameState, Gift, Points, Random, Role, StLamp } from "./types.ts";
 import { level } from "./rush.ts";
 
 export function resetGifts(s: GameState) {
@@ -10,7 +10,7 @@ export function resetGifts(s: GameState) {
 }
 export function beginRewards(s: GameState) {
   resetGifts(s);
-  s.skills = baseSkills();
+  s.stLamps = baseStLamps();
   s.doubleNext = false;
   switch (s.bonusType) {
     case "opening":
@@ -27,25 +27,25 @@ export function beginRewards(s: GameState) {
 // A replay lamp develops every replay, so gifts light it a third as often
 // as each rare-role lamp.
 const giftPartWeights = [1, 3, 3, 3] as const;
-function drawSkill(s: GameState, rng: Random): Skill {
+function drawStLamp(s: GameState, rng: Random): StLamp {
   if (rng() < 0.1) return { kind: "double" };
-  const eligible = [...skillParts.keys()].filter((part) => level(s, part) < 2);
+  const eligible = [...stLampParts.keys()].filter((part) => level(s, part) < 2);
   if (!eligible.length) return { kind: "double" };
   let roll =
     rng() * eligible.reduce((sum, part) => sum + giftPartWeights[part], 0);
   const part =
     eligible.find((p) => (roll -= giftPartWeights[p]) < 0) ?? eligible.at(-1)!;
-  // Gifts award one step; applySkill upgrades a lamp that is already lit.
+  // Gifts award one step; applyStLamp upgrades a lamp that is already lit.
   return { kind: "lamp", part, level: 1 };
 }
-export function applySkill(s: GameState, skill: Skill): Skill {
-  if (skill.kind === "double" || level(s, skill.part) === 2) {
+export function applyStLamp(s: GameState, stLamp: StLamp): StLamp {
+  if (stLamp.kind === "double" || level(s, stLamp.part) === 2) {
     s.doubleNext = true;
     return { kind: "double" };
   }
-  const lv = skill.level === 2 || level(s, skill.part) === 1 ? 2 : 1;
-  s.skills[skill.part] = lv;
-  return { ...skill, level: lv };
+  const lv = stLamp.level === 2 || level(s, stLamp.part) === 1 ? 2 : 1;
+  s.stLamps[stLamp.part] = lv;
+  return { ...stLamp, level: lv };
 }
 
 // Each row lists the inclusive lower bounds of payout tiers, in ascending
@@ -158,7 +158,7 @@ function drawGift(s: GameState, n: number, rng: Random): Gift {
     tone,
     reward:
       tone === "red" || rng() < (s.setting === 0 ? 0.075 : 0.3)
-        ? drawSkill(s, rng)
+        ? drawStLamp(s, rng)
         : null,
   };
 }
@@ -188,11 +188,11 @@ export function awardPoints(s: GameState, points: Points) {
   s.points = Math.min(livePointLimit, s.points + points.gain);
   s.boxes.push(...points.gifts);
 }
-// Preview only opened chests. Actual skill settlement stays at the last payout.
-export function previewSkills(s: GameState, pending: number) {
-  const preview = { ...s, skills: s.skills.slice() };
+// Preview only opened chests. Actual ST lamps settle at the last payout.
+export function previewStLamps(s: GameState, pending: number) {
+  const preview = { ...s, stLamps: s.stLamps.slice() };
   for (const { reward } of s.boxes.slice(0, s.boxes.length - pending)) {
-    if (reward && reward !== "max") applySkill(preview, reward);
+    if (reward && reward !== "max") applyStLamp(preview, reward);
   }
   return preview;
 }
@@ -203,6 +203,6 @@ export function openGifts(s: GameState) {
   s.accelLeft = 0;
   for (const box of s.boxes) {
     if (box.reward === "max") s.points = livePointLimit;
-    else if (box.reward) box.reward = applySkill(s, box.reward);
+    else if (box.reward) box.reward = applyStLamp(s, box.reward);
   }
 }

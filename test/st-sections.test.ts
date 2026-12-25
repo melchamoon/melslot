@@ -51,9 +51,9 @@ await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボー�
         const instrument =
           (role === "cherry" && (upper || track === "drum")) ||
           (role === "melon" && (upper || track === "guitar"));
-        for (const skill of [0, 1, 2]) {
-          s.skills[part] = skill;
-          const lv = instrument ? 2 : Math.max(skill, phase === "st" ? 1 : 0);
+        for (const stLamp of [0, 1, 2]) {
+          s.stLamps[part] = stLamp;
+          const lv = instrument ? 2 : Math.max(stLamp, phase === "st" ? 1 : 0);
           const weight = phase === "main" ? 1.2 : 1;
           const win = Math.min(1, [low * weight, high * weight, 1][lv]);
           const gate = lv ? 1 : entry;
@@ -98,7 +98,7 @@ await test("設定6では区間別の当選率を入口とHOLDに適用し、発
     assert(rushDraw(s, "replay", () => winningRoll)?.right);
     assert(!rushDraw(s, "replay", () => losingRoll)?.right);
     s.hold = null;
-    s.skills[0] = 2;
+    s.stLamps[0] = 2;
     assert(rushDraw(s, "replay", () => 0.99)?.hold?.guaranteed);
   }
 });

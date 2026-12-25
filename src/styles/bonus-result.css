@@ -135,7 +135,7 @@
     0 0 3.1cqw #ffbf6475;
 }
 .lcd:has(> #bonusResult:not([hidden])) {
-  & #skills {
+  & #stLamps {
     visibility: hidden;
   }
   /* The ring rests while it is out of sight. */

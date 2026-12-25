@@ -2,7 +2,7 @@ import { restoreDaily, validDaily } from "./daily-stage.ts";
 import { restoreTalk } from "./training-room.ts";
 import { restoreTalks } from "./talk-draw.ts";
 import { giftLimit, livePointLimit } from "./engine/live-points.ts";
-import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
+import { stLampLevels, stLampParts, validStLamps } from "./engine/st-lamps.ts";
 import { isSetting } from "./engine/settings.ts";
 import {
   graphLimit,
@@ -17,7 +17,7 @@ import { debugBuild } from "./build.ts";
 import type {
   GameState,
   Hold,
-  Skill,
+  StLamp,
   Gift,
   Points,
   Spin,
@@ -125,13 +125,13 @@ function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
       Object.keys(r).every((k) => ["story", "part", "right"].includes(k)))
   );
 }
-function validSkill(skill: Skill) {
+function validStLamp(stLamp: StLamp) {
   return (
-    record(skill) &&
-    (skill.kind === "double" ||
-      (skill.kind === "lamp" &&
-        small(skill.part, skillParts.length) &&
-        skillLevels.some((level) => level > 0 && level === skill.level)))
+    record(stLamp) &&
+    (stLamp.kind === "double" ||
+      (stLamp.kind === "lamp" &&
+        small(stLamp.part, stLampParts.length) &&
+        stLampLevels.some((level) => level > 0 && level === stLamp.level)))
   );
 }
 function validGift(gift: Gift) {
@@ -144,7 +144,7 @@ function validGift(gift: Gift) {
     (tone === "red" || tone === "white") &&
     !!reward &&
     reward !== "max" &&
-    validSkill(reward)
+    validStLamp(reward)
   );
 }
 function validPoints(points: Points) {
@@ -250,7 +250,7 @@ function restoreProgress(s: GameState, saved: GameState) {
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
   if (!validRematch(s)) throw Error("invalid story rematch");
-  if (!validSkills(s.skills)) throw Error("invalid lamps");
+  if (!validStLamps(s.stLamps)) throw Error("invalid lamps");
   if (!phases.includes(s.phase) || !bonusTypes.includes(s.bonusType))
     throw Error("invalid bonus");
   if (

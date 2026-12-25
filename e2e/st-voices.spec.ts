@@ -118,12 +118,12 @@ for (const [phase, trigger] of [
         await expect(line.locator("img")).toBeVisible();
         await expect(line).toHaveCSS("color", "rgb(181, 30, 43)");
         await expect(v).toHaveCount(0);
-        await expect(page.locator("#skills")).toBeVisible();
+        await expect(page.locator("#stLamps")).toBeVisible();
         await expect
           .poll(() =>
             line.evaluate((node) => {
               const edge = document
-                .querySelector("#skills")!
+                .querySelector("#stLamps")!
                 .getBoundingClientRect().top;
               return [node, node.querySelector("[data-speaker]")!].every(
                 (el) => el.getBoundingClientRect().bottom <= edge,

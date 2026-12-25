@@ -8,7 +8,7 @@ import type { GameState, Hold } from "./types.ts";
 // changes, including the presentation of the part it skips.
 interface Lineup {
   track: "auto" | GameState["track"];
-  skills: number[];
+  stLamps: number[];
   points: number;
   doubleNext: boolean;
 }
@@ -24,7 +24,7 @@ export function placeTrack(s: GameState, track: Lineup["track"]) {
 }
 function placeLineup(s: GameState, lineup: Lineup) {
   placeTrack(s, lineup.track);
-  s.skills = lineup.skills;
+  s.stLamps = lineup.stLamps;
   s.points = lineup.points;
   s.doubleNext = lineup.doubleNext;
   s.boxes = [];

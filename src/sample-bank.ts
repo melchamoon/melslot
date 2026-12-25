@@ -4,7 +4,7 @@ export const rewardCues = [
   "bell",
   "melon",
   "cherry",
-  "skillUp",
+  "practiceBlue",
   "fullCombo",
 ] as const;
 export const stageCues = [

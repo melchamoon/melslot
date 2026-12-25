@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { GameState, Flag, JudgeKind } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { gainFor, pointDraw, previewSkills } from "../src/engine/gifts.ts";
+import { gainFor, pointDraw, previewStLamps } from "../src/engine/gifts.ts";
 import { enterBonus, snapshot, malformed } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playLine } from "../src/play-lines.ts";
@@ -163,25 +163,25 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
     t.boxes.map((b) => b.tone),
     ["white", "red", "white"],
   );
-  const pending = previewSkills(t, 3);
-  assert.deepEqual(pending.skills, [0, 0, 0, 0]);
+  const pending = previewStLamps(t, 3);
+  assert.deepEqual(pending.stLamps, [0, 0, 0, 0]);
   assert(!pending.doubleNext);
-  const opened = previewSkills(t, 0);
-  assert.deepEqual(t.skills, [0, 0, 0, 0]);
+  const opened = previewStLamps(t, 0);
+  assert.deepEqual(t.stLamps, [0, 0, 0, 0]);
   assert(!t.doubleNext);
   const u = save(t);
   play(u, "bell");
   assert.equal(u.mode, "rush");
   // A win from the normal game leaves all of the 50 G.
   assert.equal(u.left, 50);
-  assert.deepEqual(opened.skills, u.skills);
+  assert.deepEqual(opened.stLamps, u.stLamps);
   assert.equal(opened.doubleNext, u.doubleNext);
-  assert.equal(u.skills[0], 1);
+  assert.equal(u.stLamps[0], 1);
   assert(u.doubleNext);
   assert.deepEqual(save(u).boxes, u.boxes);
   play(u, "miss");
   assert.deepEqual(u.boxes, []);
-  assert.equal(u.skills[0], 1);
+  assert.equal(u.stLamps[0], 1);
   assert(u.doubleNext);
 });
 
@@ -198,7 +198,7 @@ await test("プロローグは確定画面の次のゲームから加速付き�
   assert.equal(s.points, 150);
   assert.equal(s.boxes.length, 1);
   assert(!s.doubleNext);
-  assert(previewSkills(s, 0).doubleNext);
+  assert(previewStLamps(s, 0).doubleNext);
   play(s, "chance", 0);
   assert.equal(s.accel, 2);
   const t = save(s);
@@ -247,13 +247,13 @@ await test("プロローグとボーナスの赤ギフトは復帰した初回�
         if (lv === 2) {
           s.left = 30;
           bell();
-          assert.equal(previewSkills(s, 0).skills[part], 1);
+          assert.equal(previewStLamps(s, 0).stLamps[part], 1);
           s.points = 595;
         }
         bell();
         const restored = save(s);
         assert.equal(restored.phase, phase);
-        assert.equal(restored.skills[part], lv);
+        assert.equal(restored.stLamps[part], lv);
         if (opening) assert.equal(restored.message, "");
         const rng = [draw, 1 - Number.EPSILON];
         assert(start(restored, "", () => rng.shift() ?? 0.98));
@@ -344,7 +344,7 @@ await test("ナビミスでも獲得pt、ギフト、払い出し完了までの
   for (const key of [
     "boxes",
     "points",
-    "skills",
+    "stLamps",
     "doubleNext",
     "mode",
     "left",

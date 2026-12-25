@@ -73,7 +73,7 @@ async function held(page: Page) {
   await expect(page.locator(".lyric")).toBeEmpty();
   await expect(
     page.locator(
-      ".st-moment,#skills:visible,#awardArt:visible,#judgeView:visible,.light-guide",
+      ".st-moment,#stLamps:visible,#awardArt:visible,#judgeView:visible,.light-guide",
     ),
   ).toHaveCount(0);
   await expect(page.locator("#points")).toBeHidden();

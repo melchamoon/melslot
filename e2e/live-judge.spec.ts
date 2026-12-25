@@ -56,7 +56,7 @@ async function live(page: Page, settings: Record<string, string>) {
   await expect(page.locator("#stage")).toHaveText("ボーナス");
   await expect(page.locator("#count")).toBeEmpty();
   await expect(art.locator('img[src*="7-"]')).toHaveCount(0);
-  await expect(page.locator("#skills")).toBeHidden();
+  await expect(page.locator("#stLamps")).toBeHidden();
   await expect(page.locator("#bonusOrder")).toBeHidden();
   expect((await read(page)).judge?.kind).toBeUndefined();
   await stop(page);

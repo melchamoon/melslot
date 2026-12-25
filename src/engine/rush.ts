@@ -12,7 +12,7 @@ import type {
 } from "./types.ts";
 
 export const rushGames = { intro: 20, main: 50, st: 10 } as const;
-export { baseSkills, parts } from "./skills.ts";
+export { baseStLamps, parts } from "./st-lamps.ts";
 const previous = { 2: 1, 3: 2, 4: 3 } as const;
 
 function progress(hold: Hold, up: boolean): RushDraw {

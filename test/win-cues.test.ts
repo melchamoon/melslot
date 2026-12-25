@@ -105,7 +105,7 @@ await test("練習の赤マスは強セッション目より優先し、楽曲�
   const s = initial();
   settle(s, "practice16");
   assert.deepEqual(settle(s, "excellent"), [["practiceRed"]]);
-  assert.deepEqual(settle(s, "common"), [["bell"], ["skillUp"]]);
+  assert.deepEqual(settle(s, "common"), [["bell"], ["practiceBlue"]]);
   const song = initial();
   settle(song, "songDuo");
   assert.deepEqual(settle(song, "miss"), []);

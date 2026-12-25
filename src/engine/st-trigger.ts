@@ -1,15 +1,15 @@
 import { roleRates } from "./draw-role.ts";
 import type { GameState } from "./types.ts";
 
-// Temporary skills survive a failed phrase. The instrument and the final
-// section impose a floor, so resetting temporary skills never dims them.
+// Temporary ST lamps survive a failed phrase. The instrument and the final
+// section impose a floor, so resetting temporary ones never dims them.
 export function level(s: GameState, i: number) {
   if (
     (i === 1 && (s.track === "drum" || s.upper)) ||
     (i === 2 && (s.track === "guitar" || s.upper))
   )
     return 2;
-  return Math.max(s.skills[i], s.phase === "st" ? 1 : 0);
+  return Math.max(s.stLamps[i], s.phase === "st" ? 1 : 0);
 }
 
 // The thresholds are cumulative against one roll. A conversion can be

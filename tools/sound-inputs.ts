@@ -65,7 +65,7 @@ export const sampleInputs: Record<Cue, [file: string, percent: number]> = {
   bell: ["bell-pay.mp3", 50],
   melon: ["melon-pay.mp3", 50],
   cherry: ["cherry-pay.mp3", 50],
-  skillUp: ["practice-step-blue.mp3", 50],
+  practiceBlue: ["practice-step-blue.mp3", 50],
   fullCombo: ["practice-step-green.mp3", 50],
   // Original integrated LUFS of the four WAVs: -0.7, +1.1, +1.1 and +1.6.
   // Leave room for the opening rise, a dialogue cue and overlapping stops.

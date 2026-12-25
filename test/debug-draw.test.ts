@@ -211,7 +211,7 @@ await test("残高不足や回転途中は予約を消費せず、次回予約�
     phase: "st",
     left: "7",
     points: "990",
-    skill3: "2",
+    stLamp3: "2",
     doubleNext: "on",
   });
   s.coins = 1;

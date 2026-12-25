@@ -159,7 +159,7 @@ await test("STのリプレイはLv.0でも会話し、物語中は役別の会�
   assert.equal(storyBeat(draw(rush, "replay")), "rush");
   assert.equal(storyBeat(draw(rush, "bell")), undefined);
   assert.equal(
-    storyBeat(draw({ ...rush, skills: [1, 0, 0, 0] }, "replay")),
+    storyBeat(draw({ ...rush, stLamps: [1, 0, 0, 0] }, "replay")),
     "rush",
   );
   const hold = {
@@ -429,7 +429,7 @@ await test("各STのリプレイは発展や当選の有無で台詞を変えな
       assert.deepEqual(third(s, 1), reply);
       assert.deepEqual(playLine(restored(s)), reply);
     }
-    const lv2 = draw({ ...state, skills: [2, 0, 0, 0] }, "replay");
+    const lv2 = draw({ ...state, stLamps: [2, 0, 0, 0] }, "replay");
     assert(playLine(lv2).strong);
   }
 });
@@ -444,7 +444,7 @@ await test("ライブ中に日常の呼応が出ても、発展や当選の有�
     assert(miss.spin!.talk?.id.startsWith("live."));
     assert(!playLine(miss).strong);
     for (const s of others) assert.deepEqual(playLine(s), playLine(miss));
-    const lv2 = draw({ ...state, skills: [2, 0, 0, 0] }, "replay");
+    const lv2 = draw({ ...state, stLamps: [2, 0, 0, 0] }, "replay");
     assert.equal(lv2.spin!.talk, undefined);
     assert(playLine(lv2).strong);
   }
@@ -467,7 +467,7 @@ await test("STのV確定は中段チェリー、強セッション目、担当�
       ] as const) {
         for (const lv of [0, 1, 2]) {
           const s = draw(
-            { ...stage, phase, track, upper, skills: [lv, lv, lv, lv] },
+            { ...stage, phase, track, upper, stLamps: [lv, lv, lv, lv] },
             role,
             0.01,
           );

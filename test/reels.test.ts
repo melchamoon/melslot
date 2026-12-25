@@ -220,7 +220,7 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
       for (const key of [
         "mode",
         "left",
-        "skills",
+        "stLamps",
         "points",
         "legend",
         "cue",

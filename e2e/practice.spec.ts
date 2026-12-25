@@ -64,7 +64,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await play(page, "practice16");
   await expect(rail).toBeHidden();
   await expect(stage).toHaveAttribute("data-music", "normal");
-  await forceNext(page, "skillUp");
+  await forceNext(page, "practiceBlue");
   await page.click("#lowerPanel");
   await expect(stage).toHaveAttribute("data-music", "chance");
   await expect(page.locator("#stage")).toHaveText("ドラム練習");

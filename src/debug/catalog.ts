@@ -62,7 +62,7 @@ const images: Partial<Record<Flag, string>> = {
   finale: "assets/finale",
 };
 const hues: Partial<Record<Flag, string>> = {
-  skillUp: "#62b0ff",
+  practiceBlue: "#62b0ff",
   fullCombo: "#69e799",
   excellent: "#ff727c",
 };
@@ -70,7 +70,7 @@ const captions: Record<string, string> = {
   "flag:boost": "高確に入る",
   "flag:park": "公園に入る",
   "flag:omen": "抽選",
-  "flag:skillUp": "青",
+  "flag:practiceBlue": "青",
   "flag:fullCombo": "緑",
   "flag:excellent": "赤",
   "flag:reverse": "セッション柄揃い",
@@ -178,7 +178,7 @@ export const pages: Record<DrawPage, Section[]> = {
     {
       title: "チャンスアップの目盛り",
       columns: 3,
-      tiles: flag("skillUp", "fullCombo", "excellent"),
+      tiles: flag("practiceBlue", "fullCombo", "excellent"),
     },
   ],
   cz: [

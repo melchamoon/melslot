@@ -53,7 +53,7 @@
 #stStory:not([data-step="win"]) .st-win,
 #stStory > b:empty,
 .lcd:has(> #stStory:not([hidden]))
-  :is(#stage, #count, #event, #skills, #points) {
+  :is(#stage, #count, #event, #stLamps, #points) {
   display: none;
 }
 .lcd:has(> #stStory:not([hidden])) .lyric:not(:empty) {

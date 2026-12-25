@@ -47,7 +47,7 @@ await test("誤ファイルと破損した抽選値は書き戻さない", () =>
     { spin: { ...s.spin, event: undefined } },
     { spin: { ...s.spin, nav: undefined } },
     { bet: true },
-    { skills: [0, 0, 3, 4] },
+    { stLamps: [0, 0, 3, 4] },
     { hold: { left: 2, part: 0 } },
     { cue: { left: 3, prize: "cz", track: "missing" } },
     { spin: { ...s.spin, points: { gain: 10, gifts: {} } } },

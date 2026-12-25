@@ -25,7 +25,7 @@ import {
   qualifyingNet,
   readyForFinale,
 } from "./results.ts";
-import { baseSkills, rushGames, settleHold } from "./rush.ts";
+import { baseStLamps, rushGames, settleHold } from "./rush.ts";
 import { beginRewards, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import {
   bonusConsumption,
@@ -147,7 +147,7 @@ export function openPrologue(s: GameState, upper: boolean) {
 }
 function finishAT(s: GameState) {
   s.upperTicket = false;
-  s.skills = baseSkills();
+  s.stLamps = baseStLamps();
   s.doubleNext = false;
   resetGifts(s);
   closeLive(s);
@@ -196,7 +196,7 @@ function playFinale(
   s.live.anchor = qualifyingNet(s);
   resetGifts(s);
   s.upperTicket = false;
-  s.skills = baseSkills();
+  s.stLamps = baseStLamps();
   s.hold = s.rematch = null;
   s.doubleNext = false;
   s.legend = null;

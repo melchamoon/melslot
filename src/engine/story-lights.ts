@@ -5,7 +5,7 @@ export const stages = [1, 3, 4] as const;
 const oldHit = [0.221, 0.323, 0.456];
 const oldGuaranteed = [0.18, 0.25, 0.57];
 const oldMiss = [0.508, 0.336, 0.156];
-// Setting 6, upper main ST, without temporary skills.
+// Setting 6, upper main ST, without temporary ST lamps.
 const gentle = [0.372793578, 0.334558894, 0.292647528];
 const redTarget = 0.75;
 

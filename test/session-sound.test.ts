@@ -172,11 +172,12 @@ await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同�
   practice("practice16", "");
   for (const target of [8, 16]) {
     assert.equal(s.cue?.course?.target, target);
-    for (const flag of ["skillUp", "fullCombo"] as const) practice(flag, flag);
+    for (const flag of ["practiceBlue", "fullCombo"] as const)
+      practice(flag, flag);
     practice("excellent", "practiceRed");
     practice("miss", "");
     practice("chance", "practiceRed", "session");
-    practice("common", "skillUp", "bell");
+    practice("common", "practiceBlue", "bell");
     practice("melon", "practiceRed", "melon");
     practice("bell", "");
   }

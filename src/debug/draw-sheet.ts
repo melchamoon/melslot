@@ -17,7 +17,7 @@ import { openSheet, sheetMarkup } from "./sheet.ts";
 
 type Field = ReturnType<typeof describe>["fields"][number];
 const colorNames = ["白", "青", "緑", "赤"];
-const groupNames = ["開始", "結果", "演出", "スキル"] as const;
+const groupNames = ["開始", "結果", "演出", "STランプ"] as const;
 type Group = (typeof groupNames)[number];
 const groupOf: Record<string, Group> = Object.fromEntries([
   ..."songGame game rank phase left track route gate boostPhase boost"
@@ -26,9 +26,9 @@ const groupOf: Record<string, Group> = Object.fromEntries([
   ..."result prize hold destination kind premiere boostEnd"
     .split(" ")
     .map((id) => [id, "結果"]),
-  ..."points doubleNext skill0 skill1 skill2 skill3"
+  ..."points doubleNext stLamp0 stLamp1 stLamp2 stLamp3"
     .split(" ")
-    .map((id) => [id, "スキル"]),
+    .map((id) => [id, "STランプ"]),
 ]);
 const partOf = ({ id, mark }: Field) =>
   mark ? "開始" : (groupOf[id] ?? "演出");
@@ -295,7 +295,7 @@ export function detailSummary(tile: Tile, details?: Draft) {
     if (index > 0) fields.unshift(...fields.splice(index, 1));
   }
   return fields
-    .filter((f) => !f.mark && !f.id.startsWith("skill") && f.value !== "auto")
+    .filter((f) => !f.mark && !f.id.startsWith("stLamp") && f.value !== "auto")
     .map(({ options, label, value, id }) => {
       const caption = options?.find(([key]) => String(key) === value)?.[1];
       return ["game", "songGame", "track", "phase"].includes(id)

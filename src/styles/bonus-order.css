@@ -245,8 +245,8 @@ main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
   }
 }
 /* Keep the HUD anchored to the points bar for the entire bonus.
-   Numbers use the same space as dialogue, never the gift or skill row. */
-.lcd:has(> :is(#points, #skills):not([hidden]))
+   Numbers use the same space as dialogue, never the gift or ST lamp row. */
+.lcd:has(> :is(#points, #stLamps):not([hidden]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 10.9cqw;
 }
@@ -436,7 +436,7 @@ main[data-calm] #orderTrails {
 }
 .lcd:has(
     > #practiceBoard:not([hidden]),
-    > #skills:not([hidden]),
+    > #stLamps:not([hidden]),
     > #points:not([hidden])
   ):has(> #bonusOrder[data-rare]:not([hidden]))
   .lyric:not(:empty) {

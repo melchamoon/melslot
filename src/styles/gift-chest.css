@@ -224,7 +224,7 @@ main[data-calm] :is(#giftVeil, #giftReveal):has(~ #pointGain[data-center]) {
 #giftReveal[data-landed] .gift-icon {
   visibility: hidden;
 }
-main:not([data-calm]) :is(#skills span, #gifts, #points b)[data-received] {
+main:not([data-calm]) :is(#stLamps span, #gifts, #points b)[data-received] {
   animation: gift-seat 0.3s ease-out;
 }
 @keyframes gift-seat {
