@@ -79,24 +79,24 @@ function bonusMode(kind: GameState["bonusType"]): BonusMusic {
   return "originalBonus";
 }
 
-// The songs of the ST and the chance zones sit at -17 LUFS, below the bonus.
-// Films use the same level, so a song never jumps between a film and the reels.
-const middle: Partial<Record<Music, number>> = {
+// The songs of the ST, the sessions and the challenges sit at -14 LUFS with the
+// bonus. The rehearsal stays at -17 LUFS. Films use the same level, so a song never jumps between a film and the reels.
+const leveled: Partial<Record<Music, number>> = {
   rehearsal: 0.44,
-  session: 0.45,
-  festival: 0.35,
-  live: 0.39,
-  encore: 0.25,
-  stChance: 0.52,
-  songDrum: 0.59,
-  songGuitar: 0.55,
-  songDuo: 0.61,
+  session: 0.63,
+  festival: 0.5,
+  live: 0.56,
+  encore: 0.36,
+  stChance: 0.73,
+  songDrum: 0.83,
+  songGuitar: 0.78,
+  songDuo: 0.86,
 };
 
 // The score loader validates stored levels against the pack's index.
 // Trim the town, training room and night park music only during gameplay.
 export function loopGain(mode: Music, playing: boolean) {
-  const fixed = middle[mode];
+  const fixed = leveled[mode];
   if (fixed) return fixed;
   const level = isBonusMusic(mode)
     ? bonusTracks[mode].gain
@@ -123,8 +123,8 @@ const quiet: readonly Music[] = [
 export function speechLift(mode: Music) {
   if (quiet.includes(mode)) return 1;
   // The encore buries a line more than the other songs of its level.
-  if (mode === "encore") return 2.1;
-  return middle[mode] ? 1.4 : 2.5;
+  if (mode === "encore") return 3;
+  return mode === "rehearsal" ? 1.4 : 2.5;
 }
 
 function livePart(

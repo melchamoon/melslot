@@ -9,7 +9,7 @@ import { expect } from "./fixtures.ts";
 export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
 // A line rises with the song of its scene. No other cue ever does.
 const lifts = (key: Cue) =>
-  key === "dialogue" || key === "hotDialogue" ? [1, 1.4, 2.1, 2.5] : [1];
+  key === "dialogue" || key === "hotDialogue" ? [1, 1.4, 2.5, 3] : [1];
 
 // Several effects are 4, 6, 7 or 10 seconds of stereo PCM. Duration, encoded
 // size and gain cannot distinguish them. Pick a discriminating word from

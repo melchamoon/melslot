@@ -45,7 +45,7 @@ await test("遊技用の8曲は元のフレーム数でループし、曲と譜�
   );
 });
 
-await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボーナス確定の曲は1.1倍。STとチャンスゾーンは試写でも同じ「中」の音量にする", () => {
+await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボーナス確定の曲は1.1倍。ST・セッション・楽曲チャレンジは「大」、練習は「中」の音量を試写でも使う", () => {
   const s = initial();
   assert.equal(loopGain(musicPlan(s).mode, true), 0.4);
   s.boost = 17;
@@ -54,18 +54,18 @@ await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボ�
   assert.equal(loopGain(musicPlan(s).mode, true), 0.63);
   assert.equal(parts.park.gain, 0.85);
   assert.equal(loopGain("park", true), 0.34);
-  const middle = [
+  const leveled = [
     ["rehearsal", 0.44],
-    ["session", 0.45],
-    ["festival", 0.35],
-    ["live", 0.39],
-    ["encore", 0.25],
-    ["stChance", 0.52],
-    ["songDrum", 0.59],
-    ["songGuitar", 0.55],
-    ["songDuo", 0.61],
+    ["session", 0.63],
+    ["festival", 0.5],
+    ["live", 0.56],
+    ["encore", 0.36],
+    ["stChance", 0.73],
+    ["songDrum", 0.83],
+    ["songGuitar", 0.78],
+    ["songDuo", 0.86],
   ] as const;
-  for (const [id, gain] of middle)
+  for (const [id, gain] of leveled)
     for (const playing of [true, false])
       assert.equal(loopGain(id, playing), gain, id);
   for (const id of ["normal", "training", "judgeIntro", "finale"] as const)
@@ -88,7 +88,7 @@ await test("町と夜の公園の遊技曲は4割、特訓場は6割3分、ボ�
   }
 });
 
-await test("セリフの音はボーナスの曲で2.5倍、STとチャンスゾーンで1.4倍、アンコールで2.1倍にし、日常・公園・特訓場・STAR MINE・完走は元の大きさのまま", () => {
+await test("セリフの音は「大」の曲で2.5倍、アンコールで3倍、練習で1.4倍にし、日常・公園・特訓場・STAR MINE・完走は元の大きさのまま", () => {
   for (const mode of [
     "normal",
     "park",
@@ -97,8 +97,8 @@ await test("セリフの音はボーナスの曲で2.5倍、STとチャンスゾ
     "finale",
   ] as const)
     assert.equal(speechLift(mode), 1, mode);
+  assert.equal(speechLift("rehearsal"), 1.4);
   for (const mode of [
-    "rehearsal",
     "songDrum",
     "songGuitar",
     "songDuo",
@@ -106,9 +106,6 @@ await test("セリフの音はボーナスの曲で2.5倍、STとチャンスゾ
     "festival",
     "live",
     "stChance",
-  ] as const)
-    assert.equal(speechLift(mode), 1.4, mode);
-  for (const mode of [
     "judgeIntro",
     "originalBonus",
     "singleBonus",
@@ -117,7 +114,7 @@ await test("セリフの音はボーナスの曲で2.5倍、STとチャンスゾ
     "driveBonus",
   ] as const)
     assert.equal(speechLift(mode), 2.5, mode);
-  assert.equal(speechLift("encore"), 2.1);
+  assert.equal(speechLift("encore"), 3);
 });
 
 await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは各ボーナスの曲", () => {

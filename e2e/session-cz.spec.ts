@@ -119,7 +119,7 @@ for (const [kind, prefix, lines] of [
           // A line is spoken over the song of the session.
           for (const { key, gain } of takes)
             if (key === "dialogue" || key === "hotDialogue")
-              expect(gain).toBeCloseTo(expectedGain(key) * 1.4, 5);
+              expect(gain).toBeCloseTo(expectedGain(key) * 2.5, 5);
           // Reloading the third stop starts a new page and an empty audio log.
           expect(rewinds).toHaveLength(n === 0 ? 1 : 0);
           if (n) await expect(answer.locator(".split")).toHaveCount(2);
