@@ -118,7 +118,7 @@ function hide() {
 function prepare(zone: Zone) {
   if (show?.zone === zone && layer.hidden) return;
   hide();
-  void warmArt(zone.later);
+  warmArt(zone.later);
   show = open(zone);
 }
 

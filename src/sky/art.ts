@@ -32,21 +32,47 @@ const files = {
 export type Art = keyof typeof files;
 export const cloudArt = ["cloudA", "cloudB", "cloudC", "cloudD"] as const;
 
-const decoded = new Map<Art, Promise<HTMLImageElement>>();
-function decode(name: Art) {
-  let job = decoded.get(name);
+/** Packed files, two megabytes together. */
+const packed = new Map<Art, Promise<Blob>>();
+function fetchArt(name: Art) {
+  let job = packed.get(name);
   if (!job) {
-    const image = new Image();
-    image.src = asset("assets/" + files[name]);
-    job = image.decode().then(() => image);
+    job = fetch(asset("assets/" + files[name])).then((answer) => {
+      if (!answer.ok) throw Error(name);
+      return answer.blob();
+    });
     // A failed transfer may be tried again by the next stage.
-    job.catch(() => decoded.delete(name));
-    decoded.set(name, job);
+    job.catch(() => packed.delete(name));
+    packed.set(name, job);
   }
   return job;
 }
-export const warmArt = (names: readonly Art[]) =>
-  Promise.allSettled(names.map(decode));
+/**
+ * Unpacks a picture away from the page. WebGL would unpack an image element
+ * once more while the page waits, a fifth of a second for all that a stage
+ * needs on a phone.
+ */
+async function unpack(name: Art) {
+  try {
+    const file = await fetchArt(name);
+    return await createImageBitmap(file, { premultiplyAlpha: "premultiply" });
+  } catch {
+    const image = new Image();
+    image.src = asset("assets/" + files[name]);
+    await image.decode();
+    return image;
+  }
+}
+/** Unpacked pictures take megabytes, so they only wait for the next stage. */
+const warm = new Map<Art, ReturnType<typeof unpack>>();
+export function warmArt(names: readonly Art[]) {
+  for (const name of names) {
+    if (warm.has(name)) continue;
+    const job = unpack(name);
+    job.catch(() => warm.delete(name));
+    warm.set(name, job);
+  }
+}
 
 export function createGallery(painter: Painter) {
   const sprites = new Map<Art, Sprite>();
@@ -57,11 +83,17 @@ export function createGallery(painter: Painter) {
         names.map(async (name) => {
           if (asked.has(name)) return;
           asked.add(name);
-          const image = await decode(name);
-          if (painter.lost) return;
-          const { naturalWidth, naturalHeight } = image;
-          const texture = painter.load(image, naturalWidth, naturalHeight);
-          sprites.set(name, painter.whole(texture));
+          const job = warm.get(name) ?? unpack(name);
+          warm.delete(name);
+          const picture = await job;
+          if (!painter.lost) {
+            const { width, height } = picture;
+            sprites.set(
+              name,
+              painter.whole(painter.load(picture, width, height)),
+            );
+          }
+          if (picture instanceof ImageBitmap) picture.close();
         }),
       );
     },
