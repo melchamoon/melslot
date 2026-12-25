@@ -39,6 +39,9 @@ test("本番の同梱書体でゲームと告知の全文字を描画できる",
         node.style.opacity = "0.01";
         node.textContent = text;
         document.body.append(node);
+        // The browser names no typeface for text it has not laid out yet, and
+        // a loaded runner may not draw a frame before the question below.
+        node.getBoundingClientRect();
       }
     },
     { text: characters, faces: families },
