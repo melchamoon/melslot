@@ -164,10 +164,13 @@ test("単体HTMLにも上乗せの曲と打音が入り、通信なしで鳴る"
 }) => {
   await context.setOffline(true);
   await listen(page);
+  await observeTakes(page);
   await registerBufferStartObserver(page, countHits);
   await seedSave(page, { s: blueSevens(true), sound: true }, roll);
   await page.goto(pathToFileURL("standalone/melslot.html").href);
-  await stageReady(page);
+  // The effects are decoded after the cabinet is there. The stage drops a
+  // strike that is not ready yet.
+  await ready(page);
   await expect(page.locator("#debugPanel")).toHaveCount(0);
   await pull(page);
   await stageSong(page);
