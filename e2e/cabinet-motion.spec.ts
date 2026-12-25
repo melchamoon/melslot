@@ -110,6 +110,39 @@ test("軽量モードのランプは帯を止めて足元から順に明るく�
   expect(again.left.answer).toBe("none");
 });
 
+// One endless motion that the compositor cannot take over wakes the main thread
+// on every frame, even while nobody sees it.
+test("通常時の画面で動き続けるものは、メインスレッドを毎コマ使わない", async ({
+  page,
+}) => {
+  const endless = () =>
+    document
+      .getAnimations()
+      .filter(
+        ({ playState, effect }) =>
+          playState === "running" &&
+          effect?.getComputedTiming().endTime === Infinity,
+      )
+      .map(({ effect }) => {
+        if (!(effect instanceof KeyframeEffect)) return [];
+        const { target, pseudoElement } = effect;
+        const names = effect
+          .getKeyframes()
+          .flatMap((frame) => Object.keys(frame));
+        return [...new Set(names)]
+          .filter(
+            (name) =>
+              !/^(offset|computedOffset|easing|composite|opacity|transform|translate|rotate|scale|filter)$/.test(
+                name,
+              ),
+          )
+          .map((name) => (target?.id ?? "") + (pseudoElement ?? "") + name);
+      });
+  const found = await page.evaluate(endless);
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.flat()).toEqual([]);
+});
+
 function geometry() {
   const bounds = (selector: string) =>
     document.querySelector(selector)!.getBoundingClientRect();

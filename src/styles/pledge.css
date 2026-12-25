@@ -16,6 +16,11 @@ main[data-pledge] #pledge {
   opacity: 1;
   transition: opacity 90ms ease-out;
 }
+/* Its glow cannot be left to the compositor. Running unseen, it would keep the
+   main thread busy on every frame of the whole game. */
+main:not([data-pledge]) #pledge::before {
+  animation-play-state: paused;
+}
 
 /* A cherry that missed the reels. The scene behind it stays bright. */
 #pledgeOmen {

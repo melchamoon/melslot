@@ -63,6 +63,12 @@ test("中段チェリーでは枠を出さず、次のレバーから虹枠と�
   ]) {
     await lever(page);
     await expect(rim).toBeVisible();
+    // The glow rests as long as the frame is hidden.
+    expect(
+      await rim.evaluate(
+        (el) => getComputedStyle(el, "::before").animationPlayState,
+      ),
+    ).toBe("running");
     await expect(page.locator(shot)).toHaveAttribute("data-kind", art);
     await expect(page.locator(lyric)).toHaveText(line);
     await press(page);

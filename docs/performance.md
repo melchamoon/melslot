@@ -71,7 +71,9 @@ GPU に実際の負荷はかけず、CPU は `npm run perf` と同じ方法で�
 
 画面の合成の量は、[ランプの簡略化](/docs/cabinet.md#遅い端末での簡略化)の有無で「高画質」と「軽量」の表を使い分けます。ほかの方法で合成を軽くする変更を入れたら [slow-gpu.ts](/tools/performance/slow-gpu.ts) も直します。
 
-`entry` の「CPU で落ちたコマ」は、レバーと停止のたびに起きるレイアウトの計算（1回 60〜180ms）が大半です。リールの絵柄の組み直しなどに薄く広がっていて、要素を `contain` で区切っても減りません。リールの回転とランプは別のスレッドで動くので、この間も止まりません。
+`entry` の「CPU で落ちたコマ」は、レバーと停止のたびに起きる処理が大半です。押した瞬間の JavaScript（80〜160ms）と、直後の1コマのレイアウト（40〜105ms）に分かれます。JavaScript は音・保存・画面の更新などに数msずつ広がっています。`:has()` の規則をすべて外す、レイアウトを途中で求める箇所をなくす、要素を `contain` で区切る、のどれを試しても、押した直後の停止ははっきりとは縮みませんでした。リールの回転とランプは別のスレッドで動くので、この間も止まりません。
+
+`perf:slow` は `requestAnimationFrame` でコマを数えるので、メインスレッドを毎コマ起こします。止まっている画面で毎コマの仕事を減らしても、この表の fps には表れません。
 
 ## 演出を追加したとき
 
@@ -98,6 +100,7 @@ GPU に実際の負荷はかけず、CPU は `npm run perf` と同じ方法で�
 
 - 大きな `data:` URL を `:root` などの CSS 変数に入れない。すべての要素のスタイル計算が遅くなります。固定の絵は `public/assets/` の画像にします。
 - コマ送りは `background-position` ではなく、擬似要素の `transform` を動かす。[集中線](/src/styles/focus-lines.css)のように書くと、メインスレッドが止まっていても動きます。
+- 終わらない動き（`infinite`）は、合成スレッドに任せられる `opacity`・`transform`・`translate`・`rotate`・`scale`・`filter` だけにする。`box-shadow` や `background-position` が1つでも動いていると、メインスレッドが毎コマ起こされます。そうした光を使うときは、見えない間は `animation-play-state: paused` か `display: none` で止めます。`visibility: hidden` や `opacity: 0` では止まりません。通常時の画面は[筐体の動きの試験](/e2e/cabinet-motion.spec.ts)で確かめます。
 - 演出の開始時に `clientWidth` や `getBoundingClientRect()` を読まない。その場でレイアウトをやり直します。大きさは `ResizeObserver` で覚えておきます。
 - WebGL のコンテキストと Web Worker は、使い終わっても破棄せず次の演出で使い回す。作るときも終わらせるときも停止します。
 - 数MBのデータの展開は [Worker](/src/inflate.ts) で行う。
