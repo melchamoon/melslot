@@ -12,7 +12,8 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   context,
 }) => {
   // キャッシュの初期構築と複数回の再読込を含め、実時間で20G以上を遊技する。
-  test.setTimeout(90_000);
+  // 本番版は1Gごとに約4秒のウェイトがかかる。
+  test.setTimeout(240_000);
   // A natural middle cherry with a DUAL DRIVE follow-up, without any debug UI.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await observeBank(page);

@@ -50,6 +50,7 @@ import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
 import { keepSelection } from "./selection.ts";
 import { replayStartup } from "./startup.ts";
+import { setupWait } from "./wait.ts";
 import { wholeCabinet } from "./whole.ts";
 import styles from "./menu.css?inline";
 
@@ -92,6 +93,7 @@ export function setupDebug(host: Cabinet) {
   const speedButton = $("autoSpeedStep");
   const speedLabel = element("strong", speedButton);
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
+  const wait = setupWait();
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
   const setting = segment("setting");
@@ -488,6 +490,8 @@ export function setupDebug(host: Cabinet) {
     refresh,
     auto,
     speed,
+    // A fast auto also leaves out the effects that would hold the reels.
+    reelWait: () => (speed() > 1 ? 0 : wait()),
     stop,
     handlesKeys: view.handlesKeys,
   };

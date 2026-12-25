@@ -1,6 +1,7 @@
 import { sealRecord } from "../src/save-codec.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { cues } from "../src/sample-bank.ts";
+import { reelWait } from "../src/reel-wait.ts";
 import { liveJudgeReady } from "./award-state.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
@@ -94,6 +95,13 @@ function recordBank() {
   });
 }
 
+// The packaged game has no way to cut the wait between two games. The reels
+// ignore every press until they turn.
+const turning = (page: Page) =>
+  expect(page.locator(".spinning")).toHaveCount(3, {
+    timeout: reelWait + 3000,
+  });
+
 export async function expectBank(page: Page) {
   // A real opening, entirely offline. Replay, 16 games at a daily place that
   // hide the park visit, and an ordinary exit. No developer controls.
@@ -163,6 +171,7 @@ export async function expectBank(page: Page) {
         await art.decode();
       });
     }
+    await turning(page);
     for (const key of "123") await page.keyboard.press(key);
   }
   await expect(page.locator("#count")).toHaveText("16 G");
@@ -177,6 +186,7 @@ export async function expectBank(page: Page) {
     await page.click("#lowerPanel");
     await expect(page.locator(".lyric")).toBeVisible();
     // The cherry cue requires a winning stop, which depends on reel angle.
+    await turning(page);
     await aimReel(page, 0);
     for (const key of "23") await page.keyboard.press(key);
     expect((await read()).boosts).toBe(0);
@@ -187,6 +197,7 @@ export async function expectBank(page: Page) {
   await expect(page.locator("#stage")).toHaveText("秘密の特訓場");
   await expect.poll(async () => (await read()).boosts).toBe(1);
   expect((await read()).muted).toBe(true);
+  await turning(page);
   for (const key of "123") await page.keyboard.press(key);
   await page.evaluate(() => {
     Math.random = () => 0.005;
@@ -197,6 +208,7 @@ export async function expectBank(page: Page) {
   await page.click("#menu");
   await page.click("#ok");
   await page.click("#lowerPanel");
+  await turning(page);
   for (const key of "123") await page.keyboard.press(key);
   await page.click("#lowerPanel");
   await expect.poll(async () => (await read()).music.at(-1)).toBe(1451521);
@@ -212,7 +224,7 @@ export async function expectOfflineAward(page: Page) {
   for (const art of ["vow-drum", "vow-guitar", "vow-duo"]) {
     await page.click("#lowerPanel");
     await expect(page.locator("#cueShot")).toHaveAttribute("data-kind", art);
-    await expect(page.locator(".spinning")).toHaveCount(3);
+    await turning(page);
     for (const key of "123") await page.keyboard.press(key);
     await expect(page.locator(".spinning")).toHaveCount(0);
   }

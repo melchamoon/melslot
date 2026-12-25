@@ -14,6 +14,7 @@ import { talkPane, talkSheet } from "./talk-view.ts";
 import { stagePanes } from "./stage-view.ts";
 import { startupLengths } from "./startup.ts";
 import { filmTile, icon, sectionMarkup, tileGrid } from "./tiles.ts";
+import { waitSection } from "./wait.ts";
 
 export const films = {
   drum: challenges.drum[0],
@@ -108,7 +109,9 @@ function runPane() {
       "台設定",
       settings.map((n) => [n, String(n)] as const),
     ) +
-    '</section><section><div class="debug-heading"><h3>オート</h3><span id="autoStatus"></span></div>' +
+    "</section>" +
+    waitSection() +
+    '<section><div class="debug-heading"><h3>オート</h3><span id="autoStatus"></span></div>' +
     '<div class="debug-options"><span>速度</span>' +
     segments(
       "autoSpeed",

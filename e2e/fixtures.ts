@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { heartbeatTag, watchContext, watchPage } from "./diagnostics.ts";
 import { saveScript } from "./save-script.ts";
+import { waitKey } from "../src/debug/wait.ts";
 
 // Keep the actual clock, decoder, note scheduling and volume automation.
 // Request a silent sink at construction, before a physical output can open.
@@ -60,6 +61,18 @@ function stillStartup() {
   document.adoptedStyleSheets.push(sheet);
 }
 
+// Specs play many games in a row. The local build would wait between them.
+// The single file has no such setting, and Chrome loses the save of a file on a
+// reload when a script reads its storage this early.
+export function cutWait(key: string) {
+  if (location.protocol === "file:") return;
+  try {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, "0");
+  } catch {
+    // An empty page has no storage.
+  }
+}
+
 export const test = base.extend<{ startupMotion: boolean }>({
   startupMotion: [false, { option: true }],
   context: async ({ context, startupMotion }, use, info) => {
@@ -67,6 +80,7 @@ export const test = base.extend<{ startupMotion: boolean }>({
     await context.addInitScript({ content: await saveScript() });
     await context.addInitScript(muteTestPage);
     await context.addInitScript(plainTitles);
+    await context.addInitScript(cutWait, waitKey);
     // Fix only the presentation lottery. Reel and subtitle draws keep their
     // own sources, while ordinary scene fixtures start at the school gate.
     await context.addInitScript(() => {

@@ -15,6 +15,7 @@ import bonusTracks from "../../src/bonus-tracks.json" with { type: "json" };
 import { sealRecord } from "../../src/save-codec.ts";
 import { saveScript } from "../../e2e/save-script.ts";
 import { key } from "../../src/storage.ts";
+import { waitKey } from "../../src/debug/wait.ts";
 import { audioOptions, installAudio, sampleRate } from "./audio.ts";
 import { staleCabinet } from "../cabinet-view.ts";
 import { endCardSeconds, makeEndCard, mixAudio } from "./end-card.ts";
@@ -95,13 +96,16 @@ async function shoot(origin: string) {
       try {
         await context.addInitScript({ content: await saveScript() });
         await context.addInitScript(
-          ({ save, seed }) => {
+          ({ save, seed, wait }) => {
             localStorage.setItem(save, seed);
+            // Every scene has its own timing.
+            localStorage.setItem(wait, "0");
             Math.random = () => 0.98;
           },
           {
             save: key,
             seed: sealRecord(JSON.stringify(scene.seed()), "save", true),
+            wait: waitKey,
           },
         );
         await context.addInitScript(installAudio, audioOptions);

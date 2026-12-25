@@ -51,6 +51,7 @@ import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
+import { reelWait, waitTimer } from "./reel-wait.ts";
 import { leverReveal, leverRevealTiming } from "./lever-reveal.ts";
 import { revealGuard } from "./reveal-guard.ts";
 import { leverAccent, startsSet } from "./reveal-timing.ts";
@@ -112,6 +113,7 @@ import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let cancelRevival: (() => void) | undefined;
+const wait = waitTimer();
 // The player's own cabinet while the debug menu rehearses on a copy.
 let resting: GameState | undefined;
 let s = initial({ place: "night", remaining: 40, pending: false }),
@@ -230,6 +232,7 @@ function refreshSnapshot() {
 function clearPlayEffects() {
   cancelRevival?.();
   cancelRevival = undefined;
+  wait.cancel();
   delete cabinet.dataset.payout;
   for (const reel of reels) resetReelEffects(reel);
   liveVerdict = undefined;
@@ -263,9 +266,14 @@ const reveal = reelReveal(
   () => sevensShown(s),
 );
 const leverEffects = leverReveal(reveal, update, resume);
-// The reels cannot be stopped during a reversal, a movie or an entry card.
+// The reels cannot be stopped during a reversal, a movie or an entry card, nor
+// before they have kept their distance from the last game.
 const reelsHeld = () =>
-  !!cancelRevival || reveal.active || blockingMovie() || holdingReels();
+  !!cancelRevival ||
+  reveal.active ||
+  blockingMovie() ||
+  holdingReels() ||
+  wait.holding;
 function action() {
   return buttonAction(s, {
     movie: blockingMovie(),
@@ -309,7 +317,9 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
   scheduleAuto();
 }
 function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
-  paintStops(s, stops, reelsHeld());
+  const held = reelsHeld();
+  if (!held) wait.turn(s.spin);
+  paintStops(s, stops, held);
   if (!reveal.active) {
     const award = payout ?? paidRole(s);
     reels.forEach((el, i) =>
@@ -413,6 +423,7 @@ function play() {
   const finale = s.mode === "finale" && s.left === finaleGames;
   const continuingFinale = s.mode === "finale" && s.left > 0 && !finale;
   if (!(debug ? debug.startSpin() : start(s))) return;
+  wait.hold(debug?.reelWait() ?? reelWait, update);
   // The song failure shown until this lever decides what follows it. The
   // new spin's result, zone and stamps never stand in for it.
   const loss = result?.kind === "song" && !result.won ? result : undefined;
