@@ -1,7 +1,40 @@
 import { debugBuild } from "./build.ts";
 
-// Only the production build caches itself for offline play.
-export function registerServiceWorker() {
+/**
+ * Asks a worker to save what it still lacks, beginning with the files that this
+ * page has loaded. It answers with the number of files left, or with nothing
+ * when it cannot go on.
+ */
+function save(worker: ServiceWorker) {
+  return new Promise<number | null>((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = ({ data }: MessageEvent<number | null>) => resolve(data);
+    const loaded = performance.getEntriesByType("resource");
+    worker.postMessage(
+      loaded.map(({ name }) => name),
+      [port2],
+    );
+  });
+}
+
+// A browser ends a worker that is busy for minutes. Many short turns save the
+// whole game even over a slow line, and closing the page only pauses them.
+async function saveGame(worker: ServiceWorker) {
+  if (worker.state === "installing")
+    await new Promise((resolve) => {
+      worker.addEventListener("statechange", resolve, { once: true });
+    });
+  let left: number | null = 1;
+  while (left && worker.state !== "redundant") left = await save(worker);
+  if (left === null)
+    window.addEventListener("online", () => void saveGame(worker), {
+      once: true,
+    });
+}
+
+/** Keeps the whole game on the device, for play without a connection. */
+export async function registerServiceWorker() {
+  // Only the production build saves itself.
   if (
     !import.meta.env.PROD ||
     debugBuild ||
@@ -9,12 +42,15 @@ export function registerServiceWorker() {
     location.protocol === "file:"
   )
     return;
-  const register = () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      /* Play online when storage is restricted. */
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js");
+    registration.addEventListener("updatefound", () => {
+      if (registration.installing) void saveGame(registration.installing);
     });
-  };
-  // The cabinet may finish loading its fonts after the load event has fired.
-  if (document.readyState === "complete") register();
-  else window.addEventListener("load", register, { once: true });
+    const { installing, waiting, active } = registration;
+    const worker = installing ?? waiting ?? active;
+    if (worker) await saveGame(worker);
+  } catch {
+    /* Play online when storage is restricted. */
+  }
 }

@@ -68,6 +68,10 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
   for (const [key, path] of packs) put("assets/" + key, "public/" + path);
   await compile("production", "dist");
   const clean = pack();
+  // The packs of the bonuses come first. The page marks the copy as complete.
+  const listed = [...clean[0].matchAll(/\["([^"]+)","[0-9a-f]{64}"\]/g)];
+  assert.match(listed[0][1], /\.(?:encore|mp3)$/);
+  assert.equal(listed.at(-1)?.[1], "index.html");
   for (const [key, path] of packs) {
     assert.ok(clean[0].includes(JSON.stringify(path)), path);
     const encoded = Buffer.from("public/" + path).toString("base64");

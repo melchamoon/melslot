@@ -22,10 +22,17 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   });
   await test.step("初回読込とオフラインキャッシュの準備", async () => {
     await page.goto(productionURL);
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-    });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    // The page is the last file to be saved.
+    const saved = () =>
+      page.evaluate(async () => {
+        const found: string[] = [];
+        for (const name of await caches.keys())
+          for (const { url } of await (await caches.open(name)).keys())
+            found.push(url);
+        return found.some((url) => url.includes("/index.html?"));
+      });
+    await expect.poll(saved, { timeout: 40_000 }).toBe(true);
   });
 
   await page.click("#menu");

@@ -7,8 +7,6 @@ import { distributionFiles } from "./public-files.ts";
 const files = distributionFiles("dist")
   .filter((f) => f !== "sw.js")
   .sort();
-const worker = install.toString();
-const hash = createHash("sha256").update(worker);
 // Refuse to publish local controls, even in an unreferenced chunk.
 const debugUI = new RegExp(
   [
@@ -36,7 +34,15 @@ bonusFiles(files);
 for (const path of publicTracks) {
   if (!files.includes(path)) throw Error("楽曲が見つかりません " + path);
 }
-for (const path of files) {
+// Save what a player waits for the longest first. The page goes last, since it
+// marks the version as whole.
+const rank = (path: string) => {
+  if (path === "index.html") return 3;
+  if (/\.(?:encore|mp3)$/.test(path)) return 0;
+  return path.endsWith(".mp4") ? 1 : 2;
+};
+const saved: [path: string, hash: string][] = [];
+for (const path of files.toSorted((a, b) => rank(a) - rank(b))) {
   const file = path.replaceAll("\\", "/");
   if (
     /\.(?:wav|ogg|opus)$/i.test(file) ||
@@ -46,10 +52,9 @@ for (const path of files) {
   const content = readFileSync("dist/" + path);
   if (/\.(?:js|css|html)$/.test(path) && debugUI.test(content.toString()))
     throw Error("本番ファイルにデバッグ用の操作が含まれています " + path);
-  hash.update(path).update(content);
+  saved.push([file, createHash("sha256").update(content).digest("hex")]);
 }
-const revision = hash.digest("hex").slice(0, 16);
 writeFileSync(
   "dist/sw.js",
-  `(${worker})(self,${JSON.stringify(files)},${JSON.stringify(revision)});\n`,
+  `(${install.toString()})(self,${JSON.stringify(saved)});\n`,
 );
