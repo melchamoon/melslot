@@ -12,7 +12,7 @@ const hash = createHash("sha256").update(worker);
 // Refuse to publish local controls, even in an unreferenced chunk.
 const debugUI = new RegExp(
   [
-    "debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|オート開始|元に戻す|debugMain",
+    "debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|data-startup|オート開始|元に戻す|debugMain",
     "data-draw=|data-edit=|data-visit=|data-talk|drawFields|queueFlag|undoReset|drawSummary|previewCredit|previewGuide|cancelCreditPreview",
   ].join("|"),
 );

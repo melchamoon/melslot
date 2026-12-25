@@ -23,7 +23,7 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await expect(page.locator("#start,#fast,main #payoutTable")).toHaveCount(0);
   const missing = page.locator(
     "#debugPanel,#debugToggle,#queued,#auto,#autoSpeedStep,#setting,#autoSpeed,#autoLimit,#autoPause,#keepAwake," +
-      "[data-demo],[data-preview],[data-setting]," +
+      "[data-demo],[data-preview],[data-startup],[data-setting]," +
       "[data-draw],[data-edit],[data-visit],[data-talk],#drawFields,#queueFlag,#undoReset,#drawSummary,#previewCredit,#previewGuide,#cancelCreditPreview",
   );
   await expect(missing).toHaveCount(0);

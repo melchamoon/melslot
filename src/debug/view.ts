@@ -12,6 +12,7 @@ import { autoSpeeds, limits, pauses } from "./preferences.ts";
 import { segments } from "./segments.ts";
 import { talkPane, talkSheet } from "./talk-view.ts";
 import { stagePanes } from "./stage-view.ts";
+import { startupLengths } from "./startup.ts";
 import { filmTile, icon, sectionMarkup, tileGrid } from "./tiles.ts";
 
 export const films = {
@@ -89,6 +90,13 @@ function filmPane() {
     filmGrid(3, ["stage-drum", "stage-guitar", "stage-duo"]) +
     "</div></section><section><h3>ライブ・完走</h3>" +
     filmGrid(2, ["live", "finale"]) +
+    "</section><section><h3>起動画面</h3>" +
+    tileGrid(
+      3,
+      Object.entries(startupLengths)
+        .map(([seconds, title]) => filmTile(`data-startup="${seconds}"`, title))
+        .join(""),
+    ) +
     "</section>"
   );
 }

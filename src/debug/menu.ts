@@ -49,6 +49,7 @@ import { autoSpeeds, debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
 import { keepSelection } from "./selection.ts";
+import { replayStartup } from "./startup.ts";
 import { wholeCabinet } from "./whole.ts";
 import styles from "./menu.css?inline";
 
@@ -376,6 +377,16 @@ export function setupDebug(host: Cabinet) {
       auto.stop("プレビューで停止");
       endPreview();
       rehearseNotice(button.dataset.notice ?? "none");
+    };
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-startup]",
+  ))
+    button.onclick = () => {
+      auto.stop("プレビューで停止");
+      endPreview();
+      host.update();
+      toCabinet();
+      void replayStartup(Number(button.dataset.startup));
     };
   for (const button of previews) {
     const id = button.dataset.preview;
