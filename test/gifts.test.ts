@@ -375,7 +375,11 @@ await test("AT・ボーナスの無関係な役は静かにし、字幕に役名
     ] as const) {
       const s = initial();
       if (type === "at") play(s, type);
-      else bonus(s, type);
+      else {
+        bonus(s, type);
+        // The title of the first paying game leaves no room for words.
+        play(s, "miss", 0.9);
+      }
       assert(start(s, role, () => 0.9));
       const expectScene =
         role === "cherry" ||
