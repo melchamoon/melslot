@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures.ts";
 import { forceNext, toggleAuto } from "./debug.ts";
+import { freeze } from "./title-stage.ts";
 import type { Page } from "@playwright/test";
 
 test.use({ hasTouch: true, reducedMotion: "no-preference" });
@@ -73,7 +74,14 @@ test("MAX BET ではレバーを動かさず、続けて操作するとその場
 });
 
 test("オートの最初の回転でもレバーが動く", async ({ page }) => {
+  await page.clock.install();
   const lever = await prepare(page);
+  // Auto play never waits for the test. Hold it within its first spin, or a
+  // slow browser is games ahead before the count is read.
+  await freeze(page);
   await toggleAuto(page);
+  await expect(lever).toHaveAttribute("data-strikes", "0");
+  await page.clock.runFor(320);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(lever).toHaveAttribute("data-strikes", "1");
 });
