@@ -161,7 +161,7 @@ export default function install(kit) {
   S.card = {
     tr: "flash",
     bgm: "battle",
-    len: 2600,
+    done: 2600,
     enter(a) {
       a(0, "entry");
     },
@@ -250,12 +250,14 @@ export default function install(kit) {
       c.fillStyle = "#fff";
       c.fillText("ナギシロウの プリンを食べた ドラマー", W - 52, H - 42);
       c.restore();
+      nextTag(t, {
+        y: 50,
+      });
     },
   };
   S.boast = {
     tr: "whip",
-    done: 900,
-    hold: 2500,
+    len: 1550,
     enter(a) {
       a(0, "whip");
       a(230, "hitA");
@@ -277,9 +279,6 @@ export default function install(kit) {
       say("フハハハハ！\nあたしの名を 言ってみな！", t, {
         at: 200,
         delay: 280,
-      });
-      nextTag(t, {
-        y: 50,
       });
     },
   };
@@ -312,7 +311,7 @@ export default function install(kit) {
   }
   S.stance = {
     tr: "whipR",
-    len: 1700,
+    len: 1500,
     enter(a) {
       a(0, "whip");
       a(230, "hitB");
@@ -331,7 +330,7 @@ export default function install(kit) {
   };
   S.eye = {
     tr: "zoom",
-    len: 500,
+    len: 450,
     enter(a) {
       a(0, "pulse", 1.3);
     },

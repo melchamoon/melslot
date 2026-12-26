@@ -188,8 +188,8 @@
   "shinken": {
     "id": "shinken",
     "games": [
-      ["card", "boast"],
-      ["stance", "eye", "deny"],
+      ["card"],
+      ["boast", "stance", "eye", "deny"],
       ["point", "duel"],
       ["seed", "catch", "catch2"],
       ["lid", "mask"],
