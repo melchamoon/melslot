@@ -29,7 +29,6 @@ function settingsOptions() {
       .join("") +
     "</select></label>" +
     '<label class="switch">プレミア演出スキップ<input id="skipParody" type="checkbox"></label>' +
-    '<p class="hint">中段チェリーのパロディ演出中、第3停止後は演出の終了を待たずに次のレバーで進めます。</p>' +
     (typeof navigator.vibrate === "function"
       ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
       : "") +
