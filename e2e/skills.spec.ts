@@ -146,12 +146,26 @@ test("累計250Gでも速打ちLv.1を先に取得してから、おまかせ目
 for (const width of [320, 1440]) {
   test("全開放とリセット、設定変更と高速オート " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+    await seedSave(page, { s: initial(), sound: false }, 0.98);
     await page.goto("/");
     await openDebug(page, "run");
     await page.click("#unlockSkills");
     await page.click("#skills");
     await expect(page.locator("#skillTally")).toHaveText("44／44");
     await expect(page.locator("#skillFloor .mystery")).toHaveCount(0);
+    const [wait, auto, aim, stage] = await page
+      .locator("#skillFloor")
+      .evaluate((tree) =>
+        ["waitCut", "autoPlay", "aimMaster", "stageMove"].map((id) => {
+          const node = tree.querySelector(`[data-id="${id}"]`)!;
+          const { x, y, width } = node.getBoundingClientRect();
+          return { center: x + width / 2, y };
+        }),
+      );
+    expect(auto.center).toBeCloseTo(wait.center, 0);
+    expect(auto.y).toBeGreaterThan(wait.y);
+    expect(stage.y).toBeGreaterThan(auto.y);
+    expect(stage.center).toBeCloseTo((auto.center + aim.center) / 2, 0);
     await page.click('[data-id="goldKey"]');
     await page.click('[data-seat="7"]');
     await page.click('[data-do="setting"]');
@@ -171,6 +185,13 @@ for (const width of [320, 1440]) {
       "aria-pressed",
       "false",
     );
+    // Opening skills can pause animated auto between any two stops.
+    const { spin } = await savedGame(page);
+    if (spin) {
+      for (let n = spin.stopped.length; n < 3; n++)
+        await page.click("#lowerPanel");
+      expect((await savedGame(page)).spin).toBeNull();
+    }
     await openDebug(page, "run");
     await page.click("#resetSkills");
     await expect(page.locator("#spinControls")).toBeHidden();
