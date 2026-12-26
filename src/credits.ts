@@ -1,4 +1,5 @@
 import { bonusTracks } from "./bonus-track.ts";
+import { driveLabel } from "./engine/bonus-names.ts";
 import { asset } from "./files.ts";
 
 const bonusSongs = [
@@ -29,7 +30,7 @@ export const musicCredits = [
       { name: "和楽器セッション　ループ#158", url: library + "loop158/" },
       { name: "アンコール　ループ#10", url: library + "loop10/" },
       {
-        name: "DUAL DRIVE　" + bonusTracks.driveBonus.title,
+        name: driveLabel + "　" + bonusTracks.driveBonus.title,
         url: library + "the-big-four/",
       },
       { name: "ボーナス終了　ジングル#22", url: library + "jingle-22/" },

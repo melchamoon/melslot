@@ -1,6 +1,7 @@
 import type { Action, DataDialog } from "./dom.ts";
 import type { Meter, GameState } from "./engine/types.ts";
 import { totalMeter } from "./engine/counters.ts";
+import { driveRecordLabel } from "./engine/bonus-names.ts";
 import { symbolSource } from "./symbols.ts";
 
 const number = (v: number) => v.toLocaleString("ja-JP");
@@ -122,7 +123,7 @@ function report(r: Meter, s: GameState) {
           ["赤7", r.red, 0],
           ["ダブル", r.double, 0],
           ["青7", r.blue, 3],
-          ["DUAL DRIVE", r.legend, 7],
+          [driveRecordLabel(r.legend), r.legend, 7],
         ] as const
       ).map(([key, n, id]) => [key, number(n), percent(n, r.hits), id]),
     ) +

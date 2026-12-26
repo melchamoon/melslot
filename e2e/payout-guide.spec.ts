@@ -24,12 +24,11 @@ const lines = {
   bonus: "---000---",
   double: "0-0-0-0-0",
   blue: "---333---",
-  upperBlue: "---333---",
 };
 
 test.describe("片手で出目を比較", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 568 } });
-  test("12役をタップしても例は固定。実際の揃いだけが各1回光り、文字と閉じるボタンは枠内", async ({
+  test("11役をタップしても例は固定。実際の揃いだけが各1回光り、文字と閉じるボタンは枠内", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -51,7 +50,7 @@ test.describe("片手で出目を比較", () => {
         );
       }),
     );
-    expect(sizes).toEqual(Array(12).fill(true));
+    expect(sizes).toEqual(Array(Object.keys(lines).length).fill(true));
     const before = await save(page);
     for (const [id, expected] of Object.entries(lines)) {
       const choice = page.locator('.payout[data-pick="' + id + '"]');
@@ -155,7 +154,8 @@ test.describe("片手で出目を比較", () => {
         await expect(plate).toBeVisible();
       }
     }
-    await expect(matrix).toContainText("プレミア演出");
+    await expect(matrix).toContainText("中段に青7が3つ");
+    await expect(matrix).not.toContainText("プレミア");
     expect(await save(page)).toEqual(before);
     await page.locator("#panel .close-button").tap();
     await expect(page.locator("#panel")).toBeHidden();
@@ -182,9 +182,11 @@ test("実リールを1つ停止したまま矢印・Space・数字キーで見�
   for (const [command, pick] of [
     ["ArrowRight", "common"],
     ["ArrowDown", "melon"],
-    ["End", "upperBlue"],
-    ["ArrowUp", "double"],
-    ["ArrowLeft", "bonus"],
+    ["End", "blue"],
+    ["ArrowUp", "bonus"],
+    ["ArrowRight", "double"],
+    ["ArrowDown", "blue"],
+    ["ArrowLeft", "double"],
     ["Home", "bell"],
   ]) {
     await page.keyboard.press(command);

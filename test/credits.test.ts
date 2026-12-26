@@ -25,7 +25,7 @@ await test("メニューと単体HTMLでボーナス4曲を同じ用途・曲名
   assert(credited);
   assert.match(
     credited,
-    /href="https:\/\/www\.senses-circuit\.com\/sounds\/bgm\/the-big-four\/"[^>]*><span>DUAL DRIVE　The BigFour<\/span>/,
+    /href="https:\/\/www\.senses-circuit\.com\/sounds\/bgm\/the-big-four\/"[^>]*><span>超上乗せステージ　The BigFour<\/span>/,
   );
   assert.equal(credits().split("The BigFour").length, 2);
 });

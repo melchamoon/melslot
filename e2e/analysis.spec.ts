@@ -1,3 +1,4 @@
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
@@ -94,4 +95,66 @@ test("デバッグの設定0・7の実績も再読み込み後に合算", async 
   const games = page.locator(".highlights b").first();
   await expect(games).toHaveText("2 G");
   await expect(page.locator(".highlights b").nth(1)).toHaveText("-6 枚");
+});
+
+test("遊技データは未体験の2行を残し、初回の突入告知後に該当する名称を表示する", async ({
+  page,
+}) => {
+  await pauseAwardClock(page);
+  await page.goto("/");
+  const records = async (revealed: boolean) => {
+    await page.click("#data");
+    const panel = page.locator("#panel");
+    const hidden = panel.getByText("？？？", { exact: true });
+    await expect(hidden).toHaveCount(revealed ? 1 : 2);
+    await expect(hidden.locator("+ dd")).toHaveText(
+      revealed ? ["0 回"] : ["0 回", "0 回"],
+    );
+    if (revealed) {
+      await expect(
+        panel.getByText("DUAL DRIVE", { exact: true }).locator("+ dd"),
+      ).toHaveText("1 回");
+    } else {
+      await expect(panel).not.toContainText(/DUAL DRIVE|フィナーレ|-1 回/);
+    }
+    await page.click("#openAnalysis");
+    const drive = page
+      .locator("#analysis tr")
+      .filter({ hasText: revealed ? "DUAL DRIVE" : "？？？" });
+    await expect(drive.locator("td").first()).toHaveText(revealed ? "1" : "0");
+    if (!revealed)
+      await expect(page.locator("#analysis")).not.toContainText("DUAL DRIVE");
+    await page.click("#ok");
+  };
+  await records(false);
+  await forceNext(page, "legend");
+  await playGame(page);
+  await records(false);
+  await acceptAward(page, "paused");
+  for (const key of "123") await page.keyboard.press(key);
+  await page.click("#lowerPanel");
+  await page.clock.runFor(1500);
+  await records(false);
+  await page.click("#lowerPanel");
+  await page.clock.runFor(6000);
+  await records(true);
+  await page.reload();
+  await records(true);
+});
+
+test("初回フィナーレ後はその項目だけ名称を表示する", async ({ page }) => {
+  await page.goto("/");
+  await forceNext(page, "finale");
+  await playGame(page);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("ENDING");
+  await page.click("#data");
+  const panel = page.locator("#panel");
+  await expect(
+    panel.getByText("フィナーレ", { exact: true }).locator("+ dd"),
+  ).toHaveText("1 回");
+  await expect(
+    panel.getByText("？？？", { exact: true }).locator("+ dd"),
+  ).toHaveText("0 回");
+  await expect(panel).not.toContainText("DUAL DRIVE");
 });

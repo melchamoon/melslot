@@ -77,12 +77,11 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
   await expect(page.locator("#payoutTable")).toHaveCount(0);
   await page.click("#menu");
   await page.click("#panel #payoutTable");
-  await expect(page.locator(".payout")).toHaveCount(12);
+  await expect(page.locator(".payout")).toHaveCount(11);
   for (const [label, amount] of [
     ["赤7シングル", "100枚"],
     ["赤7ダブル", "200枚"],
     ["青7", "300枚＋"],
-    ["上位の青7", "300枚＋"],
   ]) {
     const card = page
       .locator(".payout")

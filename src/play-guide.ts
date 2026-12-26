@@ -1,4 +1,5 @@
 import { asset } from "./files.ts";
+import { driveLabel } from "./engine/bonus-names.ts";
 import { rushGames } from "./engine/rush.ts";
 
 function scene(title: string, image: string, hint = "") {
@@ -58,7 +59,7 @@ export function playGuide() {
     "</div><div>" +
     arrow("一部で") +
     '<figure><div class="flow-mystery">？？？</div>' +
-    "<figcaption><strong>超上乗せステージ DUAL DRIVE</strong></figcaption></figure>" +
+    `<figcaption><strong>${driveLabel}</strong></figcaption></figure>` +
     "</div></div>" +
     "</div>"
   );

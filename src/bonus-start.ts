@@ -35,7 +35,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   card.setAttribute("role", "status");
   // The counters show the name of the bonus. This one is only read out.
   const type = document.createElement("small");
-  type.textContent = bonusCaption(award.kind, award.clip);
+  type.textContent = bonusCaption(award.kind);
   card.prepend(type);
   const { ms, impact } = drawTitle(card, name);
   banner.mount(screen, card, s.spin, ms);

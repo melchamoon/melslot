@@ -18,11 +18,7 @@
   background: linear-gradient(transparent, #0f0b29a6);
   box-shadow: 0 3px 9px #09032342;
 }
-#payoutExample:is(
-  [data-pick="replay"],
-  [data-pick="blue"],
-  [data-pick="upperBlue"]
-) {
+#payoutExample:is([data-pick="replay"], [data-pick="blue"]) {
   --sample-tint: #2fafff;
 }
 #payoutExample[data-pick="melon"] {
@@ -187,6 +183,9 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+.payout-list .payout:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 @container (max-width: 250px) {
   .payout-list {

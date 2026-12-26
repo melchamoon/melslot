@@ -51,7 +51,7 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   ).toHaveCount(12);
   await page.click("#payoutTable");
   const rows = page.locator(".payout");
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(11);
   await expect(missing).toHaveCount(0);
   await expect(page.locator("#payoutBook")).not.toContainText(
     /強制フラグ|オート|台設定/,
@@ -63,7 +63,7 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
     "強セッション目",
     "共通ベル",
     "赤7ダブル",
-    "上位の青7",
+    "青7",
   ])
     await expect(rows.filter({ hasText: label })).toHaveCount(1);
   await rows.filter({ hasText: "強セッション目" }).click();

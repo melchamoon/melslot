@@ -115,7 +115,7 @@ export function bindPayoutGuide() {
         ["ArrowLeft", i - 1],
         ["ArrowRight", i + 1],
         ["ArrowUp", i - 2],
-        ["ArrowDown", i + 2],
+        ["ArrowDown", Math.min(i + 2, choices.length - 1)],
         ["Home", 0],
         ["End", choices.length - 1],
       ]).get(event.key);

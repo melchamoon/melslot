@@ -43,8 +43,7 @@ export function markOpening(s: GameState, award: Banner | null) {
     s.spin.opens = true;
 }
 
-// Count the plays inside the bonus, not the one that awarded it. Keep
-// the actual announcement (e.g. a blue bonus with a premium intro).
+// Count the plays inside the bonus, not the one that awarded it.
 export function activeBonus(s: GameState): BonusResult | null {
   const kind = bonusKind(s);
   if (!kind) return null;

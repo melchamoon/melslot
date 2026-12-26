@@ -59,7 +59,7 @@ function sessionWin(kind: Win["kind"], room: "cz" | "high" | "wa"): Card {
   };
 }
 
-function awardCard({ kind, clip, session }: Win): Card {
+function awardCard({ kind, session }: Win): Card {
   if (session || kind === "upper")
     return sessionWin(
       kind,
@@ -97,7 +97,7 @@ function awardCard({ kind, clip, session }: Win): Card {
     case "double":
       return notice("red");
     case "blue":
-      return notice(clip === "premium" ? "gold" : "blue");
+      return notice("blue");
     default:
       throw new Error("Unknown award");
   }

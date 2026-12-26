@@ -30,9 +30,9 @@ function ordinary(
   };
 }
 
-function seven(kind: JudgeKind, name: string, hint: string, upper = false) {
+function seven(kind: JudgeKind, name: string, hint: string) {
   return {
-    key: upper ? "upperBlue" : kind,
+    key: kind,
     name,
     amount: kind === "blue" ? skyFloor + "枚＋" : amounts[kind] + "枚",
     bonus: true,
@@ -68,7 +68,6 @@ export const payoutExamples = [
   seven("bonus", "赤7シングル", "中段に赤7が3つ"),
   seven("double", "赤7ダブル", "W揃い。斜めの2ラインが中央で交差"),
   seven("blue", "青7", "中段に青7が3つ。次のゲームから枚数を加算"),
-  seven("blue", "上位の青7", "中段に3つ。青7と同じ配当でプレミア演出", true),
 ];
 
 export type PayoutExample = (typeof payoutExamples)[number];

@@ -1,5 +1,4 @@
 import { $ } from "./dom.ts";
-import { bonusCaption } from "./bonus-caption.ts";
 import { bonusNames } from "./engine/bonus-names.ts";
 import type { GameState } from "./engine/types.ts";
 import { shownOmen } from "./engine/pledge.ts";
@@ -44,23 +43,7 @@ export function cabinetReadout(
         ? "アンコールRUSH"
         : (view.upper ? "超" : "") +
           (view.track === "drum" ? "ドラムRUSH" : "ギターRUSH"),
-    bonus:
-      view.bonusType === "opening"
-        ? bonusNames.opening
-        : view.bonusType === "legend"
-          ? bonusNames.legend
-          : view.bonusType
-            ? {
-                bonus: bonusNames.bonus,
-                double: bonusCaption(
-                  "double",
-                  view.bonusNotice?.clip ??
-                    view.bonusProgress?.clip ??
-                    view.lastClip,
-                ),
-                blue: bonusNames.blue,
-              }[view.bonusType]
-            : "ボーナス",
+    bonus: view.bonusType ? bonusNames[view.bonusType] : "ボーナス",
   }[view.mode];
   // The upper RUSH lights both V floors and leads with a red 超.
   const stageText = $("stage").textContent ?? "";

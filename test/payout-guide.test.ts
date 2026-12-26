@@ -87,36 +87,41 @@ await test("チェリーと強セッション目は別の出目だけを点灯�
   }
 });
 
-await test("7の見本4例は種類を決める無賭けレバーの停止位置と同じ。上位の青も配当は共通", () => {
+await test("7の見本3例は実際の停止位置と同じ。青7の見本は通常・上位で共通", () => {
   const entries = payoutExamples.filter((e) => e.bonus);
-  assert.equal(entries.length, 4);
+  assert.deepEqual(
+    entries.map((e) => e.name),
+    ["赤7シングル", "赤7ダブル", "青7"],
+  );
   for (const entry of entries) {
-    const s = initial();
-    s.upper = entry.key === "upperBlue";
-    s.judge = {
-      step: "ready",
-      floor: s.upper ? "double" : "bonus",
-      setting: 1,
-    };
-    assert(
-      decideJudge(s, () =>
-        entry.role === "bonus" ? 0.97 : entry.role === "double" ? 0.4 : 0.01,
-      ),
-    );
-    assert.equal(s.bonusType, entry.role);
-    assert.deepEqual(s.positions, entry.positions);
-    assert.equal(s.pay, 0);
-    assert.equal(s.coins, 500);
-    assert.equal(s.games, 0);
-    assert.equal(
-      entry.amount,
-      entry.role === "blue" ? skyFloor + "枚＋" : s.left + "枚",
-    );
-    const lit = payoutCells(entry).filter((cell) => cell.lit);
-    assert.equal(lit.length, entry.role === "double" ? 5 : 3);
-    assert(
-      lit.every((cell) => cell.symbol === (entry.role === "blue" ? 3 : 0)),
-    );
+    for (const upper of entry.role === "blue" ? [false, true] : [false]) {
+      const s = initial();
+      s.upper = upper;
+      s.judge = {
+        step: "ready",
+        floor: s.upper ? "double" : "bonus",
+        setting: 1,
+      };
+      assert(
+        decideJudge(s, () =>
+          entry.role === "bonus" ? 0.97 : entry.role === "double" ? 0.4 : 0.01,
+        ),
+      );
+      assert.equal(s.bonusType, entry.role);
+      assert.deepEqual(s.positions, entry.positions);
+      assert.equal(s.pay, 0);
+      assert.equal(s.coins, 500);
+      assert.equal(s.games, 0);
+      assert.equal(
+        entry.amount,
+        entry.role === "blue" ? skyFloor + "枚＋" : s.left + "枚",
+      );
+      const lit = payoutCells(entry).filter((cell) => cell.lit);
+      assert.equal(lit.length, entry.role === "double" ? 5 : 3);
+      assert(
+        lit.every((cell) => cell.symbol === (entry.role === "blue" ? 3 : 0)),
+      );
+    }
   }
 });
 
