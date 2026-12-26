@@ -146,7 +146,6 @@ export default function install(kit) {
       a(0, "pulse");
       a(180, "word", 0.8);
       a(1000, "pulse", 0.8);
-      a(0, "motor", 0.55);
     },
     draw(t) {
       // 回転すると前の絵が透けたり補間の色が揺れたりする。つま先が切れない範囲で画面ごと動かす。
@@ -179,7 +178,6 @@ export default function install(kit) {
     enter(a) {
       a(0, "pulse");
       a(260, "word");
-      a(0, "motor", 0.5);
       a(1070, "pulse", 0.8);
     },
     draw(t) {
@@ -299,7 +297,7 @@ export default function install(kit) {
   };
 
   /* ---------- 6G目：正体 ---------- */
-  // 正体を告げる三打の最後で揺らし、400msごとの駆動音に合わせてちょうど一段ずつ送る。
+  // 正体を告げる三打の最後で揺らし、400msごとに一段ずつ送る。
   const REVEAL = 150,
     CLUNK = 400;
   S.esc = {
@@ -314,7 +312,6 @@ export default function install(kit) {
     len: 1950,
     enter(a) {
       a(0, "reveal", 0.6);
-      a(S.esc.len - 4 * CLUNK, "motor", 0.7);
     },
     draw(t) {
       const s = push(t, 1.03, 1.12, 3600),
@@ -429,7 +426,6 @@ export default function install(kit) {
     done: ARROW + SLIDE + 2 * 74 + 170,
     hold: 5200,
     enter(a) {
-      a(0, "motor", 1.1);
       a(210, "word", 1.2);
       a(ARROW, "arrow");
     },
