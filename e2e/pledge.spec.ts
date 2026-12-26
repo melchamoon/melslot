@@ -38,14 +38,13 @@ async function finishTurn(page: Page, cuts: string[]) {
   for (let i = 0; i < cuts.length; i++) await page.clock.fastForward(6000);
   await expect(panel).toHaveAttribute("data-action", /^(start|replay)$/);
 }
-test("びっくりナビはパロディの絵が届く前から同じ位置に小さく1つだけ出す", async ({
+test("パロディの画像待ち・停止・再読み込み・次のレア小役でもびっくりナビを出さない", async ({
   page,
 }) => {
   await pauseAwardClock(page);
   await open(page, { daily: enterDaily("night") });
   await forceNext(page, "middleCherry");
-  const nav = page.locator("#bonusOrder[data-rare]");
-  const plate = nav.locator('> span[data-nav="!"]');
+  const order = page.locator("#bonusOrder");
   const canvas = page.locator("#parody");
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -56,52 +55,37 @@ test("びっくりナビはパロディの絵が届く前から同じ位置に�
     await gate;
     await route.continue();
   });
-  const position = async () => {
-    await expect(plate).toHaveCount(1);
-    await expect(plate.locator(".bang:visible")).toHaveCount(1);
-    const lcd = (await page.locator(".lcd").boundingBox())!;
-    const box = (await plate.boundingBox())!;
-    expect(box.width).toBeLessThan(lcd.width * 0.13);
-    expect(box.x - lcd.x).toBeLessThan(lcd.width * 0.05);
-    expect(box.y - lcd.y).toBeLessThan(lcd.height * 0.1);
-    return box;
-  };
-  let first;
   try {
     await Promise.all([
       page.waitForRequest(artwork),
       page.keyboard.press("Space"),
     ]);
-    first = await position();
+    await expect(order).toBeHidden();
     await expect(canvas).toHaveCount(0);
   } finally {
     release();
   }
   await expect(canvas).toBeVisible();
-  expect(await position()).toEqual(first);
+  await expect(order).toBeHidden();
   await press(page, "1");
   await page.reload();
   await expect(canvas).toBeVisible();
-  expect(await position()).toEqual(first);
-  await expect(nav).not.toHaveAttribute("data-motion", "enter");
+  await expect(order).toBeHidden();
   await press(page, "2");
-  expect(await position()).toEqual(first);
+  await expect(order).toBeHidden();
   await press(page, "3");
-  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(order).toBeHidden();
   await forceNext(page, "cherry");
   await page.keyboard.press("Space");
-  expect(await position()).toEqual(first);
+  await expect(order).toBeHidden();
   await press(page);
   await finishTurn(page, library.notebook.games[1]);
   await forceNext(page, "miss");
   await page.keyboard.press("Space");
-  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(order).toBeHidden();
 });
 
-test("上乗せパロディ中はレア小役だけ1つにし、押し順ベルは3本のナビを保つ", async ({
-  page,
-}) => {
-  // The outgoing STAR MINE glass still has its own layout for rare roles.
+test("上乗せパロディ中は押し順ベルだけ3本のナビを出す", async ({ page }) => {
   const s = loadedTubes();
   playGame(s, "miss", 0.98);
   await pauseAwardClock(page);
@@ -118,20 +102,11 @@ test("上乗せパロディ中はレア小役だけ1つにし、押し順ベル�
       expect((await savedGame(page)).spin?.opens).toBe(true);
       await noOtherEffects(page);
     }
-    if (role === "miss") {
-      await expect(order).toBeHidden();
-    } else if (role === "redBell") {
+    if (role === "redBell") {
       await expect(order).not.toHaveAttribute("data-rare");
       await expect(order.locator("> span[data-nav]:visible")).toHaveCount(3);
     } else {
-      await expect(order.locator('> span[data-nav="!"]:visible')).toHaveCount(
-        1,
-      );
-      const lcd = (await page.locator(".lcd").boundingBox())!;
-      const box = (await order.boundingBox())!;
-      expect(box.width).toBeLessThan(lcd.width * 0.13);
-      expect(box.x - lcd.x).toBeLessThan(lcd.width * 0.05);
-      await expect(order).toHaveAccessibleName("びっくりナビ、レア小役成立");
+      await expect(order).toBeHidden();
     }
     await press(page);
     await finishTurn(page, library.shop.games[turn]);
@@ -233,7 +208,13 @@ async function noOtherEffects(page: Page) {
   ).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   const played = (await playLog(page)).map(({ key }) => key);
-  for (const key of ["stEntry", "bonusStart", "failure", "guitarEntry"])
+  for (const key of [
+    "stEntry",
+    "bonusStart",
+    "failure",
+    "guitarEntry",
+    "rareNav",
+  ])
     expect(played).not.toContain(key);
 }
 
@@ -323,9 +304,7 @@ test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await expect(page.locator("[data-parody]")).toHaveCount(16);
   await page.click('[data-parody="shinken"]');
   await page.click("#lowerPanel");
-  await expect(
-    page.locator('#bonusOrder > span[data-nav="!"]:visible'),
-  ).toHaveCount(1);
+  await expect(page.locator("#bonusOrder")).toBeHidden();
   await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken", {
     timeout: 12000,
   });

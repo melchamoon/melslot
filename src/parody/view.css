@@ -10,40 +10,10 @@
 #parody[data-outgoing] {
   z-index: 4;
 }
-.lcd:has(> #parody)
-  :is(#bonusOrder:not([hidden], [data-parody-nav]), #orderTrails:not(:empty)) {
+.lcd:has(> #parody) :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   z-index: 21;
   bottom: auto;
   top: 2cqw;
-}
-
-/* The alert has its own position from the lever, even before #parody mounts. */
-.lcd > #bonusOrder[data-parody-nav]:not([hidden]) {
-  z-index: 21;
-  inset: 1.2cqw auto auto 1.4cqw;
-  margin: 0;
-  width: 11cqw;
-  height: auto;
-  display: block;
-  & > span:not([hidden]) {
-    display: block;
-    width: 100%;
-  }
-  &[data-parody-nav="top-inset"] {
-    left: 32.5cqw;
-  }
-  &[data-parody-nav="top"] {
-    left: 50cqw;
-  }
-  &[data-parody-nav="upper-left"] {
-    top: 15cqw;
-  }
-  &[data-parody-nav="left"] {
-    top: 23cqw;
-  }
-  &[data-parody-nav="bottom-left"] {
-    inset: auto auto 1.2cqw 1.4cqw;
-  }
 }
 
 .lcd:has(> #parody[data-id="shop"]) > #count {

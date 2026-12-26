@@ -46,7 +46,7 @@ function game(s: GameState, flag: Flag | "" = "miss", roll = 0.98) {
   for (const reel of s.spin!.nav ?? [0, 1, 2]) press(s, reel);
 }
 
-await test("全パロディで演出中のレア小役と再度の中段チェリーを第3停止まで知らせる", () => {
+await test("全パロディで演出中のレア小役と再度の中段チェリーにびっくりナビを出さない", () => {
   for (const key of Object.keys(choices)) {
     const { state } = prepareParody(initial(), key)!;
     game(state, "middleCherry");
@@ -60,7 +60,7 @@ await test("全パロディで演出中のレア小役と再度の中段チェ�
       const s = structuredClone(state);
       lever(s, role);
       for (const reel of [2, 0, 1]) {
-        assert(rareNavigation(s), key + " " + role);
+        assert(!rareNavigation(s), key + " " + role);
         press(s, reel);
       }
       assert(!rareNavigation(s));
@@ -77,12 +77,13 @@ for (const key of Object.keys(choices))
       lever(s, turn === 1 ? "middleCherry" : "miss");
       assert.equal(s.parody?.id, id);
       assert.equal(s.parody?.turn, turn);
-      assert.equal(rareNavigation(s), turn === 1 && id !== "cardduel");
+      assert(!rareNavigation(s));
       if (id !== "shop") assert(!s.spin?.verdict?.won);
       else if (turn === 1)
         assert.equal(s.parody?.route, key === "mai" ? "mai" : "pt");
       for (const reel of [0, 1, 2]) {
         s = reload(s);
+        assert(!rareNavigation(s));
         press(s, reel);
         assert.equal(s.parody?.turn, turn);
       }
@@ -152,7 +153,7 @@ await test("前兆中のレア役・天井・規定Gでは当選も会話も変�
   s.ceiling = 250;
   for (const role of ["strong", "middleCherry", "cherry", "melon"] as const) {
     lever(s, role, 0.001);
-    assert(rareNavigation(s));
+    assert(!rareNavigation(s));
     assert(!s.spin?.pledge && !s.spin?.cue && !s.spin?.park && !s.spin?.talk);
     for (const reel of [0, 1, 2]) press(s, reel);
     assert(!s.cue && !s.park && !s.boost);

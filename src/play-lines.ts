@@ -53,13 +53,13 @@ function cardDuelOpening(s: GameState) {
 export function rareNavigation(s: GameState): boolean {
   const spin = s.spin;
   if (
+    s.parody ||
     !spin ||
     spin.nav ||
     spin.idle ||
     (!rareRole(spin.role) && spin.role !== "middleCherry")
   )
     return false;
-  if (s.parody) return !cardDuelOpening(s);
   const park = parkDisplay(s);
   if (
     s.pledge ||

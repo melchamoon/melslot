@@ -145,7 +145,7 @@ await test("通常・超・和楽器セッションでは役によらず会話�
         assert.equal(s.spin?.talk, undefined);
         assert.equal(storyBeat(s), undefined);
         const rare = !["replay", "bell", "common", "miss"].includes(role);
-        assert.equal(rareNavigation(s), rare);
+        assert.equal(rareNavigation(s), rare && !s.parody);
         for (const i of [0, 1]) {
           assert.equal(playLine(s).text, "");
           assert(stop(s, i));
@@ -575,7 +575,7 @@ await test("楽曲中と誘いの2G目のレア小役は、出ている言葉を
       assert(playLine(s).strong);
       assert.equal(playLine(draw({ cue }, role)).text, plain.text);
     }
-    assert(rareNavigation(draw({ cue }, "middleCherry")));
+    assert(!rareNavigation(draw({ cue }, "middleCherry")));
   }
   const second = (role: Flag) => {
     const s = draw({ since: 10 }, "cherry");
@@ -609,7 +609,7 @@ await test("楽曲中と誘いの2G目のレア小役は、出ている言葉を
     for (const key of [0, 1, 2]) assert(stop(s, key));
     assert.equal(s.boostRare, undefined);
   }
-  assert(rareNavigation(second("middleCherry")));
+  assert(!rareNavigation(second("middleCherry")));
 });
 
 await test("ポイントが満タンのボーナスでは、レア小役にだけ専用の掛け合いを返す", () => {
@@ -673,8 +673,8 @@ await test("消化の1G目のレア小役は、見出しに隠れる掛け合い
       assert(s.spin?.opens);
       assert.equal(s.spin.talk, undefined);
       for (const key of [0, 1]) {
-        assert(rareNavigation(s));
-        assert(rareNavigation(restored(s)));
+        assert.equal(rareNavigation(s), !s.parody);
+        assert.equal(rareNavigation(restored(s)), !s.parody);
         assert.equal(playLine(s).text, "");
         assert(stop(s, key));
       }
@@ -682,7 +682,7 @@ await test("消化の1G目のレア小役は、見出しに隠れる掛け合い
       // A running parody still owns the screen after the first game.
       assert(start(s, "melon", () => 0.98));
       assert.equal(s.spin.opens, undefined);
-      assert.equal(rareNavigation(s), !!s.parody);
+      assert(!rareNavigation(s));
       assert.equal(!!playLine(s).text, !s.parody);
     }
   }
