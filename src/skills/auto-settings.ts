@@ -13,18 +13,21 @@ export function showAutoSettings(s: GameState, show: Dialog, save: () => void) {
     )
     .join("");
   show(
-    "オート停止設定",
+    "オートスピン設定",
     `<section id="spinOptions">
+      <label><input id="spinSkipEffects" type="checkbox" ${s.skills?.autoSkipEffects ? "checked" : ""}>
+        <b>オート中の演出オフ</b><i aria-hidden="true"></i></label>
+      <h3>停止条件</h3>
       <div class="stop-list">${rows}</div>
       <div class="stop-footer">
-        <button type="button" id="spinClear">すべて解除</button>
+        <button type="button" id="spinClear">条件を解除</button>
         <button type="button" id="spinApply">決定</button>
       </div>
     </section>`,
   );
   if (!$("panel").open) return;
   const fields = [
-    ...$("spinOptions").querySelectorAll<HTMLInputElement>("input"),
+    ...$("spinOptions").querySelectorAll<HTMLInputElement>(".stop-list input"),
   ];
   const clear = element(HTMLButtonElement, "#spinClear");
   const refresh = () => {
@@ -44,6 +47,9 @@ export function showAutoSettings(s: GameState, show: Dialog, save: () => void) {
       .filter(isAutoStop);
     if (stops.length) progress(s).autoStops = stops;
     else delete progress(s).autoStops;
+    if (element(HTMLInputElement, "#spinSkipEffects").checked)
+      progress(s).autoSkipEffects = true;
+    else delete progress(s).autoSkipEffects;
     save();
     $("panel").close();
   };

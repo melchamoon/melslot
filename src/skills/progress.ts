@@ -16,6 +16,7 @@ export interface SkillProgress {
   seen?: Levels;
   autoStops?: AutoStop[];
   autoCompact?: true;
+  autoSkipEffects?: true;
   levels: Levels;
   off: SkillId[];
   spent: number;

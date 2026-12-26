@@ -1,3 +1,4 @@
+import { AutoPace } from "../auto-pace.ts";
 import type { GameState } from "../engine/types.ts";
 import type { DebugPreferences } from "./preferences.ts";
 
@@ -14,16 +15,10 @@ export function autoPause(
   return option === "cz" && clip === "session";
 }
 
-type Pace = {
-  movie: boolean;
-  recap: boolean;
-};
-
-export class AutoPlay {
-  running = false;
+export class AutoPlay extends AutoPace {
   started = 0;
   target = 0;
-  nextAt = 0;
+
   message = "停止中";
 
   begin(games: number, limit: number) {
@@ -44,18 +39,5 @@ export class AutoPlay {
   result(s: GameState, pause: DebugPreferences["autoPause"]) {
     if (autoPause(pause, s.lastClip)) this.stop("当選で停止");
     else if (this.target && s.games >= this.target) this.stop("上限で停止");
-  }
-
-  // Only automatic play schedules a gap between actions.
-  delay(s: GameState, speed: number, pace: Pace, now = Date.now()) {
-    const { movie, recap } = pace;
-    if (!this.running || s.spin || movie) this.nextAt = 0;
-    if (!this.running || movie) return undefined;
-    if (s.spin) return 180 / speed;
-    if (!this.nextAt) {
-      const interval = recap ? 1450 : 320;
-      this.nextAt = now + interval / speed;
-    }
-    return Math.max(0, this.nextAt - now);
   }
 }

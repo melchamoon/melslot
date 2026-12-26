@@ -15,7 +15,7 @@ export function waitSection() {
   return (
     '<section class="debug-inline"><h3>ウェイト</h3>' +
     segments("reelWait", "リールのウェイト", waits) +
-    "<p>速打ちと短い方が有効。デバッグの高速オートはカット。</p></section>"
+    "<p>速打ちと短い方が有効。高速オートはカット。</p></section>"
   );
 }
 

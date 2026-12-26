@@ -25,6 +25,49 @@ async function configure(page: Page, ...stops: string[]) {
   await expect(page.locator("#panel")).toBeHidden();
 }
 
+test("初期設定の倍速はリールを回し、演出オフは停止条件と別に保存する", async ({
+  page,
+}) => {
+  await init(page, true);
+  await page.click("#spinRate");
+  await page.click("#spinRun");
+  await expect(page.locator(".spinning").first()).toBeVisible();
+  await page.click("#spinSettings");
+  await expect(page.locator("#spinSkipEffects")).not.toBeChecked();
+  await page.check("#spinSkipEffects");
+  await page.check('#spinOptions input[value="bonus"]');
+  await page.click("#spinClear");
+  await expect(page.locator("#spinSkipEffects")).toBeChecked();
+  await page.click("#spinApply");
+  await page.reload();
+  await page.click("#spinSettings");
+  await expect(page.locator("#spinSkipEffects")).toBeChecked();
+  await expect(page.locator(".stop-list :checked")).toHaveCount(0);
+  await page.uncheck("#spinSkipEffects");
+  await page.click("#spinApply");
+  expect((await savedGame(page)).skills?.autoSkipEffects).toBeUndefined();
+});
+
+test("等速の演出オフでもボーナスの告知は回転開始前に止める", async ({
+  page,
+}) => {
+  await init(page);
+  await page.click("#spinSettings");
+  await page.check("#spinSkipEffects");
+  await page.check('#spinOptions input[value="bonus"]');
+  await page.click("#spinApply");
+  await forceDetails(page, "judge", { kind: "bonus", premiere: "none" });
+  await page.click("#spinRun");
+  await expect(page.locator("#spinRun")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.locator(".frame[data-jackpot]")).toBeVisible();
+  const s = await savedGame(page);
+  expect(s.games).toBe(6501);
+  expect(s.spin?.stopped).toEqual([]);
+});
+
 test("停止設定を保存でき、最小化すると展開ボタンだけを残してオートを継続する", async ({
   page,
 }) => {
@@ -67,7 +110,7 @@ test("停止設定を保存でき、最小化すると展開ボタンだけを�
   );
   await page.click("#spinSettings");
   await expect(page.locator("#spinOptions :checked")).toHaveCount(2);
-  await expect(page.locator("#spinOptions label")).toHaveText([
+  await expect(page.locator("#spinOptions .stop-list label")).toHaveText([
     "ボーナス当選",
     "プレミア演出",
     "セッション突入",
@@ -175,7 +218,7 @@ test("上乗せステージ突入を選ぶと通常の告知を通過してDUAL 
   await expect(page.locator("#cabinet")).not.toHaveAttribute("data-calm", "");
 });
 
-test("フィナーレの途中で倍速にすると動画を終了してRUSHに戻る", async ({
+test("フィナーレの途中で倍速にしても動画とリールが進みRUSHに戻る", async ({
   page,
 }) => {
   await init(page);
@@ -184,7 +227,7 @@ test("フィナーレの途中で倍速にすると動画を終了してRUSHに�
   const film = page.locator(".lcd>video");
   await expect(film).toBeVisible({ timeout: 8000 });
   await page.click("#spinRate");
-  await expect(film).toBeHidden();
+  await expect(film).toBeVisible();
   await expect
     .poll(async () => (await savedGame(page)).mode, { timeout: 12000 })
     .toBe("rush");
@@ -199,6 +242,10 @@ test("最小化中も下部パネルの手動操作で高速オートを止め�
   page,
 }) => {
   await init(page, true);
+  await page.click("#spinSettings");
+  await page.check("#spinSkipEffects");
+  await page.click("#spinApply");
+  await page.reload();
   await page.click("#spinRate");
   await page.click("#spinRun");
   await page.click("#spinFold");

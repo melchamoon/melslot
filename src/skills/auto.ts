@@ -1,20 +1,14 @@
+import { AutoPace, autoInterval } from "../auto-pace.ts";
 import { $, type Dialog } from "../dom.ts";
 import type { GameState } from "../engine/types.ts";
 import { showAutoSettings } from "./auto-settings.ts";
 import { levelOf, progress } from "./progress.ts";
 
-const leverDelay = 320;
-const stopDelay = 180;
-export function autoInterval(wait: number, rate: number) {
-  return Math.max(wait, leverDelay + 3 * stopDelay) / rate;
-}
-
 // The speed selector never grants an unearned speed. Running is per-tab and
 // deliberately stops on a reload, a menu, a credit request or a hidden tab.
-export class SkillAuto {
-  running = false;
+export class SkillAuto extends AutoPace {
+  skipEffects = false;
   rate = 1;
-  private nextAt = 0;
   private lastGame = -1;
   constructor(
     state: () => GameState,
@@ -23,6 +17,7 @@ export class SkillAuto {
     save: () => void,
     dialog: Dialog,
   ) {
+    super();
     $("spinSettings").onclick = () => showAutoSettings(state(), dialog, save);
     $("spinFold").onclick = () => {
       const p = progress(state());
@@ -35,6 +30,7 @@ export class SkillAuto {
       if (this.running) this.stop();
       else if (levelOf(state(), "autoPlay")) {
         begin();
+        this.skipEffects = !!state().skills?.autoSkipEffects;
         this.running = true;
       }
       redraw();
@@ -50,8 +46,8 @@ export class SkillAuto {
     const lv = levelOf(s, "autoPlay");
     return lv ? 2 ** (lv - 1) : 0;
   }
-  get fast() {
-    return this.running && this.rate > 1;
+  get skipping() {
+    return this.running && this.skipEffects;
   }
   stop() {
     this.running = false;
@@ -72,7 +68,7 @@ export class SkillAuto {
     $("spinFold").setAttribute("aria-label", $("spinFold").title);
     $("spinSettings").toggleAttribute(
       "data-configured",
-      !!s.skills?.autoStops?.length,
+      !!s.skills?.autoStops?.length || !!s.skills?.autoSkipEffects,
     );
     $("spinRate").disabled = max === 1;
     $("spinRate").textContent = "×" + this.rate;
@@ -83,9 +79,7 @@ export class SkillAuto {
     );
     $("spinRun").setAttribute("aria-pressed", String(this.running));
   }
-  delay(s: GameState, wait: number) {
-    if (!this.running) return undefined;
-    if (!this.fast) return s.spin ? stopDelay : leverDelay;
+  skipDelay(s: GameState, wait: number) {
     // Keep the cadence independent of repaints and the draw's running time.
     const now = performance.now();
     if (this.lastGame !== s.games || !this.nextAt) {

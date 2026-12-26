@@ -21,6 +21,7 @@ export function renderPlayScreen(
   {
     auto,
     reveal,
+    skipEffects,
     speed,
     panelOpen,
     liveVerdict,
@@ -32,6 +33,7 @@ export function renderPlayScreen(
       turning: boolean;
       sevenLanded: boolean;
     };
+    skipEffects: boolean;
     speed: number;
     panelOpen: boolean;
     liveVerdict?: Verdict;
@@ -64,7 +66,7 @@ export function renderPlayScreen(
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
   showFailure(s, fresh, recap);
-  const finalCut = showParody(s, reveal.active, parodyDone);
+  const finalCut = showParody(s, reveal.active, parodyDone, skipEffects);
   showAward(s, active, fresh, finalCut);
   const bonusResult = !!s.bonusResult && s.resultBet;
   showBonusResult(s, s.resultBet && !movie);
@@ -82,6 +84,7 @@ export function renderPlayScreen(
     !!s.legend?.climb ||
     panelOpen ||
     recap ||
+    skipEffects ||
     speed > 1;
   stageFilm(view, filmCovered);
   showPerformance(s, view, reveal.active);

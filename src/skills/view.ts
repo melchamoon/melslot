@@ -358,7 +358,11 @@ export function presentation(s: GameState) {
           ? 'stroke="#aa9883" stroke-dasharray="4 6" opacity=".6"'
           : `stroke="${paper[skill.branch]}"`;
         const route =
-          a.y === b.y ? `H${b.x}` : `V${b.y - ROW / 2}H${b.x}V${b.y}`;
+          a.y === b.y
+            ? `H${b.x}`
+            : skill.id === "autoPlay"
+              ? `V${a.y + ROW / 2}H${b.x}V${b.y}`
+              : `V${b.y - ROW / 2}H${b.x}V${b.y}`;
         glow += `<path class="${fresh === skill.id ? "now" : ""}" d="M${a.x} ${a.y}${route}" ${line} stroke-width="2.5"/>`;
       }
     return `<svg class="wires" width="${width}" height="${height}" fill="none" stroke-linecap="round" aria-hidden="true">${glow}</svg>`;

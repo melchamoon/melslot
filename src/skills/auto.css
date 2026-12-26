@@ -137,6 +137,13 @@ main[data-whole] #spinControls {
 #spinOptions {
   padding: 0 16px 14px;
 }
+#spinOptions h3 {
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 2px solid #d4dbe6;
+  font-size: 13px;
+  color: #47536b;
+}
 #spinOptions label {
   position: relative;
   display: flex;

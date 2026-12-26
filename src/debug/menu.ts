@@ -21,7 +21,6 @@ import { isBonusMusic } from "../bonus-track.ts";
 import { filmScore } from "./film-sound.ts";
 import { clearLightGuide, playLightGuide } from "../light-guide.ts";
 import {
-  blockingMovie,
   endMovie,
   playMovie,
   playSessionPreview,
@@ -504,11 +503,6 @@ export function setupDebug(host: Cabinet) {
         );
     }
     displayAuto(s);
-    return auto.delay(s, speed(), {
-      ...pace,
-      movie: blockingMovie(),
-      recap: s.resultBet || s.judge?.step === "ready" || !$("recap").hidden,
-    });
   }
 
   return {
@@ -550,7 +544,7 @@ export function setupDebug(host: Cabinet) {
     auto,
     speed,
     // A fast auto also leaves out the effects that would hold the reels.
-    reelWait: () => (speed() > 1 ? 0 : wait()),
+    reelWait: wait,
     stop,
     handlesKeys: view.handlesKeys,
   };

@@ -13,6 +13,7 @@ export function setSkills(s: GameState, all: boolean) {
   delete p.seen;
   delete p.autoStops;
   delete p.autoCompact;
+  delete p.autoSkipEffects;
   delete p.high;
   delete p.lastHigh;
   delete p.flag;

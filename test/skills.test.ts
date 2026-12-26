@@ -55,6 +55,10 @@ await test("累計200Gから、前提・レベル・ゲーム数を満たした�
   s.games = 600;
   toggle(s, "waitCut");
   assert.equal(skillWait(restore(s)), 4100);
+  for (let lv = 1; lv < 5; lv++) {
+    assert(!buy(s, "autoPlay"));
+    assert(buy(s, "waitCut"));
+  }
   assert(buy(s, "autoPlay"));
   assert(!buy(s, "autoPlay"));
   assert(!buy(s, "trainingInvite"));

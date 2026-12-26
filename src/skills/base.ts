@@ -90,7 +90,7 @@ export const base: Skill[] = [
     branch: "base",
     at: [1, 2],
     name: "オートスピン",
-    needs: {},
+    needs: { waitCut: 5 },
     about: "レバーと停止を自動で続けられます。レベルを上げるほど速く回せます。",
     cond: { count: "games", text: "累計で{n}G回す" },
     levels: [

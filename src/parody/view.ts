@@ -94,7 +94,12 @@ export function parodyPainted() {
 export function parodyPlaying() {
   return !!current && (current.film?.playing() ?? true);
 }
-export function showParody(s: GameState, aligning: boolean, done: () => void) {
+export function showParody(
+  s: GameState,
+  aligning: boolean,
+  done: () => void,
+  skipEffects = false,
+) {
   const restore = previous !== s;
   if (restore || s.parody || !s.spin || s.mode !== "bonus") {
     endReturn?.();
@@ -121,7 +126,7 @@ export function showParody(s: GameState, aligning: boolean, done: () => void) {
     // Keep the painted pixels for a late award image, without encoding them.
     if (current.canvas.isConnected) finalCut = current.canvas;
   }
-  const visible = p && !s.resultBet;
+  const visible = p && !s.resultBet && !skipEffects;
   if (
     current &&
     (!visible ||

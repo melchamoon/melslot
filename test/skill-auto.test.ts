@@ -4,7 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { normalCeiling } from "../src/engine/ceiling.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { pledgeGames } from "../src/engine/pledge.ts";
-import { autoInterval } from "../src/skills/auto.ts";
+import { autoInterval } from "../src/auto-pace.ts";
 import { checkedAward } from "../src/engine/verdict.ts";
 import { premiereIds } from "../src/premiere.ts";
 import { restoreGameState } from "../src/save-state.ts";
@@ -16,16 +16,27 @@ import {
 import { progress, useFlag } from "../src/skills/progress.ts";
 import { setSkills } from "../src/debug/skills.ts";
 
-await test("速打ちのレベルにかかわらず、倍速ごとにオートの間隔が半分になる", () => {
+await test("取得済みのオートは旧セーブでも残し、速打ちLv.5を補う", () => {
+  for (const waitCut of [undefined, 1, 4, 5]) {
+    const s = setup("bonus");
+    progress(s).levels = { autoPlay: 2, waitCut };
+    const p = restoreGameState(structuredClone(s)).skills!;
+    assert.deepEqual(p.levels, { autoPlay: 2, waitCut: 5 });
+    assert.equal(p.autoSkipEffects, undefined);
+    assert.deepEqual(p.autoStops, ["bonus"]);
+  }
+});
+await test("演出オフは等速でウェイトを守り、倍速以上は操作時間だけを使う", () => {
   for (const wait of [4100, 3500, 3000, 2500, 2000, 0]) {
+    assert.equal(autoInterval(wait, 1), wait || 860);
     for (const rate of [2, 4, 8, 16, 32])
-      assert.equal(autoInterval(wait, rate), (wait || 860) / rate);
+      assert.equal(autoInterval(wait, rate), 860 / rate);
   }
 });
 
 function setup(...choices: AutoStop[]) {
   const s = initial();
-  progress(s).levels.autoPlay = 2;
+  progress(s).levels = { autoPlay: 2, waitCut: 5 };
   progress(s).autoStops = choices;
   return s;
 }
@@ -180,6 +191,7 @@ await test("以前のセーブからフィナーレの停止条件だけを除�
 });
 await test("最小化と停止条件をセーブで保持し、未知の条件は受け入れない", () => {
   const s = setup("session", "bonus");
+  progress(s).autoSkipEffects = true;
   progress(s).autoCompact = true;
   assert.deepEqual(restoreGameState(structuredClone(s)).skills, s.skills);
   Reflect.set(progress(s), "autoStops", ["invalid"]);

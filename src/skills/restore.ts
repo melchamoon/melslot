@@ -39,6 +39,16 @@ export function restoreSkills(s: GameState, saved: GameState) {
   // The first preview granted autoAim before waitCut. Keep those purchases
   // and include the free prerequisite, without altering the medal balance.
   if (p.levels.autoAim && p.levels.waitCut === undefined) p.levels.waitCut = 1;
+  // Previously autoPlay could be bought without the free waitCut levels.
+  const required = byId.autoPlay.needs.waitCut!;
+  if (
+    p.levels.autoPlay &&
+    (p.levels.waitCut === undefined ||
+      (count(p.levels.waitCut, required - 1) && p.levels.waitCut > 0))
+  )
+    p.levels.waitCut = required;
+  if (p.autoSkipEffects !== undefined)
+    check(Object.is(p.autoSkipEffects, true));
   s.skills = p;
   let spent = 0;
   for (const [id, lv] of Object.entries(p.levels)) {

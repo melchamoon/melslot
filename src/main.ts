@@ -308,7 +308,7 @@ const reelsCovered = () =>
 // game and all three are turning.
 const reelsHeld = () => reelsCovered() || starting.holding;
 function waitingForParody() {
-  return !spinAuto.fast && !s.skipParody && !s.spin && parodyPlaying();
+  return !spinAuto.skipping && !s.skipParody && !s.spin && parodyPlaying();
 }
 function parodyDone() {
   if (s.skipParody || s.spin) return;
@@ -369,6 +369,7 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
     renderPlayScreen(s, {
       auto: automatic(),
       reveal,
+      skipEffects: spinAuto.skipping,
       speed: speed(),
       panelOpen: $("panel").open,
       liveVerdict,
@@ -413,8 +414,15 @@ function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
   paintControls(action());
 }
 function scheduleAuto() {
-  const debugDelay = debug?.refresh({ reveal: reveal.active });
-  const next = spinAuto.delay(s, waitLength()) ?? debugDelay;
+  debug?.refresh({ reveal: reveal.active });
+  if (!automatic()) return;
+  const auto = spinAuto.running ? spinAuto : debug?.auto;
+  const next = spinAuto.skipping
+    ? spinAuto.skipDelay(s, waitLength())
+    : auto?.delay(s, speed(), {
+        movie: blockingMovie(),
+        recap: s.resultBet || s.judge?.step === "ready" || !$("recap").hidden,
+      });
   if (
     next !== undefined &&
     !waitingForParody() &&
@@ -423,14 +431,14 @@ function scheduleAuto() {
     !reveal.active &&
     (!spinAuto.running || (!reelsHeld() && !document.hidden && !shrine.open))
   )
-    autoTimer = setTimeout(spinAuto.fast ? fastSpin : play, next);
+    autoTimer = setTimeout(spinAuto.skipping ? skipSpin : play, next);
 }
 
-// At ×2 and above the saved result of a whole game replaces intermediate
+// With auto effects disabled the saved result of a whole game replaces intermediate
 // frames. The same engine draws the role, JUDGE and every stop.
-function fastSpin() {
+function skipSpin() {
   if (
-    !spinAuto.fast ||
+    !spinAuto.skipping ||
     document.hidden ||
     $("panel").open ||
     shrine.open ||
@@ -446,7 +454,7 @@ function fastSpin() {
     openJudge(s);
     if (s.judge?.step === "ready") {
       revealJudge();
-      if (!spinAuto.fast) return;
+      if (!spinAuto.skipping) return;
     }
     if (broke(s)) {
       save();
@@ -454,9 +462,9 @@ function fastSpin() {
     }
     return startPlay();
   }
-  settleFastSpin();
+  settleSkippedSpin();
 }
-function settleFastSpin() {
+function settleSkippedSpin() {
   delete s.reply;
   delete s.scene;
   delete cabinet.dataset.payout;
@@ -492,6 +500,7 @@ function openStage() {
   if (!automatic()) feedback(s, "lever");
   unlock(sound, s);
   playSample("judgeStart");
+  spinAuto.nextAt = 0;
   if (debug) debug.auto.nextAt = 0;
   update();
 }
@@ -505,7 +514,7 @@ function revealJudge() {
   const from = s.positions.slice();
   if (!decideJudge(s, Math.random, debug?.judgeKind())) return;
   if (spinAuto.running && pauseOnJudge(s)) spinAuto.stop();
-  if (spinAuto.fast) return;
+  if (spinAuto.skipping) return;
   const kind = s.judge?.kind;
   delete s.scene;
   save();
@@ -563,7 +572,7 @@ function startPlay() {
   const finale = s.mode === "finale" && s.left === finaleGames;
   const continuingFinale = s.mode === "finale" && s.left > 0 && !finale;
   if (!(debug ? debug.startSpin() : start(s))) {
-    if (spinAuto.fast) {
+    if (spinAuto.skipping) {
       spinAuto.stop();
       update();
     }
@@ -572,9 +581,9 @@ function startPlay() {
   // The accepted lever has drawn the actual card and any premiere. A
   // matching game continues through the ordinary reveal with that same draw.
   if (spinAuto.running && pauseOnLever(s)) spinAuto.stop();
-  if (spinAuto.fast) return settleFastSpin();
+  if (spinAuto.skipping) return settleSkippedSpin();
   const auto = automatic();
-  starting.pull(s.spin, waitLength());
+  starting.pull(s.spin, speed() > 1 ? 0 : waitLength());
   // The song failure shown until this lever decides what follows it. The
   // new spin's result, zone and stamps never stand in for it.
   const loss = result?.kind === "song" && !result.won ? result : undefined;
@@ -886,7 +895,8 @@ function bet() {
     !maxBet(s)
   )
     return;
-  if (debug?.auto.running) debug.auto.nextAt = 0;
+  if (spinAuto.running) spinAuto.nextAt = 0;
+  else if (debug?.auto.running) debug.auto.nextAt = 0;
   else feedback(s, "bet");
   unlock(sound, s);
   if (hasResultFanfare(s)) {
