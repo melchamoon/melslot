@@ -324,6 +324,10 @@ test("狂戦士の決済の1G目は通常の会話枠で第3停止にナギが�
   await expect(line).toHaveText("もう財布からっぽじゃない");
   await page.reload();
   await expect(line).toHaveText("もう財布からっぽじゃない");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    /^(start|replay)$/,
+  );
   await page.keyboard.press("Space");
   await expect(page.locator("#parody")).toHaveAttribute("data-turn", "2");
   await expect(line).toBeEmpty();
