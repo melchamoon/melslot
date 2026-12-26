@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures.ts";
 import { readLamps } from "./lamps.ts";
 import { spinAfterReveal } from "./award-controls.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
-import { savedGame, seedSave } from "./save.ts";
+import { afterSkillIntro, savedGame, seedSave } from "./save.ts";
 import { flightView, stageReady } from "./sky-stage.ts";
 import { observeTakes, playLog, readyTakes, strikeLog } from "./takes.ts";
 
@@ -293,8 +293,11 @@ for (const clip of ["legend", "finale"] as const) {
       while (s.mode === "bonus" && s.left > 15) playGame(s, "bell", 0.98);
       playGame(s, "bell", 0);
       expect(s.bonusResult?.kind).toBe("legend");
-      if (clip === "finale") expect(s.mode).toBe("finale");
-      else expect(s.verdict).toMatchObject({ kind: "legend", clip });
+      if (clip === "finale") {
+        expect(s.mode).toBe("finale");
+        // Paying out the climb to the moon already took us past 200G.
+        s.skills = afterSkillIntro();
+      } else expect(s.verdict).toMatchObject({ kind: "legend", clip });
       await enter(page, s);
       await lever(page);
       await expect(page.locator("#bonusResult")).toBeVisible();

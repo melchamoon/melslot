@@ -1,5 +1,6 @@
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
+import { afterSkillIntro } from "./save.ts";
 test("超セッション最終Gの第3停止からMAX BET・再読込まで当落を保留し、レバーで初めて失敗を表示", async ({
   page,
 }, testInfo) => {
@@ -129,13 +130,14 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
     [2, true, 8],
   ] as const) {
     await page.evaluate(
-      ([i, upper, chain]) => {
+      ([i, upper, chain, skills]) => {
         const data = JSON.parse(window.testSave.getItem("melslot.v3")!);
         const games = (i + 1) * 500;
         Object.assign(data.s, {
           mode: "rush",
           phase: "st",
           games,
+          skills,
           upper,
           at: i + 1,
           chain,
@@ -151,7 +153,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
         });
         window.testSave.setItem("melslot.v3", JSON.stringify(data));
       },
-      [tier, top, combo] as const,
+      [tier, top, combo, afterSkillIntro()] as const,
     );
     await page.reload();
     await page.keyboard.press("Space");

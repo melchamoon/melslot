@@ -3,6 +3,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { openLive } from "../src/engine/results.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { expect, test } from "./fixtures.ts";
+import { afterSkillIntro } from "./save.ts";
 
 const tours = [
   {
@@ -33,8 +34,9 @@ function lastReel(
 ) {
   const s = initial();
   Object.assign(s, {
-    games: 100,
-    totalIn: 300,
+    games: 200,
+    totalIn: 600,
+    skills: afterSkillIntro(),
     best: 120,
     at: 3,
     mode: "rush",
@@ -189,7 +191,7 @@ for (const tour of tours) {
       }
       const figures = (await saved(page)).lives[0];
       expect(figures).toMatchObject({
-        end: 200,
+        end: 300,
         games: 100,
         chain: tour.chain,
         paid: tour.paid,
