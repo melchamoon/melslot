@@ -48,7 +48,7 @@ test("当選レバーから開始し、停止・再読込では進まず最終�
 });
 test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await open(page);
-  await openDebug(page, "films");
+  await openDebug(page, "parody");
   await expect(page.locator("[data-parody]")).toHaveCount(16);
   await page.click('[data-parody="shinken"]');
   await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken", {

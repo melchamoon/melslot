@@ -161,7 +161,8 @@ export function sampleStories(
       const triggered = Object.hasOwn(triggerRates, s.spin.role);
       assert.equal(!!s.spin.rush?.hold, triggered, s.spin.role);
     }
-    if (!s.spin?.rush?.hold) continue;
+    // The ten-game middle cherry does not show a technique or a cut-in.
+    if (!s.spin?.rush?.hold || s.parody) continue;
     finish(s);
     const original = s.hold;
     assert(original?.total);

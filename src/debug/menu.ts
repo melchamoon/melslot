@@ -84,7 +84,8 @@ export function setupDebug(host: Cabinet) {
   style.textContent = styles;
   document.head.append(style);
   const view = drawer((from, to) => {
-    if (from === "films" && to !== from && preview) endPreview();
+    if ((from === "films" || from === "parody") && to !== from && preview)
+      endPreview();
     if (to === "talk") talkList.enter();
   });
   const auto = new AutoPlay();
@@ -285,14 +286,22 @@ export function setupDebug(host: Cabinet) {
       const state = resetForScene(host.state());
       const prefs = debugPreferences();
       const route = button.dataset.sessionPreview ?? "";
-      prefs.force =
-        route === "opening" ? "cz" : route === "high" ? "high" : "extra";
-      prefs.details = describe(prefs.force, {
-        game: "4",
-        part: "3",
-        result: route === "legend" ? "auto" : "now",
-        role: route === "legend" ? "middleCherry" : "miss",
-      }).data;
+      if (route === "legend") {
+        // Start the last guaranteed part with a DUAL destination already secured.
+        state.mode = "extra";
+        state.left = 5;
+        state.run = { part: 3, clear: false, locked: true, drive: true };
+        prefs.force = "miss";
+      } else {
+        prefs.force =
+          route === "opening" ? "cz" : route === "high" ? "high" : "extra";
+        prefs.details = describe(prefs.force, {
+          game: "4",
+          part: "3",
+          result: "now",
+          role: "miss",
+        }).data;
+      }
       const [title] = sessionPreviews[route];
       perform(state, prefs, { title, games: 2, playing: true });
     };
@@ -444,6 +453,7 @@ export function setupDebug(host: Cabinet) {
   function refresh(pace: { reveal: boolean }) {
     $("debug-run").inert = pace.reveal;
     $("debug-films").inert = pace.reveal;
+    $("debug-parody").inert = pace.reveal;
     const s = host.state();
     syncChoice(setting, s.setting);
     displayDraw(s, preview?.title);

@@ -1,3 +1,4 @@
+import { lengths } from "../src/engine/parody-lengths.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -63,6 +64,8 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
     ...trackNames.map((track) => "audio/" + track + ".mp3"),
     "icon-192.png",
     "fonts/OFL.txt",
+    ...["Rock", "Dot", "Dela"].map((name) => "fonts/Kit" + name + "-OFL.txt"),
+    ...Object.keys(lengths).map((id) => "audio/" + id + ".parody"),
     "licenses/noble-ciphers.txt",
   ];
   for (const path of keep) put("public/" + path);

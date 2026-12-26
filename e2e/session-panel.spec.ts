@@ -17,7 +17,8 @@ test("公開版の小画面でSESSION当選からセッション柄を自動で�
         "melslot.v3",
         JSON.stringify({ s, sound: false }),
       );
-      Math.random = () => 0;
+      // Strong session symbol, then a successful DUAL upgrade.
+      Math.random = () => 0.001;
     },
     {
       ...initial(),

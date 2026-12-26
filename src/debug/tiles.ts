@@ -17,6 +17,7 @@ const paths = {
   st: "M13 3 5 14h6l-1 7 8-11h-6z",
   bonus: "M6 5h12c-4 4-6 8-6 15",
   gain: "M12 4v16M4 12h16",
+  parody: "M3 5h18v14H3zM3 10h18M8 5l-3 5M14 5l-3 5M20 5l-3 5M10 13l4 2-4 2z",
   films: "M7 4v16l13-8z",
   run: "M4 3v6m0 4v8M12 3v10m0 4v4M20 3v3m0 4v11M1 10h6m2 5h6m2-7h6",
   close: "m5 5 14 14M19 5 5 19",

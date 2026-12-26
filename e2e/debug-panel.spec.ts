@@ -6,7 +6,7 @@ import { choose, chosen, forceNext, openDebug, toggleAuto } from "./debug.ts";
 
 const saved = (page: Page) =>
   page.evaluate(() => window.testSave.getItem("melslot.v3"));
-test("PCは右側に10タブを常設し、全フラグをタイルに並べる。下段のボタンやキー入力が筐体と競合しない", async ({
+test("PCは右側に11タブを常設し、全フラグをタイルに並べる。下段のボタンやキー入力が筐体と競合しない", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -15,7 +15,7 @@ test("PCは右側に10タブを常設し、全フラグをタイルに並べる�
   await expect(tools).toBeVisible();
   await expect(page.locator("#debugToggle")).toBeHidden();
   await expect(page.locator(".deck,#fast,#start")).toHaveCount(0);
-  await expect(page.getByRole("tab")).toHaveCount(10);
+  await expect(page.getByRole("tab")).toHaveCount(11);
   const values = await page
     .locator('[data-draw^="flag:"]')
     .evaluateAll((tiles) =>
@@ -467,7 +467,7 @@ for (const [width, height] of [
     await openDebug(page, "st");
     await page.click('[data-edit="flag:at"]');
     await page.screenshot({ path: info.outputPath("conditions.png") });
-    await expect(tabs).toHaveCount(10);
+    await expect(tabs).toHaveCount(11);
     await page.click("#tab-talk");
     await expect(sheet).toHaveCount(0);
     await page.locator("#talkList .talk-key").nth(1).click();

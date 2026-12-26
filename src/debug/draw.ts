@@ -40,8 +40,20 @@ function steerFlight(s: GameState, climb: Climb, luck: ClimbLuck, rng: Random) {
   if (s.spin && steerClimb(climb, s.left, lotteryRole(s.spin), luck, rng))
     markForced(s);
 }
-function setNote({ spin }: GameState, note: PayNote) {
-  if (spin?.value) spin.value = note;
+function setNote(s: GameState, note: PayNote) {
+  const { spin } = s;
+  if (!spin || spin.value === undefined) return;
+  // A fixed addition is repeated even while the first five-game film plays.
+  // It is a payout override, so it must not also earn a future addition.
+  if (spin.stocked && s.cherryStock) {
+    delete spin.stocked;
+    if (!--s.cherryStock) delete s.cherryStock;
+  }
+  const released =
+    s.parody?.route === "mai" &&
+    s.parody.turn === 1 &&
+    spin.role !== "middleCherry";
+  spin.value = note + (released ? 500 : 0);
 }
 function markForced(s: GameState) {
   if (!s.spin || s.spin.forced) return;

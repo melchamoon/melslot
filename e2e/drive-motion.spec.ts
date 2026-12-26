@@ -43,7 +43,7 @@ const last = (page: Page, medals: number) =>
 for (const [amount, tier] of [
   [50, "small"],
   [100, "medium"],
-  [500, "large"],
+  [300, "large"],
 ] as const)
   test(`DUAL BONUSの${amount}枚は第3停止で数字を出し、そのままLASTに加わる`, async ({
     page,
@@ -79,12 +79,12 @@ for (const [amount, tier] of [
 test("上乗せの途中でレバーを叩くと残りがすぐLASTに入り、次のゲームが始まる", async ({
   page,
 }) => {
-  await open(page, 500);
+  await open(page, 300);
   await glassReady(page);
   for (const key of "132") await page.keyboard.press(key);
   const { left } = await savedGame(page);
   await page.clock.runFor(900);
-  await last(page, left - 500);
+  await last(page, left - 300);
   await page.click("#lowerPanel");
   await page.clock.runFor(1000);
   await expect(page.locator(".spinning")).toHaveCount(3);

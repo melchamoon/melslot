@@ -80,7 +80,7 @@ const pictureGrid = (
       )
       .join(""),
   );
-function filmPane() {
+function parodyPane() {
   return (
     "<section><h3>中段チェリー・パロディ</h3>" +
     tileGrid(
@@ -89,7 +89,11 @@ function filmPane() {
         .map(([id, title]) => filmTile('data-parody="' + id + '"', title))
         .join(""),
     ) +
-    "</section>" +
+    "</section>"
+  );
+}
+function filmPane() {
+  return (
     "<section><h3>楽曲チャレンジ</h3>" +
     filmGrid(3, ["drum", "guitar", "duo"]) +
     '</section><section><h3>セッション</h3><div class="tile-stack">' +
@@ -165,6 +169,7 @@ export const tabs = [
   ["bonus", "ボーナス", page("bonus")],
   ["gain", "上乗せ", stagePanes],
   ["films", "試写", filmPane],
+  ["parody", "パロディ", parodyPane],
   ["run", "台", runPane],
 ] as const;
 export type TabId = (typeof tabs)[number][0];

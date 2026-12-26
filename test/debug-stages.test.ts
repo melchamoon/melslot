@@ -203,6 +203,7 @@ await test("選んだ枚数を毎ゲーム上乗せし、払い出しの残り�
       play({ s, debug }, rng);
       assert.equal(s.legend?.value, payNote);
       assert.equal(s.legend.total, total + payNote);
+      assert.equal(s.cherryStock, undefined);
     }
   }
   assert.equal(debugPreferences({ debug: { payNote: 100 } }).payNote, 100);
