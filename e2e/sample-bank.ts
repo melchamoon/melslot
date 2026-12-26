@@ -231,7 +231,7 @@ export async function expectOfflineAward(page: Page) {
   const id = await canvas.getAttribute("data-id");
   const total = Object.entries(lengths).find(([key]) => key === id)?.[1];
   if (!total) throw Error("unknown parody " + id);
-  for (let i = 2; i < total; i++) {
+  for (let i = 2; i <= total; i++) {
     await page.click("#lowerPanel");
     await turning(page);
     await expect(canvas).toHaveAttribute("data-turn", String(i));
@@ -240,10 +240,10 @@ export async function expectOfflineAward(page: Page) {
   }
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator("#hits")).toHaveText("0");
-  const balance = 512 - 3 * (total - 2);
+  const balance = 512 - 3 * (total - 1);
   await expect(page.locator("#coins")).toHaveText(String(balance));
   await page.reload();
-  await expect(canvas).toHaveAttribute("data-turn", String(total - 1));
+  await expect(canvas).toHaveAttribute("data-turn", String(total));
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const counts = () => page.evaluate(() => window.cabinetAudio);

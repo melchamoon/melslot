@@ -147,7 +147,7 @@ export function validateStory(s: GameState) {
           Number(
             !(
               s.parody?.route === "st" &&
-              lengths.shinken - s.parody.turn > h.left
+              lengths.shinken - s.parody.turn >= h.left
             ),
           ) ||
       next.story !== h.story ||

@@ -170,7 +170,7 @@ export function setScene(
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("trainingRoom").hidden =
     location !== "training-room" || aligning || judging;
-  showParody(settled, aligning);
+  showParody(settled);
   showOmen(settled, auto);
   showExchange(
     s,

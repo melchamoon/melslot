@@ -357,7 +357,7 @@ await test("上位CZからのAT直行もDUAL当選も、次のレバーでセッ
     play(s, "extra");
     play(s, "miss");
     play(s, role);
-    for (let i = 0; i < 3; i++) play(s, "miss");
+    for (let i = 0; i < (role === "middleCherry" ? 4 : 3); i++) play(s, "miss");
     const t = restore(s);
     const dual = role === "middleCherry";
     assert.equal(t.verdict?.kind, dual ? "legend" : "upper");

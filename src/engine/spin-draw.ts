@@ -1,6 +1,6 @@
 import { drawParody, lastTurn } from "./parody.ts";
 import { lengths } from "./parody-lengths.ts";
-import { drawSection, sessionEntry } from "./session-run.ts";
+import { drawSection, sessionEntry, sections } from "./session-run.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
 import { commonBellShare, drawRole } from "./draw-role.ts";
@@ -197,13 +197,18 @@ export function drawSpin(
     delete s.run;
     event = "";
   } else if (section) {
-    if (p?.route === "session" && !lastTurn(p)) {
-      // The four playable turns replace the remaining parts, even in overtime.
+    if (p?.route === "session") {
+      // Keep the final part locked through the punchline, even in overtime.
       const drive = first
         ? s.mode === "extra" || rng() < 0.125
         : !!s.run?.drive;
-      s.run = { part: p.turn - 1, locked: true, drive, clear: true };
-      event = p.turn === lengths.finale - 1 ? (drive ? "legend" : "judge") : "";
+      s.run = {
+        part: Math.min(p.turn - 1, sections.length - 1),
+        locked: true,
+        drive,
+        clear: true,
+      };
+      event = lastTurn(p) ? (drive ? "legend" : "judge") : "";
     } else event = drawSection(s, lotteryRole({ role, common }), rng, czPreset);
   } else if (ending || deciding || upperReveal) {
     event = "";
@@ -212,9 +217,9 @@ export function drawSpin(
   } else if (first && p.route === "normal") {
     pledge = rng() < 0.125 ? "legend" : "judge";
     event = "";
-  } else if (p?.route === "st" && !lastTurn(p)) {
+  } else if (p?.route === "st") {
     rush = rushDraw(s, effect, rng);
-    if (s.hold && rush?.hold && lengths.shinken - p.turn > s.hold.left)
+    if (s.hold && rush?.hold && lengths.shinken - p.turn >= s.hold.left)
       rush.hold.left = s.hold.left;
     event = "";
   } else if (force === "common") {

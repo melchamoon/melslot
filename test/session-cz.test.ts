@@ -144,6 +144,13 @@ await test("和楽器は天井と無関係に4パート進み、延長中も保�
       play(s, "miss");
       assert.equal(s.run?.part, part);
     }
+    if (role === "middleCherry") {
+      s = reload(s);
+      assert.equal(s.parody?.turn, 4);
+      assert.equal(s.verdict, null);
+      play(s, "miss");
+      assert.equal(s.parody?.turn, 5);
+    }
     assert.equal(s.verdict?.kind, role === "strong" ? "upper" : "legend");
     s = reload(s);
     assert(start(s, "miss"));

@@ -1,7 +1,7 @@
 import { parodyChannels } from "../audio.ts";
 import { asset } from "../files.ts";
 import { element } from "../dom.ts";
-import { lastTurn, type Parody } from "../engine/parody.ts";
+import type { Parody } from "../engine/parody.ts";
 import type { GameState } from "../engine/types.ts";
 import library from "./library.json";
 import { player } from "./player.js";
@@ -59,12 +59,11 @@ let previous: GameState | undefined;
 let current:
   | { canvas: HTMLCanvasElement; p: Parody; film?: ReturnType<typeof player> }
   | undefined;
-export function showParody(s: GameState, aligning: boolean) {
+export function showParody(s: GameState) {
   const restore = previous !== s;
   previous = s;
   const p = s.parody;
-  const visible =
-    p && (!lastTurn(p) || p.id === "shop" || aligning) && !s.resultBet;
+  const visible = p && !s.resultBet;
   if (
     current &&
     (!visible ||

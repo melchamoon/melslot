@@ -1,4 +1,3 @@
-import { lastTurn } from "./engine/parody.ts";
 import type { LeverAccent } from "./reveal-timing.ts";
 import type { Cue, GainSound } from "./sample-bank.ts";
 import {
@@ -325,10 +324,7 @@ function syncGameMusic(
   mode: Music,
   track: ReturnType<typeof sceneMusic>["track"],
 ) {
-  const action =
-    s.parody && (!lastTurn(s.parody) || s.parody.id === "shop")
-      ? "pause"
-      : gameMusicAction(s, waiting);
+  const action = s.parody ? "pause" : gameMusicAction(s, waiting);
   if (action === "fanfare" || action === "drive") {
     if (levels.music && action === "drive")
       void bonusSong("driveBonus").catch(() => {});

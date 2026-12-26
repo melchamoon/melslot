@@ -284,8 +284,18 @@ export function lettering({
       cy = y + size * 0.5,
       base = size * 0.38,
       ew = (edges[0]?.[1] * size) / 2 || 0;
-    if (!o.r) fits("題字", s, x0 - ew, y, x0 + tot + ew, y + size);
+    // WebKit can report the full advance for narrow glyphs such as 「！」.
+    // Keep the anchor and letter height when the measured row is too wide.
+    const room = o.right ? x : o.mid ? 2 * Math.min(x, W - x) : W - x;
+    const scale = o.r ? 1 : Math.min(1, (room - 8) / (tot + 2 * ew));
+    const fitX = (v) => x + (v - x) * scale;
+    if (!o.r) fits("題字", s, fitX(x0 - ew), y, fitX(x0 + tot + ew), y + size);
     state.c.save();
+    if (scale < 1) {
+      state.c.translate(x, 0);
+      state.c.scale(scale, 1);
+      state.c.translate(-x, 0);
+    }
     if (o.r) {
       const mx = x0 + tot / 2;
       state.c.translate(mx, cy);

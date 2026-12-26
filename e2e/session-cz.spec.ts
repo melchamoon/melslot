@@ -208,12 +208,14 @@ for (const result of ["now", "auto"]) {
     await press(page);
 
     if (result === "auto")
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         await pullLever(page);
         await press(page);
       }
     await pullLever(page);
     await expect(page.locator("#sessionLamp")).toHaveCount(0);
+    if (result === "auto")
+      await expect(page.locator(".light-guide")).toBeVisible();
     await finishReveal(page);
     await expect(page.locator("#awardArt")).toContainText(
       result === "auto" ? "ボーナス確定" : "上位ライブRUSH",

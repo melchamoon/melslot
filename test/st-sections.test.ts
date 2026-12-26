@@ -178,7 +178,7 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
       assert.equal(s.points, 1000);
       assert.equal(s.upperTicket, !upper);
       assert(s.hold?.total);
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 9; i++) {
         s = reload(s);
         play(s, i < promotions ? "strong" : "miss");
       }

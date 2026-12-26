@@ -89,7 +89,7 @@ export function finishOmen(s: GameState, award: Award, rng: Random) {
 export function settlePledge(s: GameState, spin: Spin) {
   if (spin.pledge) {
     s.pledge = {
-      left: !spin.omen && s.parody ? lengths[s.parody.id] - 2 : pledgeGames,
+      left: !spin.omen && s.parody ? lengths[s.parody.id] - 1 : pledgeGames,
       award: spin.pledge,
       ...(spin.omen ? { omen: spin.omen } : {}),
     };
@@ -137,18 +137,27 @@ export function restorePledge(s: GameState, saved: GameState) {
     throw Error("invalid pledge draw");
   if (!s.parody && ((spin?.pledge && !spin.omen) || (pledge && !pledge.omen))) {
     const id = normalId(s);
-    if (pledge && pledge.left <= pledgeGames)
-      pledge.left = Math.min(pledge.left, lengths[id] - 2);
     s.parody = {
       id,
       route: "normal",
       turn: pledge
-        ? Math.max(1, lengths[id] - 1 - pledge.left + Number(!!spin))
+        ? Math.max(1, lengths[id] - pledge.left + Number(!!spin))
         : 1,
     };
   }
   if (pledge === undefined) return;
   if (pledge.omen && s.parody) throw Error("conflicting pledge");
+  // Earlier saves counted the reverse spin as the final parody turn.
+  const p = s.parody;
+  if (
+    !pledge.omen &&
+    p?.route === "normal" &&
+    pledge.left > 0 &&
+    pledge.left === lengths[p.id] - p.turn + Number(!!spin) - 1
+  ) {
+    if (spin?.event) p.turn++;
+    else pledge.left++;
+  }
   const { left, award, omen, cue, parkTurn } = pledge;
   // Until its first lever, an omen hides behind an ordinary visit or practice.
   const hidden = omen !== undefined && left === pledgeGames && !spin;
@@ -158,8 +167,8 @@ export function restorePledge(s: GameState, saved: GameState) {
     (!omen &&
       (!s.parody ||
         s.parody.route !== "normal" ||
-        left !== lengths[s.parody.id] - 1 - s.parody.turn + Number(!!spin))) ||
-    left > (!omen && s.parody ? lengths[s.parody.id] - 2 : pledgeGames) ||
+        left !== lengths[s.parody.id] - s.parody.turn + Number(!!spin))) ||
+    left > (!omen && s.parody ? lengths[s.parody.id] - 1 : pledgeGames) ||
     !isAward(award, omen) ||
     (omen !== undefined && !isOmen(omen)) ||
     s.mode !== "normal" ||

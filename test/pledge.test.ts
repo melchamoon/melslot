@@ -55,8 +55,7 @@ for (const key of Object.keys(choices))
       lever(s, turn === 1 ? "middleCherry" : "miss");
       assert.equal(s.parody?.id, id);
       assert.equal(s.parody?.turn, turn);
-      if (id !== "shop")
-        assert.equal(s.spin?.verdict?.won === true, turn === preview.games);
+      if (id !== "shop") assert(!s.spin?.verdict?.won);
       else if (turn === 1)
         assert.equal(s.parody?.route, key === "mai" ? "mai" : "pt");
       for (const reel of [0, 1, 2]) {
@@ -66,8 +65,13 @@ for (const key of Object.keys(choices))
       }
       s = reload(s);
     }
-    if (id !== "shop") assert(openJudge(s));
-    else if (key === "mai") assert(s.legend!.total >= 500);
+    if (id !== "shop") {
+      lever(s);
+      assert(!s.parody);
+      assert(s.spin?.verdict?.won);
+      for (const r of [0, 1, 2]) press(s, r);
+      assert(openJudge(s));
+    } else if (key === "mai") assert(s.legend!.total >= 500);
     else assert.equal(s.points, 1000);
   });
 await test("取りこぼしと逆押しでも当選レバーからパロディを表示する", () => {
@@ -103,7 +107,7 @@ await test("前兆中のレア役・天井・規定Gでは当選も会話も変�
   game(s, "middleCherry");
   s.since = 249;
   s.ceiling = 250;
-  for (const role of ["strong", "middleCherry", "cherry"] as const) {
+  for (const role of ["strong", "middleCherry", "cherry", "melon"] as const) {
     lever(s, role, 0.001);
     assert(rareNavigation(s));
     assert(!s.spin?.pledge && !s.spin?.cue && !s.spin?.park && !s.spin?.talk);
@@ -209,6 +213,19 @@ await test("当選先は7かDUAL DRIVEを告げるレバーまで、告知の絵
   assert.deepEqual(seen[0], seen[1]);
 });
 
+await test("最終Gに逆回転していた保存は表示中のゲームを維持し、残りを1G増やす", () => {
+  const s = initial();
+  game(s, "middleCherry");
+  const old = structuredClone(s);
+  old.pledge!.left--;
+  assert.deepEqual(reload(old).pledge, s.pledge);
+  while (s.pledge!.left > 1) game(s);
+  lever(s);
+  const pending = structuredClone(s);
+  pending.parody!.turn--;
+  assert.deepEqual(reload(pending).parody, s.parody);
+});
+
 await test("プロローグBONUSを予定していた古い保存は、LIVE JUDGEへ進む", () => {
   const s = initial();
   lever(s, "middleCherry");
@@ -286,7 +303,7 @@ await test("セッション突入告知で保留して復元し、次のベル�
   assert.equal(s.cherryStock, undefined);
   assert.deepEqual(s.parody, { id: "finale", route: "session", turn: 1 });
   for (const i of [0, 1, 2]) press(s, i);
-  for (let i = 0; i < 3; i++) game(s);
+  for (let i = 0; i < 4; i++) game(s);
   game(s);
   assert(openJudge(s));
 });

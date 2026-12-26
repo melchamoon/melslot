@@ -72,7 +72,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   assert.equal(s.points, 1000);
   assert(s.upperTicket);
   assert(s.hold?.total);
-  for (let i = 0; i < 8; i++) play(s, "miss");
+  for (let i = 0; i < 9; i++) play(s, "miss");
   assert.equal(s.judge?.floor, "double");
   play(s, "miss");
   assert(openJudge(s));
@@ -96,7 +96,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   play(t, "middleCherry");
   assert.equal(t.lastRole, "middleCherry");
   assert(t.run?.drive);
-  for (let i = 0; i < 3; i++) play(t, "miss");
+  for (let i = 0; i < 4; i++) play(t, "miss");
   assert.equal(t.mode, "legend");
   assert.equal(t.verdict?.kind, "legend");
   assert.equal(t.lastRole, "miss");

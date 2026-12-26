@@ -68,7 +68,7 @@ await test("中段チェリーのDUAL DRIVE抽選は完走まで保持し、途�
   for (const roll of [0.12499, 0.125]) {
     const s = session();
     turn(s, "middleCherry", roll);
-    for (let i = 0; i < 3; i++) turn(s, "miss");
+    for (let i = 0; i < 4; i++) turn(s, "miss");
     assert.equal(s.lastRole, "miss");
     assert.equal(s.verdict?.kind, roll < 0.125 ? "legend" : "judge");
   }

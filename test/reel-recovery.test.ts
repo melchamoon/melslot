@@ -137,7 +137,7 @@ await test("中段チェリーは全停止順・途中復元で15枚。チェリ
       // A missed cherry keeps its promise.
       assert(s.parody);
       assert.deepEqual(s.pledge, {
-        left: lengths[s.parody.id] - 2,
+        left: lengths[s.parody.id] - 1,
         award: "judge",
       });
       assert.deepEqual(resume(s), s);

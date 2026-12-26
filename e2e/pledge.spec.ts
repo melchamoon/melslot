@@ -23,7 +23,7 @@ async function open(page: Page, state: Partial<GameState> = {}) {
 async function press(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
-test("当選レバーから開始し、停止・再読込では進まず最終レバーで逆回転", async ({
+test("当選レバーから開始し、停止・再読込では進まず最終Gの次のレバーで逆回転と導光板", async ({
   page,
 }) => {
   await open(page, { daily: enterDaily("night") });
@@ -32,12 +32,9 @@ test("当選レバーから開始し、停止・再読込では進まず最終�
     await forceNext(page, i === 1 ? "middleCherry" : "miss");
     await page.keyboard.press("Space");
     await expect(canvas).toHaveAttribute("data-turn", String(i));
-    if (i === 5) {
-      await finishReveal(page);
-      await expect(canvas).toHaveCount(0);
-      await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
-      break;
-    }
+    await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
+      0,
+    );
     await press(page, "1");
     if (i === 1) await page.reload();
     await expect(canvas).toHaveAttribute("data-id", "notebook");
@@ -45,15 +42,44 @@ test("当選レバーから開始し、停止・再読込では進まず最終�
     await expect(canvas).toHaveAttribute("data-turn", String(i));
     expect((await savedGame(page)).parody?.turn).toBe(i);
   }
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-turn", "5");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
+  await expect(page.locator(".light-guide")).toBeVisible();
+  await finishReveal(page);
+  await expect(canvas).toHaveCount(0);
+  await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
 });
 test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await open(page);
   await openDebug(page, "parody");
   await expect(page.locator("[data-parody]")).toHaveCount(16);
   await page.click('[data-parody="shinken"]');
+  await page.click("#lowerPanel");
   await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken", {
     timeout: 12000,
   });
+  const canvas = page.locator("#parody");
+  for (let turn = 1; turn <= 10; turn++) {
+    if (turn !== 1) await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(canvas).toHaveAttribute("data-turn", String(turn));
+    await press(page);
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    await expect(canvas).toHaveAttribute("data-turn", String(turn));
+  }
+  await page.click("#lowerPanel");
+  await expect(page.locator(".light-guide")).toBeVisible();
+  await finishReveal(page);
+  await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
+  await press(page);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
 });
 
 for (const award of ["judge", "legend"] as const)
@@ -89,3 +115,23 @@ for (const award of ["judge", "legend"] as const)
       await expect(page.locator("#count")).toHaveText("");
     },
   );
+
+test("パロディ選択後はレバーを待ち、回転後も停止操作を待つ", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await open(page);
+  await openDebug(page, "parody");
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await page.click('[data-parody="notebook"]');
+  await page.clock.runFor(3500);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator("#parody")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.clock.runFor(1500);
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 1000 });
+  await expect(page.locator("#parody")).toHaveAttribute("data-turn", "1");
+  await page.keyboard.press("1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+});

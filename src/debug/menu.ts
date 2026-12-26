@@ -103,7 +103,13 @@ export function setupDebug(host: Cabinet) {
   const autoLimit = segment("autoLimit");
   let preview: Playing | null = null;
   let rehearsal:
-    { prefs: DebugPreferences; games: number; timer?: number } | undefined;
+    | {
+        prefs: DebugPreferences;
+        games: number;
+        timer?: number;
+        manual: boolean;
+      }
+    | undefined;
   const active = () => auto.running && !document.hidden && !$("panel").open;
   setupScreen(active);
 
@@ -154,7 +160,7 @@ export function setupDebug(host: Cabinet) {
     perform(state, prefs, {
       title: "会話　" + (talk ? talkLabel(talk) : request.id),
       games: talk ? routeTurns(talk, request.route).length : 1,
-      playing,
+      playback: playing ? "auto" : "once",
     });
   }
   // The lever that announces an ordinary bonus, with a chosen picture.
@@ -174,7 +180,7 @@ export function setupDebug(host: Cabinet) {
     perform(state, prefs, {
       title: notices[premiere][0],
       games: 1,
-      playing: false,
+      playback: "once",
     });
   }
   function perform(
@@ -183,22 +189,23 @@ export function setupDebug(host: Cabinet) {
     {
       title,
       games,
-      playing,
-    }: { title: string; games: number; playing: boolean },
+      playback,
+    }: { title: string; games: number; playback: "manual" | "once" | "auto" },
   ) {
     if (broke(state)) borrow(state);
     maxBet(state);
     host.sandbox(state);
     preview = { id: "talk", title };
-    const run = { prefs, games, timer: 0 };
+    const run = { prefs, games, timer: 0, manual: playback === "manual" };
     rehearsal = run;
     host.unlock();
     host.update();
     toCabinet();
+    if (playback === "manual") return;
     const step = () => {
       if (rehearsal !== run) return;
       host.play();
-      if (playing && rehearsal === run)
+      if (playback === "auto" && rehearsal === run)
         run.timer = window.setTimeout(step, talkPace);
     };
     run.timer = window.setTimeout(step, talkPace);
@@ -303,7 +310,7 @@ export function setupDebug(host: Cabinet) {
         }).data;
       }
       const [title] = sessionPreviews[route];
-      perform(state, prefs, { title, games: 2, playing: true });
+      perform(state, prefs, { title, games: 2, playback: "auto" });
     };
   }
   function endPreview() {
@@ -392,7 +399,11 @@ export function setupDebug(host: Cabinet) {
       if (!item) return;
       const prefs = debugPreferences();
       prefs.force = "middleCherry";
-      perform(item.state, prefs, { ...item, playing: false });
+      perform(item.state, prefs, {
+        title: item.title,
+        games: item.games + Number(item.state.mode !== "bonus"),
+        playback: "manual",
+      });
     };
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     "[data-notice]",
@@ -494,7 +505,7 @@ export function setupDebug(host: Cabinet) {
       if (
         !rehearsal ||
         rehearsal.games > 0 ||
-        (host.state().parody && host.state().judge?.step === "win")
+        (rehearsal.manual && host.state().judge?.step === "win")
       )
         return false;
       endRehearsal();
