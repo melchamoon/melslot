@@ -43,7 +43,7 @@ export default function install(kit) {
     tip,
   } = kit;
   // 頭に当たる向きを保って一回転分を足し、巻き戻しでは同じ角度を逆にたどる。
-  const impactAngle = -2 * Math.PI - 0.6;
+  const impactAngle = 2 * Math.PI - 0.6;
   S.broke = {
     tr: "cut",
     len: 950,
@@ -83,7 +83,7 @@ export default function install(kit) {
             x: q.x + k * 645,
             y: q.y + k * (k - 0.17) * 3370,
           },
-          impactAngle - k * 10,
+          impactAngle + k * 10,
         );
         halo(t - TOK, q.x, q.y + 15, 240, 110);
       }
