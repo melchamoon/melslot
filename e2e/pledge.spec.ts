@@ -9,6 +9,7 @@ import type { GameState } from "../src/engine/types.ts";
 
 import { finishReveal, pauseAwardClock } from "./award-controls.ts";
 import { openDebug, forceNext } from "./debug.ts";
+import { passEntryTitle } from "./entry-title.ts";
 import { expect, test } from "./fixtures.ts";
 import { savedGame, seedSave } from "./save.ts";
 import { observeTakes, readyTakes } from "./takes.ts";
@@ -236,6 +237,7 @@ test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken", {
     timeout: 12000,
   });
+  await passEntryTitle(page);
   const canvas = page.locator("#parody");
   for (let turn = 1; turn <= 10; turn++) {
     if (turn !== 1) await page.click("#lowerPanel");
@@ -274,6 +276,12 @@ for (const award of ["judge", "legend"] as const)
       await page.keyboard.press("Space");
       await expect(page.locator(".spinning")).toHaveCount(3);
       await press(page);
+      // A saved pledge without an omen restores the last parody games.
+      await expect(page.locator("#lowerPanel")).toHaveAttribute(
+        "data-action",
+        /^(start|replay)$/,
+        { timeout: 12000 },
+      );
       await forceNext(page, "miss");
       await page.keyboard.press("Space");
       // The card comes out only after the reverse spin.
