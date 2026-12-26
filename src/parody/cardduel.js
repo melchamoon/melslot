@@ -128,8 +128,8 @@ export default function install(kit) {
     },
     draw(t) {
       const z = push(t, 1.045, 1.128, 5400);
-      pic("cafe", z, 0.504, 0.546);
-      const [x, y] = at("cafe", z, 0.504, 0.546, 0.51, 0.64);
+      pic("cafe", z, 0.504, 0.525);
+      const [x, y] = at("cafe", z, 0.504, 0.525, 0.48, 0.49);
       burst(t - 120, x, y, 920, honey, 34, 228, 18);
       for (let i = 0; i < 6; i++) {
         const p = (t / 1560 + i * 0.384) % 1,
