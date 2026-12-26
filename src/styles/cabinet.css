@@ -74,17 +74,20 @@ body {
 /* The whole machine is one rendered picture, 100 wide and 174 high. Every part
    of the page is placed on it in those units, so nothing may stretch.
    docs/cabinet.md explains how the pictures are made. */
+main,
+#shrine {
+  container-type: inline-size;
+  --room: calc(100vw - 2 * var(--gutter));
+  width: min(var(--room), (100svh - var(--safe)) * 100 / 174);
+  width: min(var(--room), (100dvh - var(--safe)) * 100 / 174);
+  aspect-ratio: 100 / 174;
+}
 main {
   --lcd-width: 81.88;
   --reel-window: 61.62;
   --reel-gap: 2.58;
   position: relative;
   isolation: isolate;
-  container-type: inline-size;
-  --room: calc(100vw - 2 * var(--gutter));
-  width: min(var(--room), (100svh - var(--safe)) * 100 / 174);
-  width: min(var(--room), (100dvh - var(--safe)) * 100 / 174);
-  aspect-ratio: 100 / 174;
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;

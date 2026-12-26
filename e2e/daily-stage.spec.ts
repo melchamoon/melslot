@@ -14,6 +14,7 @@ test("規定Gの直前に日常を選ぶと、再読込後も選んだ場所で�
   for (const since of [0, 100]) {
     const state = initial({ place: "night", remaining: 40, pending: false });
     state.since = since;
+    state.at = 1;
     state.games = since;
     await page.evaluate((s) => {
       window.testSave.setItem(
@@ -46,6 +47,7 @@ test("公園から規定G直前の日常へ復帰しても新しい場所を選�
   });
   const state = initial({ place: "night", remaining: 30, pending: false });
   state.since = state.games = 100;
+  state.at = 1;
   for (let i = 0; i < 32; i++) {
     start(state, "", () => 0.98);
     for (const index of [0, 1, 2]) stop(state, index);

@@ -25,6 +25,7 @@ for (const place of Object.keys(dailyLocations).filter(isDailyPlace)) {
           }),
           games: 160,
           since: 160,
+          at: 1,
           talks: { recent: [], last: 160 },
           scenery: { place, alt },
         };

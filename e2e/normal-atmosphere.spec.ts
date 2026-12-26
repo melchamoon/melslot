@@ -15,6 +15,7 @@ async function load(
     ...initial({ place, remaining: since === 9 ? 1 : 40, pending: false }),
     since,
     games: 1000 + since,
+    at: 1,
     boost,
     boostView: boost ? "stage" : "",
   };

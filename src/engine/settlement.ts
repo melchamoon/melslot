@@ -300,7 +300,7 @@ export function advanceGame(s: GameState, spin: Spin) {
   // The game of the confirmed card settles its real small role. It neither
   // advances the ST timer nor starts a second story.
   if (s.judge) {
-    if (!s.judge.drive && role === "middleCherry") {
+    if (!s.judge.drive && !s.judge.redOnly && role === "middleCherry") {
       s.judge.floor = "double";
       s.judge.middle = true;
     }
@@ -352,7 +352,8 @@ export function advanceGame(s: GameState, spin: Spin) {
       delete s.boostTalk;
       delete s.boostRare;
     }
-    beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
+    const judge = beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
+    if (spin.signal && s.shrine?.step === "blessed") judge.redOnly = true;
     // A win from outside the ST has not spent a game of its first half.
     if (outside) s.resume = rushGames.main;
     return announce(s, "bonus", "ボーナス確定！");

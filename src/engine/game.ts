@@ -15,6 +15,7 @@ import {
   startingMedals,
   wager,
 } from "./medals.ts";
+import { visitingShrine } from "./shrine.ts";
 import { normalCeiling } from "./ceiling.ts";
 import { startBlueAmount, stopBlueTurn } from "./bonus-amount.ts";
 import { climbStop, closeClimb } from "./legend.ts";
@@ -133,7 +134,7 @@ function exclusive(s: GameState) {
   return s.judge?.step === "ready" || awaitsJudge(s);
 }
 export function maxBet(s: GameState) {
-  if (s.spin || exclusive(s) || s.resultBet) return false;
+  if (s.spin || visitingShrine(s) || exclusive(s) || s.resultBet) return false;
   const result = hasBetResult(s);
   if (s.bet || s.replay) {
     if (!result) return false;
@@ -153,7 +154,8 @@ export function start(
   parkPreset?: ParkPreset,
   skipParkGate = false,
 ) {
-  if (s.spin || exclusive(s) || needsMedals(s)) return false;
+  if (s.spin || visitingShrine(s) || exclusive(s) || needsMedals(s))
+    return false;
   if (!debugBuild) s.setting = productionSetting;
   const award = openingAward(s);
   prepareDaily(s);
@@ -248,6 +250,7 @@ function finishSpin(
   afterStop(s, result);
   if (s.verdict?.kind === "legend") prepareDriveJudge(s, spin.setting);
   afterSettlement?.(s);
+  if (s.shrine && (s.at || s.hits)) delete s.shrine;
   recordGraph(s);
 }
 function recordGraph(s: GameState) {

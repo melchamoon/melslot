@@ -37,6 +37,7 @@ export interface JudgeRight {
   middle?: true;
 }
 export interface LiveJudge extends JudgeRight {
+  redOnly?: true;
   step: "win" | "ready" | "seven";
   kind?: JudgeKind;
   setting: Setting;
@@ -242,6 +243,7 @@ export interface SceneHold {
   legend?: NonNullable<GameState["legend"]>;
 }
 export interface GameState {
+  shrine?: import("./shrine.ts").Shrine;
   parody?: import("./parody.ts").Parody;
   cherryStock?: number;
   run?: import("./session-run.ts").SessionRun;

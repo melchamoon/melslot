@@ -36,6 +36,7 @@ async function open(page: Page, options: Partial<GameState>) {
       ...initial({ place: "arcade", remaining: 40, pending: false }),
       games: 828,
       since: 823,
+      at: 1,
       ...options,
     },
   );

@@ -253,7 +253,7 @@ test("未所持時は空、夜の公園では会話・場面名・回転数の�
   await turn(page, 0.1);
   expect(await lastStop(page)).toEqual([]);
   await expect(page.locator("#stamp")).toBeEmpty();
-  await load(page, { stamps: 9, since: 100, games: 100 });
+  await load(page, { stamps: 9, at: 1, since: 100, games: 100 });
   await turn(page, 0.1);
   await check(page, 9);
   await lastStop(page);

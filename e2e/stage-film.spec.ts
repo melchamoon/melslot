@@ -117,6 +117,7 @@ for (const [count, art, name, place] of [
         {
           ...initial({ place, remaining: 40, pending: false }),
           since: count,
+          at: 1,
           games: count,
         },
       );

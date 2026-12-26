@@ -124,7 +124,7 @@ export function normalDraw(
   const nearCeiling = !s.cue && activeCeiling(s) - g === ceilingLead;
   if (
     !s.cue &&
-    !nearCeiling &&
+    (!nearCeiling || s.shrine?.step === "blessed") &&
     parkDraw(s, spin, rng, { high }, preset, skipParkGate)
   )
     return;

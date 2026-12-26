@@ -15,7 +15,7 @@ import {
   pledgeGames,
   pledgeTurn,
 } from "./pledge.ts";
-import { isPracticeFlag, presetCue } from "./practice.ts";
+import { finalSong, isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
 import {
@@ -25,6 +25,7 @@ import {
   lotteryRole,
   roles,
 } from "./rules.ts";
+import { entersShrinePark } from "./shrine.ts";
 import { sessionWin } from "./session-signal.ts";
 import { takeCZ } from "./session-cz.ts";
 import type {
@@ -75,6 +76,7 @@ function takePenalty(s: GameState, verdict: GameState["verdict"]) {
   if (
     (s.parody && !lastTurn(s.parody)) ||
     !s.penalty ||
+    entersShrinePark(s) ||
     verdict ||
     s.hold ||
     s.rematch ||
@@ -264,7 +266,7 @@ export function drawSpin(
   // A bonus within a live keeps the part that is playing.
   const opens =
     ["at", "pass", "top"].includes(event) ||
-    (event === "judge" && (!!s.pledge || p?.route === "session"));
+    (event === "judge" && (!!s.pledge || section));
   const track = opens ? (rng() < 0.5 ? "drum" : "guitar") : s.track;
   s.spin = {
     betCost,
@@ -295,7 +297,7 @@ export function drawSpin(
     s.spin.idle = true;
     return;
   }
-  if (p?.route !== "session" && sessionWin(s.mode, event)) {
+  if (p?.route !== "session" && sessionWin(s, event)) {
     s.spin.signal = {
       kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
     };
@@ -317,6 +319,14 @@ export function drawSpin(
     if ((!force || isRole(force)) && !s.spin.event && direct(s, s.spin, rng)) {
       s.spin.pledge = s.setting === 0 ? "legend" : "at";
       s.spin.omen = drawOmen(rng);
+    } else if (
+      s.shrine?.step === "blessed" &&
+      finalSong(s) &&
+      !s.spin.cue &&
+      !s.spin.event
+    ) {
+      // Direct hits, the first song of a retry and an earned high CZ take priority.
+      s.spin.event = "cz";
     }
   }
   rollLegend(s, s.spin, rng);

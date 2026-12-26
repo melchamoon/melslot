@@ -51,6 +51,7 @@ import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
 import { keepSelection } from "./selection.ts";
 import { replayStartup } from "./startup.ts";
+import { showShrine } from "../shrine.ts";
 import { setupWait } from "./wait.ts";
 import { wholeCabinet } from "./whole.ts";
 import styles from "./menu.css?inline";
@@ -336,6 +337,13 @@ export function setupDebug(host: Cabinet) {
   $("showWhole").onclick = () => {
     toggleWhole();
     toCabinet();
+  };
+  $("previewShrine").onclick = () => {
+    auto.stop("プレビューで停止");
+    endPreview();
+    host.update();
+    toCabinet();
+    showShrine();
   };
   $("previewCredit").onclick = () => {
     const sample = initial();

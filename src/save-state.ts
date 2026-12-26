@@ -24,6 +24,7 @@ import type {
 } from "./engine/types.ts";
 import { restorePremiere } from "./premiere.ts";
 import { restoreScenery } from "./scenery.ts";
+import { restoreShrine } from "./engine/shrine.ts";
 import { validatePark } from "./engine/park.ts";
 import { restoreParody } from "./engine/parody.ts";
 import { restorePledge } from "./engine/pledge.ts";
@@ -375,7 +376,6 @@ function restoreCabinet(s: GameState) {
 
 function restorePendingPlay(s: GameState, saved: GameState) {
   if (!isInstrument(s.track)) s.track = "drum";
-  if (saved.liveEnded === true) s.liveEnded = true;
   if (Number.isSafeInteger(saved.penalty) && saved.penalty! > 0)
     s.penalty = saved.penalty;
   validatePark(s);
@@ -413,6 +413,8 @@ export function restoreGameState(saved: GameState | undefined) {
   restoreProgress(s, saved);
   restoreParody(s, saved);
   restoreCabinet(s);
+  if (saved.liveEnded === true) s.liveEnded = true;
+  restoreShrine(s, saved.shrine);
   restoreRun(s, saved);
   restoreSession(s, saved);
   if (!validReels(s, saved.positions)) throw Error("invalid reels");

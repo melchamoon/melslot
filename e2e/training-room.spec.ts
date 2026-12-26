@@ -21,6 +21,7 @@ async function load(page: Page, overrides: Partial<GameState> = {}) {
   const state = {
     ...initial(),
     games: 1000 + (overrides.since ?? 0),
+    at: 1,
     ...overrides,
   };
   await page.evaluate(

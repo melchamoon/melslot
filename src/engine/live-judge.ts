@@ -1,7 +1,7 @@
 import { isSetting } from "./settings.ts";
 import { lastTurn } from "./parody.ts";
 import { sections } from "./session-run.ts";
-import { amounts, productionSetting } from "./rules.ts";
+import { amounts, lotteryRole, productionSetting } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
 import { bonusNames } from "./bonus-names.ts";
@@ -29,6 +29,7 @@ export function beginJudge(s: GameState, right: JudgeRight, setting: Setting) {
       : s.phase === "st"
         ? rushGames.st
         : s.left - 1;
+  return s.judge;
 }
 
 function result(
@@ -106,10 +107,12 @@ export function decideJudge(
     debugBuild && (force === "bonus" || force === "double" || force === "blue")
       ? force
       : null;
-  const kind =
-    requested && !(requested === "bonus" && judge.floor === "double")
+  const kind = judge.redOnly
+    ? "bonus"
+    : requested && !(requested === "bonus" && judge.floor === "double")
       ? requested
       : result(judge, odds, s.upper, rng());
+  delete judge.redOnly;
   judge.kind = kind;
   judge.step = "seven";
   s.mode = "bonus";
@@ -141,6 +144,16 @@ export function validJudge(s: GameState) {
     spin?.event === "judge" &&
     !spin.forced &&
     !s.pledge &&
+    !(
+      s.shrine?.step === "blessed" &&
+      s.mode === "cz" &&
+      !s.left &&
+      spin.signal &&
+      lotteryRole(spin) === "miss" &&
+      s.run?.part === sections.length - 1 &&
+      s.run.clear &&
+      !s.run.locked
+    ) &&
     !(
       s.mode === "cz" &&
       s.parody?.route === "session" &&
@@ -201,6 +214,15 @@ export function validJudge(s: GameState) {
     );
   if (
     !validRight(j) ||
+    (j.redOnly !== undefined &&
+      (!Object.is(j.redOnly, true) ||
+        j.floor !== "bonus" ||
+        j.step === "seven" ||
+        s.at !== 1 ||
+        s.hits !== 1 ||
+        (j.step === "win" &&
+          !(s.verdict?.won && s.verdict.session) &&
+          !s.bonusNotice?.session))) ||
     s.hold ||
     s.rematch ||
     s.amount ||
@@ -208,7 +230,15 @@ export function validJudge(s: GameState) {
     s.legend ||
     !s.phase ||
     !Object.keys(j).every((k) =>
-      ["floor", "middle", "boost", "step", "kind", "setting"].includes(k),
+      [
+        "floor",
+        "middle",
+        "boost",
+        "step",
+        "kind",
+        "setting",
+        "redOnly",
+      ].includes(k),
     ) ||
     !isSetting(j.setting) ||
     ((s.upper || s.doubleNext) && j.floor !== "double")

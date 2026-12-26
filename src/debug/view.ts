@@ -152,6 +152,7 @@ function runPane() {
       2,
       filmTile('id="previewGuide"', "擬似導光板") +
         filmTile('id="previewCredit"', "追加貸し出し") +
+        filmTile('id="previewShrine"', "めるちゃも神社") +
         filmTile('id="showWhole"', "筐体全体"),
     ) +
     "</section>"

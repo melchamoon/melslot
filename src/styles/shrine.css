@@ -1,0 +1,377 @@
+/* The transparent modal uses the same safe area and dimensions as main. */
+#shrine {
+  margin: auto;
+  inset: env(safe-area-inset-top) var(--gutter) env(safe-area-inset-bottom);
+  max-height: none;
+  max-width: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  overflow: clip;
+  line-height: 1.8;
+  user-select: none;
+}
+#shrine::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#shrine svg {
+  stroke: none;
+  stroke-width: 1;
+  fill: initial;
+}
+#shrine .defs {
+  position: absolute;
+  height: 0;
+  width: 0;
+}
+#shrine .panel {
+  position: absolute;
+  top: 14.5%;
+  left: 5%;
+  width: 90%;
+  height: 112cqw;
+  border-radius: 5.1cqw;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    150deg,
+    #fff4d0,
+    #ffc985 13%,
+    #8e3f16 31%,
+    #ffdf85 47%,
+    #fff3af 60%,
+    #a74c17 79%,
+    #ffd577 94%,
+    #fff4d0
+  );
+  box-shadow:
+    0 0 0 0.42cqw #572015,
+    0 1.1cqw 0 0.3cqw #67201a,
+    0 2cqw 2.9cqw #38120e78;
+}
+#shrine .panel:before,
+#shrine .panel:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+#shrine .panel:before {
+  inset: 0.92cqw;
+  border-radius: 4.2cqw;
+  background: linear-gradient(
+    125deg,
+    #b53026,
+    #821529 35%,
+    #b02821 66%,
+    #720e1f
+  );
+  box-shadow:
+    inset 0 0 0 0.42cqw #5b1118,
+    inset 0 0 0 0.68cqw #e48254;
+}
+#shrine .panel:after {
+  inset: 3.1cqw;
+  border-radius: 2.45cqw;
+  box-shadow:
+    0 0 0 0.54cqw #ffd079,
+    0 0 0 0.92cqw #782913,
+    inset 0 0 2.3cqw #a549156b,
+    inset 0 0 0 0.34cqw #b7622c;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    #fffef7 18%,
+    #fff2dc 55%,
+    #ffdfb3 83%,
+    #f0b76f
+  );
+}
+#shrine .brocade {
+  position: absolute;
+  inset: 3.5cqw;
+  width: 83cqw;
+  height: 105cqw;
+  opacity: 0.52;
+  mask-image: radial-gradient(ellipse, transparent 41%, black 85%);
+}
+#shrine .edge {
+  width: 10.5cqw;
+  height: 10.5cqw;
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+}
+#shrine .edge.tr {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+#shrine .edge.bl {
+  top: auto;
+  bottom: 0;
+  transform: scaleY(-1);
+}
+#shrine .edge.br {
+  top: auto;
+  bottom: 0;
+  left: auto;
+  right: 0;
+  transform: scale(-1);
+}
+#shrine .house {
+  position: absolute;
+  top: 20.2cqw;
+  left: 5cqw;
+  width: 80cqw;
+  height: 69cqw;
+  object-fit: contain;
+  filter: drop-shadow(0 1.15cqw 1.25cqw #833f243b);
+  transition:
+    opacity 0.55s,
+    transform 0.6s;
+}
+#shrine .name {
+  position: absolute;
+  top: 5.2cqw;
+  left: 11cqw;
+  width: 68cqw;
+  height: 14.4cqw;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0.65cqw 0.7cqw #50221165);
+  color: #fff4c8;
+  font: 900 6.8cqw/1 var(--font-serif);
+  letter-spacing: 0.06em;
+  text-shadow:
+    0 0.6cqw 0.3cqw #591119,
+    0 0 0.6cqw #ff8c3680;
+  transition: opacity 0.3s;
+}
+#shrine .name svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+#shrine .name span {
+  padding-bottom: 0.5cqw;
+  -webkit-text-stroke: 0.12cqw;
+}
+#shrine .dust {
+  position: absolute;
+  inset: 3.8cqw;
+  overflow: hidden;
+  pointer-events: none;
+}
+#shrine .dust i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbdf;
+  box-shadow:
+    0 0 0.6cqw #fff,
+    0 0 2cqw 0.8cqw #ffda60;
+  animation: shrineGlint 3s ease-in-out infinite alternate;
+  animation-delay: var(--d);
+}
+#shrine .dust i.petal {
+  aspect-ratio: 1.65;
+  background: linear-gradient(50deg, #f8879c, #fff5fa);
+  box-shadow: 0 0 1px #a0005830;
+  border-radius: 95% 12% 95% 12%;
+  transform: rotate(var(--r));
+  animation: shrineFall 6.6s linear infinite;
+  animation-delay: var(--d);
+}
+#shrine .action {
+  position: absolute;
+  left: 13cqw;
+  top: 90.4cqw;
+  width: 64cqw;
+  min-height: 14.4cqw;
+  border: 0.65cqw solid #ffe192;
+  outline: 0.48cqw solid #a55825;
+  border-radius: 9cqw;
+  background: linear-gradient(#fb5145, #d5232d 48%, #b31326);
+  box-shadow:
+    inset 0 0 0 0.5cqw #9c1421,
+    inset 0 1cqw 1.7cqw #ffaf75,
+    0 1.25cqw 0 #7e1820,
+    0 2cqw 3.4cqw #61271f77;
+  color: #fffbe5;
+  font-size: 5.55cqw;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0.45cqw 0.6cqw #8e1023;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  transition: opacity 0.32s;
+}
+#shrine .action svg {
+  color: #ffe192;
+  width: 5cqw;
+  height: 5cqw;
+  fill: #ffdf91;
+}
+#shrine .action:active {
+  translate: 0 0.7cqw;
+}
+#shrine .action:hover {
+  filter: brightness(1.08);
+}
+#shrine .action:focus-visible {
+  outline: 1cqw solid #13809a;
+}
+#shrine .gift,
+#shrine[data-gift] #shrine-pray,
+#shrine[data-gift] .name {
+  opacity: 0;
+}
+#shrine .gift {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transition:
+    visibility 0.46s,
+    opacity 0.46s,
+    transform 0.66s cubic-bezier(0.18, 0.72, 0.17, 1);
+  transform: translateY(4cqw);
+}
+#shrine[data-gift] .house {
+  opacity: 0.21;
+  transform: scale(1.05);
+}
+#shrine[data-gift] .gift {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+#shrine .mel {
+  position: absolute;
+  left: 6cqw;
+  top: 5cqw;
+  width: 78cqw;
+  height: 71cqw;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 0 2cqw #fff3bf);
+  mask-image: linear-gradient(black 93%, transparent);
+}
+#shrine .halo {
+  position: absolute;
+  top: 4cqw;
+  left: 4cqw;
+  width: 82cqw;
+  height: 80cqw;
+  background: radial-gradient(
+    circle closest-side,
+    white 50%,
+    #ffef9dac 80%,
+    #ffeab000
+  );
+}
+#shrine .message {
+  position: absolute;
+  top: 71cqw;
+  width: 79cqw;
+  left: 5.5cqw;
+  padding: 5.4cqw 0 2.55cqw;
+  border: 0.55cqw solid #efc26d;
+  box-shadow:
+    0 0 0 0.5cqw #913822,
+    0 1cqw 2cqw #56221140,
+    inset 0 0 0 0.65cqw #fff,
+    inset 0 0 0 1cqw #f1d28f;
+  background: linear-gradient(140deg, #fffdf1, #fff2d8);
+  border-radius: 2.8cqw;
+  text-align: center;
+  font-size: 4.45cqw;
+  line-height: 1.45;
+  color: #68212b;
+  font-weight: 700;
+}
+#shrine .message b {
+  font: 900 5.1cqw/1.5 var(--font-serif);
+  letter-spacing: 0.05em;
+  position: absolute;
+  top: -4.9cqw;
+  left: 25%;
+  width: 50%;
+  background: #9c2030;
+  border: 0.52cqw solid #fcda86;
+  color: #fff2c1;
+  border-radius: 1cqw;
+}
+#shrine #shrine-back {
+  font-size: 5cqw;
+}
+#shrine .flash {
+  position: absolute;
+  inset: 5% -8% 8%;
+  background: radial-gradient(
+    ellipse closest-side,
+    #ffffef 33%,
+    #fff5baea 66%,
+    #ffedb600
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+#shrine[data-flash] .flash {
+  animation: shrineFlash 0.86s ease-out;
+}
+#shrine .ornament {
+  position: absolute;
+  top: 5.3cqw;
+  width: 66cqw;
+  left: 12cqw;
+  filter: drop-shadow(0 0 1.7cqw #ffe378);
+}
+@keyframes shrineGlint {
+  from {
+    opacity: 0.1;
+    translate: 0 2cqw;
+  }
+  to {
+    opacity: 1;
+    translate: 0 -2cqw;
+  }
+}
+@keyframes shrineFall {
+  0% {
+    opacity: 0;
+    translate: 0 -10cqw;
+  }
+  20%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    translate: 5cqw 18cqw;
+    rotate: 120deg;
+    opacity: 0;
+  }
+}
+@keyframes shrineFlash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shrine * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

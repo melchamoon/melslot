@@ -1,10 +1,11 @@
 import type { GameState, Outcome, SessionSignal, Verdict } from "./types.ts";
-export function sessionWin(mode: GameState["mode"], event: Outcome) {
+export function sessionWin({ mode, shrine }: GameState, event: Outcome) {
   return (
     (mode === "cz" || mode === "extra") &&
     (event === "pass" ||
       event === "legend" ||
-      (mode === "cz" && event === "at"))
+      (mode === "cz" &&
+        (event === "at" || (event === "judge" && shrine?.step === "blessed"))))
   );
 }
 export function pendingSession(v: Verdict | null) {
@@ -19,7 +20,7 @@ export function restoreSession(s: GameState, saved: GameState) {
   const spin = s.spin;
   const old = Reflect.get(saved, "czFreeze");
   if (spin) {
-    const won = s.parody?.route !== "session" && sessionWin(s.mode, spin.event);
+    const won = s.parody?.route !== "session" && sessionWin(s, spin.event);
     if (old !== undefined) {
       Reflect.deleteProperty(spin, "freeze");
       Reflect.deleteProperty(spin, "nextFreeze");
@@ -58,6 +59,11 @@ export function restoreSession(s: GameState, saved: GameState) {
     win.session = restoreSignal(win.session);
     if (
       win.kind !== "legend" &&
+      !(
+        win.kind === "judge" &&
+        win.session.kind !== "extra" &&
+        s.judge?.redOnly
+      ) &&
       win.kind !== (win.session.kind === "extra" ? "upper" : "opening")
     )
       throw Error("invalid session destination");

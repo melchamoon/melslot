@@ -79,6 +79,19 @@ export function drawSection(
     (role === "bell" || role === "replay" ? 0.12 : 0);
   run.clear =
     run.locked || rare || ((s.left > 0 || role !== "miss") && rng() < chance);
+  // Paid extensions and a locked run still get their ordinary draws. Only
+  // the miss that would actually end the session earns the fixed red seven.
+  if (
+    !festival &&
+    !s.left &&
+    role === "miss" &&
+    !run.locked &&
+    s.shrine?.step === "blessed"
+  ) {
+    run.part = last;
+    run.clear = true;
+    return "judge";
+  }
   if (part !== last) return "";
   if (!festival && s.setting === 0) run.clear = false;
   return run.clear ? (run.drive ? "legend" : "pass") : "";

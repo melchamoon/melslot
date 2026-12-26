@@ -78,6 +78,8 @@ import {
   type ReelStop,
 } from "./reel-view.ts";
 import { tabSave, key } from "./storage.ts";
+import { offerShrine, visitingShrine } from "./engine/shrine.ts";
+import { showShrine, shrine } from "./shrine.ts";
 import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
@@ -182,6 +184,7 @@ function applySnapshot(saved: Snapshot) {
   debug?.restore(saved.debug);
   Object.assign(levels, saved.levels);
   drawing.quality = restoreQuality(saved.quality);
+  if (offerShrine(s)) save();
 }
 const saves = tabSave(() => localStorage);
 function load(onlyChanged = false, startup = false) {
@@ -234,6 +237,7 @@ function refreshSnapshot() {
   if (broke(s)) credit();
 }
 function clearPlayEffects() {
+  shrine.close();
   cancelRevival?.();
   cancelRevival = undefined;
   starting.cancel();
@@ -296,7 +300,23 @@ function action() {
     reveal: !!cancelRevival || reveal.active || (starting.holding && !movie),
   });
 }
+function visit(animate: boolean) {
+  if (!visitingShrine(s) || shrine.open || $("cabinet").inert) return;
+  debug?.stop();
+  showShrine(
+    s.shrine?.step === "gift",
+    (step) => {
+      if (syncOtherTab(true) || !s.shrine) return false;
+      s.shrine.step = step;
+      save();
+      if (step === "blessed" && broke(s)) credit();
+      return true;
+    },
+    animate,
+  );
+}
 function update(payout?: Role, landing?: ReelStop & { i: number }) {
+  visit(false);
   clearTimeout(autoTimer);
   if (s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
@@ -418,7 +438,7 @@ function enterDrive(auto: boolean) {
   });
 }
 function play() {
-  if ($("panel").open) return;
+  if (shrine.open || $("panel").open) return;
   const auto = automatic();
   const command = action();
   if (command === "wait" || document.hidden) return;
@@ -584,7 +604,13 @@ function stopNext() {
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
-  if ($("panel").open || reelsHeld() || !s.spin || s.spin.stopped.includes(i))
+  if (
+    shrine.open ||
+    $("panel").open ||
+    reelsHeld() ||
+    !s.spin ||
+    s.spin.stopped.includes(i)
+  )
     return;
   const auto = automatic();
   // Sample the reel at the actual press, before dismissing an intro or
@@ -642,6 +668,7 @@ function finishStop(
   if (before) showPointGain(s, before, spin, update);
   debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
   if (before) holdScene(s, before);
+  if (!resting && offerShrine(s)) visit(true);
   keepReply(s, reply);
   bonusSound(s, true);
   syncSound(sound, s);
@@ -667,6 +694,7 @@ function showCredit(state: typeof s, confirm: () => void) {
   showLoan(dialog, state, confirm);
 }
 function credit() {
+  if (visitingShrine(s)) return;
   showCredit(s, () => {
     borrow(s);
     unlock(sound, s);
@@ -712,6 +740,7 @@ $("sound").onclick = () => {
 function bet() {
   if (
     document.hidden ||
+    shrine.open ||
     reelsHeld() ||
     (waitingForParody() && hasBetResult(s)) ||
     syncOtherTab(true) ||
@@ -735,7 +764,7 @@ bindPress(
   halt,
 );
 bindCabinetKeys({
-  ignore: (e) => !!debug?.handlesKeys(e) || $("panel").open,
+  ignore: (e) => shrine.open || !!debug?.handlesKeys(e) || $("panel").open,
   lever: play,
   bet: () => {
     if (!automatic()) bet();
@@ -782,4 +811,5 @@ void prepareTitles().then((drawn) =>
 prepareMemo();
 void soundsLoaded().then(registerServiceWorker);
 await entered;
+visit(false);
 if (broke(s)) credit();

@@ -1,0 +1,167 @@
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="shrine-flower" viewBox="-20 -20 40 40">
+      <g fill="currentColor">
+        <path id="shrine-pet" d="M0 -2C-13 -9 -5 -21 0 -17C5 -21 13 -9 0 -2Z" />
+        <use href="#shrine-pet" transform="rotate(72)" />
+        <use href="#shrine-pet" transform="rotate(144)" />
+        <use href="#shrine-pet" transform="rotate(216)" />
+        <use href="#shrine-pet" transform="rotate(288)" />
+      </g>
+      <circle r="3" fill="#ffc971" />
+    </symbol>
+    <pattern
+      id="shrine-hemp"
+      width="84"
+      height="48.5"
+      patternUnits="userSpaceOnUse"
+    >
+      <path
+        d="
+M0 0L42 24.25L84 0M0 48.5L42 24.25L84 48.5M0 0V48.5L14 24.25ZM14 24.25H42L28 0L0 0M42
+24.25L28 48.5H0M42 0V48.5M42 24.25L56 0H84L70 24.25H42L56 48.5H84L70 24.25M84 0V48.5M28
+0L42 8L56 0M28 48.5L42 40.5L56 48.5
+"
+        fill="none"
+        stroke="#fff"
+        stroke-width=".8"
+      />
+    </pattern>
+    <linearGradient id="shrine-gold" x2="0" y2="1">
+      <stop stop-color="#fff9ca" />
+      <stop offset=".45" stop-color="#ffc252" />
+      <stop offset=".68" stop-color="#a46421" />
+      <stop offset="1" stop-color="#ffe6a0" />
+    </linearGradient>
+    <linearGradient id="shrine-lacquer" x2="0" y2="1">
+      <stop stop-color="#810c1c" />
+      <stop offset=".49" stop-color="#c93127" />
+      <stop offset="1" stop-color="#711126" />
+    </linearGradient>
+    <symbol id="shrine-mount" viewBox="0 0 100 100">
+      <path
+        d="M8 97V41Q8 8 41 8H97L86 23H62Q62 62 23 62V86Z"
+        stroke="#783511"
+        stroke-width="3"
+        fill="url(#shrine-gold)"
+      />
+      <path
+        d="M16 80V42Q16 16 42 16H80"
+        fill="none"
+        stroke="#fff3bc"
+        stroke-width="4"
+      />
+      <circle
+        cx="37"
+        cy="37"
+        r="20.5"
+        fill="#a22724"
+        stroke="#7c3512"
+        stroke-width="2"
+      />
+      <use
+        href="#shrine-flower"
+        color="#ffde90"
+        x="18"
+        y="18"
+        width="38"
+        height="38"
+      />
+    </symbol>
+  </defs>
+</svg>
+<div class="panel">
+  <svg class="brocade" aria-hidden="true">
+    <rect width="100%" height="100%" fill="url(#shrine-hemp)" />
+  </svg>
+  <svg class="edge" aria-hidden="true"><use href="#shrine-mount" /></svg
+  ><svg class="edge tr" aria-hidden="true"><use href="#shrine-mount" /></svg>
+  <svg class="edge bl" aria-hidden="true"><use href="#shrine-mount" /></svg
+  ><svg class="edge br" aria-hidden="true"><use href="#shrine-mount" /></svg
+  ><img class="house" alt="" />
+  <div class="dust" aria-hidden="true"></div>
+  <div class="name">
+    <svg viewBox="0 0 350 84" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        id="shrine-frame"
+        d="M7 23Q29 23 30 9Q94 12 175 2Q256 12 320 9Q321 23 343 23L343 61Q321 61 320 75Q255 72 175 82Q95 72 30 75Q29 61 7 61Z"
+        fill="url(#shrine-lacquer)"
+        stroke="#642418"
+        stroke-width="5"
+      />
+      <use
+        href="#shrine-frame"
+        style="stroke: url(#shrine-gold)"
+        stroke-width="4"
+      />
+      <path
+        d="M14 29Q30 28 36 16Q112 17 175 9Q238 17 314 16Q320 28 336 29V55Q320 56 314 68Q238 67 175 75Q112 67 36 68Q30 56 14 55Z"
+        fill="none"
+        stroke="#f8c361"
+        stroke-width="1.5"
+      />
+      <use x="20" y="33" width="18" height="18" href="#shrine-flower" />
+      <use x="312" y="33" width="18" height="18" href="#shrine-flower" />
+    </svg>
+    <span>めるちゃも神社</span>
+  </div>
+  <button class="action" type="button" id="shrine-pray">
+    <svg aria-hidden="true"><use href="#shrine-flower" /></svg>おいのりする<svg
+      aria-hidden="true"
+    >
+      <use href="#shrine-flower" />
+    </svg>
+  </button>
+  <div class="gift">
+    <div class="halo"></div>
+    <svg viewBox="-200 -200 400 400" class="ornament" aria-hidden="true">
+      <defs>
+        <path
+          id="shrine-lotus"
+          d="M-28 -143Q-24 -170 0 -193Q24 -170 28 -143L0 -103Z"
+          fill="#fff5cc"
+          stroke="#ecae45"
+          stroke-width="2"
+        />
+        <g id="shrine-lot">
+          <use href="#shrine-lotus" />
+          <use href="#shrine-lotus" transform="rotate(15)" />
+          <use href="#shrine-lotus" transform="rotate(30)" />
+          <use href="#shrine-lotus" transform="rotate(45)" />
+        </g>
+      </defs>
+      <use href="#shrine-lot" transform="rotate(0)" />
+      <use href="#shrine-lot" transform="rotate(60)" />
+      <use href="#shrine-lot" transform="rotate(120)" />
+      <use href="#shrine-lot" transform="rotate(180)" />
+      <use href="#shrine-lot" transform="rotate(240)" />
+      <use href="#shrine-lot" transform="rotate(300)" />
+      <circle
+        r="163"
+        fill="url(#shrine-gold)"
+        stroke="#a66024"
+        stroke-width="2"
+      />
+      <circle
+        r="155"
+        fill="#ffedaa"
+        stroke="#fffcdb"
+        stroke-width="8"
+        stroke-dasharray="2 7"
+      />
+      <circle r="146" fill="#fae4ba" stroke="#b36e28" stroke-width="2" /></svg
+    ><img class="mel" alt="神楽鈴を持った巫女姿のめるちゃも神" />
+    <div class="message" id="shrine-words">
+      <b>めるちゃも神</b>きみの願い、ちゃーんと届いたよ！
+    </div>
+    <button
+      class="action"
+      type="button"
+      id="shrine-back"
+      aria-describedby="shrine-words"
+    >
+      遊技に戻る
+    </button>
+  </div>
+  <div class="flash"></div>
+</div>

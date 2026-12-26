@@ -6,6 +6,7 @@ import {
   nextBoostPhase,
   stageLengths,
 } from "./boost.ts";
+import { entersShrinePark } from "./shrine.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { clearZone } from "./zone.ts";
 import { highRoll, practiceEntry, validCue } from "./practice.ts";
@@ -160,7 +161,8 @@ export function parkDraw(
   const previous = s.park?.left ? s.park : null;
   const g = s.since + 1;
   // A manually selected daily venue gets its first lever before a scheduled visit.
-  if (skipGate && !previous && !preset) return false;
+  const visit = entersShrinePark(s);
+  if (skipGate && !previous && !preset && !visit) return false;
   // A local flag at the first lever previews its own scene. A real wager,
   // including a rare role, always enters the park unless it has a direct hit.
   if (
@@ -171,7 +173,10 @@ export function parkDraw(
       (s.forced && (s.boostView || s.stamps !== null)))
   )
     return false;
-  const gate = previous?.gate ?? preset?.gate ?? parkGates.find((n) => n === g);
+  const gate =
+    previous?.gate ??
+    preset?.gate ??
+    (visit ? 101 : parkGates.find((n) => n === g));
   if (!gate) return false;
   const total =
     previous?.total ??
@@ -194,6 +199,8 @@ export function parkDraw(
     cue = promote(cue, drawFullStamp(s.setting, rng) ? "cz" : "", rng);
     stamps = null;
   }
+  if (left === 1 && !cue && s.shrine?.step === "blessed")
+    cue = practiceEntry("", false, rng);
   const tone =
     preset && preset.tone !== "auto"
       ? preset.tone
@@ -268,13 +275,17 @@ function committedCue(p: Park, cue: Cue | null) {
 }
 
 export function validatePark(s: GameState) {
+  const start = (park: Park) =>
+    park.gate === 101 && s.shrine?.step === "blessed"
+      ? s.shrine.since + 1
+      : park.gate;
   const next = s.spin?.park;
   const p = s.park;
   if (
     p !== null &&
     (s.mode !== "normal" ||
       !validPark(p, false) ||
-      p.gate + p.total - p.left !== s.since + 1 ||
+      start(p) + p.total - p.left !== s.since + 1 ||
       !committedCue(p, s.cue))
   )
     throw Error("invalid park");
@@ -282,7 +293,7 @@ export function validatePark(s: GameState) {
     next !== undefined &&
     (s.mode !== "normal" ||
       !validPark(next, true) ||
-      next.gate + next.total - next.left !== s.since + 1 ||
+      start(next) + next.total - next.left !== s.since + 1 ||
       s.cue ||
       s.spin?.cue ||
       s.spin?.event ||

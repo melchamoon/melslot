@@ -27,6 +27,7 @@ async function load(
   const s = {
     ...initial(),
     since: 160,
+    at: 1,
     games: 160,
     // Nobody speaks for the next two games.
     talks: { recent: [], last: 160 },

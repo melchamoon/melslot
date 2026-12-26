@@ -42,7 +42,7 @@ const drums = async (page: Page) =>
 test("天井の手前では普段の画面のまま前兆が決まり、次のレバーから枠なしで3ゲーム進んで言い切る", async ({
   page,
 }, info) => {
-  await open(page, { since: 846 });
+  await open(page, { at: 1, since: 846 });
   await lever(page);
   await press(page);
   const { pledge } = await savedGame(page);
