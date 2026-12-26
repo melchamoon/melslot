@@ -48,6 +48,25 @@ await test("1G目から始まり、合計は最後の第3停止で払い出し�
   assert.equal(s.amountResult, null);
 });
 
+await test("旧版で再復活を引いた途中の保存でも6G目で払い出す", () => {
+  const s = game();
+  const rng = () => 0;
+  for (let i = 0; i < 5; i++) turn(s, "miss", rng);
+  assert(start(s, "miss", rng));
+  assert(s.amount?.turn);
+  assert.equal(s.amount.turn.returns, false);
+  s.amount.turn.returns = true;
+  const restored = reload(s);
+  for (const reel of [0, 1, 2]) assert(stop(restored, reel));
+  assert(restored.amountResult);
+  assert.equal(restored.amount, null);
+
+  // The old version could also save the total after the third stop.
+  for (const reel of [0, 1, 2]) assert(stop(s, reel));
+  assert.equal(s.amount.left, 2);
+  assert.deepEqual(reload(s).amountResult, restored.amountResult);
+});
+
 await test("レバーで決めた結果は、停止の途中で復元しても変わらない", () => {
   for (let seed = 1; seed <= 8; seed++) {
     const rng = dice(seed);

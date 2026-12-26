@@ -89,10 +89,10 @@ await test("「復活」と「終了」は打ち上げから始まり、選ん�
       assert.equal(amountResult, null);
       assert.equal(amount?.turn?.returns, true);
       // Only the first lever is arranged. The rest is the ordinary draw.
-      for (let games = 0; zone.s.amount; games++) {
-        assert(games < 40);
-        play(zone, rng);
-      }
+      play(zone, rng);
+      assert(zone.s.amount?.turn?.load);
+      play(zone, rng);
+      assert(zone.s.amountResult);
     }
 });
 

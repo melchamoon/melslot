@@ -58,7 +58,7 @@ function sample(zones: number, watch: (game: Game) => void) {
   for (let i = 0; i < zones; i++) zone(rng, watch);
 }
 
-await test("最低300枚、平均385枚で、550枚を超えるのは50回に1回ほど", () => {
+await test("最低300枚、平均384枚で、550枚を超えるのは50回に1回ほど", () => {
   const rng = dice(385);
   const zones = 120_000;
   const totals = Array.from({ length: zones }, () => zone(rng).value);
@@ -68,7 +68,7 @@ await test("最低300枚、平均385枚で、550枚を超えるのは50回に1�
     skyFloor,
   );
   const mean = sum(totals) / zones;
-  assert(Math.abs(mean - 385) < 2, String(mean));
+  assert(Math.abs(mean - 384) < 2, String(mean));
   const over = totals.filter((value) => value > 550).length / zones;
   assert(over > 0.015 && over < 0.03, String(over));
 });
@@ -108,7 +108,8 @@ await test("終わったように見えたゲームは、次のレバーから�
   let fired = 0;
   sample(8000, ({ a, turn, before, done }) => {
     if (turn.load) return;
-    fired++;
+    if (before.games === mineLoads) fired++;
+    else assert(done);
     // The round after a comeback holds one shell in each tube.
     const deep = before.games > mineLoads ? 1 : mineLoads;
     assert(before.stock.every((reel) => reel.length === deep));

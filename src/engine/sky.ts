@@ -145,7 +145,8 @@ export function drawTurn(
   a.turn = {
     gains: [[], [], [], [finale]],
     heat: showHeat(rng, tierOf(finale, steps)),
-    returns: rng() < [comeback, 0.2, 0.35, 0.5][levels.mineRevival ?? 0],
+    returns:
+      !encore && rng() < [comeback, 0.2, 0.35, 0.5][levels.mineRevival ?? 0],
   };
 }
 

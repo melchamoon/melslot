@@ -149,8 +149,7 @@ export const live: Skill[] = [
     at: [3.5, 8],
     name: "STAR MINE再点火",
     needs: { rainbowShell: 1 },
-    about:
-      "STAR MINEで復活しやすくなります。2回目以降の復活抽選にも同じ確率が適用されます。",
+    about: "STAR MINEで復活しやすくなります。復活は1回までです。",
     cond: { count: "blue", text: "青7を{n}回揃える" },
     say: ["nagi", 4, "もう一度、打ち上がらないかな。"],
     levels: [

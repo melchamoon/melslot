@@ -319,7 +319,7 @@ await test("開幕突破は3種類のセッションで演奏1G目だけに適�
   }
 });
 
-await test("STAR MINEは最初の9個に必要な虹玉を補い、再点火は復活後も毎回抽選する", () => {
+await test("STAR MINEは最初の9個に必要な虹玉を補い、再点火でも復活は1回まで", () => {
   for (const target of [1, 2]) {
     const levels = {
       rainbowShell: 1,
@@ -334,13 +334,15 @@ await test("STAR MINEは最初の9個に必要な虹玉を補い、再点火は�
     for (let i = 0; i < 3; i++) playTurn(0);
     assert.equal(a.stock.flat().length, 9);
     assert.equal(a.stock.flat().filter((n) => n === 200).length, target);
-    for (let i = 0; i < 2; i++) {
-      playTurn(0.49999);
-      assert.equal(a.left, 2);
-      playTurn(0);
-      assert.equal(a.stock.flat().filter((n) => n === 200).length, 0);
-    }
-    playTurn(0.5);
+    const boundary = structuredClone(a);
+    drawTurn(boundary, "miss", () => 0.5, levels);
+    assert.equal(boundary.turn?.returns, false);
+    playTurn(0.49999);
+    assert.equal(a.left, 2);
+    playTurn(0);
+    assert.equal(a.stock.flat().filter((n) => n === 200).length, 0);
+    playTurn(0);
+    assert.equal(a.turn?.returns, false);
     assert.equal(a.left, 0);
   }
 });

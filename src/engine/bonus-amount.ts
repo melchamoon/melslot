@@ -1,5 +1,6 @@
 import {
   drawTurn,
+  mineLoads,
   openSky,
   skyFloor,
   stopTurn,
@@ -35,7 +36,15 @@ export function stopBlueTurn(s: GameState, spin: Spin) {
     and never less than the zone does. */
 export function restoreAmount(s: GameState) {
   const a = s.amount;
-  if (!a || Object.hasOwn(a, "stock")) return;
+  if (!a) return;
+  if (Object.hasOwn(a, "stock")) {
+    // A second comeback in an old save may be pending before or after stop 3.
+    if (!a.turn?.returns || a.games <= mineLoads + 1 || !validAmount(s)) return;
+    if (s.spin) {
+      a.turn.returns = false;
+      return;
+    }
+  }
   if (!Number.isSafeInteger(a.value)) return;
   s.left = Math.max(skyFloor, a.value);
   s.amount = null;
