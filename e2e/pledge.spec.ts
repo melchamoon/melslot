@@ -553,7 +553,7 @@ test("パロディ選択後はレバーを待ち、回転後も停止操作を�
 test("狂戦士の決済の1G目は通常の会話枠で第3停止にナギが答える", async ({
   page,
 }) => {
-  await open(page, { daily: enterDaily("records") });
+  await open(page, { daily: enterDaily("records", "turntable") });
   await forceNext(page, "middleCherry");
   await page.keyboard.press("Space");
   const line = page.locator(".lcd > .lyric");
@@ -561,12 +561,16 @@ test("狂戦士の決済の1G目は通常の会話枠で第3停止にナギが�
   const checkDialogue = async () => {
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await expect(line).toHaveCSS("z-index", "21");
-    const bottom = await line.evaluate(
-      (el) =>
-        (parseFloat(getComputedStyle(el).bottom) * 100) /
-        el.parentElement!.clientWidth,
-    );
+    const [bottom, fontSize] = await line.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const unit = el.parentElement!.clientWidth / 100;
+      return [
+        parseFloat(style.bottom) / unit,
+        parseFloat(style.fontSize) / unit,
+      ];
+    });
     expect(bottom).toBeCloseTo(4.4, 1);
+    expect(fontSize).toBeCloseTo(3.95, 1);
   };
   await checkDialogue();
   await expect(line.locator('[data-speaker="M"]')).toBeVisible();

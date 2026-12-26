@@ -185,7 +185,7 @@ main[inert] #backdrop[data-camera]::before {
 }
 
 /* Keep the laces, prize bin and record visible below the dialogue. */
-main:is(
+main:not([data-parody-lamps]):is(
     [data-outing-next="locker"],
     [data-outing-next="prizes"],
     [data-outing-next="turntable"]
