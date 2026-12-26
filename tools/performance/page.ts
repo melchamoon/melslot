@@ -301,12 +301,14 @@ export async function play({
   levers,
   look,
   rest,
+  buttons,
   limit,
 }: {
   levers: number;
   look: number;
   /** Milliseconds to watch the last picture instead of going on from it. */
   rest?: number;
+  buttons?: readonly string[];
   limit: number;
 }) {
   const panel = document.getElementById("lowerPanel");
@@ -341,6 +343,18 @@ export async function play({
     // A scene can take over or end by itself during the pause.
     if (panel.disabled || panel.dataset.action !== action) continue;
     if (over) {
+      for (const selector of buttons ?? []) {
+        const button = document.querySelector(selector);
+        if (
+          !(button instanceof HTMLButtonElement) ||
+          button.disabled ||
+          !button.checkVisibility()
+        )
+          throw Error("操作できません: " + selector);
+        performance.mark("input:" + selector);
+        button.click();
+        await wait(2400);
+      }
       finished = true;
       continue;
     }

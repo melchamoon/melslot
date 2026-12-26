@@ -7,7 +7,11 @@ import {
   type DebugPreferences,
 } from "../../src/debug/preferences.ts";
 import { prepareStage, type StageId } from "../../src/debug/stages.ts";
-import { initial } from "../../src/engine/game.ts";
+import { choices, prepareParody } from "../../src/debug/parody.ts";
+import { byPlace } from "../../src/engine/parody.ts";
+import { lengths } from "../../src/engine/parody-lengths.ts";
+import { progress, unlockGames } from "../../src/skills/progress.ts";
+import { initial, roles } from "../../src/engine/game.ts";
 import type { Flag, GameState } from "../../src/engine/types.ts";
 import { enterBonus } from "../../e2e/bonus-entry.ts";
 
@@ -22,6 +26,8 @@ export interface Scene {
   look?: number;
   /** Milliseconds to watch the last picture instead of going on from it. */
   rest?: number;
+  /** Buttons to press after the final game, e.g. to complete a visit. */
+  buttons?: readonly string[];
   seed: () => Seed;
 }
 export interface Seed {
@@ -30,9 +36,14 @@ export interface Seed {
 }
 
 function game(values: Partial<GameState> = {}): Seed {
-  // Enough medals never to stop for a loan.
+  // Node draws this place outside the page's repeatable random stream.
+  // Fix it and give the player enough medals never to stop for a loan.
   return {
-    s: { ...initial(), coins: 3000, ...values },
+    s: {
+      ...initial({ place: "night", remaining: 40, pending: false }),
+      coins: 3000,
+      ...values,
+    },
     debug: debugPreferences(),
   };
 }
@@ -60,6 +71,7 @@ function stage(id: StageId, choice: Partial<DebugPreferences>): Seed {
   const { s, debug } = game();
   const state = prepareStage(s, id, () => 0.93);
   assert(state, id);
+  state.daily = s.daily;
   return { s: state, debug: { ...debug, ...choice } };
 }
 function gifts() {
@@ -68,6 +80,39 @@ function gifts() {
   played(seed, "miss");
   seed.s.points = 95;
   return queue(seed, "strong");
+}
+function parody(key: keyof typeof choices): Scene {
+  const id = key === "rpg" ? "pledge" : "parody-" + key;
+  return {
+    id,
+    label: "中段チェリー・" + choices[key],
+    // Include the lever that confirms the award or returns to the payout.
+    levers: lengths[key === "mai" ? "shop" : key] + 1,
+    seed: () => {
+      const seed = game();
+      const preview = prepareParody(seed.s, key);
+      assert(preview, key);
+      const { state } = preview;
+      const place = state.daily.place;
+      state.daily =
+        byPlace[place] === key ? { ...seed.s.daily, place } : seed.s.daily;
+      return queue({ ...seed, s: state }, "middleCherry");
+    },
+  };
+}
+function lastPayout() {
+  const seed = stage("pay", {});
+  // With room for the shop film the cherry would hide the note effect.
+  while (seed.s.left > roles.bell[1]) played(seed, "bell");
+  seed.debug.payNote = 500;
+  return seed;
+}
+function autoSpin() {
+  const seed = game({ games: 6000, at: 1 });
+  const skills = progress(seed.s);
+  skills.introduced = true;
+  skills.levels = { autoPlay: 2, waitCut: 5 };
+  return queue(seed, "replay");
 }
 const draw = (flag: Flag, details?: Draft) => () =>
   queue(game(), flag, details);
@@ -125,12 +170,7 @@ export const scenes: Scene[] = [
     // The one with a ripple of light on every beat.
     seed: draw("omen", { omen: "beat", award: "at" }),
   },
-  {
-    id: "pledge",
-    label: "中段チェリーの虹枠から当選",
-    levers: 5,
-    seed: draw("middleCherry"),
-  },
+  parody("rpg"),
   {
     id: "stamp",
     label: "楽曲失敗からスタンプカードの獲得",
@@ -237,8 +277,7 @@ export const scenes: Scene[] = [
     id: "pay",
     label: "DUAL BONUS の上乗せ",
     levers: 4,
-    // The number that grows for the longest time.
-    seed: () => stage("pay", { payNote: 500 }),
+    seed: () => stage("pay", { payNote: 300 }),
   },
   {
     id: "finale",
@@ -246,6 +285,44 @@ export const scenes: Scene[] = [
     levers: 4,
     seed: draw("finale"),
   },
+  {
+    id: "pay-500",
+    label: "DUAL BONUS 終盤の500枚上乗せ",
+    levers: 1,
+    // Let the last increase and both bursts of confetti finish.
+    rest: 8000,
+    seed: lastPayout,
+  },
+  {
+    id: "shrine",
+    label: "めるちゃも神社の参拝とお礼",
+    levers: 1,
+    seed: () => queue(game({ games: 99, since: 99 }), "replay"),
+    buttons: ["#shrine-pray", "#shrine-back"],
+  },
+  {
+    id: "skills",
+    label: "スキル解放からツリーを開いて速打ちを取得",
+    levers: 1,
+    seed: () => queue(game({ games: unlockGames - 1, at: 1 }), "replay"),
+    buttons: [
+      "#skillOpen",
+      '#skillFloor [data-id="waitCut"]',
+      '#skillDetail [data-do="buy"]',
+      "#skillShut",
+      "#ok",
+    ],
+  },
+  {
+    id: "auto-spin",
+    label: "通常時の倍速オートスピン",
+    levers: 1,
+    seed: autoSpin,
+    buttons: ["#spinRate", "#spinRun", "#spinRun"],
+  },
+  ...(Object.keys(choices) as (keyof typeof choices)[])
+    .filter((key) => key !== "rpg")
+    .map(parody),
 ];
 
 /** The scenes that were asked for, or all of them. A shard is "1/3". */

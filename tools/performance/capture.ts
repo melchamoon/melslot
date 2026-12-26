@@ -170,9 +170,9 @@ export async function openScene(
     await page.goto(url);
     await page.locator("#startupLoading").waitFor({ state: "detached" });
   };
-  const { levers, look = 1100, rest } = scene;
+  const { levers, look = 1100, rest, buttons } = scene;
   const start = () =>
-    page.evaluate(play, { levers, look, rest, limit: 160000 });
+    page.evaluate(play, { levers, look, rest, buttons, limit: 160000 });
   return { page, errors, load, start };
 }
 /** The titles are prepared in the idle time after loading. */

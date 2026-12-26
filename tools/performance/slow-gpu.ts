@@ -95,7 +95,7 @@ export function slowDownGpu({
       pressed = startTime;
       began ??= startTime;
     }
-  }).observe({ type: "mark" });
+  }).observe({ type: "mark", buffered: true });
 
   /** When the chip will have done all that it was asked to do. */
   let free = 0;

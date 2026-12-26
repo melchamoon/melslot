@@ -9,6 +9,8 @@ import {
   skyLucks,
   type StageId,
 } from "../../src/debug/stages.ts";
+import { choices } from "../../src/debug/parody.ts";
+import { startDebug } from "../../src/debug/draw.ts";
 import type { Scene } from "./scenes.ts";
 
 // A new stage does not compile until its results are listed here.
@@ -20,6 +22,9 @@ const stages: Record<StageId, [string, Record<string, string>]> = {
 /** What the debug menu can start, with the name it shows for it. */
 export const performances: ReadonlyMap<string, string> = new Map([
   ...Array.from(tiles.values(), ({ key, label }) => [key, label] as const),
+  ...Object.entries(choices).map(
+    ([id, title]) => ["parody:" + id, title] as const,
+  ),
   ...Object.entries(stages).flatMap(([id, [name, results]]) =>
     Object.entries(results).map(
       ([result, label]) => [`${id}:${result}`, `${name}・${label}`] as const,
@@ -29,10 +34,14 @@ export const performances: ReadonlyMap<string, string> = new Map([
 
 /** The performances a scene starts, read from its own save. */
 export function started({ seed }: Pick<Scene, "seed">) {
-  const { debug } = seed();
+  const { s, debug } = seed();
   const { force, skyLuck, climbLuck, payNote } = debug;
   const tile = tileFor(debug);
+  // The location and the mode determine which film the cherry starts.
+  if (force === "middleCherry") startDebug(s, debug, () => 0.93);
+  const film = s.parody;
   return [
+    ...(film ? ["parody:" + (film.route === "mai" ? "mai" : film.id)] : []),
     ...(force ? ["flag:" + force] : []),
     ...(tile ? [tile.key] : []),
     ...(skyLuck ? ["sky:" + skyLuck] : []),
@@ -185,8 +194,8 @@ export const substitutes: Substitute[] = [
   },
   {
     scene: "pay",
-    why: "数字が最も長く増え、紙吹雪も最も多い500枚を測っている",
-    keys: ["pay:30", "pay:50", "pay:100", "pay:300"],
+    why: "通常の上乗せは300枚、終盤の500枚は pay-500 で測っている",
+    keys: ["pay:30", "pay:50", "pay:100"],
   },
 ];
 

@@ -6,6 +6,10 @@ import {
   substitutes,
   undecided,
 } from "../tools/performance/coverage.ts";
+import { startDebug, stopDebug } from "../src/debug/draw.ts";
+import { choices } from "../src/debug/parody.ts";
+import { awaitsJudge } from "../src/engine/live-judge.ts";
+import { restoreGameState } from "../src/save-state.ts";
 import { scenes } from "../tools/performance/scenes.ts";
 
 await test("デバッグメニューの演出を、性能の計測から漏らさない", () => {
@@ -49,5 +53,38 @@ await test("代わりの場面の一覧に、無くなった演出・無い場�
       `無い場面です: ${scene}`,
     );
     assert(why, scene);
+  }
+});
+
+await test("中段チェリーの試写を最後まで進め、確定画面か払い出しへの復帰を測る", () => {
+  for (const key of Object.keys(choices)) {
+    const scene = scenes.find((one) => started(one).includes("parody:" + key));
+    assert(scene, key);
+    const seed = scene.seed();
+    const s = restoreGameState(seed.s);
+    for (let turn = 1; turn <= scene.levers; turn++) {
+      assert(
+        startDebug(s, seed.debug, () => 0.93),
+        key,
+      );
+      if (turn < scene.levers) {
+        assert.equal(s.parody?.id, key === "mai" ? "shop" : key, key);
+        assert.equal(s.parody?.turn, turn, key);
+      } else assert.equal(s.parody, undefined, key);
+      for (const reel of s.spin?.nav ?? [0, 1, 2])
+        assert(stopDebug(s, seed.debug, reel), key);
+    }
+    if (key === "shop" || key === "mai") assert.equal(s.mode, "bonus", key);
+    else assert(awaitsJudge(s), key);
+  }
+});
+
+await test("DUAL BONUS の上乗せがパロディで隠れない", () => {
+  for (const id of ["pay", "pay-500"]) {
+    const { s, debug } = scenes.find((scene) => scene.id === id)!.seed();
+    const state = restoreGameState(s);
+    assert(startDebug(state, debug, () => 0.93));
+    assert.equal(state.parody, undefined);
+    assert.equal(state.spin?.value, debug.payNote);
   }
 });

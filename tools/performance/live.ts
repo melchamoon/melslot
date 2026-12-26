@@ -94,6 +94,7 @@ interface Outcome {
   finished: boolean;
   errors: string[];
   whole: Smoothness;
+  stretches: (Smoothness & { label: string })[];
   /** The press with the fewest pictures in a second. */
   worst: { label: string; fps: number };
   /** The press with the picture that stayed the longest. */
@@ -172,9 +173,13 @@ async function playSlowly(
     load: spells,
     timer: machine.refresh[0] > 20,
   });
-  await open();
-  await page.waitForTimeout(idle);
+  // Match recordTiming: slow the CPU before navigation on a cold start.
+  if (!scene.cold) {
+    await open();
+    await page.waitForTimeout(idle);
+  }
   await slowDown(page, machine.cpu.rate);
+  if (scene.cold) await open();
   const { finished } = await start();
   const [played, presses] = await page.evaluate(
     () =>
@@ -213,6 +218,7 @@ function judged(
   const [stuck] = stretches.toSorted((a, b) => b.longest - a.longest);
   return {
     whole: smoothness(played, ends, step),
+    stretches,
     worst: { label: worst.label, fps: worst.fps },
     stuck: stuck.label,
     looks: played.looks,
