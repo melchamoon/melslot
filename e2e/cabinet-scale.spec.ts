@@ -43,10 +43,24 @@ async function checkFit(
       .querySelector("#debugPanel")
       ?.getBoundingClientRect();
     const covered = [];
+    const toggle = document
+      .querySelector("#debugToggle")
+      ?.getBoundingClientRect();
     for (const node of document.querySelectorAll(
       "header button:not(#debugToggle, [hidden]),#lever,.stops button,#lowerPanel",
     )) {
       const rect = node.getBoundingClientRect();
+      // A tap near the corner must reach the same control as a tap in the center.
+      if (
+        toggle?.width &&
+        toggle.left < rect.right &&
+        toggle.right > rect.left &&
+        toggle.top < rect.bottom &&
+        toggle.bottom > rect.top
+      )
+        covered.push(
+          "debugToggle / " + (node.id || node.getAttribute("aria-label")),
+        );
       const front = document.elementFromPoint(
         rect.x + rect.width / 2,
         rect.y + rect.height / 2,

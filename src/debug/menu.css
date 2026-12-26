@@ -171,8 +171,9 @@ stroke-linecap='round' stroke-linejoin='round'%3E\
 }
 .compact-debug {
   #debugToggle {
-    --x: 88;
-    top: 155cqw;
+    /* Fit over the keyhole to the right of the stops, clear of the faceplate. */
+    --x: 92;
+    top: 117cqw;
     z-index: 4;
     display: grid;
     color: #95f0ff;
