@@ -42,6 +42,8 @@ export default function install(kit) {
     fly,
     tip,
   } = kit;
+  // 頭に当たる向きを保って一回転分を足し、巻き戻しでは同じ角度を逆にたどる。
+  const impactAngle = -2 * Math.PI - 0.6;
   S.broke = {
     tr: "cut",
     len: 950,
@@ -70,7 +72,7 @@ export default function install(kit) {
       });
       halo(t, sx, sy, 300, 170, "214,160,84");
       const u = seg(t, 30, TOK - 30);
-      if (t < TOK) tip(fly(u, s, d, -0.12), lerp(-0.12, -0.6, u));
+      if (t < TOK) tip(fly(u, s, d, -0.12), lerp(-0.12, impactAngle, u));
       else {
         const k = (t - TOK) / 1000,
           q = fly(1, s, d);
@@ -81,7 +83,7 @@ export default function install(kit) {
             x: q.x + k * 645,
             y: q.y + k * (k - 0.17) * 3370,
           },
-          -0.6 + k * 3.1,
+          impactAngle - k * 10,
         );
         halo(t - TOK, q.x, q.y + 15, 240, 110);
       }
@@ -349,7 +351,7 @@ export default function install(kit) {
         s = 1.08,
         ok = t >= 520,
         d = jolt(t - 520, 7, 200);
-      zoomed(lerp(1.0, 1.03, eo(seg(t, 110, 570))), () => {
+      const rewind = () => {
         past("broke", s, P.f, (t - 130) / 300, 1, d);
         const j = seg(t, 490, 60);
         if (j > 0) past("raise", s, P.f, 1, j, d);
@@ -357,7 +359,7 @@ export default function install(kit) {
         if (!ok)
           for (let i = 4; i >= 0; i--) {
             const u = 1 - eio(seg(t - i * 14, 165, 355));
-            tip(fly(u, s, d), -0.6 * u, i ? 0.13 : 1);
+            tip(fly(u, s, d), impactAngle * u, i ? 0.13 : 1);
           }
         lit(() =>
           glow(
@@ -369,7 +371,8 @@ export default function install(kit) {
           ),
         );
         halo(t - 520, sx, sy, 420, 190, "222,178,104");
-      });
+      };
+      zoomed(lerp(1.0, 1.03, eo(seg(t, 110, 570))), rewind, c, 0.5, 0);
       const q = 1 - seg(t, 130, 80);
       if (q > 0)
         zoomed(lerp(1.04, 1.09, eo(seg(t, 0, 210))), () =>

@@ -590,10 +590,10 @@ export default function install(kit) {
       uy = ay - sy,
       x = sx + ux * Math.cos(bendAngle) - uy * Math.sin(bendAngle),
       y = sy + ux * Math.sin(bendAngle) + uy * Math.cos(bendAngle);
-    // 折れ口から飛び出した先を、画面の中に収まる低い放物線で頭まで運ぶ。
+    // 折れ口から飛び出した先を、縦に回っても画面に収まる低い放物線で頭まで運ぶ。
     return {
       x: lerp(x, bx, p) + d[0],
-      y: lerp(y, by, p) - 4 * p * (1 - p) * 42 + d[1],
+      y: lerp(y, by, p) - 4 * p * (1 - p) * 18 + d[1],
       m,
     };
   };
