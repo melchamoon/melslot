@@ -44,6 +44,10 @@ const scenes = {
   ],
 } as const satisfies Record<string, readonly Exchange[]>;
 
+function cardDuelOpening(s: GameState) {
+  return s.parody?.id === "cardduel" && s.parody.turn === 1;
+}
+
 // The dialogue reserved for the current rare role can be displaced by
 // a running story or a result belonging to an earlier wager.
 export function rareNavigation(s: GameState): boolean {
@@ -55,8 +59,7 @@ export function rareNavigation(s: GameState): boolean {
     (!rareRole(spin.role) && spin.role !== "middleCherry")
   )
     return false;
-  // The parody's script never announces the role drawn on this lever.
-  if (s.parody) return true;
+  if (s.parody) return !cardDuelOpening(s);
   const park = parkDisplay(s);
   if (
     s.pledge ||
@@ -185,7 +188,7 @@ export function comingArt(s: GameState) {
 }
 
 export function playLine(s: SceneView): Line {
-  if (s.parody?.id === "cardduel" && s.parody.turn === 1)
+  if (cardDuelOpening(s))
     return s.spin && s.spin.stopped.length < 3
       ? line("この子、欲しい〜！", "M")
       : line("もう財布からっぽじゃない", "N");

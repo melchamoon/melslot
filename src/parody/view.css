@@ -52,5 +52,4 @@
 
 .lcd:has(> #parody[data-id="cardduel"][data-turn="1"]) > .lyric:not(:empty) {
   z-index: 21;
-  bottom: 4.4cqw;
 }

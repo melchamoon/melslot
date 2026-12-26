@@ -77,7 +77,7 @@ for (const key of Object.keys(choices))
       lever(s, turn === 1 ? "middleCherry" : "miss");
       assert.equal(s.parody?.id, id);
       assert.equal(s.parody?.turn, turn);
-      assert.equal(rareNavigation(s), turn === 1);
+      assert.equal(rareNavigation(s), turn === 1 && id !== "cardduel");
       if (id !== "shop") assert(!s.spin?.verdict?.won);
       else if (turn === 1)
         assert.equal(s.parody?.route, key === "mai" ? "mai" : "pt");
@@ -104,6 +104,8 @@ await test("狂戦士の決済は1G目の第3停止でめるからナギに交�
     const mel = ["M", "この子、欲しい〜！", undefined];
     const nagi = ["N", "もう財布からっぽじゃない", undefined];
     for (const reel of [2, 1, 0]) {
+      assert(!rareNavigation(s));
+      assert(!rareNavigation(reload(s)));
       assert.deepEqual(said(s), mel);
       assert.deepEqual(said(reload(s)), mel);
       press(s, reel);

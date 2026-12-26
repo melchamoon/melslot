@@ -558,16 +558,29 @@ test("狂戦士の決済の1G目は通常の会話枠で第3停止にナギが�
   await page.keyboard.press("Space");
   const line = page.locator(".lcd > .lyric");
   await expect(page.locator("#parody")).toHaveAttribute("data-id", "cardduel");
-  await expect(line).toHaveCSS("z-index", "21");
+  const checkDialogue = async () => {
+    await expect(page.locator("#bonusOrder")).toBeHidden();
+    await expect(line).toHaveCSS("z-index", "21");
+    const bottom = await line.evaluate(
+      (el) =>
+        (parseFloat(getComputedStyle(el).bottom) * 100) /
+        el.parentElement!.clientWidth,
+    );
+    expect(bottom).toBeCloseTo(4.4, 1);
+  };
+  await checkDialogue();
   await expect(line.locator('[data-speaker="M"]')).toBeVisible();
   await press(page, "12");
   await page.reload();
   await expect(line).toHaveText("この子、欲しい〜！");
+  await checkDialogue();
   await press(page, "3");
   await expect(line.locator('[data-speaker="N"]')).toBeVisible();
   await expect(line).toHaveText("もう財布からっぽじゃない");
+  await checkDialogue();
   await page.reload();
   await expect(line).toHaveText("もう財布からっぽじゃない");
+  await checkDialogue();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     /^(start|replay)$/,

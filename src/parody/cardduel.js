@@ -142,7 +142,6 @@ export default function install(kit) {
           0.15,
         );
       }
-      advance(t);
     },
   };
 
