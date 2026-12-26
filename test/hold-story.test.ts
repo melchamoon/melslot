@@ -171,6 +171,14 @@ await test("物語途中の中段チェリーはW以上の権利と上位権利�
   assert.equal(s.judge?.kind, undefined);
   assert(s.upperTicket);
   assert.equal(s.points, 1000);
+  assert.equal(s.verdict?.story, undefined);
+  // A previous save could still name the hidden ST challenge at the last stop.
+  Object.assign(s.verdict!, { story: "count", move: 1, rim: 1 });
+  s = reload(s);
+  assert.equal(s.verdict?.story, undefined);
+  play(s, "miss");
+  assert.equal(s.bonusNotice?.kind, "judge");
+  assert.equal(s.bonusNotice?.story, undefined);
 });
 
 await test("STの2Gと途中抽選を復元。矛盾する長さや物語の差替えを拒否", () => {

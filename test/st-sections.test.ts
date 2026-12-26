@@ -188,7 +188,8 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
       assert.equal(s.hits, 1);
       assert.equal(s.resume, resume);
       assert.equal(s.upperTicket, !upper);
-      assert.equal(s.verdict?.guaranteed, true);
+      assert.equal(s.judge?.middle, true);
+      assert.deepEqual(s.verdict, { won: true, kind: "judge", clip: "bonus" });
       play(s, "miss");
       assert(openJudge(s));
       const blue = reload(s);

@@ -221,7 +221,9 @@ function finishSpin(
   countPreset(s, spin);
   const contest = finalContest(s, spin);
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
-  const challenge = spin.rush?.final ? s.hold : null;
+  // 甘党神拳 uses HOLD for the award draw only. Its confirmation has no ST move.
+  const challenge =
+    spin.rush?.final && s.parody?.route !== "st" ? s.hold : null;
   const bonus = activeBonus(s);
   paySpin(s, spin);
   advanceGame(s, spin);
