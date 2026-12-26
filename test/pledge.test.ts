@@ -74,13 +74,16 @@ for (const key of Object.keys(choices))
     const preview = prepareParody(initial(), key)!;
     let s = preview.state;
     const id = key === "mai" ? "shop" : key;
-    const { games } = library[id as keyof typeof library];
-    assert.equal(games[0].length, 1);
-    assert.equal(preview.games, games.length);
     for (let turn = 1; turn <= preview.games; turn++) {
       lever(s, turn === 1 ? "middleCherry" : "miss");
-      assert.equal(s.parody?.id, id);
-      assert.equal(s.parody?.turn, turn);
+      assert(s.parody);
+      assert.equal(s.parody.id, id);
+      if (turn === 1) {
+        const { games } = library[s.parody.id];
+        assert.equal(games[0].length, 1);
+        assert.equal(preview.games, games.length);
+      }
+      assert.equal(s.parody.turn, turn);
       assert(!rareNavigation(s));
       if (id !== "shop") assert(!s.spin?.verdict?.won);
       else if (turn === 1)
