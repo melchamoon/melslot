@@ -28,7 +28,6 @@ export default function install(kit) {
     crop,
     bake,
     put,
-    balloon,
     title,
     box,
     poly,
@@ -126,7 +125,6 @@ export default function install(kit) {
     done: 2000,
     enter(a) {
       a(100, "rare", 0.78);
-      a(1070, "peek", 0.74);
     },
     draw(t) {
       const z = push(t, 1.045, 1.128, 5400);
@@ -144,26 +142,6 @@ export default function install(kit) {
           0.15,
         );
       }
-      balloon("この子、欲しい〜！", t, {
-        x: 380,
-        y: 713,
-        size: 64,
-        at: 140,
-        tail: [466, 524],
-        edge: "#b73247",
-        col: "#82192e",
-        fill: "#fff9f3",
-      });
-      balloon("もう財布\nからっぽじゃない", t, {
-        x: 1325,
-        y: 548,
-        size: 53,
-        at: 1080,
-        tail: [1190, 431],
-        edge: "#1e5495",
-        col: "#162f5d",
-        fill: "#f6fcff",
-      });
       advance(t);
     },
   };

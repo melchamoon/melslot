@@ -74,8 +74,26 @@ for (const key of Object.keys(choices))
     } else if (key === "mai") assert(s.legend!.total >= 500);
     else assert.equal(s.points, 1000);
   });
+await test("狂戦士の決済は1G目の第3停止でめるからナギに交代する", () => {
+  const normal = initial(enterDaily("records"));
+  for (const s of [normal, prepareParody(initial(), "cardduel")!.state]) {
+    lever(s, "middleCherry");
+    const mel = ["M", "この子、欲しい〜！", undefined];
+    const nagi = ["N", "もう財布からっぽじゃない", undefined];
+    for (const reel of [2, 1, 0]) {
+      assert.deepEqual(said(s), mel);
+      assert.deepEqual(said(reload(s)), mel);
+      press(s, reel);
+    }
+    assert.deepEqual(said(s), nagi);
+    assert.deepEqual(said(reload(s)), nagi);
+    lever(s);
+    assert.deepEqual(said(s), ["", "", undefined]);
+  }
+});
+
 await test("取りこぼしと逆押しでも当選レバーからパロディを表示する", () => {
-  const missed = initial();
+  const missed = initial(enterDaily("night"));
   lever(missed, "middleCherry");
   const quiet = said(missed);
   const from = wrap(17 + 5);
@@ -90,7 +108,7 @@ await test("取りこぼしと逆押しでも当選レバーからパロディ�
   assert.deepEqual(said(missed), quiet);
   assert.equal(missed.parody?.turn, 1);
 
-  const reversed = initial();
+  const reversed = initial(enterDaily("night"));
   lever(reversed, "middleCherry");
   press(reversed, 2);
   press(reversed, 1);

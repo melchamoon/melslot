@@ -196,3 +196,26 @@ test("パロディ選択後はレバーを待ち、回転後も停止操作を�
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
+
+test("狂戦士の決済の1G目は通常の会話枠で第3停止にナギが答える", async ({
+  page,
+}) => {
+  await open(page, { daily: enterDaily("records") });
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  const line = page.locator(".lcd > .lyric");
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "cardduel");
+  await expect(line).toHaveCSS("z-index", "21");
+  await expect(line.locator('[data-speaker="M"]')).toBeVisible();
+  await press(page, "12");
+  await page.reload();
+  await expect(line).toHaveText("この子、欲しい〜！");
+  await press(page, "3");
+  await expect(line.locator('[data-speaker="N"]')).toBeVisible();
+  await expect(line).toHaveText("もう財布からっぽじゃない");
+  await page.reload();
+  await expect(line).toHaveText("もう財布からっぽじゃない");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#parody")).toHaveAttribute("data-turn", "2");
+  await expect(line).toBeEmpty();
+});

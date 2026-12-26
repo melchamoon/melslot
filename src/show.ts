@@ -110,7 +110,13 @@ function showExchange(
   );
   // Film dialogue has its own clock.
   if (showing()) return;
-  if (!speaker || !visible || recapVisible || (changed && !advanced)) {
+  if (
+    s.parody ||
+    !speaker ||
+    !visible ||
+    recapVisible ||
+    (changed && !advanced)
+  ) {
     stopSample("dialogue");
     stopSample("hotDialogue");
     // The invitation has a sound of its own on the same third stop.

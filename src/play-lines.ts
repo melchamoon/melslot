@@ -183,6 +183,10 @@ export function comingArt(s: GameState) {
 }
 
 export function playLine(s: SceneView): Line {
+  if (s.parody?.id === "cardduel" && s.parody.turn === 1)
+    return s.spin && s.spin.stopped.length < 3
+      ? line("この子、欲しい〜！", "M")
+      : line("もう財布からっぽじゃない", "N");
   if (s.parody) return line();
   const promise = omenLine(s);
   if (promise) return { ...line(), ...promise };
