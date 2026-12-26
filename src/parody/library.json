@@ -600,7 +600,8 @@
   "stairs": {
     "id": "stairs",
     "games": [
-      ["hall", "foot"],
+      ["hall"],
+      ["order", "foot"],
       ["down", "close"],
       ["climb", "floor"],
       ["shift", "puzzled"],

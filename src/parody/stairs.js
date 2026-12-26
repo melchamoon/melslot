@@ -435,55 +435,63 @@ export default function install(kit) {
       ...o,
     });
 
-  /* ---------- 1G目：館の主 ---------- */
+  function drawHall(t, s) {
+    const [x, y] = jolt(t, 12, 700);
+    cam(s, 0.5, 0.3, x, y, () => {
+      put(bake("flat hall", W, H, () => pic("hall", 1)));
+      flow("hall", PT.hall, t * 0.00016);
+      pins(PT.hall.pin);
+    });
+    lit(() =>
+      glow(
+        W / 2,
+        H * 0.27,
+        560,
+        "255,214,130",
+        0.2 + 0.05 * Math.sin(t * 0.0021),
+      ),
+    );
+    dust(t);
+    lines(t, 0.5 * (1 - seg(t, 300, 500)));
+    rumbleWord(
+      t,
+      [
+        [122, 134, 106, -0.12],
+        [279, 266, 115, -0.05],
+        [118, 414, 122, 0.05],
+        [288, 565, 132, -0.05],
+        [143, 731, 144, 0.04],
+      ],
+      {
+        at: 60,
+        step: 80,
+      },
+    );
+  }
+
+  /* ---------- 1G目：ナギの登場 ---------- */
   S.hall = {
     tr: "flash",
-    bgm: [
-      "theme",
-      {
-        at: 0,
-        fade: 0.05,
-      },
-    ],
-    len: 2450,
+    bgm: ["theme", { at: 0, fade: 0.05 }],
     enter(a) {
       a(0, "rumble");
+    },
+    draw(t) {
+      drawHall(t, push(t, 1.02, 1.1, 4200));
+      nextTag(t);
+    },
+  };
+
+  /* ---------- 2G目：ナギの命令 ---------- */
+  S.order = {
+    tr: "soft",
+    len: 2450,
+    enter(a) {
       a(400, "word");
       a(1330, "word");
     },
     draw(t) {
-      const s = push(t, 1.02, 1.1, 4200),
-        [x, y] = jolt(t, 12, 700);
-      cam(s, 0.5, 0.3, x, y, () => {
-        put(bake("flat hall", W, H, () => pic("hall", 1)));
-        flow("hall", PT.hall, t * 0.00016);
-        pins(PT.hall.pin);
-      });
-      lit(() =>
-        glow(
-          W / 2,
-          H * 0.27,
-          560,
-          "255,214,130",
-          0.2 + 0.05 * Math.sin(t * 0.0021),
-        ),
-      );
-      dust(t);
-      lines(t, 0.5 * (1 - seg(t, 300, 500)));
-      rumbleWord(
-        t,
-        [
-          [122, 134, 106, -0.12],
-          [279, 266, 115, -0.05],
-          [118, 414, 122, 0.05],
-          [288, 565, 132, -0.05],
-          [143, 731, 144, 0.04],
-        ],
-        {
-          at: 60,
-          step: 80,
-        },
-      );
+      drawHall(t + 4200, push(t, 1.12, 1.2, 2450));
       bub("仲間に\n入りたければ", t, {
         x: 1290,
         y: 345,
@@ -537,7 +545,7 @@ export default function install(kit) {
     },
   };
 
-  /* ---------- 2G目：いつのまにか下の段 ---------- */
+  /* ---------- 3G目：いつのまにか下の段 ---------- */
   S.down = {
     tr: "slice",
     len: 1500,

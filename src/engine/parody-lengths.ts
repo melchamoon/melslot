@@ -7,7 +7,7 @@ export const lengths = {
   versus: 5,
   downhill: 6,
   golden: 6,
-  stairs: 6,
+  stairs: 7,
   notebook: 5,
   stick: 8,
   sniper: 4,
