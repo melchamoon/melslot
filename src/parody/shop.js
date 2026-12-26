@@ -584,4 +584,5 @@ export default function install(kit) {
     price,
     NAGI,
   });
+  return () => tag(500);
 }

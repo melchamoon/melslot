@@ -409,7 +409,7 @@ export function setupDebug(host: Cabinet) {
       prefs.force = "middleCherry";
       perform(item.state, prefs, {
         title: item.title,
-        games: item.games + Number(item.state.mode !== "bonus"),
+        games: item.games + 1,
         playback: "manual",
       });
     };

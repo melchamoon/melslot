@@ -6,6 +6,7 @@ import type { GameState } from "../engine/types.ts";
 import library from "./library.json";
 import { player } from "./player.js";
 import { titles } from "./titles.ts";
+import { returnToBonus } from "./shop-return.ts";
 import "./view.css";
 
 let fonts: Promise<unknown> | undefined;
@@ -74,6 +75,7 @@ async function prepare(canvas: HTMLCanvasElement, p: Parody) {
   return { ...film, listen };
 }
 const screen = element(".lcd");
+let endReturn: (() => void) | undefined;
 let previous: GameState | undefined;
 let current:
   | {
@@ -94,6 +96,10 @@ export function parodyPlaying() {
 }
 export function showParody(s: GameState, aligning: boolean, done: () => void) {
   const restore = previous !== s;
+  if (restore || s.parody || !s.spin || s.mode !== "bonus") {
+    endReturn?.();
+    endReturn = undefined;
+  }
   previous = s;
   const p = s.parody;
   let finalCut: HTMLCanvasElement | undefined;
@@ -125,6 +131,21 @@ export function showParody(s: GameState, aligning: boolean, done: () => void) {
   ) {
     current.film?.stop();
     current.canvas.remove();
+    if (
+      !restore &&
+      !p &&
+      s.spin &&
+      s.mode === "bonus" &&
+      current.p.id === "shop" &&
+      lastTurn(current.p) &&
+      current.film?.rewardTag
+    )
+      endReturn = returnToBonus(
+        screen,
+        current.canvas,
+        current.film.rewardTag(),
+        current.p.route === "mai",
+      );
     current = undefined;
   }
   if (!visible) return finalCut;

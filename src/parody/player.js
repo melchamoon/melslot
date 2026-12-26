@@ -147,7 +147,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
   Object.assign(kit, lettering(kit));
   Object.assign(kit, transition(kit));
   kit.mode = () => mode;
-  scenes[D.id](kit);
+  const rewardTag = scenes[D.id](kit);
   const whites = (s) =>
     [
       ...((s.tr || "fade") === "flash" ? [[0, 0.96]] : []),
@@ -295,6 +295,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
   }
   return {
     mute,
+    rewardTag,
     resumeMusic() {
       if (!muted && want && !cur) music(want);
     },

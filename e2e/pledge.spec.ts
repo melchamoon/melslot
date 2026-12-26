@@ -8,7 +8,6 @@ import { loadedTubes, stageReady } from "./sky-stage.ts";
 import { readLamps } from "./lamps.ts";
 import { enterDaily } from "../src/daily-stage.ts";
 import type { GameState } from "../src/engine/types.ts";
-
 import { finishReveal, pauseAwardClock } from "./award-controls.ts";
 import { openDebug, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -85,7 +84,7 @@ test("パロディの画像待ち・停止・再読み込み・次のレア小�
   await expect(order).toBeHidden();
 });
 
-test("上乗せパロディ中は押し順ベルだけ3本のナビを出す", async ({ page }) => {
+test("上乗せパロディの押し順ナビと復帰時のMAX", async ({ page }) => {
   const s = loadedTubes();
   playGame(s, "miss", 0.98);
   await pauseAwardClock(page);
@@ -111,6 +110,14 @@ test("上乗せパロディ中は押し順ベルだけ3本のナビを出す", a
     await press(page);
     await finishTurn(page, library.shop.games[turn]);
   }
+  await page.reload();
+  await expect(page.locator("#parody")).toHaveAttribute("data-turn", "5");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#shopReturn canvas")).toHaveCount(2);
+  await expect(page.locator("#points.full b")).toHaveText("MAX");
+  await page.reload();
+  await expect(page.locator("#points.full b")).toHaveText("MAX");
+  await expect(page.locator("#shopReturn")).toHaveCount(0);
 });
 
 test("当選レバーから開始し、停止・再読込では進まず最終Gの次のレバーで逆回転と導光板", async ({
@@ -571,4 +578,23 @@ test("狂戦士の決済の1G目は通常の会話枠で第3停止にナギが�
   await page.keyboard.press("Space");
   await expect(page.locator("#parody")).toHaveAttribute("data-turn", "2");
   await expect(line).toBeEmpty();
+});
+
+test("もう一膳のプレビューで500枚加算", async ({ page }) => {
+  await pauseAwardClock(page);
+  await open(page);
+  await openDebug(page, "parody");
+  await page.click('[data-parody="mai"]');
+  for (const cuts of library.shop.games) {
+    await page.keyboard.press("Space");
+    await expect(page.locator("#parody")).toBeVisible();
+    await press(page);
+    await finishTurn(page, cuts);
+  }
+  await page.keyboard.press("Space");
+  await expect(page.locator("#shopReturn canvas")).toHaveCount(2);
+  const left = page.locator("#count .medal-digits");
+  const before = Number(await left.textContent());
+  await expect(page.locator("#shopReturn")).toHaveCount(0);
+  await expect(left).toHaveText(String(before + 500));
 });
