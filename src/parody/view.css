@@ -47,10 +47,7 @@
 }
 
 .lcd:has(> #parody[data-id="shop"]) > #count {
-  z-index: 21;
-  /* Below Nagi's final speech bubble, clear of the reward at the bottom. */
-  top: 24cqw;
-  font-size: 2.6cqw;
+  display: none;
 }
 
 .lcd:has(> #parody[data-id="cardduel"][data-turn="1"]) > .lyric:not(:empty) {

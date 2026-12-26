@@ -112,6 +112,7 @@ test("上乗せパロディ中はレア小役だけ1つにし、押し順ベル�
     await forceNext(page, role);
     await page.keyboard.press("Space");
     await expect(page.locator("#parody")).toHaveAttribute("data-id", "shop");
+    await expect(page.locator("#count")).toBeHidden();
     if (role === "miss") {
       await expect(order).toBeHidden();
     } else if (role === "redBell") {
@@ -125,12 +126,6 @@ test("上乗せパロディ中はレア小役だけ1つにし、押し順ベル�
       const box = (await order.boundingBox())!;
       expect(box.width).toBeLessThan(lcd.width * 0.13);
       expect(box.x - lcd.x).toBeLessThan(lcd.width * 0.05);
-      if (turn === roles.length - 1) {
-        // LAST sits between the speech bubble and the reward on the right.
-        const last = (await page.locator("#count").boundingBox())!;
-        expect(last.y - lcd.y).toBeGreaterThan(lcd.height * 0.4);
-        expect(last.y + last.height - lcd.y).toBeLessThan(lcd.height * 0.7);
-      }
       await expect(order).toHaveAccessibleName("びっくりナビ、レア小役成立");
     }
     await press(page);
