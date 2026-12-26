@@ -42,8 +42,8 @@ export default function install(kit) {
     fly,
     tip,
   } = kit;
-  // 頭に当たる向きを保って一回転分を足し、巻き戻しでは同じ角度を逆にたどる。
-  const impactAngle = 2 * Math.PI - 0.6;
+  // 頭に当たるまでに時計回りに約2回転。巻き戻しでは逆にたどる。
+  const impactAngle = 13;
   S.broke = {
     tr: "cut",
     len: 950,
@@ -76,16 +76,15 @@ export default function install(kit) {
       else {
         const k = (t - TOK) / 1000,
           q = fly(1, s, d);
-        // 「コツン」の次の小さな打音まで170ms。頭をかすめて右へ跳ねる。
         tip(
           {
             ...q,
-            x: q.x + k * 645,
-            y: q.y + k * (k - 0.17) * 3370,
+            x: q.x + k * 300,
+            y: q.y + k * (k * 1900 - 560),
           },
-          impactAngle + k * 10,
+          impactAngle + k * 9,
         );
-        halo(t - TOK, q.x, q.y + 15, 240, 110);
+        halo(t - TOK, q.x, q.y + 46, 240, 110);
       }
       word("ポキッ", PT.raise.word[0], PT.raise.word[1], 145, t, {
         step: 24,

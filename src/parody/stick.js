@@ -591,10 +591,10 @@ export default function install(kit) {
       uy = ay - sy,
       x = sx + ux * Math.cos(bendAngle) - uy * Math.sin(bendAngle),
       y = sy + ux * Math.sin(bendAngle) + uy * Math.cos(bendAngle);
-    // 折れ口から飛び出した先を、縦に回っても画面に収まる低い放物線で頭まで運ぶ。
+    // 折れた先は画面の上に飛び出し、敵の頭へ落ちてくる。
     return {
       x: lerp(x, bx, p) + d[0],
-      y: lerp(y, by, p) - 4 * p * (1 - p) * 12 + d[1],
+      y: lerp(y, by, p) - Math.sin(p * Math.PI) * 210 + d[1],
       m,
     };
   };

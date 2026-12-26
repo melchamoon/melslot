@@ -41,8 +41,6 @@ test("パロディの画像待ち・停止・再読み込み・次のレア小�
   page,
 }) => {
   await pauseAwardClock(page);
-  await open(page, { daily: enterDaily("night") });
-  await forceNext(page, "middleCherry");
   const order = page.locator("#bonusOrder");
   const canvas = page.locator("#parody");
   let release!: () => void;
@@ -55,10 +53,13 @@ test("パロディの画像待ち・停止・再読み込み・次のレア小�
     await route.continue();
   });
   try {
-    await Promise.all([
-      page.waitForRequest(artwork),
-      page.keyboard.press("Space"),
-    ]);
+    // 起動直後の先読みから画像を保留する。
+    const requested = page.waitForRequest(artwork);
+    await open(page, { daily: enterDaily("night") });
+    await forceNext(page, "middleCherry");
+    await page.keyboard.press("Space");
+    await requested;
+    await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(order).toBeHidden();
     await expect(canvas).toHaveCount(0);
   } finally {
