@@ -149,7 +149,7 @@ export function validJudge(s: GameState) {
       s.mode === "cz" &&
       !s.left &&
       spin.signal &&
-      lotteryRole(spin) === "miss" &&
+      (s.shrine.rescuing || lotteryRole(spin) === "miss") &&
       s.run?.part === sections.length - 1 &&
       s.run.clear &&
       !s.run.locked

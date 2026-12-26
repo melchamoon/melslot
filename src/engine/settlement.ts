@@ -469,7 +469,7 @@ export function advanceGame(s: GameState, spin: Spin) {
           s.left--;
           return;
         }
-        if (s.run.locked || lotteryRole(spin) !== "miss") return;
+        if (s.run.clear || s.run.locked || lotteryRole(spin) !== "miss") return;
       } else if (--s.left > 0) return;
       if (s.mode === "extra") return finishAT(s);
       if (s.since >= 101) s.returning = false;

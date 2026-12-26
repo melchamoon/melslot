@@ -4,6 +4,8 @@ export interface Shrine {
   step: "prayer" | "gift" | "blessed";
   // The first ordinary stop may be later than 100G. Keep the real counter.
   since: number;
+  // Set only once an overtime miss would have ended the session.
+  rescuing?: true;
 }
 
 // The prologue counts as an AT entry even though it does not add to hits.
@@ -61,4 +63,14 @@ export function restoreShrine(s: GameState, shrine?: Shrine) {
   )
     throw Error("invalid shrine");
   s.shrine = { step, since };
+  if (shrine.rescuing !== undefined) {
+    if (
+      !Object.is(shrine.rescuing, true) ||
+      step !== "blessed" ||
+      s.mode !== "cz" ||
+      s.left !== 0
+    )
+      throw Error("invalid shrine rescue");
+    s.shrine.rescuing = true;
+  }
 }

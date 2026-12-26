@@ -1,6 +1,7 @@
 import { pauseAwardClock, finishReveal } from "./award-controls.ts";
 import { productionURL } from "./ports.ts";
 import { productionSetting } from "../src/engine/rules.ts";
+import { reelWait } from "../src/reel-wait.ts";
 import { sevenLanding, sevenHold } from "../src/reveal-timing.ts";
 import { initial } from "../src/engine/game.ts";
 import { expect, test } from "./fixtures.ts";
@@ -96,7 +97,7 @@ test("台の試写は回転途中でも繰り返せ、保存中の遊技は変�
   expect((await savedGame(page)).games).toBe(1);
 });
 
-test("本番でもセッション最後の救済当選を復元し、成功告知から赤7シングルが揃う", async ({
+test("本番の残り0Gでドラムから1パートずつ突破し、復元後もユニゾンで成功して赤7シングルが揃う", async ({
   page,
 }) => {
   await pauseAwardClock(page);
@@ -111,7 +112,7 @@ test("本番でもセッション最後の救済当選を復元し、成功告�
         since: 148,
         cz: 1,
         left: 0,
-        run: { part: 1, clear: false, locked: false, drive: false },
+        run: { part: 0, clear: false, locked: false, drive: false },
         shrine: { step: "blessed", since: 100 },
       },
       sound: false,
@@ -120,10 +121,31 @@ test("本番でもセッション最後の救済当選を復元し、成功告�
   );
   await page.goto(productionURL);
   const pull = () => page.keyboard.press("Space");
-  await pull();
-  await page.keyboard.press("1");
-  await page.reload();
-  for (const key of "23") await page.keyboard.press(key);
+  const current = page.locator(".performance [data-current]");
+  const parts = ["ドラム", "ギター", "掛け合い", "ユニゾン"];
+  for (const [i, name] of parts.entries()) {
+    await pull();
+    await expect(current).toHaveText(name);
+    if (i) await expect(page.locator(".session-answer")).toHaveText("突破！");
+    await expect(page.locator("#count")).toHaveText("残り 0 G");
+    await page.keyboard.press("1");
+    if (i === 1 || i === 3) {
+      await page.reload();
+      await expect(current).toHaveText(name);
+    }
+    for (const key of "23") await page.keyboard.press(key);
+    if (i < 3) {
+      expect(await savedGame(page)).toMatchObject({
+        mode: "cz",
+        left: 0,
+        run: { part: i, clear: true },
+        verdict: null,
+        at: 0,
+        hits: 0,
+      });
+      await page.clock.fastForward(reelWait);
+    }
+  }
   const win = await savedGame(page);
   expect(win.shrine).toBeUndefined();
   expect(win.verdict).toMatchObject({ kind: "judge", session: { kind: "cz" } });
