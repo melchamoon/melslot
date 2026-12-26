@@ -29,8 +29,8 @@ export interface SessionRun {
 const rates = {
   // Match the old 10-game festival including its last-game revival.
   extra: [0.48348, 0.488892, 0.493461, 0.501547, 0.506592, 0.462257, 0.443525],
-  // Settings 1 to 6 are tuned to meet the payout targets in docs/balance.md.
-  cz: [0, 0.366, 0.369, 0.369, 0.372, 0.366, 0.322, 0.35712],
+  // Settings 1 to 7 are tuned to meet the payout targets in docs/balance.md.
+  cz: [0, 0.366, 0.369, 0.369, 0.372, 0.366, 0.322, 0.39],
   high: [0, 0.56433, 0.5704, 0.57554, 0.58464, 0.59033, 0.54063, 0.51546],
 };
 

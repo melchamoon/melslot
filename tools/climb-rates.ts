@@ -50,7 +50,7 @@ for (let i = 0; i < flights; i++) {
     back = false;
   for (let over = false; !over;) {
     const role = lotteryRole({
-      role: drawRole(random(), setting),
+      role: drawRole(random()),
       common: random() < commonBellShare(setting),
     });
     const { stage } = climb;

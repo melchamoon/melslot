@@ -2,12 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { borrow, initial, start, stop } from "../src/engine/game.ts";
 import { activeCeiling } from "../src/engine/ceiling.ts";
-import {
-  commonBellShare,
-  drawRole,
-  roleRates,
-  triggerRates,
-} from "../src/engine/draw-role.ts";
+import { commonBellShare, triggerRates } from "../src/engine/draw-role.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import { pointDraw } from "../src/engine/gifts.ts";
 import { blueRate, doubleRate } from "../src/engine/judge-right.ts";
@@ -77,10 +72,25 @@ await test("設定0は天井前の直撃・練習・スタンプ・通常CZで�
   }
 });
 
-await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天井でDUAL DRIVEを確定する", () => {
-  for (let i = 0; i < 1000; i++)
-    assert.equal(drawRole(i / 1000, 0), drawRole(i / 1000, 1));
-  assert.equal(commonBellShare(0), commonBellShare(1));
+await test("設定0は設定1、設定7は設定6と同じ小役と共通ベルを抽選する", () => {
+  function spin(setting: 0 | 1 | 6 | 7, roll: number) {
+    const s = initial();
+    s.setting = setting;
+    s.ceiling = 850;
+    assert(start(s, "", () => roll));
+    return s.spin?.role;
+  }
+  for (const [debug, base] of [
+    [0, 1],
+    [7, 6],
+  ] as const) {
+    assert.equal(commonBellShare(debug), commonBellShare(base));
+    for (let i = 0; i < 1000; i++)
+      assert.equal(spin(debug, i / 1000), spin(base, i / 1000));
+  }
+});
+
+await test("設定0は通常時とCZの天井でDUAL DRIVEを確定する", () => {
   for (const mode of ["normal", "cz"] as const) {
     let s = initial();
     s.setting = 0;
@@ -119,24 +129,46 @@ await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天�
   }
 });
 
-await test("設定7は通常時・CZで100G天井になり、小役確率が増える", () => {
-  assert.equal(roleRates(7).cherry, triggerRates.cherry * 2);
-  assert.equal(roleRates(7).replay, triggerRates.replay * 1.25);
+await test("設定7は通常時・CZで100Gを通過し、復元後も通常の天井を使う", () => {
   for (const mode of ["normal", "cz"] as const) {
-    let s = initial();
-    s.setting = 7;
-    s.mode = mode;
-    s.left = mode === "cz" ? 3 : 0;
-    s.since = mode === "cz" ? 98 : 96;
-    assert.equal(activeCeiling(s), 100);
-    while (s.since < 99) playGame(s, "", 0.99);
-    s = reload(s);
-    playGame(s, "", 0.99);
-    assert.equal(s.at, 1);
-    assert.equal(s.meters[7].at, 1);
-    assert.equal(s.mode, "bonus");
-    s.setting = 1;
-    assert.equal(activeCeiling(s), 850);
+    for (const ceiling of [250, 850] as const) {
+      let s = initial();
+      s.setting = 7;
+      s.mode = mode;
+      s.ceiling = ceiling;
+      s.left = mode === "cz" ? 8 : 0;
+      s.since = 96;
+      for (let i = 0; i < 4; i++) playGame(s, "miss", 0.99);
+      assert.equal(s.at, 0);
+      assert.equal(s.since, 100);
+      s = reload(s);
+      assert.equal(activeCeiling(s), ceiling);
+      s.since = ceiling - (mode === "cz" ? 1 : 4);
+      for (let i = s.since; i < ceiling; i++) playGame(s, "miss", 0.99);
+      assert.equal(s.at, 1);
+      assert.equal(s.meters[7].at, 1);
+      assert.equal(s.mode, "bonus");
+    }
+  }
+});
+
+await test("設定7の通常・上位STの当選率は設定6と同じ", () => {
+  for (const upper of [false, true]) {
+    for (const phase of ["intro", "main", "st"] as const) {
+      const s = { ...initial(), phase, upper };
+      for (const role of [
+        "replay",
+        "cherry",
+        "melon",
+        "chance",
+        "strong",
+      ] as const) {
+        assert.deepEqual(
+          chances({ ...s, setting: 7 }, role),
+          chances({ ...s, setting: 6 }, role),
+        );
+      }
+    }
   }
 });
 

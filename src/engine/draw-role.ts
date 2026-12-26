@@ -26,27 +26,15 @@ const commonBellGames = {
 } as const;
 export function commonBellShare(setting: Setting) {
   const games = commonBellGames[standardSetting(setting)];
-  return (setting === 7 ? 2 : 1) / (games * bellRate);
+  return 1 / (games * bellRate);
 }
 
-const settingSevenRates = {
-  middleCherry: triggerRates.middleCherry * 2,
-  strong: triggerRates.strong * 2,
-  cherry: triggerRates.cherry * 2,
-  melon: triggerRates.melon * 2,
-  chance: triggerRates.chance * 2,
-  replay: triggerRates.replay * 1.25,
-};
-export function roleRates(setting: Setting) {
-  return setting === 7 ? settingSevenRates : triggerRates;
-}
-export function drawRole(r: number, setting: Setting = 1): Role {
-  const rates = roleRates(setting);
-  if ((r -= rates.middleCherry) < 0) return "middleCherry";
-  if ((r -= rates.strong) < 0) return "strong";
-  if ((r -= rates.cherry) < 0) return "cherry";
-  if ((r -= rates.melon) < 0) return "melon";
-  if ((r -= rates.chance) < 0) return "chance";
-  if ((r -= rates.replay) < 0) return "replay";
+export function drawRole(r: number): Role {
+  if ((r -= triggerRates.middleCherry) < 0) return "middleCherry";
+  if ((r -= triggerRates.strong) < 0) return "strong";
+  if ((r -= triggerRates.cherry) < 0) return "cherry";
+  if ((r -= triggerRates.melon) < 0) return "melon";
+  if ((r -= triggerRates.chance) < 0) return "chance";
+  if ((r -= triggerRates.replay) < 0) return "replay";
   return r < bellRate ? "bell" : "miss";
 }

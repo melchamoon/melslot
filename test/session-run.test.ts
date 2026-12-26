@@ -78,7 +78,8 @@ await test("天井直前でも予約した再挑戦・延長終了を優先す�
   for (const overtime of [true, false]) {
     const s = session();
     s.setting = 7;
-    s.since = 99;
+    s.ceiling = 250;
+    s.since = 249;
     prepareCZ(s, { kind: "cz", game: 8, result: "miss", overtime });
     turn(s, "miss");
     assert.equal(s.mode, overtime ? "normal" : "cz");

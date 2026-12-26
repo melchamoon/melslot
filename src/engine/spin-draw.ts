@@ -155,7 +155,7 @@ export function drawSpin(
       ? "bell"
       : force && isRole(force)
         ? force
-        : drawRole(rng(), s.setting);
+        : drawRole(rng());
   const common =
     role === "bell" &&
     (force === "common" || (!force && rng() < commonBellShare(s.setting)));

@@ -1,5 +1,5 @@
-import { bonusSetting } from "./settings.ts";
-import { roleRates } from "./draw-role.ts";
+import { bonusSetting, standardSetting } from "./settings.ts";
+import { triggerRates } from "./draw-role.ts";
 import type { GameState } from "./types.ts";
 
 // Temporary ST lamps survive a failed phrase. The instrument and the final
@@ -32,23 +32,16 @@ const sectionWeights = {
   4: { main: 1.35, st: 1 },
   5: { main: 1.4, st: 1 },
   6: { main: 1.413, st: 0.92 },
-  7: { main: 0.8733, st: 0.5658 },
 } as const;
-const upperWeights = {
-  6: { main: 1.493, st: 1.05 },
-  7: { main: 0.9225, st: 0.64575 },
-} as const;
+const upperWeights = { main: 1.493, st: 1.05 } as const;
 function sectionWeight({
   setting: actual,
   phase,
   upper,
 }: Pick<GameState, "setting" | "phase" | "upper">) {
-  const setting = bonusSetting(actual);
+  const setting = standardSetting(bonusSetting(actual));
   if (phase !== "main" && phase !== "st") return 1;
-  const row =
-    upper && (setting === 6 || setting === 7)
-      ? upperWeights[setting]
-      : sectionWeights[setting];
+  const row = upper && setting === 6 ? upperWeights : sectionWeights[setting];
   return row[phase];
 }
 export function isTrigger(role: string): role is Trigger {
@@ -70,7 +63,6 @@ const triggers = Object.keys(conversion).filter(isTrigger);
 // V entries never count as weak or intermediate colours. During a
 // pending story, however, these same roles can turn a miss into a win.
 export function storyRates(s: GameState) {
-  const triggerRates = roleRates(s.setting);
   let hit = 0;
   let miss = 0;
   let upgrade = triggerRates.middleCherry;
