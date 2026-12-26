@@ -6,6 +6,7 @@ export function clearZone(s: GameState) {
   s.phase = s.bonusType = s.boostView = "";
   delete s.run;
   delete s.pledge;
+  delete s.parody;
   delete s.boostTalk;
   delete s.boostRare;
   s.park = s.cue = s.stamps = s.legend = s.hold = s.rematch = null;

@@ -1,0 +1,19 @@
+#parody {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  pointer-events: none;
+}
+.lcd:has(> #parody) :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
+  z-index: 21;
+  bottom: auto;
+  top: 2cqw;
+}
+
+.lcd:has(> #parody[data-id="shop"]) > #count {
+  z-index: 21;
+  top: 13cqw;
+  font-size: 2.6cqw;
+}

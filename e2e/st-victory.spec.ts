@@ -82,7 +82,7 @@ async function held(page: Page) {
 for (const [phase, cause, roll, order, showOn] of [
   ["intro", "ドラムのチェリー", 0.00809, "123", 1],
   ["main", "ギターのスイカ", 0.01409, "213", 2],
-  ["st", "中段チェリー", 0.00001, "231", 3],
+  ["st", "ドラムのチェリー", 0.00809, "231", 3],
   ["main", "強セッション目", 0.001, "123", 3],
 ] as const) {
   test(
@@ -193,7 +193,7 @@ test("内部当選済みでもV対応でないリプレイは金Vを出さない
 test("金Vの画像を読めない場合も代替絵を表示する", async ({ page }) => {
   await page.route("**/st-victory.jpg", (route) => route.abort());
   await page.route("**/st-v-gold.webp", (route) => route.abort());
-  await arrive(page, "st", 0.00001);
+  await arrive(page, "st", 0.00809);
   await aimReel(page, 0);
   await held(page);
   const card = page.locator(badge);

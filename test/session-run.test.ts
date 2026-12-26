@@ -70,7 +70,7 @@ await test("中段チェリーのDUAL DRIVE抽選は完走まで保持し、途�
     turn(s, "middleCherry", roll);
     for (let i = 0; i < 3; i++) turn(s, "miss");
     assert.equal(s.lastRole, "miss");
-    assert.equal(s.verdict?.kind, roll < 0.125 ? "legend" : "opening");
+    assert.equal(s.verdict?.kind, roll < 0.125 ? "legend" : "judge");
   }
 });
 

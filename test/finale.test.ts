@@ -64,6 +64,8 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.left, 9);
   for (let i = 9; i > 0; i--) {
     run(s, "middleCherry");
+    assert.equal(s.cherryStock, 10 - i);
+    assert.equal(s.parody, undefined);
     assert.equal(s.left, i - 1);
     assert.equal(s.points, 0);
     assert.equal(s.hits, 1);
@@ -77,6 +79,8 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.top, 0);
   s = restore(s);
   assert(start(s, "miss"));
+  assert.equal(s.cherryStock, 8);
+  assert.equal(s.parody?.id, "shinken");
   assert.equal(s.mode, "rush");
   assert.equal(s.left, 50);
   assert(s.upper);

@@ -25,6 +25,7 @@ import type {
 import { restorePremiere } from "./premiere.ts";
 import { restoreScenery } from "./scenery.ts";
 import { validatePark } from "./engine/park.ts";
+import { restoreParody } from "./engine/parody.ts";
 import { restorePledge } from "./engine/pledge.ts";
 import {
   restoreBoost,
@@ -409,6 +410,7 @@ export function restoreGameState(saved: GameState | undefined) {
   s.daily = restoreDaily(s.daily);
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);
+  restoreParody(s, saved);
   restoreCabinet(s);
   restoreRun(s, saved);
   restoreSession(s, saved);

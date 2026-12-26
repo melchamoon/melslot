@@ -1,3 +1,4 @@
+import { lastTurn } from "./engine/parody.ts";
 import type { LeverAccent } from "./reveal-timing.ts";
 import type { Cue, GainSound } from "./sample-bank.ts";
 import {
@@ -172,6 +173,9 @@ export const songBreath = () =>
   ctx && ctx.state !== "closed"
     ? { context: ctx, gain: breath.gain }
     : undefined;
+export function parodyChannels() {
+  return { ac: ctx, fx, tune: music, musicOn: () => !!levels.music };
+}
 export const cabinetSample = sampleOf;
 export type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
 export function playSample(key: Effect | "seven", after?: number) {
@@ -321,7 +325,10 @@ function syncGameMusic(
   mode: Music,
   track: ReturnType<typeof sceneMusic>["track"],
 ) {
-  const action = gameMusicAction(s, waiting);
+  const action =
+    s.parody && (!lastTurn(s.parody) || s.parody.id === "shop")
+      ? "pause"
+      : gameMusicAction(s, waiting);
   if (action === "fanfare" || action === "drive") {
     if (levels.music && action === "drive")
       void bonusSong("driveBonus").catch(() => {});

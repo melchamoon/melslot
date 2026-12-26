@@ -1,3 +1,4 @@
+import { lengths } from "../src/engine/parody-lengths.ts";
 import { install } from "./worker.ts";
 import { trackNames } from "../src/tracks.ts";
 import { createHash } from "node:crypto";
@@ -31,6 +32,8 @@ if (shipped.length !== 1 || !readFileSync("dist/" + shipped[0]).equals(effects))
       (shipped.join(", ") || "なし"),
   );
 bonusFiles(files);
+for (const id of Object.keys(lengths))
+  publicTracks.add("audio/" + id + ".parody");
 for (const path of publicTracks) {
   if (!files.includes(path)) throw Error("楽曲が見つかりません " + path);
 }
@@ -46,7 +49,7 @@ for (const path of files.toSorted((a, b) => rank(a) - rank(b))) {
   const file = path.replaceAll("\\", "/");
   if (
     /\.(?:wav|ogg|opus)$/i.test(file) ||
-    (/\.mp3$/i.test(file) && !publicTracks.has(file))
+    (/\.(?:mp3|parody)$/i.test(file) && !publicTracks.has(file))
   )
     throw Error("配信対象に単体の音源が含まれています " + path);
   const content = readFileSync("dist/" + path);

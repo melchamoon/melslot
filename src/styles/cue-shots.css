@@ -92,23 +92,6 @@
   --push: 1.07;
 }
 
-/* The promised bonus. The faces stay clear of the words at the bottom, and
-   the vow pushes the last picture once more without ever letting go. */
-#cueShot[data-kind="vow-drum"] {
-  --focus: 50% 38%;
-}
-#cueShot[data-kind="vow-guitar"] {
-  --focus: 47% 18%;
-}
-#cueShot[data-kind="vow-duo"] {
-  --focus: 50% 40%;
-  > img {
-    transition: transform 260ms ease-out;
-  }
-}
-main[data-pledge="vow"] #cueShot[data-kind="vow-duo"] {
-  --push: 1.12;
-}
 #cueShot[data-kind="omen-phone"] {
   --focus: 48% 42%;
 }

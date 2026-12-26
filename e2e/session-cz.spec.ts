@@ -207,11 +207,16 @@ for (const result of ["now", "auto"]) {
     await pullLever(page);
     await press(page);
 
+    if (result === "auto")
+      for (let i = 0; i < 3; i++) {
+        await pullLever(page);
+        await press(page);
+      }
     await pullLever(page);
     await expect(page.locator("#sessionLamp")).toHaveCount(0);
     await finishReveal(page);
     await expect(page.locator("#awardArt")).toContainText(
-      result === "auto" ? "DUAL DRIVE" : "上位ライブRUSH",
+      result === "auto" ? "ボーナス確定" : "上位ライブRUSH",
     );
     await press(page);
     expect((await read(page)).left).toBe(result === "auto" ? 10 : 50);

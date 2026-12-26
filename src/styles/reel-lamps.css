@@ -151,9 +151,7 @@ main:is(
     }
 
     /* The rainbow is one light. All three change colour together. */
-    &:is([data-sky-heat="4"], [data-award="large"], [data-pledge])
-      .diamonds
-      .jewel::before {
+    &:is([data-sky-heat="4"], [data-award="large"]) .diamonds .jewel::before {
       background-color: currentcolor;
       filter: none;
       animation: jewel-spectrum 1.6s linear infinite var(--lamp-clock, running);

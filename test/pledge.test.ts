@@ -1,10 +1,11 @@
+import { enterDaily } from "../src/daily-stage.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { maxStageGames } from "../src/engine/boost.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { blueRate } from "../src/engine/judge-right.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
-import { pledgeTurn, pledgeWaiting } from "../src/engine/pledge.ts";
+import { choices, prepareParody } from "../src/debug/parody.ts";
 import {
   period,
   showsMiddleCherry,
@@ -13,7 +14,7 @@ import {
 } from "../src/engine/reels.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { playLine, rareNavigation } from "../src/play-lines.ts";
-import { questionCut } from "../src/question-cut.ts";
+
 import {
   beforeSettlement,
   displayedScene,
@@ -45,78 +46,31 @@ function game(s: GameState, flag: Flag | "" = "miss", roll = 0.98) {
   for (const reel of s.spin!.nav ?? [0, 1, 2]) press(s, reel);
 }
 
-await test("中段チェリーの次のレバーから3ゲーム続き、最後に当選を渡す。どこで復元しても同じ", () => {
-  for (const [roll, award, kind] of [
-    [0.98, "judge", "judge"],
-    [0.02, "legend", "legend"],
-  ] as const) {
-    let s = initial();
-    lever(s, "middleCherry", roll);
-    assert.equal(s.spin?.event, "");
-    assert.equal(s.spin?.pledge, award);
-    for (const reel of [0, 1, 2]) {
-      // The cherry's own game never shows the frame.
-      assert.equal(pledgeTurn(displayedScene(s)), 0);
-      press(s, reel);
+for (const key of Object.keys(choices))
+  await test("レバーごとに1G進み、各停止で復元できる " + key, () => {
+    const preview = prepareParody(initial(), key)!;
+    let s = preview.state;
+    const id = key === "mai" ? "shop" : key;
+    for (let turn = 1; turn <= preview.games; turn++) {
+      lever(s, turn === 1 ? "middleCherry" : "miss");
+      assert.equal(s.parody?.id, id);
+      assert.equal(s.parody?.turn, turn);
+      if (id !== "shop")
+        assert.equal(s.spin?.verdict?.won === true, turn === preview.games);
+      else if (turn === 1)
+        assert.equal(s.parody?.route, key === "mai" ? "mai" : "pt");
+      for (const reel of [0, 1, 2]) {
+        s = reload(s);
+        press(s, reel);
+        assert.equal(s.parody?.turn, turn);
+      }
       s = reload(s);
     }
-    assert(pledgeWaiting(s));
-    assert.equal(pledgeTurn(displayedScene(s)), 0);
-    assert.equal(s.at, 0);
-    for (const turn of [1, 2, 3]) {
-      lever(s);
-      for (const reel of [2, 0, 1]) {
-        assert.equal(pledgeTurn(s), turn);
-        assert.equal(s.verdict, null);
-        press(s, reel);
-        s = reload(s);
-      }
-      assert.equal(pledgeTurn(displayedScene(s)), turn);
-    }
-    assert.equal(s.pledge, undefined);
-    assert.equal(s.at, 1);
-    assert.equal(s.verdict?.kind, kind);
-    assert.deepEqual(questionCut(s.scene), {
-      motif: "vow",
-      line: "最高のライブ、見せてあげる！",
-    });
-  }
-});
-
-await test("セリフと絵はゲームごとに進む。最後の停止では絵だけを残す", () => {
-  const s = initial();
-  lever(s, "middleCherry");
-  assert(rareNavigation(s));
-  for (const line of [
-    ["M", "ナギ、最高の予感がする！", undefined],
-    ["N", "奇遇だね。私も。", undefined],
-    ["M", "よし、ライブしよう！", undefined],
-  ]) {
-    press(s, s.spin!.stopped.length);
-    assert.deepEqual(said(s), line);
-  }
-  for (const line of [
-    ["M", "ドラムは、まかせて！", "vow-drum"],
-    ["N", "ギターは、まかせて。", "vow-guitar"],
-  ]) {
-    lever(s);
-    assert.deepEqual(said(s), line);
-    for (const reel of [0, 1, 2]) {
-      press(s, reel);
-      assert.deepEqual(said(s), line);
-    }
-  }
-  lever(s);
-  assert.deepEqual(said(s), ["M", "二人そろえば？", "vow-duo"]);
-  press(s, 0);
-  assert.deepEqual(said(s), ["M", "二人そろえば？", "vow-duo"]);
-  press(s, 1);
-  assert.deepEqual(said(s), ["N", "負けなし。", "vow-duo"]);
-  press(s, 2);
-  assert.deepEqual(said(s), ["", "", "vow-duo"]);
-});
-
-await test("取りこぼしと逆押しでは、チェリーが見えるまで何も言わない。前兆は残る", () => {
+    if (id !== "shop") assert(openJudge(s));
+    else if (key === "mai") assert(s.legend!.total >= 500);
+    else assert.equal(s.points, 1000);
+  });
+await test("取りこぼしと逆押しでも当選レバーからパロディを表示する", () => {
   const missed = initial();
   lever(missed, "middleCherry");
   const quiet = said(missed);
@@ -129,8 +83,8 @@ await test("取りこぼしと逆押しでは、チェリーが見えるまで�
   assert.deepEqual(said(missed), quiet);
   press(missed, 2);
   assert(!showsMiddleCherry(missed));
-  assert.deepEqual(said(missed), ["M", "よし、ライブしよう！", undefined]);
-  assert.equal(missed.pledge?.left, 3);
+  assert.deepEqual(said(missed), quiet);
+  assert.equal(missed.parody?.turn, 1);
 
   const reversed = initial();
   lever(reversed, "middleCherry");
@@ -139,11 +93,12 @@ await test("取りこぼしと逆押しでは、チェリーが見えるまで�
   assert.deepEqual(said(reversed), quiet);
   press(reversed, 0);
   assert(showsMiddleCherry(reversed));
-  assert.deepEqual(said(reversed), ["M", "よし、ライブしよう！", undefined]);
+  assert.deepEqual(said(reversed), quiet);
 });
 
 await test("前兆中のレア役・天井・規定Gでは当選も会話も変わらない。設定0は前兆に入らない", () => {
   const s = initial();
+  s.daily = enterDaily("night");
   s.returning = true;
   game(s, "middleCherry");
   s.since = 249;
@@ -306,7 +261,7 @@ await test("デバッグで別の結果を指定したら前兆を終える。�
   assert.equal(other.pledge, undefined);
   assert.equal(other.mode, "cz");
   for (const patch of [
-    { pledge: { left: 4, award: "judge" } },
+    { pledge: { left: 10, award: "judge" } },
     { pledge: { left: 2, award: "opening" } },
     { pledge: { left: 2, award: "judge", omen: "phone" } },
     { mode: "rush" },
@@ -317,4 +272,100 @@ await test("デバッグで別の結果を指定したら前兆を終える。�
   assert.throws(() =>
     readTransfer(malformed({ s: { ...s, spin: { ...s.spin, event: "at" } } })),
   );
+});
+
+await test("セッション突入告知で保留して復元し、次のベルの出目を保って放出する", () => {
+  let s = initial();
+  game(s, "cz");
+  game(s, "middleCherry");
+  assert.equal(s.cherryStock, 1);
+  assert.equal(s.parody, undefined);
+  s = reload(s);
+  lever(s, "bell");
+  assert.equal(s.spin?.role, "bell");
+  assert.equal(s.cherryStock, undefined);
+  assert.deepEqual(s.parody, { id: "finale", route: "session", turn: 1 });
+  for (const i of [0, 1, 2]) press(s, i);
+  for (let i = 0; i < 3; i++) game(s);
+  game(s);
+  assert(openJudge(s));
+});
+await test("当選前兆中の再当選は確定画面を通り越して払い出し中に1個ずつ使う", () => {
+  let s = prepareParody(initial(), "notebook")!.state;
+  game(s, "middleCherry");
+  game(s, "middleCherry");
+  game(s, "middleCherry");
+  s = reload(s);
+  assert.equal(s.cherryStock, 2);
+  while (s.pledge) game(s);
+  game(s);
+  assert.equal(s.cherryStock, 2);
+  assert(openJudge(s));
+  assert(decideJudge(s, () => 0.98));
+  game(s);
+  assert.equal(s.parody?.route, "pt");
+  assert.equal(s.cherryStock, 1);
+  assert.equal(s.points, 1000);
+  for (let i = 0; i < 5; i++) game(s);
+  assert.equal(s.cherryStock, 1);
+});
+await test("払い出しは5Gを確保できる境界を判定し、MAXでも保留する", () => {
+  for (const [left, points, stock] of [
+    [45, 0, true],
+    [46, 0, false],
+    [100, 1000, true],
+  ] as const) {
+    const s = prepareParody(initial(), "shop")!.state;
+    s.left = left;
+    s.points = points;
+    game(s, "middleCherry");
+    assert.equal(!!s.cherryStock, stock);
+    assert.equal(s.points, stock ? points : 1000);
+    assert.equal(s.parody?.id, stock ? undefined : "shop");
+    if (left === 45) {
+      for (let i = 0; i < 3; i++) game(s, "bell");
+      game(s);
+      assert.equal(s.parody?.id, "shinken");
+      assert.equal(s.cherryStock, undefined);
+    }
+  }
+});
+await test("設定0の通常・超セッションではストックも放出もしない", () => {
+  for (const high of [true, false]) {
+    const s: GameState = {
+      ...initial(),
+      setting: 0,
+      mode: "cz",
+      left: 8,
+      high,
+    };
+    game(s, "middleCherry");
+    assert.equal(s.parody, undefined);
+    assert.equal(s.cherryStock, undefined);
+  }
+});
+await test("直撃前兆で保留し、告知ゲームを経てプロローグで放出する", () => {
+  let s = initial();
+  game(s, "omen");
+  game(s, "middleCherry");
+  assert.equal(s.cherryStock, 1);
+  while (s.pledge) game(s);
+  game(s);
+  assert.equal(s.cherryStock, 1);
+  s = reload(s);
+  game(s);
+  assert.equal(s.parody?.route, "pt");
+  assert.equal(s.cherryStock, undefined);
+  assert.equal(s.points, 1000);
+});
+await test("DUAL BONUSの放出レバーで成立した強セッション目の枚数を失わない", () => {
+  let s = prepareParody(initial(), "mai")!.state;
+  s.cherryStock = 1;
+  lever(s, "strong", 0.1);
+  assert.equal(s.spin?.role, "strong");
+  assert.equal(s.spin?.value, 600);
+  s = reload(s);
+  for (const r of [0, 1, 2]) press(s, r);
+  assert.equal(s.legend?.value, 600);
+  assert.equal(s.cherryStock, undefined);
 });

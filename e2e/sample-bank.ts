@@ -1,3 +1,4 @@
+import { lengths } from "../src/engine/parody-lengths.ts";
 import { sealRecord } from "../src/save-codec.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { cues } from "../src/sample-bank.ts";
@@ -218,25 +219,31 @@ export async function expectBank(page: Page) {
   await expect.poll(async () => (await read()).music.at(-1)).toBe(1451521);
 }
 
-// The natural middle cherry has paid out. Three games of the promise, the
+// The natural middle cherry has paid out. The stage parody, the
 // confirmation and LIVE JUDGE precede the lever that announces DUAL DRIVE.
 export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#coins")).toHaveText("512");
   await page.evaluate(() => {
     Math.random = () => 0.99;
   });
-  for (const art of ["vow-drum", "vow-guitar", "vow-duo"]) {
+  const canvas = page.locator("#parody");
+  await expect(canvas).toBeVisible();
+  const id = await canvas.getAttribute("data-id");
+  const total = Object.entries(lengths).find(([key]) => key === id)?.[1];
+  if (!total) throw Error("unknown parody " + id);
+  for (let i = 2; i < total; i++) {
     await page.click("#lowerPanel");
-    await expect(page.locator("#cueShot")).toHaveAttribute("data-kind", art);
     await turning(page);
+    await expect(canvas).toHaveAttribute("data-turn", String(i));
     for (const key of "123") await page.keyboard.press(key);
     await expect(page.locator(".spinning")).toHaveCount(0);
   }
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator("#hits")).toHaveText("0");
-  await expect(page.locator("#coins")).toHaveText("503");
+  const balance = 512 - 3 * (total - 2);
+  await expect(page.locator("#coins")).toHaveText(String(balance));
   await page.reload();
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-turn", String(total - 1));
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const counts = () => page.evaluate(() => window.cabinetAudio);
@@ -254,7 +261,7 @@ export async function expectOfflineAward(page: Page) {
   expect((await counts()).jackpots).toBe(1);
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#coins")).toHaveText("500");
+  await expect(page.locator("#coins")).toHaveText(String(balance - 3));
   await expect(page.locator(".spinning")).toHaveCount(3);
   // Let all three stops arrive together even on a cold offline reload.
   for (const key of "123") await page.keyboard.press(key);

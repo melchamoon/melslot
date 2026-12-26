@@ -1,5 +1,4 @@
 import { addSaveInitScript } from "./save-script.ts";
-import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { observeChimes, readyChimes } from "./chimes.ts";
@@ -114,7 +113,16 @@ for (const [phase, trigger] of [
       await expect(line).toBeEmpty();
       for (const key of "123") await page.keyboard.press(key);
       await lever(page, trigger);
-      for (const key of trigger === "middleCherry" ? "231" : "123") {
+      if (trigger === "middleCherry") {
+        await expect(page.locator("#parody")).toHaveAttribute(
+          "data-id",
+          "shinken",
+        );
+        await expect(line).toBeEmpty();
+        await expect(v).toHaveCount(0);
+        return;
+      }
+      for (const key of "123") {
         await expect(line.locator("img")).toBeVisible();
         await expect(line).toHaveCSS("color", "rgb(181, 30, 43)");
         await expect(v).toHaveCount(0);
@@ -131,8 +139,7 @@ for (const [phase, trigger] of [
             }),
           )
           .toBe(true);
-        if (trigger === "middleCherry" && key === "1") await aimReel(page, 0);
-        else await page.keyboard.press(key);
+        await page.keyboard.press(key);
       }
       await expect(v).toBeVisible();
       await expect(line).toBeEmpty();

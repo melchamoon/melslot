@@ -21,7 +21,7 @@ import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { showOmen } from "./omen-view.ts";
-import { showPledge } from "./pledge-view.ts";
+import { showParody } from "./parody/view.ts";
 import { displayPractice } from "./practice-scene.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
@@ -170,7 +170,7 @@ export function setScene(
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("trainingRoom").hidden =
     location !== "training-room" || aligning || judging;
-  showPledge(settled, auto);
+  showParody(settled, aligning);
   showOmen(settled, auto);
   showExchange(
     s,

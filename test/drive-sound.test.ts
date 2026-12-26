@@ -63,7 +63,7 @@ await test("直撃・確定中と手動BETではサイレンなし。飛行中�
   assert.equal(lever(s, "", 0), undefined);
   assert.equal(s.spin?.role, "middleCherry");
   land(s);
-  for (let game = 0; game < 3; game++) {
+  while (s.pledge) {
     assert.equal(s.verdict, null);
     s = restore(s);
     assert.equal(lever(s, "miss"), undefined);
@@ -114,7 +114,7 @@ await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS�
     ["melon", 0.625, 50, "overlayResultSmallB"],
     ["cherry", 0.875, 100, "overlayResultMediumB"],
     ["strong", 0.5, 300, "overlayResultLargeB"],
-    ["middleCherry", 0.1, 500, "overlayResultLargeB"],
+    ["middleCherry", 0.1, 500, ""],
     ["replay", 0.2, 0, ""],
   ] as const) {
     assert.equal(lever(s, role, rate), undefined);

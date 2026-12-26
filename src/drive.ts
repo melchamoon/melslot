@@ -131,7 +131,7 @@ function rest() {
 
 /** Compares the game with what was shown and plays only the difference. */
 export function showDrive(s: GameState) {
-  const paying = driveFrame(s);
+  const paying = s.parody ? undefined : driveFrame(s);
   if (!paying) {
     delete cabinet.dataset.drive;
     if (seen) close();

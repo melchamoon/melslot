@@ -1,69 +1,3 @@
-/* The rainbow frame of a promised bonus. It answers the lever at once and
-   fades only when the reels have announced the award. */
-#pledge {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 260ms ease-out,
-    visibility 0s 260ms;
-}
-main[data-pledge] #pledge {
-  visibility: visible;
-  opacity: 1;
-  transition: opacity 90ms ease-out;
-}
-/* Its glow cannot be left to the compositor. Running unseen, it would keep the
-   main thread busy on every frame of the whole game. */
-main:not([data-pledge]) #pledge::before {
-  animation-play-state: paused;
-}
-
-/* A cherry that missed the reels. The scene behind it stays bright. */
-#pledgeOmen {
-  position: absolute;
-  z-index: 3;
-  top: 39%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  width: 30cqw;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    #fffef8,
-    #ffe9c8d9 46%,
-    #ffb3c480 72%,
-    transparent
-  );
-  &[hidden] {
-    display: none;
-  }
-  > img {
-    width: 62%;
-    filter: drop-shadow(0 0.6cqw 1.2cqw #7a0f2c80);
-  }
-}
-main:not([data-calm]) #pledgeOmen[data-enter] {
-  animation: omen-in 340ms cubic-bezier(0.4, 0, 0.3, 1) both;
-}
-@keyframes omen-in {
-  from {
-    opacity: 0;
-    scale: 2.2;
-  }
-  58% {
-    opacity: 1;
-    scale: 0.92;
-  }
-}
-
 .pledge-light {
   position: absolute;
   inset: 0;
@@ -131,7 +65,7 @@ main:not([data-calm]) #pledgeOmen[data-enter] {
 main[data-calm] .pledge-light {
   display: none;
 }
-main[inert] :is(.pledge-light, .pledge-light > i, #pledgeOmen) {
+main[inert] :is(.pledge-light, .pledge-light > i) {
   animation-play-state: paused;
 }
 

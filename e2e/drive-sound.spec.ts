@@ -249,6 +249,12 @@ test("合計は確定音を一度だけ鳴らし、復元では繰り返さな�
     await forceNext(page, flag);
     await lever(page);
     await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+    if (flag === "middleCherry") {
+      await expect(page.locator("#parody")).toHaveAttribute("data-id", "shop");
+      for (const reel of [0, 2, 1]) await stopReel(page, reel);
+      expect((await savedGame(page)).legend?.value).toBe(500);
+      continue;
+    }
     await expect(glass).toHaveAttribute("data-ready", "", { timeout: 15_000 });
     const before = await strikes(page);
     const own = await cabinet(page);

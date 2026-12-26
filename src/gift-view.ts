@@ -99,6 +99,7 @@ export function showPointGain(
   onFinish: () => void,
 ) {
   clearGain();
+  if (s.parody || spin.stocked) return;
   const step = rewardStep(s, before, spin);
   if (document.hidden || !step || !before.readout || !spin.points) return;
   const { gifts, pulse } = step;

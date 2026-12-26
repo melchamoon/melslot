@@ -1,3 +1,4 @@
+import { prepareParody } from "./parody.ts";
 import { beforeSettlement, holdScene } from "../scene-view.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
@@ -373,6 +374,18 @@ export function setupDebug(host: Cabinet) {
   }
   $("endPreview").onclick = endPreview;
   for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-parody]",
+  ))
+    button.onclick = () => {
+      auto.stop("プレビューで停止");
+      endPreview();
+      const item = prepareParody(host.state(), button.dataset.parody ?? "");
+      if (!item) return;
+      const prefs = debugPreferences();
+      prefs.force = "middleCherry";
+      perform(item.state, prefs, { ...item, playing: false });
+    };
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
     "[data-notice]",
   ))
     button.onclick = () => {
@@ -468,7 +481,12 @@ export function setupDebug(host: Cabinet) {
     },
     /** The lever after a rehearsal gives the cabinet back. */
     leaves() {
-      if (!rehearsal || rehearsal.games > 0) return false;
+      if (
+        !rehearsal ||
+        rehearsal.games > 0 ||
+        (host.state().parody && host.state().judge?.step === "win")
+      )
+        return false;
       endRehearsal();
       return true;
     },

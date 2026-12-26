@@ -290,7 +290,7 @@ export function advanceGame(s: GameState, spin: Spin) {
   const blueAmount =
     s.amount?.kind === "blue" || s.amountResult?.kind === "blue";
   if (
-    role === "middleCherry" &&
+    (s.parody?.turn === 1 || (role === "middleCherry" && !spin.stocked)) &&
     (s.mode === "rush" || s.mode === "bonus") &&
     !currentLegend(s)
   ) {

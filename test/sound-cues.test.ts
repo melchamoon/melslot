@@ -33,15 +33,18 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       for (const i of order) {
         const spin = s.spin!;
         assert(stop(s, i, 0));
-        assert.equal(victoryCue(s, spin), i === 0 && matched ? "victory" : "");
+        assert.equal(
+          victoryCue(s, spin),
+          !s.parody && i === 0 && matched ? "victory" : "",
+        );
         assert.equal(
           storyFrame(s, false)?.step,
-          matched && spin.stopped.includes(0) ? "v" : undefined,
+          !s.parody && matched && spin.stopped.includes(0) ? "v" : undefined,
         );
         s = readTransfer(writeTransfer(snapshot(s))).s;
         assert.equal(
           storyFrame(s, false)?.step,
-          matched && spin.stopped.includes(0) ? "v" : undefined,
+          !s.parody && matched && spin.stopped.includes(0) ? "v" : undefined,
         );
       }
       assert.equal(
@@ -57,6 +60,10 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
             : 0,
       );
       assert(s.hold?.right && s.hold.guaranteed);
+      if (s.parody) {
+        assert.equal(s.parody.id, "shinken");
+        continue;
+      }
       const total = s.hold.total!;
       assert.equal(s.hold.peak, total === 2 ? 1 : total);
       const levels =

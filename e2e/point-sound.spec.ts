@@ -41,6 +41,16 @@ for (const [role, rate, points, text, tier] of [
       const award = page.locator("#pointGain");
       await expect(award).toHaveCount(0);
       await page.keyboard.press(String(order[2] + 1));
+      if (role === "middleCherry") {
+        await expect(page.locator("#parody")).toHaveAttribute(
+          "data-id",
+          "shop",
+        );
+        expect((await savedGame(page)).points).toBe(1000);
+        await expect(award).toHaveCount(0);
+        expect(await log()).toEqual([]);
+        return;
+      }
       await expect(award).toHaveText(text);
       const plays = await log();
       if (!tier) {
@@ -57,19 +67,12 @@ for (const [role, rate, points, text, tier] of [
       await expect(award).toHaveAttribute("data-center", "");
       const meter = page.locator("#points b");
       await expect(meter).toHaveText((points % 100) + "/100");
-      const max = text === "MAX";
-      if (max)
-        expect(
-          await award.evaluate((el) => getComputedStyle(el, "::after").content),
-        ).toBe("none");
       await page.clock.runFor(720);
       await expect(award).toHaveCount(0);
-      const { rest } = gaugeRun(points, max ? 5 : Number(text), 720);
+      const { rest } = gaugeRun(points, Number(text), 720);
       await page.clock.runFor(rest - 720);
-      await expect(meter).toHaveText(
-        max ? "MAX" : text === "+30" ? "30/100" : "0/100",
-      );
-      expect((await savedGame(page)).points).toBe(max ? 1000 : Number(text));
+      await expect(meter).toHaveText(text === "+30" ? "30/100" : "0/100");
+      expect((await savedGame(page)).points).toBe(Number(text));
       expect(await log()).toHaveLength(2);
       await page.reload();
       await expect(award).toHaveCount(0);

@@ -59,7 +59,14 @@ export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   const climb = s.legend?.climb;
   if (climb) climb.turn = drawClimb(climb, s.left, lotteryRole(spin), rng);
   else {
-    spin.value = extraNote(spin.role, rng());
+    // A saved cherry and a fruit on this lever both pay.
+    const released =
+      s.parody?.route === "mai" &&
+      s.parody.turn === 1 &&
+      spin.role !== "middleCherry";
+    spin.value = spin.stocked
+      ? 0
+      : extraNote(spin.role, rng()) + (released ? 500 : 0);
     if (s.left + spin.value <= bonusConsumption(spin))
       spin.repeat = rng() < 0.03125;
   }
@@ -121,9 +128,14 @@ export function validLegendRoll(s: GameState) {
     );
   if (value === undefined) return false;
   const notes = extraNotes[role];
-  const validValue = notes
-    ? notes.some(([, medals]) => medals === value)
-    : value === 0;
+  const released =
+    s.parody?.route === "mai" && s.parody.turn === 1 && role !== "middleCherry";
+  const own = value - (released ? 500 : 0);
+  const validValue = s.spin.stocked
+    ? value === 0
+    : notes
+      ? notes.some(([, medals]) => medals === own)
+      : own === 0;
   const ending = s.left + value <= bonusConsumption(s.spin);
   return validValue && (ending ? typeof repeat === "boolean" : repeat == null);
 }

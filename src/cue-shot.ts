@@ -28,9 +28,7 @@ const moments = [
   "stick",
   "count",
   "park",
-  "vow-drum",
-  "vow-guitar",
-  "vow-duo",
+
   "omen-phone",
   "omen-call",
   "omen-tap",

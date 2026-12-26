@@ -48,13 +48,14 @@ await test("中段チェリーは1/16384で成立し、左中段に停止。初�
   assert(stop(t, 2));
   assert(stop(t, 1));
   assert.equal(t.mode, "normal");
-  assert.deepEqual(t.pledge, { left: 3, award: "judge" });
+  assert.equal(t.pledge?.award, "judge");
+  assert.equal(t.parody?.turn, 1);
   assert.equal(t.pay, 15);
   assert.equal(
     readTransfer(writeTransfer(snapshot(t))).s.meters[1].middleCherry,
     1,
   );
-  for (let i = 0; i < 3; i++) play(t, "miss");
+  while (t.pledge) play(t, "miss");
   assert.equal(t.mode, "rush");
   assert.equal(t.at, 1);
   assert.equal(t.judge?.step, "win");
@@ -71,7 +72,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   assert.equal(s.points, 1000);
   assert(s.upperTicket);
   assert(s.hold?.total);
-  for (let i = s.hold.total; i > 0; i--) play(s, "miss");
+  for (let i = 0; i < 8; i++) play(s, "miss");
   assert.equal(s.judge?.floor, "double");
   play(s, "miss");
   assert(openJudge(s));
@@ -117,7 +118,7 @@ await test("通常時のロングフリーズ抽選も中段チェリーの停�
   assert.equal(s.centers[0], 2);
   assert.equal(s.pay, 15);
   assert.equal(s.at, 0);
-  for (let i = 0; i < 3; i++) play(s, "miss");
+  while (s.pledge) play(s, "miss");
   assert.equal(s.mode, "legend");
   assert.equal(s.at, 1);
 });

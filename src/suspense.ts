@@ -14,6 +14,7 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   const fresh = previous === s;
   previous = s;
   if (
+    s.parody ||
     pendingSession(s.verdict) ||
     (aligning && s.spin?.verdict?.won && s.spin.verdict.session) ||
     s.resultBet ||

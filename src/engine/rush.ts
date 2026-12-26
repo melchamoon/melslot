@@ -1,3 +1,4 @@
+import { lengths } from "./parody-lengths.ts";
 import { isTrigger, chances } from "./st-trigger.ts";
 export { level } from "./st-trigger.ts";
 import { improveRight, rightFor } from "./judge-right.ts";
@@ -141,7 +142,14 @@ export function validateStory(s: GameState) {
     next &&
     h &&
     (next.total !== h.total ||
-      next.left !== h.left - 1 ||
+      next.left !==
+        h.left -
+          Number(
+            !(
+              s.parody?.route === "st" &&
+              lengths.shinken - s.parody.turn > h.left
+            ),
+          ) ||
       next.story !== h.story ||
       next.peak !== h.peak ||
       next.cutIn !== h.cutIn ||

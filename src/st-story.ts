@@ -109,7 +109,7 @@ export function storyFrame(
   s: GameState,
   aligning: boolean,
 ): StoryFrame | undefined {
-  if (s.bonusResult) return undefined;
+  if (s.parody || s.bonusResult) return undefined;
   const active = playingResult(s);
   if (active && !aligning) {
     if (!active.story) return undefined;

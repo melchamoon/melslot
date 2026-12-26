@@ -46,6 +46,7 @@ export function gainResultSound(added: number) {
 // Confirm the settled addition against the wager that earned it. The
 // seventh lamp can already be in BONUS, with the full total on the LCD.
 export function driveGainCue(s: GameState, spin: Spin) {
+  if (s.parody) return "";
   const amount = spin.value;
   if (
     s.spin ||
@@ -63,6 +64,7 @@ export function driveGainCue(s: GameState, spin: Spin) {
 }
 
 export function victoryCue(s: GameState, spin: Spin) {
+  if (s.parody) return "";
   const prior = s.resultNotice;
   if (s.bonusResult || s.bonusNotice || (prior && (prior.won || !prior.story)))
     return "";
@@ -95,6 +97,7 @@ function firstCut(s: GameState, roll: number) {
 
 // Only the first stop of a technique can trigger a portrait and its sound.
 export function storyStopCut(s: GameState, random: () => number) {
+  if (s.parody) return undefined;
   const h = s.hold;
   if (
     s.mode !== "rush" ||

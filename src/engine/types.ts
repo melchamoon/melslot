@@ -164,6 +164,7 @@ export interface Cue {
 // The lever captures the wager and the entire random outcome once. All
 // fields needed at the third stop must survive a reload during the spin.
 export interface Spin {
+  stocked?: true;
   verdict?: Verdict;
   setting: Setting;
   betCost: number;
@@ -241,6 +242,8 @@ export interface SceneHold {
   legend?: NonNullable<GameState["legend"]>;
 }
 export interface GameState {
+  parody?: import("./parody.ts").Parody;
+  cherryStock?: number;
   run?: import("./session-run.ts").SessionRun;
   daily: DailyStage;
   vibrate: boolean;

@@ -19,7 +19,7 @@ export function restoreSession(s: GameState, saved: GameState) {
   const spin = s.spin;
   const old = Reflect.get(saved, "czFreeze");
   if (spin) {
-    const won = sessionWin(s.mode, spin.event);
+    const won = s.parody?.route !== "session" && sessionWin(s.mode, spin.event);
     if (old !== undefined) {
       Reflect.deleteProperty(spin, "freeze");
       Reflect.deleteProperty(spin, "nextFreeze");

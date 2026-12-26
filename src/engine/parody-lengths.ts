@@ -1,0 +1,17 @@
+export const lengths = {
+  rpg: 4,
+  sentai: 4,
+  gekiga: 4,
+  shop: 5,
+  shinken: 10,
+  versus: 5,
+  downhill: 6,
+  golden: 6,
+  stairs: 6,
+  notebook: 5,
+  stick: 8,
+  sniper: 4,
+  finale: 5,
+  cardduel: 8,
+  nantoka: 5,
+} as const;

@@ -380,7 +380,9 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     assert.equal(s.spin!.event, "");
     assert.equal(s.spin!.pledge, mode === "normal" ? "legend" : undefined);
     for (const i of [1, 0, 2]) assert(stop(s, i));
-    for (let i = 0; i < 3; i++) round(s, "miss");
+    if (mode === "normal") {
+      while (s.pledge) round(s, "miss");
+    } else for (let i = 0; i < 3; i++) round(s, "miss");
     assert.equal(s.mode, "legend");
     assert.equal(s.judge?.drive, true);
     assert(start(s, "", () => 0.5));

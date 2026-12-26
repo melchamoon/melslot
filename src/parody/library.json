@@ -1,0 +1,1151 @@
+{
+  "rpg": {
+    "id": "rpg",
+    "games": [["appear"], ["attack"], ["calendar"], ["holiday"]],
+    "points": {
+      "boss": {
+        "img": "c-boss",
+        "dot": 2,
+        "w": 210,
+        "h": 170,
+        "knee": 150,
+        "base": 170,
+        "feet": [
+          [50, 83, 169],
+          [118, 155, 165]
+        ]
+      },
+      "holiday": {
+        "img": "c-holiday",
+        "dot": 2,
+        "w": 214,
+        "h": 182,
+        "knee": 152,
+        "base": 182,
+        "feet": [
+          [52, 85, 181],
+          [122, 161, 177]
+        ]
+      },
+      "mel": {
+        "img": "c-mel",
+        "dot": 2,
+        "w": 82,
+        "h": 108,
+        "knee": 94,
+        "base": 108,
+        "feet": [
+          [16, 31, 107],
+          [56, 67, 107]
+        ]
+      },
+      "nagi": {
+        "img": "c-nagi",
+        "dot": 2,
+        "w": 78,
+        "h": 108,
+        "knee": 94,
+        "base": 108,
+        "feet": [
+          [4, 19, 107],
+          [44, 55, 107]
+        ]
+      }
+    },
+    "pixel": ["p-bg", "c-boss", "c-holiday", "c-mel", "c-nagi"],
+    "img": {
+      "c-boss": "parody/rpg/c-boss.png",
+      "c-holiday": "parody/rpg/c-holiday.png",
+      "c-mel": "parody/rpg/c-mel.png",
+      "c-nagi": "parody/rpg/c-nagi.png",
+      "p-bg": "parody/rpg/p-bg.png"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "encounter": [[14418, 21360], { "gain": 0.4027, "end": 800 }],
+      "blip": [[35778, 2551], { "gain": 0.3199, "end": 60 }],
+      "swing": [[38329, 6313], { "gain": 0.4624, "end": 180 }],
+      "clang": [[44642, 10702], { "gain": 0.6095, "end": 360 }],
+      "page": [[55344, 6940], { "gain": 0.4416, "end": 220 }],
+      "drumroll": [[62284, 28256], { "gain": 0.3715, "end": 1080 }],
+      "fanfare": [[90540, 52080], { "gain": 0.5559, "end": 2000 }]
+    },
+    "bgm": {
+      "rpg-a": [[142620, 391670], 24],
+      "rpg-b": [[534290, 452692], 27.826077]
+    }
+  },
+  "sentai": {
+    "id": "sentai",
+    "games": [["pose"], ["kuma"], ["usagi"], ["hato", "boom"]],
+    "points": {},
+    "pixel": [],
+    "img": {
+      "faces-n": "parody/sentai/faces-n.webp",
+      "c-fly": "parody/sentai/c-fly.webp",
+      "c-hato": "parody/sentai/c-hato.webp",
+      "c-kuma": "parody/sentai/c-kuma.webp",
+      "c-usagi": "parody/sentai/c-usagi.webp",
+      "s-base": "parody/sentai/s-base.webp",
+      "s-boom": "parody/sentai/s-boom.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "pose": [[14418, 34525], { "gain": 0.507, "end": 1260 }],
+      "mokugyo": [[48943, 18225], { "gain": 0.5248, "end": 600 }],
+      "flap": [[67168, 16971], { "gain": 0.4169, "end": 600 }],
+      "landKuma": [[84139, 27629], { "gain": 0.6383, "end": 1020 }],
+      "landUsagi": [[111768, 27629], { "gain": 0.5888, "end": 1020 }],
+      "landHato": [[139397, 27629], { "gain": 0.6383, "end": 1020 }],
+      "flyIn": [[167026, 40795], { "gain": 0.2371, "end": 1540 }],
+      "flyOut": [[207821, 35779], { "gain": 0.2541, "end": 1300 }],
+      "boom": [[243600, 63364], { "gain": 0.9661, "end": 2420 }]
+    },
+    "bgm": {
+      "sentai-a": [[306964, 391670], 24],
+      "sentai-b": [[698634, 199409], 12]
+    }
+  },
+  "gekiga": {
+    "id": "gekiga",
+    "games": [["vow"], ["offer"], ["bite", "order"], ["feast"]],
+    "points": {},
+    "pixel": [],
+    "img": {
+      "bite": "parody/gekiga/bite.webp",
+      "feast": "parody/gekiga/feast.webp",
+      "offer": "parody/gekiga/offer.webp",
+      "order": "parody/gekiga/order.webp",
+      "vow": "parody/gekiga/vow.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "taiko": [[14418, 24494], { "gain": 0.5012, "end": 820 }],
+      "slash": [[38912, 25121], { "gain": 0.5957, "end": 840 }],
+      "beat": [[64033, 45183], { "gain": 0.3055, "end": 1720 }],
+      "tension": [[109216, 25121], { "gain": 0.1259, "end": 960 }],
+      "angel": [[134337, 43929], { "gain": 0.3715, "end": 1660 }],
+      "crunch": [[178266, 11955], { "gain": 0.4955, "end": 380 }]
+    },
+    "bgm": {
+      "gekiga-a": [[190221, 303063], 18.465079],
+      "gekiga-b": [[493284, 341515], 20.869569]
+    }
+  },
+  "shop": {
+    "id": "shop",
+    "games": [
+      ["channel"],
+      ["further", "again"],
+      ["now", "futon"],
+      ["more", "all"],
+      ["last", "nagi"]
+    ],
+    "points": {},
+    "modes": {
+      "label": "増えるもの",
+      "items": [
+        ["mai", "枚数（DUAL BONUS）"],
+        ["pt", "ポイント（通常ボーナス）", "idle-pt"]
+      ]
+    },
+    "pixel": [],
+    "img": {
+      "diamond-plus": "parody/shop/diamond-plus.webp",
+      "diamond-0": "parody/shop/diamond-0.webp",
+      "diamond-1": "parody/shop/diamond-1.webp",
+      "diamond-5": "parody/shop/diamond-5.webp",
+      "gold-plus": "parody/shop/gold-plus.webp",
+      "gold-0": "parody/shop/gold-0.webp",
+      "gold-1": "parody/shop/gold-1.webp",
+      "prism-plus": "parody/shop/prism-plus.webp",
+      "prism-0": "parody/shop/prism-0.webp",
+      "prism-5": "parody/shop/prism-5.webp",
+      "t-1": "parody/shop/t-1.webp",
+      "t-2": "parody/shop/t-2.webp",
+      "t-3": "parody/shop/t-3.webp",
+      "t-4": "parody/shop/t-4.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "zap": [[14418, 16971], { "gain": 0.335, "end": 620 }],
+      "jingle": [[31389, 34525], { "gain": 0.3311, "end": 1260 }],
+      "ding": [[65914, 22613], { "gain": 0.2692, "end": 760 }],
+      "drumshort": [[88527, 33271], { "gain": 0.3428, "end": 1220 }],
+      "ding2": [[121798, 24494], { "gain": 0.3162, "end": 800 }],
+      "mokugyo": [[146292, 16971], { "gain": 0.507, "end": 600 }],
+      "drum": [[163263, 38914], { "gain": 0.389, "end": 1460 }],
+      "ding3": [[202177, 28883], { "gain": 0.2818, "end": 980 }],
+      "jackpot": [[231060, 61484], { "gain": 0.4677, "end": 2400 }],
+      "finale": [[292544, 67126], { "gain": 0.5957, "end": 2580 }],
+      "dingup": [[359670, 24494], { "gain": 0.3199, "end": 820 }]
+    },
+    "bgm": {
+      "shop-a": [[384164, 411732], 25.263152],
+      "shop-b": [[795896, 199409], 12.000008]
+    }
+  },
+  "shinken": {
+    "id": "shinken",
+    "games": [
+      ["card", "boast"],
+      ["stance", "eye", "deny"],
+      ["point", "duel"],
+      ["seed", "catch", "catch2"],
+      ["lid", "mask"],
+      ["surge", "trap", "trap2"],
+      ["own", "confess", "wide"],
+      ["rage", "ground", "shock", "block"],
+      ["egg", "milk", "sugar", "windup"],
+      ["finalPunch", "split", "kneel", "result"]
+    ],
+    "points": {
+      "card": { "x": 0.392, "y": 0.56, "h": 1.08 },
+      "m-boast": { "x": 0.501, "y": 0.455, "w": 0.046 },
+      "mouth": { "x": 0.415, "y": 0.385 },
+      "pinch": { "x": 0.386, "y": 0.205 },
+      "lid": { "x": 0.2838, "y": 0.3105, "r": 0.0722, "a": -0.05 },
+      "trap": { "x": 0.17, "y": 0.16, "z": 1.95 },
+      "ground": { "x": 0.465, "y": 0.84 },
+      "block": { "x": 0.512, "y": 0.5 },
+      "egg": { "x": 0.508, "y": 0.304, "sx": 0.225, "sy": 0.188, "size": 144 },
+      "milk": { "x": 0.445, "y": 0.39, "sx": 0.76, "sy": 0.188, "size": 143 },
+      "sugar": {
+        "x": 0.5,
+        "y": 0.42,
+        "z": 1.3,
+        "sx": 0.5,
+        "sy": 0.189,
+        "size": 167
+      },
+      "windup": { "x": 0.205, "y": 0.42 },
+      "kneel": { "x": 0.42, "y": 0.79 },
+      "victory": {
+        "x": 0.71,
+        "y": 0.3,
+        "lead": [232, 415, 310],
+        "heavy": [584, 470, 330]
+      },
+      "m-kneel": { "x": 0.507, "y": 0.415, "w": 0.042, "r": -0.12 },
+      "m-split": { "x": 0.5, "y": 0.83, "w": 0.062 },
+      "roof-trap": { "x": 0.322, "y": 0.43, "w": 0.03, "r": 0.03 },
+      "m-shock": { "x": 0.463, "y": 0.55, "w": 0.046, "r": 0.04 },
+      "m-side": { "x": 0.515, "y": 0.615, "w": 0.044, "r": 0.2 },
+      "m-seed": { "x": 0.336, "y": 0.635, "w": 0.034, "r": 0.05 },
+      "c-mel": { "x": 0.535, "y": 0.55, "w": 0.054, "r": 0.05 }
+    },
+    "pixel": [],
+    "img": {
+      "bg-roof": "parody/shinken/bg-roof.webp",
+      "block": "parody/shinken/block.webp",
+      "c-card": "parody/shinken/c-card.webp",
+      "c-mel": "parody/shinken/c-mel.webp",
+      "c-nagi": "parody/shinken/c-nagi.webp",
+      "l-name": "parody/shinken/l-name.webp",
+      "m-boast": "parody/shinken/m-boast.webp",
+      "m-front": "parody/shinken/m-front.webp",
+      "m-grin": "parody/shinken/m-grin.webp",
+      "m-kneel": "parody/shinken/m-kneel.webp",
+      "m-mask": "parody/shinken/m-mask.webp",
+      "m-seed": "parody/shinken/m-seed.webp",
+      "m-shock": "parody/shinken/m-shock.webp",
+      "m-side": "parody/shinken/m-side.webp",
+      "m-split": "parody/shinken/m-split.webp",
+      "n-aura": "parody/shinken/n-aura.webp",
+      "n-catch": "parody/shinken/n-catch.webp",
+      "n-eye": "parody/shinken/n-eye.webp",
+      "n-fist": "parody/shinken/n-fist.webp",
+      "n-ground": "parody/shinken/n-ground.webp",
+      "n-ground2": "parody/shinken/n-ground2.webp",
+      "n-point": "parody/shinken/n-point.webp",
+      "n-stance": "parody/shinken/n-stance.webp",
+      "n-victory": "parody/shinken/n-victory.webp",
+      "n-wide": "parody/shinken/n-wide.webp",
+      "n-windup": "parody/shinken/n-windup.webp",
+      "roof-trap": "parody/shinken/roof-trap.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "entry": [[14418, 76485], { "gain": 0.3673, "end": 2960 }],
+      "hitA": [[90903, 24449], { "gain": 0.3273, "end": 820 }],
+      "hitB": [[115352, 31346], { "gain": 0.3548, "end": 1100 }],
+      "hitC": [[146698, 29465], { "gain": 0.309, "end": 1040 }],
+      "aura": [[176163, 60185], { "gain": 0.2818, "end": 2380 }],
+      "hitD": [[236348, 62066], { "gain": 0.3981, "end": 2400 }],
+      "seeds": [[298414, 52035], { "gain": 0.302, "end": 2020 }],
+      "pulse": [[350449, 32599], { "gain": 0.2344, "end": 1200 }],
+      "lid": [[383048, 62066], { "gain": 0.4074, "end": 2400 }],
+      "sweat": [[445114, 58931], { "gain": 0.2723, "end": 2320 }],
+      "pinch": [[504045, 28883], { "gain": 0.7328, "end": 1040 }],
+      "blaze": [[532928, 54587], { "gain": 0.4416, "end": 2120 }],
+      "rise": [[587515, 10702], { "gain": 0.4467, "end": 400 }],
+      "smash": [[598217, 58976], { "gain": 0.6026, "end": 2260 }],
+      "block": [[657193, 37033], { "gain": 0.6918, "end": 1380 }],
+      "egg": [[694226, 30137], { "gain": 0.5754, "end": 1060 }],
+      "milk": [[724363, 21360], { "gain": 0.912, "end": 720 }],
+      "sugar": [[745723, 43929], { "gain": 0.7674, "end": 1720 }],
+      "lunge": [[789652, 21986], { "gain": 0.4842, "end": 840 }],
+      "final": [[811638, 65245], { "gain": 0.9886, "end": 2540 }],
+      "knee": [[876883, 27629], { "gain": 0.2884, "end": 900 }],
+      "jackpot": [[904512, 102235], { "gain": 0.4732, "end": 3320 }]
+    },
+    "bgm": {
+      "battle": [[1006747, 1018191], 63.157891],
+      "win": [[2024938, 775357], 48]
+    }
+  },
+  "versus": {
+    "id": "versus",
+    "games": [
+      ["map", "vs"],
+      ["round"],
+      ["trade"],
+      ["leap", "flip", "ko"],
+      ["win"]
+    ],
+    "points": { "clock": { "x": 1016, "y": 328, "r": 20 } },
+    "pixel": [
+      "map",
+      "stage",
+      "n-stand",
+      "n-wait",
+      "n-cross",
+      "n-boom",
+      "n-flip",
+      "n-win",
+      "n-vs",
+      "n-face",
+      "m-stand",
+      "m-charge",
+      "m-ken",
+      "m-jump",
+      "m-blow",
+      "m-down",
+      "m-vs",
+      "m-face",
+      "plane",
+      "ball",
+      "ball2",
+      "boom",
+      "hit0",
+      "hit1",
+      "hit2",
+      "bang0",
+      "bang1",
+      "bang2"
+    ],
+    "img": {
+      "ball": "parody/versus/ball.png",
+      "ball2": "parody/versus/ball2.png",
+      "bang0": "parody/versus/bang0.png",
+      "bang1": "parody/versus/bang1.png",
+      "bang2": "parody/versus/bang2.png",
+      "boom": "parody/versus/boom.png",
+      "hit0": "parody/versus/hit0.png",
+      "hit1": "parody/versus/hit1.png",
+      "hit2": "parody/versus/hit2.png",
+      "m-blow": "parody/versus/m-blow.png",
+      "m-charge": "parody/versus/m-charge.png",
+      "m-down": "parody/versus/m-down.png",
+      "m-face": "parody/versus/m-face.png",
+      "m-jump": "parody/versus/m-jump.png",
+      "m-ken": "parody/versus/m-ken.png",
+      "m-stand": "parody/versus/m-stand.png",
+      "m-vs": "parody/versus/m-vs.png",
+      "map": "parody/versus/map.png",
+      "n-boom": "parody/versus/n-boom.png",
+      "n-cross": "parody/versus/n-cross.png",
+      "n-face": "parody/versus/n-face.png",
+      "n-flip": "parody/versus/n-flip.png",
+      "n-stand": "parody/versus/n-stand.png",
+      "n-vs": "parody/versus/n-vs.png",
+      "n-wait": "parody/versus/n-wait.png",
+      "n-win": "parody/versus/n-win.png",
+      "plane": "parody/versus/plane.png",
+      "stage": "parody/versus/stage.png"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "plane": [[14418, 67752], { "gain": 0.2985, "end": 2500 }],
+      "versus": [[82170, 51452], { "gain": 0.5888, "end": 1980 }],
+      "call": [[133622, 32643], { "gain": 0.3758, "end": 1180 }],
+      "gong": [[166265, 75275], { "gain": 0.6166, "end": 2880 }],
+      "hado": [[241540, 43928], { "gain": 0.4677, "end": 1620 }],
+      "guard": [[285468, 24493], { "gain": 0.5821, "end": 820 }],
+      "sonic": [[309961, 37032], { "gain": 0.4898, "end": 1360 }],
+      "clash": [[346993, 54586], { "gain": 0.861, "end": 2060 }],
+      "grind": [[401579, 145492], { "gain": 0.2065, "loop": 2, "end": 6000 }],
+      "leap": [[547071, 38286], { "gain": 0.4074, "end": 1500 }],
+      "flip": [[585357, 48317], { "gain": 0.631, "end": 1840 }],
+      "ko": [[633674, 72768], { "gain": 0.8035, "end": 2840 }],
+      "fall": [[706442, 29509], { "gain": 0.4519, "end": 1080 }],
+      "win": [[735951, 47690], { "gain": 0.6026, "end": 1760 }],
+      "tap": [[783641, 6939], { "gain": 0.2851, "end": 220 }]
+    },
+    "bgm": {
+      "theme": [[790580, 466067], 28.656712],
+      "win": [[1256647, 525835], 32.396871]
+    }
+  },
+  "downhill": {
+    "id": "downhill",
+    "games": [
+      ["door"],
+      ["duel", "nagi"],
+      ["drifta", "over", "driftb", "crowd"],
+      ["cup", "mel", "cup2"],
+      ["gutter", "shout", "pass", "away"],
+      ["arrive", "duo", "tofu"]
+    ],
+    "points": {
+      "door": { "u": 0.648, "v": 0.695, "w": 0.535, "f": [0.584, 0.48] },
+      "duel": [
+        [0.142, 0.595, 0.8],
+        [0.388, 0.605, 0.8],
+        [0.622, 0.668, 0.7],
+        [0.882, 0.673, 0.7]
+      ],
+      "nagi": { "f": [0.45, 0.42], "mouth": [0.495, 0.485], "b": [1230, 170] },
+      "drifta": {
+        "sign": [400, 395, 122, 19, 47],
+        "tyre": [0.21, 0.75],
+        "lamp": [
+          [0.7716, 0.586, 0.8],
+          [0.5923, 0.6376, 0.8]
+        ]
+      },
+      "over": [
+        [0, 0.3583],
+        [0.1429, 0.3113],
+        [0.3, 0.2541],
+        [0.3571, 0.2414],
+        [0.395, 0.2579],
+        [0.4057, 0.2821],
+        [0.3893, 0.3139],
+        [0.3143, 0.3685],
+        [0.2143, 0.4384],
+        [0.1571, 0.4765],
+        [0.1307, 0.5146],
+        [0.1407, 0.5502],
+        [0.1857, 0.5616],
+        [0.2714, 0.54],
+        [0.3714, 0.4892],
+        [0.4643, 0.4384],
+        [0.5143, 0.4193],
+        [0.5607, 0.432],
+        [0.5729, 0.4676],
+        [0.55, 0.5108],
+        [0.5, 0.5845],
+        [0.4429, 0.6607],
+        [0.4014, 0.7243],
+        [0.3907, 0.7726],
+        [0.4214, 0.8107],
+        [0.4714, 0.8234],
+        [0.5429, 0.8005],
+        [0.6143, 0.7306],
+        [0.6857, 0.6353],
+        [0.7286, 0.5947],
+        [0.77, 0.587],
+        [0.7914, 0.6226],
+        [0.7821, 0.6798],
+        [0.7286, 0.7878],
+        [0.6429, 0.9403],
+        [0.6143, 1]
+      ],
+      "driftb": {
+        "sign": [234, 464, 83, 10, 36],
+        "tyre": [0.13, 0.84],
+        "lamp": [
+          [0.3824, 0.6647, 0.8],
+          [0.5625, 0.6118, 0.8],
+          [0.64, 0.558, 0.5],
+          [0.777, 0.538, 0.5]
+        ]
+      },
+      "crowd": [
+        [0.164, 0.416],
+        [0.651, 0.467]
+      ],
+      "cup": { "top": [0.5, 0.3], "f": [0.5, 0.46] },
+      "mel": { "f": [0.6, 0.38] },
+      "gutter": { "f": [0.5, 0.5], "hit": [0.475, 0.665] },
+      "shout": { "f": [0.5, 0.97] },
+      "pass": { "f": [0.5, 0.55], "s": [400, 106] },
+      "away": {
+        "f": [0.45, 0.45],
+        "lamp": [
+          [0.251, 0.445],
+          [0.3215, 0.443]
+        ]
+      },
+      "arrive": { "f": [0.6, 0.4], "bowl": [0.692, 0.699], "x": 385 },
+      "duo": { "f": [0.5, 0.5], "bowl": [0.503, 0.682] },
+      "tofu": {
+        "f": [0.6, 0.45],
+        "bowl": [0.575, 0.75],
+        "cube": [0.536, 0.54]
+      },
+      "chorus": 24.774
+    },
+    "pixel": [],
+    "img": {
+      "arrive": "parody/downhill/arrive.webp",
+      "away": "parody/downhill/away.webp",
+      "carA": "parody/downhill/carA.webp",
+      "carB": "parody/downhill/carB.webp",
+      "crowd": "parody/downhill/crowd.webp",
+      "door": "parody/downhill/door.webp",
+      "drifta": "parody/downhill/drifta.webp",
+      "driftb": "parody/downhill/driftb.webp",
+      "duel": "parody/downhill/duel.webp",
+      "duo": "parody/downhill/duo.webp",
+      "gutter": "parody/downhill/gutter.webp",
+      "mel": "parody/downhill/mel.webp",
+      "nagi": "parody/downhill/nagi.webp",
+      "over": "parody/downhill/over.webp",
+      "owan0": "parody/downhill/owan0.webp",
+      "owan1": "parody/downhill/owan1.webp",
+      "owan2": "parody/downhill/owan2.webp",
+      "owan3": "parody/downhill/owan3.webp",
+      "owan4": "parody/downhill/owan4.webp",
+      "owan5": "parody/downhill/owan5.webp",
+      "owan6": "parody/downhill/owan6.webp",
+      "owan7": "parody/downhill/owan7.webp",
+      "owan8": "parody/downhill/owan8.webp",
+      "passbg": "parody/downhill/passbg.webp",
+      "shout": "parody/downhill/shout.webp",
+      "tofu": "parody/downhill/tofu.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "roar": [[14418, 50198], { "gain": 0.4467, "end": 1960 }],
+      "hum": [[64616, 87814], { "gain": 0.1161, "loop": 1.6, "end": 3600 }],
+      "side": [[152430, 40167], { "gain": 0.3715, "end": 1480 }],
+      "skid": [[192597, 45182], { "gain": 0.4365, "end": 1720 }],
+      "skid2": [[237779, 30763], { "gain": 0.3936, "end": 1120 }],
+      "lamp": [[268542, 33897], { "gain": 0.3199, "end": 1220 }],
+      "hit": [[302439, 24493], { "gain": 0.4955, "end": 820 }],
+      "gasp": [[326932, 43928], { "gain": 0.537, "end": 1660 }],
+      "slosh": [[370860, 51452], { "gain": 0.3388, "end": 1980 }],
+      "gutter": [[422312, 47063], { "gain": 0.6761, "end": 1860 }],
+      "grind": [[469375, 42674], { "gain": 0.3758, "end": 1600 }],
+      "over": [[512049, 45809], { "gain": 0.5012, "end": 1760 }],
+      "nani": [[557858, 57721], { "gain": 0.7674, "end": 2260 }],
+      "away": [[615579, 38914], { "gain": 0.309, "end": 1440 }],
+      "dawn": [[654493, 50198], { "gain": 0.5248, "end": 1920 }],
+      "bowl": [[704691, 21985], { "gain": 0.4315, "end": 720 }]
+    },
+    "bgm": {
+      "theme": [[726676, 601904], 37.161293],
+      "sunrise": [[1328580, 583515], 36]
+    }
+  },
+  "golden": {
+    "id": "golden",
+    "games": [
+      ["float", "power"],
+      ["lift", "reach", "bite"],
+      ["bow", "storm", "wake"],
+      ["point", "name"],
+      ["anpan", "smirk", "murmur"],
+      ["shout", "erupt", "half"]
+    ],
+    "points": {
+      "tip": { "x": -0.19, "y": 0.842 },
+      "mouth": { "u": 0.655, "v": 0.4 }
+    },
+    "pixel": [],
+    "img": {
+      "bread": "parody/golden/bread.webp",
+      "erupt": "parody/golden/erupt.webp",
+      "land": "parody/golden/land.webp",
+      "m-bow": "parody/golden/m-bow.webp",
+      "m-eye": "parody/golden/m-eye.webp",
+      "m-gold": "parody/golden/m-gold.webp",
+      "m-point": "parody/golden/m-point.webp",
+      "m-reach": "parody/golden/m-reach.webp",
+      "m-shout": "parody/golden/m-shout.webp",
+      "m-storm": "parody/golden/m-storm.webp",
+      "n-anpan": "parody/golden/n-anpan.webp",
+      "n-bite": "parody/golden/n-bite.webp",
+      "n-face": "parody/golden/n-face.webp",
+      "n-half": "parody/golden/n-half.webp",
+      "n-smirk": "parody/golden/n-smirk.webp",
+      "nagiza": "parody/golden/nagiza.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "hover": [[14418, 134208], { "gain": 0.2018, "loop": 2.4, "end": 5520 }],
+      "power": [[148626, 52079], { "gain": 0.6761, "end": 1900 }],
+      "ascend": [[200705, 45809], { "gain": 0.3055, "end": 1780 }],
+      "hit": [[246514, 24493], { "gain": 0.5623, "end": 820 }],
+      "bite": [[271007, 45182], { "gain": 0.6237, "end": 1660 }],
+      "rumble": [[316189, 112265], { "gain": 0.3388, "loop": 2, "end": 4600 }],
+      "thunder": [[428454, 57721], { "gain": 0.6383, "end": 2140 }],
+      "awaken": [[486175, 64617], { "gain": 0.6237, "end": 2460 }],
+      "ki": [[550792, 97845], { "gain": 0.2065, "loop": 1.6, "end": 4000 }],
+      "point": [[648637, 30136], { "gain": 0.6237, "end": 1080 }],
+      "legend": [[678773, 62110], { "gain": 0.5957, "end": 2340 }],
+      "pulse": [[740883, 33270], { "gain": 0.3846, "end": 1200 }],
+      "roar": [[774153, 82799], { "gain": 0.8128, "end": 3240 }],
+      "split": [[856952, 72141], { "gain": 0.5888, "end": 2780 }],
+      "puff": [[929093, 20732], { "gain": 0.3508, "end": 680 }]
+    },
+    "bgm": {
+      "dread": [[949825, 417166], 25.6],
+      "awake": [[1366991, 417166], 25.6],
+      "final": [[1784157, 417166], 25.6]
+    }
+  },
+  "stairs": {
+    "id": "stairs",
+    "games": [
+      ["hall", "foot"],
+      ["down", "close"],
+      ["climb", "floor"],
+      ["shift", "puzzled"],
+      ["deny", "eyes"],
+      ["esc", "ride"]
+    ],
+    "points": {
+      "hall": {
+        "y": [
+          0.60185, 0.64286, 0.68651, 0.73479, 0.78902, 0.85053, 0.9213, 1.002
+        ],
+        "top": 0.6025,
+        "l": [0.2438, 0.1077],
+        "r": [0.7562, 0.8919],
+        "pin": [
+          [0.4918, 0.1058],
+          [0.4929, 0.1135]
+        ]
+      },
+      "foot": {
+        "u": 0.67,
+        "v": 0.66,
+        "go": [
+          [142, 150, 150, -0.1],
+          [170, 352, 160, 0.05]
+        ]
+      },
+      "down": {
+        "fx": 0.5,
+        "fy": 0.478,
+        "mx": 0.75,
+        "my": 0.48,
+        "bx": 850,
+        "by": 329
+      },
+      "close": {
+        "sweat": [
+          [0.765, 0.5, 330, 1.15, 1900, 300],
+          [0.632, 0.53, 380, 0.95, 2700, 1500]
+        ]
+      },
+      "climb": { "bx": 256, "by": 418 },
+      "floor": { "bx": 905, "by": 424 },
+      "shift": { "fx": 0.5, "fy": 0.5, "bx": 290, "by": 350 },
+      "puzzled": {
+        "bx": 1400,
+        "by": 420,
+        "sweat": [
+          [0.336, 0.68, 300, 1.15, 2100, 200],
+          [0.288, 0.53, 360, 0.9, 3100, 1700]
+        ]
+      },
+      "deny": {
+        "s1": [1.35, 0.574, 0.387],
+        "s2": [1.5, 0.396, 0.356],
+        "b1": { "x": 1412, "y": 400 },
+        "b2": { "x": 250, "y": 406 }
+      },
+      "eyes": {
+        "e": [
+          [0.366, 0.498],
+          [0.633, 0.498]
+        ]
+      },
+      "esc": {
+        "y": [0.64286, 0.68651, 0.73479, 0.78836, 0.85053, 0.9213, 1.002],
+        "top": 0.632,
+        "l": [0.23, 0.1088],
+        "r": [0.769, 0.8916],
+        "pin": [
+          [0.4918, 0.108],
+          [0.4929, 0.1157]
+        ]
+      },
+      "wall": { "x": [0.2535, 0.5005], "y": [0, 1] },
+      "ride": {
+        "dx": 0.79,
+        "dy": 0.61,
+        "ang": 0.655,
+        "fx": 0.6,
+        "fy": 0.68,
+        "x": 1656,
+        "y": 904,
+        "h": 908,
+        "ax": 1,
+        "ay": 1,
+        "bx": 290,
+        "by": 326
+      }
+    },
+    "pixel": [],
+    "img": {
+      "climb": "parody/stairs/climb.webp",
+      "close": "parody/stairs/close.webp",
+      "deny": "parody/stairs/deny.webp",
+      "down": "parody/stairs/down.webp",
+      "esc": "parody/stairs/esc.webp",
+      "eyes": "parody/stairs/eyes.webp",
+      "floor": "parody/stairs/floor.webp",
+      "foot": "parody/stairs/foot.webp",
+      "hall": "parody/stairs/hall.webp",
+      "puzzled": "parody/stairs/puzzled.webp",
+      "ride": "parody/stairs/ride.webp",
+      "shift": "parody/stairs/shift.webp",
+      "wall": "parody/stairs/wall.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "rumble": [[14418, 74021], { "gain": 0.5433, "end": 2860 }],
+      "step": [[88439, 27001], { "gain": 0.6095, "end": 920 }],
+      "slip": [[115440, 50825], { "gain": 0.5248, "end": 1920 }],
+      "shock": [[166265, 42674], { "gain": 0.7328, "end": 1580 }],
+      "pulse": [[208939, 34524], { "gain": 0.4169, "end": 1220 }],
+      "glint": [[243463, 40794], { "gain": 0.5248, "end": 1520 }],
+      "reveal": [[284257, 60229], { "gain": 0.7328, "end": 2260 }],
+      "motor": [[344486, 154896], { "gain": 0.182, "loop": 1.6, "end": 6400 }],
+      "word": [[499382, 20732], { "gain": 0.3802, "end": 660 }],
+      "arrow": [[520114, 30763], { "gain": 0.4169, "end": 1080 }]
+    },
+    "bgm": {
+      "theme": [[550877, 286763], 17.454535],
+      "mall": [[837640, 263357], 16]
+    }
+  },
+  "notebook": {
+    "id": "notebook",
+    "games": [
+      ["fall", "pick", "open"],
+      ["pen", "page", "pen2"],
+      ["clock", "hall", "grin"],
+      ["door", "kime"],
+      ["phone", "cover"]
+    ],
+    "points": {
+      "eyeL": { "u": 0.5856, "v": 0.479 },
+      "eyeR": { "u": 0.744, "v": 0.479 },
+      "dial": { "u": 0.5001, "v": 0.5009, "r": 0.2422 },
+      "tip": { "u": 0.9315, "v": 0.201 },
+      "nib2": { "u": 0.301, "v": 0.837 },
+      "mouth": { "u": 0.502, "v": 0.368 },
+      "label": { "u": 0.3202, "v": 0.648, "w": 0.151, "r": 0 },
+      "sweat": { "u": 0.363, "v": 0.418 },
+      "note": { "u": 0.33, "v": 0.87 },
+      "nib": { "x": 0.004, "y": 0.026 },
+      "panes": [
+        [
+          [0.7574, 0.1376],
+          [0.9204, 0.0833],
+          [0.9204, 0.6257],
+          [0.7574, 0.6124]
+        ],
+        [
+          [0.6064, 0.2143],
+          [0.7232, 0.1653],
+          [0.7232, 0.6085],
+          [0.6064, 0.6019]
+        ],
+        [
+          [0.7589, 0],
+          [0.9196, 0],
+          [0.9196, 0.0437],
+          [0.7589, 0.082]
+        ],
+        [
+          [0.9427, 0.0661],
+          [1, 0.0463],
+          [1, 0.6323],
+          [0.9427, 0.627]
+        ],
+        [
+          [0.6064, 0.0503],
+          [0.7232, 0],
+          [0.7232, 0.1032],
+          [0.6064, 0.1561]
+        ]
+      ],
+      "gate": [
+        [0.2507, 0.1177],
+        [0.7403, 1]
+      ],
+      "kimeEye": [
+        { "u": 0.6355, "v": 0.405 },
+        { "u": 0.7345, "v": 0.403 }
+      ]
+    },
+    "pixel": [],
+    "img": {
+      "class": "parody/notebook/class.webp",
+      "clock": "parody/notebook/clock.webp",
+      "cover": "parody/notebook/cover.webp",
+      "door": "parody/notebook/door.webp",
+      "grin0": "parody/notebook/grin0.webp",
+      "grin1": "parody/notebook/grin1.webp",
+      "grin2": "parody/notebook/grin2.webp",
+      "grin3": "parody/notebook/grin3.webp",
+      "hall": "parody/notebook/hall.webp",
+      "hand": "parody/notebook/hand.webp",
+      "kime": "parody/notebook/kime.webp",
+      "note": "parody/notebook/note.webp",
+      "open": "parody/notebook/open.webp",
+      "pen": "parody/notebook/pen.webp",
+      "pen2": "parody/notebook/pen2.webp",
+      "pick": "parody/notebook/pick.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "fall": [[14418, 42048], { "gain": 0.2951, "end": 1600 }],
+      "land": [[56466, 25747], { "gain": 0.5957, "end": 860 }],
+      "omen": [[82213, 60229], { "gain": 0.6607, "end": 2300 }],
+      "slash": [[142442, 32016], { "gain": 0.5623, "end": 1160 }],
+      "write": [[174458, 45809], { "gain": 0.3467, "end": 1740 }],
+      "stroke": [[220267, 46436], { "gain": 0.6839, "end": 1800 }],
+      "tick": [[266703, 20732], { "gain": 0.5623, "end": 660 }],
+      "steps": [[287435, 51452], { "gain": 0.4571, "end": 1940 }],
+      "shade": [[338887, 55840], { "gain": 0.5012, "end": 2080 }],
+      "door": [[394727, 64617], { "gain": 0.6839, "end": 2480 }],
+      "bag": [[459344, 29509], { "gain": 0.4169, "end": 920 }],
+      "hit": [[488853, 24493], { "gain": 0.4955, "end": 820 }],
+      "cover": [[513346, 25120], { "gain": 0.6026, "end": 880 }]
+    },
+    "bgm": {
+      "theme": [[538466, 255416], 15.485125],
+      "light": [[793882, 255416], 15.485125]
+    }
+  },
+  "stick": {
+    "id": "stick",
+    "games": [
+      ["call", "phone", "watch"],
+      ["turn"],
+      ["stance"],
+      ["leap", "raise"],
+      ["broke", "stare", "deadpan"],
+      ["fingers", "mend", "back", "again"],
+      ["order"],
+      ["logs", "side", "dash", "smile"]
+    ],
+    "points": {
+      "call": { "f": [0.62, 0.5] },
+      "phone": { "f": [0.5, 0.4], "near": [0.47, 0.36] },
+      "turn": { "f": [0.46, 0.4] },
+      "stance": { "f": [0.5, 0.4], "crack": [0.777, 0.31] },
+      "leap": { "h": 0.8796 },
+      "raise": {
+        "f": [0.5, 0.36],
+        "tip": [0.3687, 0.1243],
+        "stump": [0.4133, 0.1757],
+        "head": [0.682, 0.169],
+        "h": 0.1402,
+        "word": [275, 62],
+        "creak": [266, 94]
+      },
+      "stare": { "f": [0.5, 0.38], "crack": [0.569, 0.39] },
+      "deadpan": { "f": [0.54, 0.38], "crack": [0.751, 0.335] },
+      "fingers": {
+        "f": [0.47, 0.435],
+        "snap": [0.311, 0.329],
+        "word": [325, 35]
+      },
+      "order": { "f": [0.5, 0.42] },
+      "logs": {
+        "f": [0.5, 0.46],
+        "y": 660,
+        "rods": [
+          [0.2484, 0.8282, 0.165, 0.1656],
+          [0.7143, 0.8282, 0.8346, 0.1656]
+        ]
+      },
+      "smile": { "f": [0.5, 0.4] },
+      "side": {
+        "near": [0.455, 0.33],
+        "rods": [
+          [0.1242, 0.3451, 0.295, 0.4451],
+          [0.6056, 0.6211, 0.8463, 0.7591],
+          [0.1825, 0.5141, 0.295, 0.4796],
+          [0.6444, 0.3934, 0.8502, 0.3451]
+        ],
+        "hit": [
+          [0.8734, 0.7764],
+          [0.8781, 0.3368]
+        ]
+      }
+    },
+    "pixel": [],
+    "img": {
+      "broke": "parody/stick/broke.webp",
+      "call": "parody/stick/call.webp",
+      "deadpan": "parody/stick/deadpan.webp",
+      "fingers": "parody/stick/fingers.webp",
+      "leap-left": "parody/stick/leap-left.webp",
+      "leapbg": "parody/stick/leapbg.webp",
+      "logs": "parody/stick/logs.webp",
+      "order": "parody/stick/order.webp",
+      "phone": "parody/stick/phone.webp",
+      "raise": "parody/stick/raise.webp",
+      "side": "parody/stick/side.webp",
+      "smile": "parody/stick/smile.webp",
+      "stance": "parody/stick/stance.webp",
+      "stare": "parody/stick/stare.webp",
+      "tip": "parody/stick/tip.webp",
+      "turn": "parody/stick/turn.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "hit": [[14418, 25747], { "gain": 0.4786, "end": 880 }],
+      "void": [[40165, 119788], { "gain": 0.2265, "end": 4760 }],
+      "turn": [[159953, 37032], { "gain": 0.389, "end": 1340 }],
+      "brace": [[196985, 33897], { "gain": 0.4315, "end": 1180 }],
+      "mishi": [[230882, 36405], { "gain": 0.3467, "end": 1360 }],
+      "leap": [[267287, 55213], { "gain": 0.389, "end": 2120 }],
+      "windup": [[322500, 30763], { "gain": 0.4121, "end": 1160 }],
+      "crack": [[353263, 61483], { "gain": 0.7499, "end": 2280 }],
+      "tok": [[414746, 20105], { "gain": 0.4677, "end": 640 }],
+      "freeze": [[434851, 58975], { "gain": 0.3273, "end": 2220 }],
+      "snap": [[493826, 47690], { "gain": 0.7943, "end": 1760 }],
+      "mend": [[541516, 42048], { "gain": 0.4467, "end": 1620 }],
+      "float": [[583564, 43301], { "gain": 0.3846, "end": 1620 }],
+      "logs": [[626865, 74021], { "gain": 0.8035, "end": 2800 }],
+      "charge": [[700886, 75902], { "gain": 0.5559, "end": 2960 }]
+    },
+    "bgm": {
+      "theme": [[776788, 446423], 27.428571],
+      "final": [[1223211, 446423], 27.428571]
+    }
+  },
+  "sniper": {
+    "id": "sniper",
+    "games": [
+      ["corner", "steps"],
+      ["client", "ask"],
+      ["sneak", "glint"],
+      ["turn", "line"]
+    ],
+    "points": {
+      "corner": {
+        "fu": 0.6,
+        "fv": 0.55,
+        "lamp": [0.503, 0.135, 0.2],
+        "say": [0.885, 0.42],
+        "mouth": [0.722, 0.262]
+      },
+      "shoes": { "u": 0.45, "v": 0.62, "u2": 0.5, "v2": 0.66, "g": 0.86 },
+      "profile": { "fu": 0.6, "fv": 0.37 },
+      "client": {
+        "fu": 0.34,
+        "fv": 0.5,
+        "tail": [1015, 600],
+        "sweat": [
+          [0.243, 0.44, 0.013, 0],
+          [0.402, 0.47, 0.012, 1150]
+        ]
+      },
+      "ask": { "fu": 0.7, "fv": 0.5, "tail": [600, 500] },
+      "sneak": {
+        "fu": 0.5,
+        "fv": 0.52,
+        "from": [0.09, 0.95, 0.58],
+        "to": [0.485, 0.83, 0.43]
+      },
+      "halt": { "fu": 0.5, "fv": 0.615 },
+      "eyes": {
+        "fu": 0.5,
+        "fv": 0.46,
+        "eye": [
+          [0.307, 0.585],
+          [0.694, 0.587]
+        ]
+      },
+      "turn": { "fu": 0.45, "fv": 0.42, "c": [0.42, 0.45] },
+      "line": {
+        "fu": 0.5,
+        "fv": 0.5,
+        "steam": [0.375, 0.22, 0.05, 0.2],
+        "noren": [
+          [0.1257, 0.146, 0.062, 0.02],
+          [0.1786, 0.148, 0.062, 0],
+          [0.2292, 0.147, 0.062, 0],
+          [0.2753, 0.146, 0.06, 0],
+          [0.317, 0.143, 0.056, -0.02]
+        ],
+        "sign": [0.3188, 0.424, 0.0645, -0.1],
+        "say": [1210, 695, 84],
+        "tail": [838, 640]
+      }
+    },
+    "pixel": [],
+    "img": {
+      "ask": "parody/sniper/ask.webp",
+      "client": "parody/sniper/client.webp",
+      "corner": "parody/sniper/corner.webp",
+      "eyes": "parody/sniper/eyes.webp",
+      "line": "parody/sniper/line.webp",
+      "profile": "parody/sniper/profile.webp",
+      "shoes": "parody/sniper/shoes.webp",
+      "shoes2": "parody/sniper/shoes2.webp",
+      "sneak": "parody/sniper/sneak.webp",
+      "tiptoe": "parody/sniper/tiptoe.webp",
+      "turn": "parody/sniper/turn.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "town_hum": [[14418, 222606], { "gain": 0.1012, "loop": 4, "end": 9200 }],
+      "step": [[237024, 24493], { "gain": 0.3631, "end": 860 }],
+      "stepbig": [[261517, 27001], { "gain": 0.7943, "end": 900 }],
+      "heart": [[288518, 29509], { "gain": 0.3981, "end": 1040 }],
+      "word": [[318027, 31390], { "gain": 0.4677, "end": 1100 }],
+      "tiptoe": [[349417, 19478], { "gain": 0.2239, "end": 600 }],
+      "gleam": [[368895, 74021], { "gain": 0.8035, "end": 2800 }],
+      "strike": [[442916, 62110], { "gain": 0.7328, "end": 2360 }],
+      "coat": [[505026, 36405], { "gain": 0.4074, "end": 1320 }],
+      "plant": [[541431, 43928], { "gain": 0.6531, "end": 1620 }],
+      "noren": [[585359, 50825], { "gain": 0.2089, "end": 1900 }],
+      "pot": [[636184, 167435], { "gain": 0.0861, "loop": 3, "end": 6900 }]
+    },
+    "bgm": {
+      "theme": [[803619, 564287], 34.801519],
+      "full": [[1367906, 285927], 17.400771]
+    }
+  },
+  "finale": {
+    "id": "finale",
+    "games": [
+      ["cover"],
+      ["four", "name", "slash"],
+      ["arrival", "nagi"],
+      ["mel"],
+      ["end"]
+    ],
+    "points": {},
+    "pixel": [],
+    "img": {
+      "arrival": "parody/finale/arrival.webp",
+      "boast": "parody/finale/boast.webp",
+      "court": "parody/finale/court.webp",
+      "duel": "parody/finale/duel.webp",
+      "hero": "parody/finale/hero.webp",
+      "king": "parody/finale/king.webp",
+      "sweep": "parody/finale/sweep.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "nuki": [[14418, 35778], { "gain": 0.4365, "end": 1320 }],
+      "narabi": [[50196, 53332], { "gain": 0.5129, "end": 2020 }],
+      "kotoba": [[103528, 23866], { "gain": 0.6095, "end": 800 }],
+      "sweep": [[127394, 26375], { "gain": 0.8318, "end": 900 }],
+      "step": [[153769, 18852], { "gain": 0.6166, "end": 660 }],
+      "den": [[172621, 21985], { "gain": 0.6607, "end": 740 }],
+      "donn": [[194606, 23866], { "gain": 0.8128, "end": 900 }],
+      "mie": [[218472, 83425], { "gain": 0.8511, "end": 3220 }]
+    },
+    "bgm": { "theme": [[301897, 326887], 19.957234] }
+  },
+  "cardduel": {
+    "id": "cardduel",
+    "games": [
+      ["cafe"],
+      ["glare"],
+      ["shout", "spell"],
+      ["draw", "tap", "scream"],
+      ["rush"],
+      ["catch", "tears", "struggle"],
+      ["promise"],
+      ["loan"]
+    ],
+    "points": {},
+    "pixel": [],
+    "img": {
+      "cafe": "parody/cardduel/cafe.webp",
+      "cry": "parody/cardduel/cry.webp",
+      "frenzy": "parody/cardduel/frenzy.webp",
+      "huh": "parody/cardduel/huh.webp",
+      "loan": "parody/cardduel/loan.webp",
+      "panic": "parody/cardduel/panic.webp",
+      "rage": "parody/cardduel/rage.webp",
+      "rescue": "parody/cardduel/rescue.webp",
+      "shout": "parody/cardduel/shout.webp",
+      "smirk": "parody/cardduel/smirk.webp",
+      "spell": "parody/cardduel/spell.webp",
+      "swipe": "parody/cardduel/swipe.webp",
+      "touch": "parody/cardduel/touch.webp",
+      "trust": "parody/cardduel/trust.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "glare": [[14418, 39541], { "gain": 0.4416, "end": 1460 }],
+      "draw": [[53959, 22613], { "gain": 0.4955, "end": 720 }],
+      "show": [[76572, 25121], { "gain": 0.5821, "end": 880 }],
+      "grab": [[101693, 33898], { "gain": 0.7499, "end": 1180 }],
+      "shake": [[135591, 23240], { "gain": 0.5495, "end": 860 }],
+      "plead": [[158831, 44556], { "gain": 0.3715, "end": 1640 }],
+      "peek": [[203387, 21360], { "gain": 0.3428, "end": 700 }],
+      "paid": [[224747, 9448], { "gain": 0.7762, "end": 300 }],
+      "rare": [[234195, 18852], { "gain": 0.3311, "end": 680 }],
+      "hiccup": [[253047, 11329], { "gain": 0.5188, "end": 400 }],
+      "flick": [[264376, 6940], { "gain": 0.5957, "end": 200 }],
+      "debit": [[271316, 17598], { "gain": 0.2917, "end": 640 }],
+      "zero": [[288914, 11955], { "gain": 0.7328, "end": 400 }],
+      "paper": [[300869, 16344], { "gain": 0.4266, "end": 560 }]
+    },
+    "bgm": {
+      "theme": [[317213, 583514], 36],
+      "intro": [[900727, 103278], 6],
+      "normal": [[1004005, 779329], 32]
+    }
+  },
+  "nantoka": {
+    "id": "nantoka",
+    "games": [
+      ["weeds"],
+      ["ambush"],
+      ["brace"],
+      ["rush", "catchHen"],
+      ["fry", "feast"]
+    ],
+    "points": {},
+    "pixel": [],
+    "img": {
+      "charge": "parody/nantoka/charge.webp",
+      "crouch": "parody/nantoka/crouch.webp",
+      "feast": "parody/nantoka/feast.webp",
+      "field": "parody/nantoka/field.webp",
+      "lead": "parody/nantoka/lead.webp",
+      "pluck": "parody/nantoka/pluck.webp",
+      "startled": "parody/nantoka/startled.webp"
+    },
+    "sfx": {
+      "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
+      "pull": [[14418, 21986], { "gain": 0.309, "end": 720 }],
+      "pull2": [[36404, 25121], { "gain": 0.3055, "end": 840 }],
+      "hit": [[61525, 24494], { "gain": 0.4624, "end": 820 }],
+      "walk": [[86019, 18852], { "gain": 0.4732, "end": 660 }],
+      "cluck": [[104871, 30137], { "gain": 0.3467, "end": 1080 }],
+      "ready": [[135008, 28256], { "gain": 0.5129, "end": 1000 }],
+      "dash": [[163264, 30137], { "gain": 0.4027, "end": 1080 }],
+      "leap": [[193401, 42675], { "gain": 0.4786, "end": 1640 }],
+      "pon": [[236076, 25748], { "gain": 0.6761, "end": 840 }],
+      "sizzle": [[261824, 39541], { "gain": 0.3236, "end": 1380 }],
+      "crisp": [[301365, 16344], { "gain": 0.5012, "end": 540 }],
+      "crunch": [[317709, 16344], { "gain": 0.4027, "end": 540 }],
+      "pop": [[334053, 14463], { "gain": 0.2541, "end": 520 }]
+    },
+    "bgm": {
+      "theme": [[348516, 286763], 17.454535],
+      "march": [[635279, 565959], 34.909093],
+      "bright": [[1201238, 565959], 34.909093]
+    }
+  }
+}

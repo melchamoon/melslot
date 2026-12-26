@@ -519,7 +519,8 @@ test("中段チェリーの第1停止から左下スイカを表示。15枚の�
     games: 1,
     mode: "normal",
     at: 0,
-    pledge: { left: 3, award: "judge" },
+    pledge: { award: "judge" },
+    parody: { turn: 1 },
     verdict: null,
   });
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -533,7 +534,7 @@ test("中段チェリーの第1停止から左下スイカを表示。15枚の�
   expect(await read(page)).toEqual(settled);
 });
 
-test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権利とダブル以上を保つ", async ({
+test("ST中段チェリーを途中復元して1灯。甘党神拳・1000pt・上位権利とダブル以上を保つ", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -565,11 +566,7 @@ test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権�
   await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
   await aimReel(page, 1);
   await middleCherryResult(page);
-  await expect(
-    page
-      .locator("#stStory[data-step=v] .st-v")
-      .getByRole("img", { name: "V", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken");
   expect(await read(page)).toMatchObject({
     games: 81,
     points: 1000,

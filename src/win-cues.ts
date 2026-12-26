@@ -65,7 +65,7 @@ export function winCues(
   const red = upgrade === "practiceRed";
   if (cue && !(red && cue === "strongSession")) list.push([cue]);
   if (upgrade && !(red && cue === "middleCherry")) list.push([upgrade]);
-  if (heavy) return list;
+  if (heavy || s.parody) return list;
   if (displayedScene(s).practiceNext)
     list.push(["invitation", cue ? answer : undefined]);
   // The session and ST questions already have a heavy third stop.

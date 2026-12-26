@@ -7,7 +7,7 @@ import { normalizePath, type Plugin } from "vite";
 const run = promisify(execFile);
 const settleMs = 300;
 const audioFile =
-  /^(?:assets\/[^/.][^/]*\.(?:encore|sfx|score)|public\/audio\/[^/.][^/]*\.mp3)$/;
+  /^(?:assets\/[^/.][^/]*\.(?:encore|sfx|score)|public\/audio\/[^/.][^/]*\.(?:mp3|parody))$/;
 
 // `make run` passes the revision it has just restored. Without it, as in
 // `npm run dev`, the server keeps whatever audio is on disk. The variable

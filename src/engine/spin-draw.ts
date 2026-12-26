@@ -1,3 +1,5 @@
+import { drawParody, lastTurn } from "./parody.ts";
+import { lengths } from "./parody-lengths.ts";
 import { drawSection, sessionEntry } from "./session-run.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
@@ -62,6 +64,7 @@ export function leftFirst(s: GameState) {
     !s.judge &&
     !s.amount &&
     !s.spin?.nav &&
+    (!s.parody || s.parody.turn === 1) &&
     !pledgeTurn(s) &&
     ["normal", "cz", "extra", "rush"].includes(s.mode)
   );
@@ -69,7 +72,15 @@ export function leftFirst(s: GameState) {
 // An announcement and a running challenge keep their own course. The idle
 // game waits for the first ordinary one after them.
 function takePenalty(s: GameState, verdict: GameState["verdict"]) {
-  if (!s.penalty || verdict || s.hold || s.rematch || s.pledge || !leftFirst(s))
+  if (
+    (s.parody && !lastTurn(s.parody)) ||
+    !s.penalty ||
+    verdict ||
+    s.hold ||
+    s.rematch ||
+    s.pledge ||
+    !leftFirst(s)
+  )
     return false;
   if (!--s.penalty) delete s.penalty;
   return true;
@@ -169,17 +180,43 @@ export function drawSpin(
     else delete s.pledge;
     if (s.pledge) role = "miss";
   }
+  const stocked = drawParody(
+    s,
+    role,
+    verdict,
+    role === "bell" && !common,
+    idle,
+    !!force && !isRole(force) && force !== "common",
+  );
+  const p = s.parody;
+  const first = p?.turn === 1;
+  const effect = first ? "middleCherry" : stocked ? "miss" : role;
   if (idle) {
     event = "";
   } else if (section && sessionEntry(verdict)) {
     delete s.run;
     event = "";
   } else if (section) {
-    event = drawSection(s, lotteryRole({ role, common }), rng, czPreset);
+    if (p?.route === "session" && !lastTurn(p)) {
+      // The four playable turns replace the remaining parts, even in overtime.
+      const drive = first
+        ? s.mode === "extra" || rng() < 0.125
+        : !!s.run?.drive;
+      s.run = { part: p.turn - 1, locked: true, drive, clear: true };
+      event = p.turn === lengths.finale - 1 ? (drive ? "legend" : "judge") : "";
+    } else event = drawSection(s, lotteryRole({ role, common }), rng, czPreset);
   } else if (ending || deciding || upperReveal) {
     event = "";
   } else if (s.pledge) {
     event = drawPledge(s, s.pledge);
+  } else if (first && p.route === "normal") {
+    pledge = rng() < 0.125 ? "legend" : "judge";
+    event = "";
+  } else if (p?.route === "st" && !lastTurn(p)) {
+    rush = rushDraw(s, effect, rng);
+    if (s.hold && rush?.hold && lengths.shinken - p.turn > s.hold.left)
+      rush.hold.left = s.hold.left;
+    event = "";
   } else if (force === "common") {
     // A forced common bell still advances an in-progress ST story.
     if (s.mode === "rush") rush = rushDraw(s, role, rng);
@@ -202,13 +239,6 @@ export function drawSpin(
         : force === "park" && parkPreset?.tone === "red"
           ? "cherry"
           : "miss";
-  } else if (
-    role === "middleCherry" &&
-    s.mode === "normal" &&
-    s.setting !== 0
-  ) {
-    pledge = rng() < 0.125 ? "legend" : "judge";
-    event = "";
   } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
@@ -228,10 +258,12 @@ export function drawSpin(
       : ending || (debugBuild && !!guided && s.mode !== "legend");
   // A bonus within a live keeps the part that is playing.
   const opens =
-    ["at", "pass", "top"].includes(event) || (event === "judge" && !!s.pledge);
+    ["at", "pass", "top"].includes(event) ||
+    (event === "judge" && (!!s.pledge || p?.route === "session"));
   const track = opens ? (rng() < 0.5 ? "drum" : "guitar") : s.track;
   s.spin = {
     betCost,
+    ...(stocked && { stocked: true as const }),
     forced: !!force || !!czPreset,
     setting: s.setting,
     role,
@@ -248,7 +280,7 @@ export function drawSpin(
       !currentLegend(s) &&
       verdict?.kind !== "opening" &&
       !event
-        ? pointDraw(s, role, rng)
+        ? pointDraw(s, first ? "middleCherry" : role, rng)
         : null,
   };
   if (role === "bell" && common) s.spin.common = true;
@@ -258,7 +290,7 @@ export function drawSpin(
     s.spin.idle = true;
     return;
   }
-  if (sessionWin(s.mode, event)) {
+  if (p?.route !== "session" && sessionWin(s.mode, event)) {
     s.spin.signal = {
       kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
     };
@@ -298,7 +330,7 @@ export function drawSpin(
     !event &&
     !rush?.right &&
     !s.upper &&
-    (s.upperTicket || role === "middleCherry") &&
+    (s.upperTicket || effect === "middleCherry") &&
     ((s.mode === "rush" && (s.left === 1 || s.phase === "st") && !rush?.hold) ||
       (s.mode === "bonus" &&
         (s.phase === "st" || !s.resume) &&

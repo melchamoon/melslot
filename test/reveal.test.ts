@@ -301,7 +301,7 @@ await test("セッション目の逆回転は全60組で1周以上、最短の�
 await test("DUAL DRIVEは新しい当選時に1回。飛行中の加算・払い出しへの切替・上位復活では予約しない", () => {
   const s = initial();
   play(s, "middleCherry", 0.02);
-  for (let i = 0; i < 3; i++) {
+  while (s.pledge) {
     assert.equal(s.verdict, null);
     play(s, "miss");
   }
@@ -361,7 +361,8 @@ await test("上位CZからのAT直行もDUAL当選も、次のレバーでセッ
     const t = restore(s);
     const dual = role === "middleCherry";
     assert.equal(t.verdict?.kind, dual ? "legend" : "upper");
-    assert(t.verdict?.won && t.verdict.session?.kind === "extra");
+    assert(t.verdict?.won);
+    assert.equal(t.verdict.session?.kind, dual ? undefined : "extra");
     assert(start(t, "miss", () => 0.98));
     assert.deepEqual(t.positions, revealPositions());
     assert.deepEqual(t.spin?.verdict, s.verdict);

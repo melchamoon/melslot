@@ -148,11 +148,9 @@ for (const [mode, sound] of [
     // Only a cherry on the middle row pays, so aim the left reel.
     await aimReel(page, 0);
     await press(page, "2");
-    // In the ST a cherry on the left reel already promises the win.
-    const left = mode === "rush" ? ["victory"] : [];
-    expect(await names(page)).toEqual(left);
+    expect(await names(page)).toEqual([]);
     await press(page, "3");
-    expect(await names(page)).toEqual([...left, sound]);
+    expect(await names(page)).toEqual([sound]);
     await restored(page);
   });
 }

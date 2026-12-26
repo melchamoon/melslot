@@ -1,10 +1,11 @@
+import { lengths } from "./parody-lengths.ts";
+import { normalId } from "./parody.ts";
 import { boostPhase, maxStageGames } from "./boost.ts";
 import { parkDisplay } from "./park.ts";
 import { validCue } from "./practice.ts";
 import type { Cue, GameState, Random, Spin } from "./types.ts";
 
-// A win in normal play that no practice led to. The two players promise the
-// live over the next three games, and the last of them pays the award.
+// Direct and ceiling omens last three games. Each parody has its own length.
 export const pledgeGames = 3;
 export type Award = "at" | "judge" | "legend";
 
@@ -28,25 +29,24 @@ export const isOmen = (value: unknown): value is Omen =>
   omens.flat().some((omen) => omen === value);
 
 export interface Pledge {
-  left: 1 | 2 | 3;
+  left: number;
   award: Award;
-  // A direct win and the ceiling have an omen. A middle cherry has none: it
-  // has already told everything, and keeps the rainbow frame.
+  // The absence of an omen denotes a middle cherry.
   omen?: Omen;
   // The screen that the omen started on, once its first lever is pulled.
   cue?: Cue;
   parkTurn?: number;
 }
 
-// The cherry has settled, and the lever that starts the promise is next. An
-// omen gives nothing away here, so its game settles like any other.
+// Keep the interrupted scene beneath the parody between games.
 export const pledgeWaiting = (s: Pick<GameState, "pledge" | "spin">) =>
-  !s.spin && s.pledge?.left === pledgeGames && !s.pledge.omen;
+  !s.spin && !!s.pledge && !s.pledge.omen;
 
 // 1 to 3 from the first lever until the reels announce the award, else 0.
 export function pledgeTurn(s: Pick<GameState, "pledge" | "spin" | "scene">) {
   if (s.scene?.pledge) return pledgeGames;
   if (!s.pledge) return 0;
+  if (!s.pledge.omen) return 1;
   return pledgeGames - s.pledge.left + (s.spin ? 1 : 0);
 }
 
@@ -89,7 +89,7 @@ export function finishOmen(s: GameState, award: Award, rng: Random) {
 export function settlePledge(s: GameState, spin: Spin) {
   if (spin.pledge) {
     s.pledge = {
-      left: pledgeGames,
+      left: !spin.omen && s.parody ? lengths[s.parody.id] - 2 : pledgeGames,
       award: spin.pledge,
       ...(spin.omen ? { omen: spin.omen } : {}),
     };
@@ -104,7 +104,7 @@ export function settlePledge(s: GameState, spin: Spin) {
     delete s.pledge;
     return false;
   }
-  s.pledge = { ...s.pledge, left: left === 3 ? 2 : 1 };
+  s.pledge = { ...s.pledge, left: left - 1 };
   return true;
 }
 
@@ -128,19 +128,38 @@ export function restorePledge(s: GameState, saved: GameState) {
     (spin?.pledge !== undefined || spin?.omen !== undefined) &&
     (!isAward(spin.pledge, spin.omen) ||
       (spin.omen === undefined
-        ? spin.role !== "middleCherry"
+        ? spin.role !== "middleCherry" && s.parody?.route !== "normal"
         : !isOmen(spin.omen)) ||
       pledge ||
       spin.event ||
       s.mode !== "normal")
   )
     throw Error("invalid pledge draw");
+  if (!s.parody && ((spin?.pledge && !spin.omen) || (pledge && !pledge.omen))) {
+    const id = normalId(s);
+    if (pledge && pledge.left <= pledgeGames)
+      pledge.left = Math.min(pledge.left, lengths[id] - 2);
+    s.parody = {
+      id,
+      route: "normal",
+      turn: pledge
+        ? Math.max(1, lengths[id] - 1 - pledge.left + Number(!!spin))
+        : 1,
+    };
+  }
   if (pledge === undefined) return;
+  if (pledge.omen && s.parody) throw Error("conflicting pledge");
   const { left, award, omen, cue, parkTurn } = pledge;
   // Until its first lever, an omen hides behind an ordinary visit or practice.
   const hidden = omen !== undefined && left === pledgeGames && !spin;
   if (
-    ![1, 2, 3].includes(left) ||
+    !Number.isInteger(left) ||
+    left < 1 ||
+    (!omen &&
+      (!s.parody ||
+        s.parody.route !== "normal" ||
+        left !== lengths[s.parody.id] - 1 - s.parody.turn + Number(!!spin))) ||
+    left > (!omen && s.parody ? lengths[s.parody.id] - 2 : pledgeGames) ||
     !isAward(award, omen) ||
     (omen !== undefined && !isOmen(omen)) ||
     s.mode !== "normal" ||

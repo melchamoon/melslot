@@ -21,6 +21,7 @@ export function isHoldStory(value: unknown): value is HoldStory {
 export function enteringStory(s: GameState) {
   const { hold } = s;
   if (
+    !s.parody &&
     !s.spin &&
     !s.verdict &&
     s.mode === "rush" &&

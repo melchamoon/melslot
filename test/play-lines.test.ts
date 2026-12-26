@@ -479,6 +479,10 @@ await test("STのV確定は中段チェリー、強セッション目、担当�
             (role === "melon" && (upper || track === "guitar"));
           assert(s.spin!.rush?.hold?.right);
           const first = playLine(s);
+          if (s.parody) {
+            assert.equal(first.text, "");
+            continue;
+          }
           assert(first.speaker && first.text);
           assert.equal(first.strong, red);
           assert.deepEqual(playLine(restored(s)), first);
@@ -679,7 +683,7 @@ await test("消化の1G目のレア小役は、見出しに隠れる掛け合い
       assert(start(s, "melon", () => 0.98));
       assert.equal(s.spin.opens, undefined);
       assert(!rareNavigation(s));
-      assert(playLine(s).text);
+      assert.equal(!!playLine(s).text, !s.parody);
     }
   }
 });

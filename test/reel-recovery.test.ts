@@ -1,3 +1,4 @@
+import { lengths } from "../src/engine/parody-lengths.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -134,7 +135,11 @@ await test("中段チェリーは全停止順・途中復元で15枚。チェリ
       assert.equal(s.coins, 512);
       assert.equal(s.games, 1);
       // A missed cherry keeps its promise.
-      assert.deepEqual(s.pledge, { left: 3, award: "judge" });
+      assert(s.parody);
+      assert.deepEqual(s.pledge, {
+        left: lengths[s.parody.id] - 2,
+        award: "judge",
+      });
       assert.deepEqual(resume(s), s);
     }
   }

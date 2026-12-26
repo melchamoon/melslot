@@ -478,7 +478,13 @@ function play() {
           : "lever",
   );
   strikeLever();
-  if (previousPart && s.run && !s.spin?.sessionOrigin && !s.spin?.idle) {
+  if (
+    !s.parody &&
+    previousPart &&
+    s.run &&
+    !s.spin?.sessionOrigin &&
+    !s.spin?.idle
+  ) {
     if (previousPart.clear) playSample("partClear");
     else playSample("sessionRewind");
   }

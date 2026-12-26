@@ -21,6 +21,7 @@ const mime: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".mp4": "video/mp4",
+  ".parody": "application/octet-stream",
   ".mp3": "audio/mpeg",
   ".score": "application/octet-stream",
   ".sfx": "application/octet-stream",
@@ -83,6 +84,9 @@ const notices = [
     ...songs.map(({ name, url }) => name + " " + url),
   ]),
   "Red and blue sevens redesigned with Gemini using the Melchamo mascot as a reference.",
+  ...["Dela", "Rock", "Dot"].map((name) =>
+    readFileSync("dist/fonts/Kit" + name + "-OFL.txt", "utf8"),
+  ),
   readFileSync("dist/fonts/OFL.txt", "utf8"),
   readFileSync("dist/licenses/noble-ciphers.txt", "utf8"),
 ]

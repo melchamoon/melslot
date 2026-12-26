@@ -122,7 +122,8 @@ await test("抽選は煽りの初回・2G目から有効。強セッション目
   s.since = 300;
   assert.equal(game(s, "middleCherry"), "");
   assert.equal(s.boost, 0);
-  assert.deepEqual(s.pledge, { left: 3, award: "judge" });
+  assert.equal(s.pledge?.award, "judge");
+  assert.equal(s.parody?.turn, 1);
 });
 
 await test("見送りの会話で昇格なし。規定Gと役の重複も1組で余計な乱数を使わない", () => {

@@ -1,3 +1,4 @@
+import { choices } from "./parody.ts";
 import { challengeArt, isChallenge } from "../challenge-intro.ts";
 import { challenges } from "../engine/practice.ts";
 import { settings } from "../engine/settings.ts";
@@ -81,6 +82,14 @@ const pictureGrid = (
   );
 function filmPane() {
   return (
+    "<section><h3>中段チェリー・パロディ</h3>" +
+    tileGrid(
+      3,
+      Object.entries(choices)
+        .map(([id, title]) => filmTile('data-parody="' + id + '"', title))
+        .join(""),
+    ) +
+    "</section>" +
     "<section><h3>楽曲チャレンジ</h3>" +
     filmGrid(3, ["drum", "guitar", "duo"]) +
     '</section><section><h3>セッション</h3><div class="tile-stack">' +

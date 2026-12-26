@@ -41,7 +41,7 @@ matched = set()
 for name in paths:
     path = Path(name)
     if not ((path.parent == Path("assets") and path.suffix in {".encore", ".sfx", ".score"})
-            or (path.parent == Path("public/audio") and path.suffix == ".mp3")):
+            or (path.parent == Path("public/audio") and path.suffix in {".mp3", ".parody"})):
         continue
     matched.add(path)
     target = ROOT / path
@@ -59,7 +59,9 @@ if not matched:
     sys.exit("No private assets found")
 # Remove retired distribution tracks from older pins, including existing worktrees.
 obsolete = []
-for target in (ROOT / "public/audio").glob("*.mp3"):
+for target in (ROOT / "public/audio").glob("*"):
+    if target.suffix not in {".mp3", ".parody"}:
+        continue
     path = target.relative_to(ROOT)
     if path in matched:
         continue

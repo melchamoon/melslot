@@ -143,8 +143,12 @@ await test("アンコールの自然抽選は全対象で最終Gからも発展�
         assert.equal(first.left, 1);
         assert.equal(!!hold.guaranteed, v);
         assert.equal(!!hold.right, v);
-        const onLeft =
-          role === "cherry" || role === "melon" || role === "middleCherry";
+        if (role === "middleCherry") {
+          assert.deepEqual(cues, ["", "", ""]);
+          assert.equal(first.parody?.id, "shinken");
+          continue;
+        }
+        const onLeft = role === "cherry" || role === "melon";
         assert.deepEqual(cues, [
           "",
           v && onLeft ? "victory" : "",
@@ -174,8 +178,7 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
       assert.equal(s.points, 1000);
       assert.equal(s.upperTicket, !upper);
       assert(s.hold?.total);
-      const total = s.hold.total;
-      for (let i = 0; i < total; i++) {
+      for (let i = 0; i < 8; i++) {
         s = reload(s);
         play(s, i < promotions ? "strong" : "miss");
       }

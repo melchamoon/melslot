@@ -9,11 +9,11 @@ from unittest import TestCase, main
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = {
     ".mp3", ".wav", ".ogg", ".opus", ".aac", ".m4a", ".flac", ".aif", ".aiff",
-    ".sfx", ".score", ".encore", ".mp4", ".mov", ".m4v", ".webm", ".mkv",
+    ".sfx", ".score", ".encore", ".parody", ".mp4", ".mov", ".m4v", ".webm", ".mkv",
     ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".svg", ".ico",
     ".woff", ".woff2", ".otf", ".ttf", ".blend", ".glb", ".zip",
 }
-AUDIO = {".mp3", ".wav", ".ogg", ".opus", ".aac", ".m4a", ".flac", ".aif", ".aiff", ".sfx", ".score", ".encore"}
+AUDIO = {".mp3", ".wav", ".ogg", ".opus", ".aac", ".m4a", ".flac", ".aif", ".aiff", ".sfx", ".score", ".encore", ".parody"}
 EMPTY = {algorithm(b"blob 0\0").hexdigest() for algorithm in (sha1, sha256)}
 
 
@@ -45,7 +45,8 @@ class SourceTests(TestCase):
         self.assertEqual(problems(index), [])
 
     def test_private_audio(self):
-        for path in ("public/audio/new.bin", "assets/bonus.encore", "assets/stage.score", "assets/basic.sfx", "assets/cabinet.sfx", "song.MP3"):
+        for path in ("public/audio/new.bin", "assets/bonus.encore", "assets/stage.score", "assets/basic.sfx",
+                     "assets/shop.parody", "assets/cabinet.sfx", "song.MP3"):
             with self.subTest(path=path):
                 self.assertIn(path, problems(f"100644 hash 0\t{path}\0".encode())[0])
 

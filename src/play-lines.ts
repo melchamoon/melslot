@@ -14,7 +14,7 @@ import { shownOmen } from "./engine/pledge.ts";
 import { rareRole } from "./engine/rules.ts";
 import { inviting, storyBeat, talkPool } from "./talk-pool.ts";
 import { omenArt, omenLine } from "./omen-lines.ts";
-import { pledgeLine, vowArt } from "./pledge-lines.ts";
+
 import { practiceBeat, talkArt, talkBeat, validChoice } from "./talks.ts";
 
 export interface Line extends Beat {
@@ -170,7 +170,7 @@ export function comingArt(s: GameState) {
   const shown = shownOmen(s);
   if (shown) return omenArt(shown);
   const omen = s.spin?.omen ?? s.pledge?.omen;
-  if (!omen && (s.spin?.pledge || s.pledge)) return vowArt;
+  if (s.parody) return [];
   const invite = invitation(s);
   const choice = invite ?? s.spin?.talk;
   const names = choice ? talkArt(choice) : [];
@@ -183,7 +183,8 @@ export function comingArt(s: GameState) {
 }
 
 export function playLine(s: SceneView): Line {
-  const promise = omenLine(s) ?? pledgeLine(s);
+  if (s.parody) return line();
+  const promise = omenLine(s);
   if (promise) return { ...line(), ...promise };
   if (s.mode === "finale" || s.mode === "legend" || s.spin?.nav || songEnded(s))
     return line();

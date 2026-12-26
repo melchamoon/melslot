@@ -63,7 +63,6 @@ await test("すべてのVと確定役で当選を維持。初回だけ3輪が中
     "chance",
     "replay",
     "strong",
-    "middleCherry",
   ] as const) {
     let s = encore();
     if (role === "melon") s.upper = true;

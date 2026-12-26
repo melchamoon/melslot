@@ -142,7 +142,7 @@ await test("鍵の有無で遊技の乱数の消費と抽選結果を変えな�
   assert.notDeepEqual(results[0].words, results[1].words);
 });
 
-await test("次の誘いや直撃に前の鍵を持ち越さない。直撃の当該Gは出ている言葉を変えない", (t) => {
+await test("次の誘いや直撃に前の鍵を持ち越さない。中段チェリーで会話を終了", (t) => {
   const draw = fixTalkDraw(0);
   t.after(draw.restore);
   const s = initial();
@@ -150,9 +150,9 @@ await test("次の誘いや直撃に前の鍵を持ち越さない。直撃の�
   assert(start(s, "middleCherry", () => 0.98));
   delete s.scene;
   delete s.reply;
-  assert.equal(spoken(s), key[0]);
+  assert.equal(spoken(s), "");
+  assert(s.parody);
   for (const reel of [0, 1, 2]) assert(stop(s, reel));
-  assert.equal(s.pledge?.left, 3);
   assert(start(s, "miss", () => 0.98));
   for (const reel of s.spin?.nav ?? [0, 1, 2]) assert(stop(s, reel));
   assert.equal(s.boostTalk, undefined);

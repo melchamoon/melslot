@@ -60,6 +60,7 @@ export function awaitsJudge(s: GameState) {
 export function openJudge(s: GameState) {
   if (!s.judge || !awaitsJudge(s)) return false;
   s.judge.step = "ready";
+  delete s.parody;
   s.bonusNotice = null;
   delete s.premiere;
   s.bet = false;

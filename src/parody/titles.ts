@@ -1,0 +1,17 @@
+export const titles = {
+  rpg: "月曜日があらわれた！",
+  sentai: "放課後戦隊フタリジャー",
+  gekiga: "地下の豪遊「一本だけなら」",
+  shop: "さらに、もう一膳！",
+  shinken: "甘党神拳",
+  versus: "ストリートファイター門限",
+  downhill: "頭文字メル",
+  golden: "伝説の超メル人",
+  stairs: "メルの奇妙な階段",
+  notebook: "メルノート",
+  stick: "メルシャダイ",
+  sniper: "ナギルゴ13",
+  finale: "ソードマスターめる",
+  cardduel: "狂戦士の決済",
+  nantoka: "なんとか……なったーーッ！！",
+} as const;
