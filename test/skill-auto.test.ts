@@ -16,14 +16,11 @@ import {
 import { progress, useFlag } from "../src/skills/progress.ts";
 import { setSkills } from "../src/debug/skills.ts";
 
-await test("取得済みのオートは旧セーブでも残し、速打ちLv.5を補う", () => {
-  for (const waitCut of [undefined, 1, 4, 5]) {
+await test("速打ちLv.5未満でオートを取得した保存を拒否する", () => {
+  for (const waitCut of [undefined, 1, 4]) {
     const s = setup("bonus");
     progress(s).levels = { autoPlay: 2, waitCut };
-    const p = restoreGameState(structuredClone(s)).skills!;
-    assert.deepEqual(p.levels, { autoPlay: 2, waitCut: 5 });
-    assert.equal(p.autoSkipEffects, undefined);
-    assert.deepEqual(p.autoStops, ["bonus"]);
+    assert.throws(() => restoreGameState(s), /invalid skill progress/);
   }
 });
 await test("演出オフは等速でウェイトを守り、倍速以上は操作時間だけを使う", () => {
@@ -176,24 +173,13 @@ await test("通常・上位で青7を引いてもプレミア演出の指定で�
   assert(start(s, "", () => 0.98));
   assert(!pauseOnLever(s));
 });
-await test("以前のセーブからフィナーレの停止条件だけを除外する", () => {
-  const s = setup("premium");
-  Reflect.set(progress(s), "autoStops", ["premium", "finale", "drive"]);
-  assert.deepEqual(restoreGameState(structuredClone(s)).skills?.autoStops, [
-    "premium",
-    "drive",
-  ]);
-  Reflect.set(progress(s), "autoStops", ["finale"]);
-  assert.equal(
-    restoreGameState(structuredClone(s)).skills?.autoStops,
-    undefined,
-  );
-});
 await test("最小化と停止条件をセーブで保持し、未知の条件は受け入れない", () => {
   const s = setup("session", "bonus");
   progress(s).autoSkipEffects = true;
   progress(s).autoCompact = true;
   assert.deepEqual(restoreGameState(structuredClone(s)).skills, s.skills);
+  Reflect.set(progress(s), "autoStops", ["premium", "finale"]);
+  assert.throws(() => restoreGameState(structuredClone(s)));
   Reflect.set(progress(s), "autoStops", ["invalid"]);
   assert.throws(() => restoreGameState(structuredClone(s)));
 });

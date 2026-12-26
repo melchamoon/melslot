@@ -104,15 +104,12 @@ await test("購入後に同じ数の候補が残っても、新しい前提解�
   );
 });
 
-await test("先に目押しを取った旧セーブでは無料の速打ちLv.1を補う", () => {
+await test("速打ちを取得せずに目押しを取得した保存を拒否する", () => {
   const s = initial();
   s.games = 250;
   assert(!buy(s, "autoAim"));
   progress(s).levels.autoAim = 1;
-  const migrated = restore(s);
-  assert.equal(skillWait(migrated), 3500);
-  assert.equal(migrated.skills?.levels.autoAim, 1);
-  assert.equal(migrated.coins, s.coins);
+  assert.throws(() => restore(s), /invalid skill progress/);
 });
 
 await test("告知待ちの当選では取得条件・新着・未体験の表示を先に変えない", () => {
@@ -155,13 +152,15 @@ await test("告知待ちの当選では取得条件・新着・未体験の表�
   assert(buy(saved, "dualDriveUp"));
 });
 
-await test("旧セーブの累計借入を未消費扱いせず、復元直後のBETから残額を減らす", () => {
+await test("累計借入と別に保存した借入残額を復元直後のBETから減らす", () => {
   const s = initial();
   s.games = 3487;
   s.coins = 1308;
   s.loan = 3500;
   s.totalIn = 9003;
   s.totalOut = 6311;
+  assert.throws(() => restore(s), /invalid skill progress/);
+  progress(s).borrowed = 502;
   const saved = restore(s);
   assert.equal(saved.skills?.borrowed, 502);
   assert.equal(usable(saved), 806);

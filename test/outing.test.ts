@@ -296,7 +296,7 @@ await test("特別な場面では延期し、離れて戻れば新しい一巡�
     assert.equal(enterDaily("outing", pick).outing?.art, pick);
 });
 
-await test("旧データと壊れた絵の状態だけを初期化し、場所・残りG・遊技を保つ", () => {
+await test("壊れた絵の状態だけを初期化し、場所・残りG・遊技を保つ", () => {
   const s = seat(23, { art: "window", next: ["bench"], remaining: 7 });
   lever(s, "bell");
   assert(stop(s, 1));

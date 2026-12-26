@@ -10,7 +10,6 @@ export function introduceSkills(
   dialog: (title: string, body: string) => void,
   save: () => void,
 ) {
-  // Saves from before the skill tree may have passed 200G already.
   if (
     s.games < unlockGames ||
     s.skills?.introduced ||

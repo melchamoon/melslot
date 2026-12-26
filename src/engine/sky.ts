@@ -215,6 +215,7 @@ export function validSky(a: SkyAmount) {
     stock.every((reel) => shellList(reel, shellValues)) &&
     !!turn &&
     typeof turn === "object" &&
+    (!turn.returns || games <= mineLoads + 1) &&
     validTurn(turn)
   );
 }

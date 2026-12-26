@@ -16,19 +16,10 @@ function restoreSignal({ kind }: SessionSignal): SessionSignal {
     throw Error("invalid session signal");
   return { kind };
 }
-export function restoreSession(s: GameState, saved: GameState) {
+export function restoreSession(s: GameState) {
   const spin = s.spin;
-  const old = Reflect.get(saved, "czFreeze");
   if (spin) {
     const won = s.parody?.route !== "session" && sessionWin(s, spin.event);
-    if (old !== undefined) {
-      Reflect.deleteProperty(spin, "freeze");
-      Reflect.deleteProperty(spin, "nextFreeze");
-      if (won && !spin.signal)
-        spin.signal = {
-          kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
-        };
-    }
     if (spin.signal) {
       spin.signal = restoreSignal(spin.signal);
       if (
@@ -39,22 +30,7 @@ export function restoreSession(s: GameState, saved: GameState) {
         throw Error("invalid session win");
     } else if (won) throw Error("missing session signal");
   }
-  const v = s.verdict;
-  if (
-    old &&
-    v?.won &&
-    !v.session &&
-    ["upper", "opening", "legend"].includes(v.kind)
-  )
-    v.session = {
-      kind:
-        v.kind === "upper" || saved.scene?.mode === "extra"
-          ? "extra"
-          : s.high
-            ? "high"
-            : "cz",
-    };
-  for (const win of [v, spin?.verdict, s.resultNotice, s.bonusNotice]) {
+  for (const win of [s.verdict, spin?.verdict, s.resultNotice, s.bonusNotice]) {
     if (!win?.won || !win.session) continue;
     win.session = restoreSignal(win.session);
     if (

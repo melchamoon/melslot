@@ -270,39 +270,28 @@ await test("当選先は7かDUAL DRIVEを告げるレバーまで、告知の絵
   assert.deepEqual(seen[0], seen[1]);
 });
 
-await test("最終Gに逆回転していた保存は表示中のゲームを維持し、残りを1G増やす", () => {
+await test("パロディと残りGの不一致を拒否する", () => {
   const s = initial();
   game(s, "middleCherry");
   const old = structuredClone(s);
   old.pledge!.left--;
-  assert.deepEqual(reload(old).pledge, s.pledge);
+  assert.throws(() => reload(old), /invalid pledge/);
   while (s.pledge!.left > 1) game(s);
   lever(s);
   const pending = structuredClone(s);
   pending.parody!.turn--;
-  assert.deepEqual(reload(pending).parody, s.parody);
+  assert.throws(() => reload(pending), /invalid pledge/);
 });
 
-await test("プロローグBONUSを予定していた古い保存は、LIVE JUDGEへ進む", () => {
+await test("中段チェリーでプロローグBONUSを予定した保存を拒否する", () => {
   const s = initial();
   lever(s, "middleCherry");
   const drawn = structuredClone(s);
   Object.assign(drawn.spin!, { pledge: "at" });
-  assert.equal(reload(drawn).spin?.pledge, "judge");
+  assert.throws(() => reload(drawn), /invalid pledge draw/);
   for (const reel of [0, 1, 2]) press(s, reel);
-  const old = (state: GameState) => {
-    const copy = structuredClone(state);
-    Object.assign(copy.pledge!, { award: "at" });
-    if (copy.spin?.event) Object.assign(copy.spin, { event: "at" });
-    return copy;
-  };
-  while (s.pledge) {
-    assert.deepEqual(reload(old(s)).pledge, s.pledge);
-    lever(s);
-    assert.deepEqual(reload(old(s)).spin?.event, s.spin?.event);
-    for (const reel of [0, 1, 2]) press(s, reel);
-  }
-  assert.equal(s.verdict?.kind, "judge");
+  Object.assign(s.pledge!, { award: "at" });
+  assert.throws(() => reload(s), /invalid pledge/);
 });
 
 await test("公園・練習・特訓場を抜けてもパロディの途中で別の場面転換を挟まない", () => {

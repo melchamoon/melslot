@@ -82,11 +82,8 @@ await test("背景の抽選は遊技の乱数を使わず、当否と結果を�
   assert.deepEqual(runs[0], runs[1]);
 });
 
-await test("旧セーブは見えていた背景のまま始まり、壊れた記録は背景だけを外す", () => {
+await test("壊れた背景の記録は背景だけを外す", () => {
   const s = initial(at("river"));
-  delete s.scenery;
-  settleScenery(s, () => 0);
-  assert(!altScenery(s, "river"));
   for (const scenery of [
     null,
     3,

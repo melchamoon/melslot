@@ -260,7 +260,7 @@ export interface GameState {
   reply?: { game: number; strong: boolean } & (
     TalkChoice | { speaker: "M" | "N"; text: string }
   );
-  // Conversations already shown. Optional, so older saves stay valid.
+  // Conversations already shown.
   talks?: TalkHistory;
   // The picture chosen on arriving at the place on screen.
   scenery?: Scenery;
@@ -277,9 +277,9 @@ export interface GameState {
   returning: boolean;
   park: Park | null;
   // A live has ended since the last reset, so the next first game opens in
-  // the park. Optional, so older saves stay valid.
+  // the park.
   liveEnded?: true;
-  // The promise of a bonus already won. Optional, so older saves stay valid.
+  // The promise of a bonus already won.
   pledge?: Pledge;
   boost: number;
   boostView: BoostPhase;
@@ -355,7 +355,7 @@ export interface GameState {
   cue: Cue | null;
   bet: boolean;
   /** Idle games still to come, one for each game whose first stop was not the
-      left without navigation. Optional, so older saves stay valid. */
+      left without navigation. */
   penalty?: number;
   meters: Meters;
 }

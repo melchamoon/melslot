@@ -221,7 +221,6 @@ function load(onlyChanged = false, startup = false) {
       return false;
     }
     applySnapshot(saved);
-    if (saved.dailyMigrated) save();
     if (saved.recovered) warn("予備データから復元しました");
     return true;
   } catch {

@@ -114,8 +114,7 @@ export function restoreRun(s: GameState, saved: GameState) {
       !s.spin.idle &&
       !sessionEntry(s.spin.verdict)
     ) {
-      const clear = !!s.spin.signal;
-      s.run = { part: clear ? 3 : 0, clear, locked: false, drive: false };
+      throw Error("missing session progress");
     }
     return;
   }

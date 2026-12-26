@@ -48,7 +48,7 @@ await test("1G目から始まり、合計は最後の第3停止で払い出し�
   assert.equal(s.amountResult, null);
 });
 
-await test("旧版で再復活を引いた途中の保存でも6G目で払い出す", () => {
+await test("再復活を記録した保存を停止前後とも拒否する", () => {
   const s = game();
   const rng = () => 0;
   for (let i = 0; i < 5; i++) turn(s, "miss", rng);
@@ -56,15 +56,10 @@ await test("旧版で再復活を引いた途中の保存でも6G目で払い出
   assert(s.amount?.turn);
   assert.equal(s.amount.turn.returns, false);
   s.amount.turn.returns = true;
-  const restored = reload(s);
-  for (const reel of [0, 1, 2]) assert(stop(restored, reel));
-  assert(restored.amountResult);
-  assert.equal(restored.amount, null);
-
-  // The old version could also save the total after the third stop.
+  assert.throws(() => reload(s));
   for (const reel of [0, 1, 2]) assert(stop(s, reel));
   assert.equal(s.amount.left, 2);
-  assert.deepEqual(reload(s).amountResult, restored.amountResult);
+  assert.throws(() => reload(s));
 });
 
 await test("レバーで決めた結果は、停止の途中で復元しても変わらない", () => {
@@ -135,24 +130,13 @@ await test("SKY BONUSの保存チェックは、枚数・残り・種類の矛�
     });
 });
 
-await test("STAR MINEになる前の保存は、出ていた枚数か最低枚数で払い出しに進む", () => {
-  for (const [shown, value] of [
-    [0, skyFloor],
-    [650, 650],
-  ])
-    for (const spinning of [false, true]) {
-      const s = game();
-      if (spinning) assert(start(s, "miss", () => 0));
-      const old = { kind: "blue", value: shown, games: 4, gain: 50 };
-      const restored = readTransfer(
-        malformed({ ...snapshot(s), s: { ...s, amount: old } }),
-      ).s;
-      assert.equal(restored.amount, null);
-      assert.equal(restored.left, value);
-      assert.equal(restored.amountResult?.value, spinning ? undefined : value);
-      if (!spinning) turn(restored, "bell", dice(1));
-      else for (const reel of [0, 1, 2]) assert(stop(restored, reel));
-      assert.equal(restored.coins >= 0, true);
-      assert.doesNotThrow(() => reload(restored));
-    }
+await test("STAR MINEのストックが欠けた保存を払い出しに変換しない", () => {
+  for (const spinning of [false, true]) {
+    const s = game();
+    if (spinning) assert(start(s, "miss", () => 0));
+    const amount = { kind: "blue", value: 650, games: 4, gain: 50 };
+    assert.throws(() =>
+      readTransfer(malformed({ ...snapshot(s), s: { ...s, amount } })),
+    );
+  }
 });

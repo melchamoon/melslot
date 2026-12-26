@@ -11,8 +11,7 @@ import { initial, start, stop, maxBet } from "../src/engine/game.ts";
 import { screenPlace } from "../src/story.ts";
 import { playLine, closingReply, keepReply } from "../src/play-lines.ts";
 import { restoreGameState } from "../src/save-state.ts";
-import { readTransfer } from "../src/storage.ts";
-import { fixTalkDraw, malformed, snapshot } from "./support.ts";
+import { fixTalkDraw } from "./support.ts";
 
 await test("初回10択・以降9択、滞在境界", () => {
   const places = Object.keys(dailyLocations).filter(isDailyPlace);
@@ -111,18 +110,14 @@ await test("高確前兆・見送り・公園では切替待ちを消化せず�
   assert(!p.daily.pending);
 });
 
-await test("旧セーブは日常状態だけ初期化して遊技を復元する", () => {
+await test("日常状態が欠けたセーブは復元しない", () => {
   const s = initial();
   s.since = 26;
   assert(start(s, "bell", () => 0.98));
   assert(stop(s, 0));
   const old = structuredClone(s);
   Reflect.deleteProperty(old, "daily");
-  const restored = restoreGameState(old);
-  const { daily, ...game } = restored;
-  assert(daily.remaining >= 24);
-  assert.equal(daily.pending, false);
-  assert.deepEqual(game, old);
+  assert.throws(() => restoreGameState(old), /invalid daily stage/);
 });
 
 await test("滞在途中の公園と特訓場からは残りGに関わらず新しい場所へ復帰する", () => {
@@ -178,9 +173,7 @@ await test("公園への移行直前でもCZからの復帰は新しい場所を
   assert(start(s, "miss", () => 0.98));
   turn(s);
   assert(s.daily.returnPending);
-  // A save from before the return flag existed may be on the result card.
   assert(s.resultNotice);
-  delete s.daily.returnPending;
   s = restoreGameState(structuredClone(s));
   assert(start(s, "miss", () => 0.98));
   assert.notEqual(screenPlace(s), "diner");
@@ -201,33 +194,6 @@ await test("背景が変わらない見送り後は滞在途中の場所を引�
     turn(s);
   }
   assert.equal(s.daily.remaining, 29);
-});
-
-await test("旧選曲画面のセーブは同じ滞在をめるの部屋で続け、消えた台詞だけを出さない", () => {
-  const s = initial({ place: "duo", remaining: 17, pending: false });
-  s.games = s.since = 48;
-  assert(start(s, "miss", () => 0.98));
-  turn(s);
-  delete s.daily.outing;
-  const old = {
-    game: s.games,
-    text: "ふふ、もう決めてあるよ。",
-    strong: false,
-  };
-  const restored = readTransfer(
-    malformed({ ...snapshot(s), s: { ...s, reply: old } }),
-  ).s;
-  assert.equal(screenPlace(restored), "duo");
-  assert.equal(dailyLocations[restored.daily.place], "めるの部屋");
-  s.daily.outing = {
-    art: "bed",
-    next: ["album", "room-window"],
-    remaining: 12,
-  };
-  assert.deepEqual(restored.daily, s.daily);
-  assert.equal(playLine(restored).text, "");
-  assert.equal(restored.reply, undefined);
-  assert.deepEqual(restored, s);
 });
 
 await test("移動予約は滞在終了まで待ち、復元後の次の移動で一度だけ使う", () => {

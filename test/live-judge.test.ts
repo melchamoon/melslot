@@ -290,7 +290,7 @@ await test("未確定の種類・余計な当選情報、途中消失、W未満�
   assert.throws(() => reload(old), /missing state field/);
 });
 
-await test("LIVE JUDGEに1ゲーム使っていた版の途中のセーブは、当選を保ったままレバー待ちから続く", () => {
+await test("廃止したLIVE JUDGEの進行段階を拒否する", () => {
   for (const drive of [false, true]) {
     const s = drive ? initial() : win();
     if (drive) play(s, "legend");
@@ -300,13 +300,10 @@ await test("LIVE JUDGEに1ゲーム使っていた版の途中のセーブは、
     old.bonusNotice = null;
     delete old.spin!.verdict;
     Object.assign(old.judge!, { step: "live" });
-    const t = readTransfer(malformed({ s: old })).s;
-    assert.deepEqual(t.judge, { ...s.judge, step: "ready" });
-    assert.equal(t.spin, null);
-    assert.deepEqual([t.coins, t.hits], [s.coins, s.hits]);
-    assert(decideJudge(t, () => 0.99));
-    assert.equal(t.mode, drive ? "legend" : "bonus");
-    assert(start(reload(t), "miss", () => 0.98));
+    assert.throws(
+      () => readTransfer(malformed({ s: old })),
+      /invalid live judge/,
+    );
   }
 });
 

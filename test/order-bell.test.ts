@@ -212,18 +212,13 @@ await test("抽選しないゲームは会話を始めず、直前の言葉も�
   assert.equal(playLine(s).text, "");
 });
 
-await test("答えのない押し順ベルの保存は止め直して続け、壊れた答えと回数は拒否する", () => {
+await test("押し順ベルの答えがない保存や不正な答えを拒否する", () => {
   const s = enterBonus(ready(), "bonus");
   assert(start(s, "bell", () => 0.3));
   assert(stop(s, s.spin!.nav![0]));
   const old = structuredClone(s);
   delete old.spin!.answer;
-  const loaded = restoreGameState(old);
-  assert(loaded.spin?.answer);
-  assert.deepEqual(loaded.spin.nav, loaded.spin.answer.order);
-  for (const i of loaded.spin.nav)
-    if (!loaded.spin.stopped.includes(i)) assert(stop(loaded, i));
-  assert.equal(loaded.pay, 15);
+  assert.throws(() => restoreGameState(old), /invalid spin/);
 
   for (const answer of [
     { order: [0, 1, 2], seven: "red" },

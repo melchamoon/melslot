@@ -2,8 +2,7 @@ import type { Random } from "./engine/types.ts";
 
 import type { DailyPlace } from "./daily-stage.ts";
 
-// Each tuple is [save id, label, file stem, optional light centre]. IDs are unique across places,
-// including the original three holiday ids used by older saves.
+// Each tuple is [save id, label, file stem, optional light centre]. IDs are unique across places.
 export const pictures = {
   night: [
     ["gate", "校門", "daily-school"],
@@ -132,8 +131,6 @@ export function nextOuting(
   };
 }
 
-// An older or damaged save restarts on the original picture. Its place,
-// stay and wager are none of this record's business.
 export function restoreOuting(
   value: unknown,
   place: DailyPlace = "outing",

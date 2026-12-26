@@ -1,5 +1,4 @@
 import { restoreSkills } from "./skills/restore.ts";
-import { progress } from "./skills/progress.ts";
 import { restoreDaily, validDaily } from "./daily-stage.ts";
 import { restoreTalk } from "./training-room.ts";
 import { restoreTalks } from "./talk-draw.ts";
@@ -12,8 +11,8 @@ import {
   startingMedals,
   wager,
 } from "./engine/medals.ts";
-import { restoreAmount, validAmount } from "./engine/bonus-amount.ts";
-import { upgradeJudge, validJudge } from "./engine/live-judge.ts";
+import { validAmount } from "./engine/bonus-amount.ts";
+import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
 import type {
@@ -38,21 +37,11 @@ import {
 } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
-import { initialMove, moveTotal } from "./engine/story-lights.ts";
-import {
-  isHoldStory,
-  validStory,
-  isMove,
-  performer,
-} from "./engine/hold-story.ts";
+import { isHoldStory, validStory } from "./engine/hold-story.ts";
 import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
-import {
-  upgradeLegend,
-  validLegend,
-  validLegendRoll,
-} from "./engine/legend.ts";
+import { validLegend, validLegendRoll } from "./engine/legend.ts";
 import { isInstrument } from "./engine/instruments.ts";
 import { ceilings } from "./engine/ceiling.ts";
 import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
@@ -61,7 +50,7 @@ import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { restoreRun } from "./engine/session-run.ts";
 import { restoreSession } from "./engine/session-signal.ts";
-import { upgradeBell, validReels } from "./engine/reels.ts";
+import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import {
   bonusTypes,
@@ -95,25 +84,6 @@ const record = (value: unknown) =>
   !!value && typeof value === "object" && !Array.isArray(value);
 function validHold(hold?: Hold | null) {
   if (!hold) return true;
-  // Keep an in-progress wager when an older save paired a move with a
-  // different colour. Both sides of a pending stop use the same mapping.
-  const { move, total, story } = hold;
-  if (
-    isMove(move) &&
-    move !== 9 &&
-    performer(move) === story &&
-    total &&
-    [2, 3, 4].includes(total) &&
-    (hold.pursuit || moveTotal(move) !== total)
-  ) {
-    hold.move = hold.pursuit
-      ? 9
-      : initialMove(
-          total,
-          story === "answer" ? 90 : story === "count" ? 40 : 0,
-        );
-    hold.story = performer(hold.move);
-  }
   return validStory(hold) && [-1, 0, 1, 2, 3].includes(hold.part);
 }
 function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
@@ -240,8 +210,6 @@ function restoreProgress(s: GameState, saved: GameState) {
       (s.spin && (!s.left || s.spin.event || s.spin.rush || s.spin.points)))
   )
     throw Error("invalid finale");
-  upgradeJudge(s);
-  upgradeLegend(s);
   if (!validLegend(s)) throw Error("invalid legend");
   restoreLiveHistory(s);
   s.upperTicket = enabled(s.upperTicket);
@@ -267,9 +235,6 @@ function restoreProgress(s: GameState, saved: GameState) {
   )
     throw Error("invalid rewards");
   if (typeof s.message !== "string") s.message = "";
-  // A song lost before the caption was renamed. Only normal play stores it.
-  if (s.mode === "normal")
-    s.message = s.message.replace(/^チャレンジ失敗/, "もう一歩…");
   if (typeof s.lastClip !== "string") s.lastClip = "";
   if (
     !s.judge &&
@@ -332,7 +297,6 @@ function restoreCabinet(s: GameState) {
   s.skipParody = enabled(s.skipParody);
   if (s.spin) {
     const { role, stopped } = s.spin;
-    if (order(stopped)) upgradeBell(s);
     if (
       !validRoll(s.spin) ||
       !validLegendRoll(s) ||
@@ -389,7 +353,6 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   restoreTalk(s, saved);
   validateStory(s);
   restoreBonus(s, saved);
-  restoreAmount(s);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreTalks(s, saved);
   restoreScenery(s, saved);
@@ -405,11 +368,11 @@ function restoreDisplay(s: GameState, saved: GameState) {
 export function restoreGameState(saved: GameState | undefined) {
   if (!saved || !uint(saved.coins) || !uint(saved.games))
     throw Error("missing state");
-  const s = initial(validDaily(saved.daily) ? saved.daily : undefined);
+  if (!validDaily(saved.daily)) throw Error("invalid daily stage");
+  const s = initial(saved.daily);
   // Only restore state fields the game actually understands. User text stays
   // out of markup, including event labels from other devices.
   for (const name of Object.keys(s)) {
-    if (name === "daily" && !validDaily(saved.daily)) continue;
     if (!Object.hasOwn(saved, name)) throw Error("missing state field");
     Reflect.set(s, name, Reflect.get(saved, name));
   }
@@ -419,12 +382,10 @@ export function restoreGameState(saved: GameState | undefined) {
   restoreProgress(s, saved);
   restoreParody(s, saved);
   restoreCabinet(s);
-  // Start tracking the old loan balance before the first resumed wager.
-  if (!s.skills && s.loan) progress(s);
   if (saved.liveEnded === true) s.liveEnded = true;
   restoreShrine(s, saved.shrine);
   restoreRun(s, saved);
-  restoreSession(s, saved);
+  restoreSession(s);
   if (!validReels(s, saved.positions)) throw Error("invalid reels");
   restorePendingPlay(s, saved);
   restoreDisplay(s, saved);

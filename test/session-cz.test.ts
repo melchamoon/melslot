@@ -107,18 +107,19 @@ await test("上位CZの成功から特化ゾーンに昇格しても当該Gの�
   assert.equal(s.left, climbGames);
 });
 
-await test("旧保存のセッション当選はフリーズ情報を捨て、当落を保持してセッション柄揃いへ進む", () => {
+await test("セッションの進行や当選の告知が欠けた保存を拒否する", () => {
   const s = session("extra");
   s.run = { part: 3, clear: false, locked: false, drive: false };
   assert(start(s, "strong", noWin));
+  const incomplete = structuredClone(s);
+  delete incomplete.run;
+  assert.throws(() => reload(incomplete), /missing session progress/);
   delete s.spin!.signal;
-  const saved = readTransfer(
-    malformed(snapshot(Object.assign(s, { czFreeze: null }))),
-  ).s;
-  assert.deepEqual(saved.spin?.signal, { kind: "extra" });
-  finish(saved);
-  assert(start(saved, "bell", noWin));
-  assert.deepEqual(saved.positions, revealPositions());
+  assert.throws(
+    () =>
+      readTransfer(malformed(snapshot(Object.assign(s, { czFreeze: null })))),
+    /missing session signal/,
+  );
 });
 
 await test("和楽器は天井と無関係に4パート進み、延長中も保証と上位の行き先を復元する", () => {

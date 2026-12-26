@@ -69,12 +69,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("旧セーブは街歩きで再開し、B・Cは再読込で直接表示する", async ({
-  page,
-}) => {
-  await load(page);
-  await expectSettled(page, "street", "daily-outing");
-  await expect(page.locator(layer)).toHaveCount(0);
+test("どの絵でも再読込で直接表示する", async ({ page }) => {
   for (const art of ["street", "window", "bench"] as const) {
     const outing = {
       art,

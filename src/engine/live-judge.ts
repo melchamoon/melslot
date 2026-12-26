@@ -87,16 +87,6 @@ export function openJudge(s: GameState) {
   return true;
 }
 
-// LIVE JUDGE used to spend a game of its own. A save from the middle of that
-// game goes on from the call for the lever, with the win it held.
-export function upgradeJudge(s: GameState) {
-  const judge: { step: string } | null = s.judge;
-  if (judge?.step !== "live") return;
-  judge.step = "ready";
-  s.spin = null;
-  s.bet = false;
-}
-
 // Only the lever on the call of LIVE JUDGE can enter here. This lever
 // neither wagers nor spins; a replay from the preceding round survives it.
 export function decideJudge(

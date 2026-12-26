@@ -1,5 +1,4 @@
 import { lengths } from "./parody-lengths.ts";
-import { normalId } from "./parody.ts";
 import { boostPhase, maxStageGames } from "./boost.ts";
 import { parkDisplay } from "./park.ts";
 import { validCue } from "./practice.ts";
@@ -112,52 +111,22 @@ export function settlePledge(s: GameState, spin: Spin) {
 const isAward = (value: unknown, omen?: Omen): value is Award =>
   value === "legend" || value === (omen ? "at" : "judge");
 
-// Saves from before the LIVE JUDGE promised the prologue BONUS to a cherry.
-function upgradePledge({ pledge, spin }: Pick<GameState, "pledge" | "spin">) {
-  if (spin?.pledge === "at" && !spin.omen) spin.pledge = "judge";
-  if (pledge?.award !== "at" || pledge.omen) return;
-  pledge.award = "judge";
-  if (spin?.event === "at") spin.event = "judge";
-}
-
 export function restorePledge(s: GameState, saved: GameState) {
-  upgradePledge({ pledge: saved.pledge, spin: s.spin });
   const { pledge } = saved;
   const { spin } = s;
   if (
     (spin?.pledge !== undefined || spin?.omen !== undefined) &&
     (!isAward(spin.pledge, spin.omen) ||
       (spin.omen === undefined
-        ? spin.role !== "middleCherry" && s.parody?.route !== "normal"
+        ? s.parody?.route !== "normal"
         : !isOmen(spin.omen)) ||
       pledge ||
       spin.event ||
       s.mode !== "normal")
   )
     throw Error("invalid pledge draw");
-  if (!s.parody && ((spin?.pledge && !spin.omen) || (pledge && !pledge.omen))) {
-    const id = normalId(s);
-    s.parody = {
-      id,
-      route: "normal",
-      turn: pledge
-        ? Math.max(1, lengths[id] - pledge.left + Number(!!spin))
-        : 1,
-    };
-  }
   if (pledge === undefined) return;
   if (pledge.omen && s.parody) throw Error("conflicting pledge");
-  // Earlier saves counted the reverse spin as the final parody turn.
-  const p = s.parody;
-  if (
-    !pledge.omen &&
-    p?.route === "normal" &&
-    pledge.left > 0 &&
-    pledge.left === lengths[p.id] - p.turn + Number(!!spin) - 1
-  ) {
-    if (spin?.event) p.turn++;
-    else pledge.left++;
-  }
   const { left, award, omen, cue, parkTurn } = pledge;
   // Until its first lever, an omen hides behind an ordinary visit or practice.
   const hidden = omen !== undefined && left === pledgeGames && !spin;

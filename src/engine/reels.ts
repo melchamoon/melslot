@@ -393,22 +393,6 @@ export function completeReels(s: GameState, spin: Spin): Role {
   return role !== "premium" && line === drawnPlan(spin).line ? role : "miss";
 }
 
-/** A bell saved before its order asked for a seven has no answer. It gets one,
-    and the reels stop again without drawing or paying. */
-export function upgradeBell(s: GameState) {
-  const { spin } = s;
-  if (!spin || spin.role !== "bell" || spin.common || spin.answer) return;
-  const order = spin.nav?.[0] ? spin.nav : [1, 0, 2];
-  spin.answer = { order, seven: "red" };
-  if (spin.nav) spin.nav = order;
-  const { stopped } = spin;
-  spin.stopped = [];
-  for (const i of stopped) {
-    land(s, i);
-    spin.stopped.push(i);
-  }
-}
-
 export function revealDistance(from: number, to: number) {
   // Normal spin moves the strip down. For the reverse spin, travel upward
   // through a whole strip before aligning the destination, even next door.

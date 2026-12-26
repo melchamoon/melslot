@@ -148,25 +148,6 @@ export function validLegendRoll(s: GameState) {
   return validValue && (ending ? typeof repeat === "boolean" : repeat == null);
 }
 
-/** A flight saved by the version with seven games goes on as a new one. */
-export function upgradeLegend(s: GameState) {
-  const { legend, spin, judge } = s;
-  if (s.mode !== "legend" || !legend || legend.climb) return;
-  const climb = openClimb();
-  legend.climb = climb;
-  s.left = judge ? climbGames : Math.min(climbGames, s.left + 3);
-  if (!spin || judge) return;
-  const { value = 0 } = spin;
-  delete spin.value;
-  climb.turn = {
-    gains: [0, 0, value],
-    heat: 0,
-    rise: true,
-    ends: false,
-    returns: false,
-    stock: 0,
-  };
-}
 export function validLegend(s: GameState) {
   if (!currentLegend(s)) return !s.legend;
   const l = s.legend;

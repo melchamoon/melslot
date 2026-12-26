@@ -145,7 +145,7 @@ await test("鍵の有無で遊技の乱数の消費と抽選結果を変えな�
 await test("次の誘いや直撃に前の鍵を持ち越さない。中段チェリーで会話を終了", (t) => {
   const draw = fixTalkDraw(0);
   t.after(draw.restore);
-  const s = initial();
+  const s = initial({ place: "night", remaining: 40, pending: false });
   assert.equal(turn(s, "cherry"), key[0]);
   assert(start(s, "middleCherry", () => 0.98));
   delete s.scene;
@@ -171,7 +171,7 @@ await test("次の誘いや直撃に前の鍵を持ち越さない。中段チ�
   assert.notEqual(spoken(other), key[0]);
 });
 
-await test("識別子のない旧セーブと未知の識別子は、遊技状態を保って言葉だけを外す", (t) => {
+await test("識別子が欠けている場合や未知の識別子では、遊技状態を保って言葉だけを外す", (t) => {
   const draw = fixTalkDraw(0);
   t.after(draw.restore);
   const s = initial();

@@ -159,7 +159,7 @@ export function restoreVerdict(s: GameState, saved: GameState) {
   const win = winningVerdict(s);
   if (win) {
     if (pending?.won && win.kind === pending.kind && win.clip === pending.clip)
-      s.verdict = saved.parody?.route === "st" ? win : pending;
+      s.verdict = pending;
     return;
   }
   if (

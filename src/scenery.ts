@@ -24,8 +24,7 @@ const shownPlace = (s: GameState) =>
 export function drawScenery(place: string, rng: Random = display): Scenery {
   return { place, alt: hasScenery(place) && rng() < sceneryRates[place] };
 }
-// Called once per accepted lever, after the place is settled. Only an arrival
-// draws. A save from before this record keeps the picture it was showing.
+// Only an arrival draws a background.
 export function settleScenery(s: GameState, rng: Random = display) {
   const place = shownPlace(s);
   if (!s.scenery) s.scenery = { place, alt: false };

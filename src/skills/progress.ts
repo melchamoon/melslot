@@ -1,7 +1,6 @@
 import type { AutoStop } from "./auto-stops.ts";
 import type { GameState, Setting, Spin } from "../engine/types.ts";
 import { revealedDrives } from "../engine/bonus-names.ts";
-import { loanMedals, wager } from "../engine/medals.ts";
 import {
   byId,
   skills,
@@ -36,7 +35,7 @@ export function progress(s: GameState): SkillProgress {
     levels: {},
     off: [],
     spent: 0,
-    borrowed: borrowed(s),
+    borrowed: 0,
     seatFrom: 0,
     charging: {},
     misses: 0,
@@ -58,12 +57,8 @@ export function aims(s: GameState, spin: Spin) {
 }
 export const unlocked = (s: GameState) =>
   s.games >= unlockGames || !!levelOf(s, "waitCut");
-// Older saves only have the lifetime loan total. A loan is offered below
-// one wager, so at most the last loan plus that remainder can be unspent.
 export function borrowed(s: GameState) {
-  return (
-    s.skills?.borrowed ?? Math.min(s.coins, s.loan, loanMedals + wager - 1)
-  );
+  return s.skills?.borrowed ?? 0;
 }
 export const usable = (s: GameState) => Math.max(0, s.coins - borrowed(s));
 export function count(

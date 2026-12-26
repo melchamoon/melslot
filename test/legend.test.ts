@@ -464,7 +464,7 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   rejected({ spin: { ...s.spin, value: 50 } });
   rejected({ spin: { ...s.spin, repeat: true } });
 });
-await test("7Gだった版の途中のセーブは、合計を保ったまま新しい飛行として続く", () => {
+await test("飛行中の進行データがないセーブを拒否する", () => {
   const s = initial();
   round(s, "legend");
   round(s, "miss");
@@ -473,18 +473,7 @@ await test("7Gだった版の途中のセーブは、合計を保ったまま新
   start(s, "strong", () => 0.3);
   const old = structuredClone(s);
   delete old.legend!.climb;
-  Object.assign(old.legend!, { total: 450, gains: 3, value: 300 });
-  Object.assign(old, { left: 4, driveResultPending: true });
-  old.spin!.value = 300;
-  const t = readTransfer(malformed({ s: old })).s;
-  assert.equal(t.legend!.total, 450);
-  assert.equal(t.left, 7);
-  assert(!("driveResultPending" in t));
-  for (const n of [0, 1, 2]) assert(stop(t, n));
-  assert.equal(t.legend!.total, 750);
-  assert.equal(t.left, 6);
-  flyDrive(t);
-  assert.deepEqual(reload(t).legend, t.legend);
+  assert.throws(() => reload(old), /invalid legend/);
 });
 function reload(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;

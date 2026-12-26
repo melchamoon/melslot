@@ -88,6 +88,24 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
   }
 });
 
+await test("日常状態のない主記録は補完せず、現行の予備記録だけを復元する", () => {
+  const store = memory();
+  const s = initial();
+  persist(store, snapshot(s));
+  const raw = sealRecord(
+    JSON.stringify({ s: { ...s, daily: undefined } }),
+    "save",
+    true,
+  );
+  store.setItem(key, raw);
+  const saved = restore(store);
+  assert(saved?.recovered);
+  assert.deepEqual(saved.s, s);
+  assert.equal(store.getItem(key), raw);
+  store.setItem(key + ".backup", raw);
+  assert.throws(() => restore(store), /invalid daily stage/);
+});
+
 await test("旧保存先の記録も新保存先の平文も復元しない", () => {
   const store = memory();
   const old = JSON.stringify(snapshot(initial()));

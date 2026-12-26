@@ -32,7 +32,7 @@ export interface Parody {
 export function lastTurn(p: Parody) {
   return p.turn === lengths[p.id];
 }
-export function normalId(s: GameState): ParodyId {
+function normalId(s: GameState): ParodyId {
   if (s.cue) return "finale";
   if (s.park?.left && !s.park.hidden) return byPlace["night-park"];
   if (s.boostView === "stage") return byPlace["training-room"];

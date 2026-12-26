@@ -14,7 +14,6 @@ import {
 export const dailyLocations = {
   night: "放課後",
   arcade: "ゲームセンター",
-  // Saves keep the original id of this slot.
   duo: "めるの部屋",
   walk: "帰り道",
   diner: "ファミレス",
@@ -145,16 +144,8 @@ function waitForDailyReturn(s: GameState) {
   if (!s.daily.returnPending) s.daily = { ...s.daily, returnPending: true };
 }
 
-// Also recognize an outgoing scene in saves made before the return flag existed.
 export function prepareDaily(s: GameState) {
-  const shown = s.scene;
-  if (
-    !dailyScene(s) ||
-    s.resultNotice ||
-    s.bonusNotice ||
-    (shown && (shown.mode !== "normal" || shown.cue || shown.parkTurn))
-  )
-    waitForDailyReturn(s);
+  if (!dailyScene(s)) waitForDailyReturn(s);
 }
 
 // Only public, fixed checkpoints can postpone a voluntary place change.
@@ -206,7 +197,6 @@ export function turnOuting(s: GameState, rng?: Random) {
 }
 
 export function completeDaily(s: GameState) {
-  // An older save may have been restored partway through a special game.
   if (!dailyScene(s)) {
     waitForDailyReturn(s);
     return;

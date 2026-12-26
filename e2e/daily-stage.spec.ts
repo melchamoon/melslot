@@ -52,8 +52,6 @@ test("公園から規定G直前の日常へ復帰しても新しい場所を選�
     start(state, "", () => 0.98);
     for (const index of [0, 1, 2]) stop(state, index);
   }
-  // Saves from before the new return rule did not include this flag.
-  delete state.daily.returnPending;
   await page.goto("/");
   await page.evaluate((s) => {
     window.testSave.setItem(
@@ -127,14 +125,11 @@ test("日常10地点を直接選択し、会話を表示して復元する", asy
   }
 });
 
-test("旧セーブの日常を初期化して保存し、途中のリールと遊技状態を保つ", async ({
-  page,
-}) => {
+test("日常ステージと途中のリールを再読み込みで保つ", async ({ page }) => {
   const state = initial();
   state.since = 22;
   start(state, "common", () => 0.98);
   stop(state, 0);
-  Reflect.deleteProperty(state, "daily");
   await page.goto("/");
   await page.evaluate((s) => {
     window.testSave.setItem(
@@ -147,12 +142,7 @@ test("旧セーブの日常を初期化して保存し、途中のリールと�
   const saved = () =>
     page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
   const restored = await saved();
-  expect(restored.daily).toEqual({
-    outing: { art: "gate", next: ["locker", "passage"], remaining: 12 },
-    place: "night",
-    remaining: 40,
-    pending: false,
-  });
+  expect(restored.daily).toEqual(state.daily);
   expect(restored.spin).toEqual(state.spin);
   expect(restored.coins).toBe(state.coins);
   expect(restored.since).toBe(22);

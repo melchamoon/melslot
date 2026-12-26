@@ -18,7 +18,6 @@ import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playLine } from "../src/play-lines.ts";
-import { restoreGameState } from "../src/save-state.ts";
 import { snapshot } from "./support.ts";
 
 function restore(s: GameState) {
@@ -454,20 +453,5 @@ await test("チャンスアップは楽器ごとの一言。赤だけ相方が�
       assert.equal(expressionFor(word), hint === 3 ? "surprise" : "joy");
     assert.equal(cheerSpeaker(false, hint), hint === 3 ? "ナギ" : "める");
     assert.equal(cheerSpeaker(true, hint), hint === 3 ? "める" : "ナギ");
-  }
-});
-await test("改称前に保存した楽曲失敗の案内は、新しい言葉で復元する", () => {
-  const s = initial();
-  play(s, 3);
-  for (const [old, now] of [
-    ["チャレンジ失敗", "もう一歩…"],
-    ["チャレンジ失敗　スタンプ開始！", "もう一歩…　スタンプ開始！"],
-    ["まだまだ これから！", "まだまだ これから！"],
-  ]) {
-    const saved = { ...structuredClone(s), message: old };
-    const { message, ...rest } = restoreGameState(saved);
-    assert.equal(message, now);
-    const { message: _, ...before } = s;
-    assert.deepEqual(rest, before);
   }
 });

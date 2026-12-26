@@ -200,7 +200,7 @@ for (const width of [320, 1440]) {
   });
 }
 
-test("200Gを過ぎた旧セーブにも一度だけ案内し、あとで筐体から開ける", async ({
+test("200Gを過ぎて未案内なら一度だけ案内し、あとで筐体から開ける", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });

@@ -23,7 +23,7 @@ function record(value: unknown) {
 export function restoreSkills(s: GameState, saved: GameState) {
   const p = saved.skills;
   if (p === undefined) {
-    check(s.spin?.skillFlag === undefined);
+    check(s.loan === 0 && s.spin?.skillFlag === undefined);
     return;
   }
   check(
@@ -36,17 +36,6 @@ export function restoreSkills(s: GameState, saved: GameState) {
       count(p.borrowed, Math.min(s.loan, s.coins)) &&
       count(p.misses, 4),
   );
-  // The first preview granted autoAim before waitCut. Keep those purchases
-  // and include the free prerequisite, without altering the medal balance.
-  if (p.levels.autoAim && p.levels.waitCut === undefined) p.levels.waitCut = 1;
-  // Previously autoPlay could be bought without the free waitCut levels.
-  const required = byId.autoPlay.needs.waitCut!;
-  if (
-    p.levels.autoPlay &&
-    (p.levels.waitCut === undefined ||
-      (count(p.levels.waitCut, required - 1) && p.levels.waitCut > 0))
-  )
-    p.levels.waitCut = required;
   if (p.autoSkipEffects !== undefined)
     check(Object.is(p.autoSkipEffects, true));
   s.skills = p;
@@ -60,17 +49,13 @@ export function restoreSkills(s: GameState, saved: GameState) {
     check(levelOf(s, "stageMove") && isDailyPlace(p.destination));
   if (p.autoCompact !== undefined) check(Object.is(p.autoCompact, true));
   if (p.autoStops !== undefined) {
-    // Drop only the retired finale option and retain the other selections.
-    const savedStops: unknown = p.autoStops;
+    const savedStops = p.autoStops;
     check(
       Array.isArray(savedStops) &&
-        savedStops.length <= Object.keys(stopOptions).length + 1 &&
-        savedStops.every((id) => id === "finale" || isAutoStop(id)) &&
+        savedStops.length <= Object.keys(stopOptions).length &&
+        savedStops.every(isAutoStop) &&
         new Set(savedStops).size === savedStops.length,
     );
-    const stops = savedStops.filter(isAutoStop);
-    if (stops.length) p.autoStops = stops;
-    else delete p.autoStops;
   }
   if (p.seen !== undefined) {
     check(record(p.seen));
