@@ -12,8 +12,8 @@ export function arrived(url: string) {
   return file?.total ? Math.min(1, file.loaded / file.total) : 0;
 }
 
-async function download(url: string) {
-  const response = await fetch(url);
+async function download(url: string, priority: RequestPriority = "auto") {
+  const response = await fetch(url, { priority });
   if (!response.ok || !response.body) throw Error("sound file unavailable");
   const file: Transfer = {
     loaded: 0,
@@ -33,14 +33,19 @@ async function download(url: string) {
 
 const ahead = new Map<string, Promise<ArrayBuffer>>();
 /** Fetches a file before its scene needs it. */
-export function fetchAhead(url: string) {
+export function fetchAhead(url: string, priority?: RequestPriority) {
   const known = ahead.get(url);
   if (known) return known;
-  const job = download(url);
+  const job = download(url, priority);
   ahead.set(url, job);
   // Ask again next time instead of repeating a failure.
-  job.catch(() => ahead.delete(url));
+  job.catch(() => {
+    if (ahead.get(url) === job) ahead.delete(url);
+  });
   return job;
+}
+export function forgetAhead(url: string) {
+  ahead.delete(url);
 }
 /** Hands over a file, whether it is here, on its way or not yet asked for. */
 export function takeFile(url: string) {

@@ -1,5 +1,6 @@
 import { $, element } from "./dom.ts";
-import { asset } from "./files.ts";
+import { shrineFiles } from "./scene-files.ts";
+import { scenePicture } from "./scene-loading.ts";
 import markup from "./shrine.html?raw";
 import "./styles/shrine.css";
 
@@ -11,10 +12,13 @@ shrine.oncancel = (event) => event.preventDefault();
 // The same petals on reload, independent of both the draw and the dialogue.
 function decorate() {
   shrine.innerHTML = markup;
-  element(HTMLImageElement, "#shrine .house").src = asset("assets/shrine.webp");
-  element(HTMLImageElement, "#shrine .mel").src = asset(
-    "assets/shrine-miko.webp",
-  );
+  for (const [name, path] of Object.entries(shrineFiles.pictures)) {
+    const slot = element(HTMLImageElement, "#shrine ." + name);
+    const image = scenePicture(path);
+    image.alt = slot.alt;
+    image.className = name;
+    slot.replaceWith(image);
+  }
   const dust = element(".dust", shrine);
   let seed = 478;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -35,16 +39,23 @@ function decorate() {
   }
 }
 
+export async function prepareShrine() {
+  if (!shrine.isConnected) {
+    $("cabinet").append(shrine);
+    decorate();
+  }
+  await Promise.allSettled(
+    [...shrine.querySelectorAll("img")].map((image) => image.decode()),
+  );
+}
+
 // A preview has no commit callback and never touches the player's wager.
 export function showShrine(
   gift = false,
   commit?: (step: "gift" | "blessed") => boolean,
   animate = true,
 ) {
-  if (!shrine.isConnected) {
-    $("cabinet").append(shrine);
-    decorate();
-  }
+  if (!shrine.isConnected) void prepareShrine();
   const pray = element(HTMLButtonElement, "#shrine-pray");
   const back = element(HTMLButtonElement, "#shrine-back");
   function display(prayed: boolean, flash = false) {

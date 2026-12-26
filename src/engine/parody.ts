@@ -65,6 +65,25 @@ function destination(
   return s.points >= livePointLimit ? "stock" : "pt";
 }
 
+function routeId(s: GameState, route: Parody["route"]) {
+  return route === "normal"
+    ? normalId(s)
+    : route === "session"
+      ? "finale"
+      : route === "st"
+        ? "shinken"
+        : "shop";
+}
+
+// Predict from public state only. Never draw or inspect a pending result.
+export function nextParody(s: GameState) {
+  if (s.parody) return undefined;
+  const route = destination(s, null, false);
+  if (route === "stock" || route === "off" || route === "existing")
+    return undefined;
+  return routeId(s, route);
+}
+
 // Only an accepted spin visits here. A saved right substitutes for the
 // lottery effect, never for the reel symbols, payline or role statistics.
 export function drawParody(
@@ -99,14 +118,7 @@ export function drawParody(
     s.cherryStock--;
     if (!s.cherryStock) delete s.cherryStock;
   }
-  const id =
-    route === "normal"
-      ? normalId(s)
-      : route === "session"
-        ? "finale"
-        : route === "st"
-          ? "shinken"
-          : "shop";
+  const id = routeId(s, route);
   s.parody = { id, route, turn: 1 };
   return false;
 }

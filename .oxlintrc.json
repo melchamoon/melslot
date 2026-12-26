@@ -34,6 +34,24 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/**/*.ts", "src/**/*.js"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "演出の素材は src/scene-files.ts に登録し、画像は scenePicture、音源は takeFile で取得してください。"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/sound-files.ts", "src/bonus-track.ts", "src/sky/art.ts"],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
     }
   ]
 }

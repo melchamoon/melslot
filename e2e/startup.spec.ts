@@ -1,10 +1,12 @@
+import { productionSetting } from "../src/engine/rules.ts";
+import { productionURL } from "./ports.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import { initial, start, stop as stopReel } from "../src/engine/game.ts";
 import { enterDaily } from "../src/daily-stage.ts";
 import { seedSave } from "./save.ts";
 import { key } from "../src/storage.ts";
 import type { Page } from "@playwright/test";
-import { openDebug } from "./debug.ts";
+import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
@@ -362,4 +364,118 @@ test("効果音のパックを取得できなくても遊技を続け、通信�
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await readyTakes(page);
   expect(requests).toBe(2);
+});
+
+test("神社と今の場所のパロディを遊技開始後に先読みし、消音中は専用音源を取らない", async ({
+  page,
+}) => {
+  const s = { ...initial(enterDaily("night")), games: 99, since: 99 };
+  await seedSave(page, { s, sound: false }, 0.98);
+  const paths: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/shrine.*webp|\/parody\/|\.parody$/.test(path)) paths.push(path);
+  });
+  const house = await hold(page, /\/shrine\.webp$/);
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await page.locator("#startupLoading").waitFor({ state: "detached" });
+    await expect(page.locator("#cabinet")).toBeVisible();
+    await expect.poll(() => house.requests.length).toBe(1);
+    expect(paths).toEqual(["/assets/shrine.webp"]);
+  } finally {
+    house.release();
+  }
+  await expect
+    .poll(() => paths.includes("/parody/notebook/class.webp"))
+    .toBe(true);
+  expect(paths).toContain("/assets/shrine-miko.webp");
+  expect(
+    paths.filter(
+      (path) =>
+        !path.includes("/notebook/") && !path.includes("/assets/shrine"),
+    ),
+  ).toEqual([]);
+});
+
+test("本番の初期画面の素材が増えすぎず、演出と音源を先に取得しない", async ({
+  page,
+}) => {
+  const s = initial(enterDaily("night"));
+  s.setting = productionSetting;
+  await seedSave(page, { s, sound: false }, 0.98);
+  await page.goto(productionURL);
+  const startup = await page.evaluate(() => {
+    const ready = performance.getEntriesByName("cabinetReady")[0].startTime;
+    const entries = performance
+      .getEntriesByType("resource")
+      .filter(
+        (entry): entry is PerformanceResourceTiming =>
+          entry instanceof PerformanceResourceTiming && entry.startTime < ready,
+      );
+    // WebKit reports the same file again for the first-view decode.
+    const sizes = new Map<string, number>();
+    for (const { name, encodedBodySize } of entries)
+      sizes.set(name, Math.max(encodedBodySize, sizes.get(name) ?? 0));
+    return {
+      bytes: [...sizes.values()].reduce((sum, size) => sum + size, 0),
+      early: entries
+        .map((entry) => new URL(entry.name).pathname)
+        .filter((path) =>
+          /\.(mp3|mp4|sfx|score|encore|parody)$|\/parody\/|\/shrine.*webp$/.test(
+            path,
+          ),
+        ),
+    };
+  });
+  // Night uses about 6.2 MB in the local production preview.
+  expect(startup.early).toEqual([]);
+  expect(startup.bytes).toBeGreaterThan(0);
+  expect(startup.bytes).toBeLessThan(7_000_000);
+});
+
+test("神社からの再開時は巫女の絵が届くまで起動画面を保つ", async ({ page }) => {
+  const s = initial();
+  s.games = s.since = 100;
+  s.shrine = { step: "gift", since: 100 };
+  await seedSave(page, { s, sound: false }, 0.98);
+  const held = await hold(page, /shrine-miko\.webp$/);
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(() => held.requests.length).toBe(1);
+    await expect(page.locator("#startupLoading")).toBeVisible();
+  } finally {
+    held.release();
+  }
+  await expect(page.locator("#shrine .mel")).toBeVisible();
+});
+
+test("通常の音源を優先し、取得中のパロディ音源をレバーで取り直さない", async ({
+  page,
+}) => {
+  await seedSave(page, { s: initial(enterDaily("night")), sound: true }, 0.98);
+  const score = await hold(page, /\.score$/);
+  const audio = await hold(page, /\/notebook\.parody$/);
+  const images: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/parody/notebook/")) images.push(request.url());
+  });
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(() => score.requests.length).toBe(1);
+    expect(images).toEqual([]);
+    expect(audio.requests).toEqual([]);
+    score.release();
+    await expect.poll(() => audio.requests.length).toBe(1);
+    expect(images.length).toBeGreaterThan(0);
+    await forceNext(page, "middleCherry");
+    await page.keyboard.press("Space");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+  } finally {
+    score.release();
+    audio.release();
+  }
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "notebook");
+  expect(audio.requests).toHaveLength(1);
+  expect(new Set(images).size).toBe(images.length);
 });

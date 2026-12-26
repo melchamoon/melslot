@@ -9,8 +9,19 @@ export interface Shrine {
 }
 
 // The prologue counts as an AT entry even though it does not add to hits.
-function eligible(s: GameState) {
-  return !s.at && !s.hits && !s.liveEnded && s.games >= 100 && s.since >= 100;
+const threshold = 100;
+function eligible(s: GameState, lead = 0) {
+  return (
+    !s.at &&
+    !s.hits &&
+    !s.liveEnded &&
+    s.games >= threshold - lead &&
+    s.since >= threshold - lead
+  );
+}
+
+export function approachingShrine(s: GameState) {
+  return !s.shrine && eligible(s, 10);
 }
 
 // Called by the app between wagers, never while showing a challenge result.
@@ -49,7 +60,7 @@ export function restoreShrine(s: GameState, shrine?: Shrine) {
   if (
     !eligible(s) ||
     !Number.isSafeInteger(since) ||
-    since < 100 ||
+    since < threshold ||
     since > s.since ||
     (step === "blessed"
       ? s.mode !== "normal" && s.mode !== "cz"

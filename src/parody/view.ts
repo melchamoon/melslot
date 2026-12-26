@@ -1,5 +1,8 @@
 import { parodyChannels } from "../audio.ts";
 import { asset } from "../files.ts";
+import { takeFile } from "../sound-files.ts";
+import { parodyFiles } from "../scene-files.ts";
+import { sceneFont, scenePicture } from "../scene-loading.ts";
 import { element } from "../dom.ts";
 import { lastTurn, type Parody } from "../engine/parody.ts";
 import type { GameState } from "../engine/types.ts";
@@ -9,18 +12,6 @@ import { titles } from "./titles.ts";
 import { returnToBonus } from "./shop-return.ts";
 import "./view.css";
 
-let fonts: Promise<unknown> | undefined;
-function typography() {
-  return (fonts ??= Promise.allSettled(
-    ["KitDela", "KitDot", "KitRock"].map(async (name) => {
-      const face = new FontFace(
-        name,
-        'url("' + asset("fonts/" + name + ".woff2") + '")',
-      );
-      document.fonts.add(await face.load());
-    }),
-  ));
-}
 type Bank = Record<string, AudioBuffer>;
 async function loadSound(
   id: Parody["id"],
@@ -29,9 +20,7 @@ async function loadSound(
   music: Bank,
 ) {
   const data = library[id];
-  const audio = await fetch(asset("audio/" + id + ".parody"))
-    .then((r) => (r.ok ? r.arrayBuffer() : null))
-    .catch(() => null);
+  const audio = await takeFile(asset(parodyFiles(id).audio)).catch(() => null);
   if (!audio) return;
   const load = async (bank: Bank, k: string, range: unknown) => {
     if (!Array.isArray(range)) return;
@@ -46,16 +35,16 @@ async function loadSound(
 }
 async function prepare(canvas: HTMLCanvasElement, p: Parody) {
   const data = library[p.id];
+  const files = parodyFiles(p.id);
   const images: Record<string, HTMLImageElement> = {};
   const effects: Bank = {},
     music: Bank = {};
   const bus = parodyChannels();
   // The drawing helpers skip missing pictures. Keep the other cuts playable.
   await Promise.allSettled([
-    typography(),
-    ...Object.entries(data.img).map(([k, file]) => {
-      const image = (images[k] = new Image());
-      image.src = asset(file);
+    ...files.fonts.map(sceneFont),
+    ...Object.entries(files.pictures).map(([k, file]) => {
+      const image = (images[k] = scenePicture(file));
       return image.decode();
     }),
     bus.ac && loadSound(p.id, bus.ac, effects, music),

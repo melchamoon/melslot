@@ -11,6 +11,7 @@ import { finaleGames } from "./engine/rules.ts";
 import { $, element, type DataDialog } from "./dom.ts";
 import { asset } from "./files.ts";
 import { unpacked } from "./inflate.ts";
+import { anticipate } from "./scene-files.ts";
 import { firstView } from "./first-view.ts";
 import { parodyPainted, parodyPlaying } from "./parody/view.ts";
 import { soundsLoaded } from "./sound-queue.ts";
@@ -84,7 +85,7 @@ import {
 } from "./reel-view.ts";
 import { tabSave, key } from "./storage.ts";
 import { offerShrine, visitingShrine } from "./engine/shrine.ts";
-import { showShrine, shrine } from "./shrine.ts";
+import { showShrine, shrine, prepareShrine } from "./shrine.ts";
 import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
@@ -376,6 +377,8 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
     })
   )
     liveVerdict = undefined;
+  if (!$("cabinet").inert)
+    anticipate(s, sound && !!(levels.fx || levels.music));
   updateControls(payout, landing);
   checkSkillUnlock();
   scheduleAuto();
@@ -954,8 +957,12 @@ async function loadCabinet() {
 await loadCabinet();
 easeLamps(cabinet, element(".housing"));
 update();
-await Promise.all([firstView(cabinet, parodyPainted()), startupSeen()]);
+await Promise.all([
+  firstView(cabinet, visitingShrine(s) ? prepareShrine() : parodyPainted()),
+  startupSeen(),
+]);
 // Everything else can follow while the player is already at the cabinet.
+performance.mark("cabinetReady");
 loadGameSounds(sound, s);
 if (sound) prepareAudio();
 $("cabinet").inert = false;
@@ -967,6 +974,7 @@ void prepareTitles().then((drawn) =>
 prepareMemo();
 void soundsLoaded().then(registerServiceWorker);
 await entered;
+anticipate(s, sound && !!(levels.fx || levels.music));
 visit(false);
 checkSkillUnlock();
 if (broke(s)) credit();
