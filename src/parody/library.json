@@ -296,16 +296,9 @@
   },
   "versus": {
     "id": "versus",
-    "games": [
-      ["map", "vs"],
-      ["round"],
-      ["trade"],
-      ["leap", "flip", "ko"],
-      ["win"]
-    ],
+    "games": [["vs"], ["round"], ["trade"], ["leap", "flip", "ko"], ["win"]],
     "points": { "clock": { "x": 1016, "y": 328, "r": 20 } },
     "pixel": [
-      "map",
       "stage",
       "n-stand",
       "n-wait",
@@ -323,7 +316,6 @@
       "m-down",
       "m-vs",
       "m-face",
-      "plane",
       "ball",
       "ball2",
       "boom",
@@ -352,7 +344,6 @@
       "m-ken": "parody/versus/m-ken.png",
       "m-stand": "parody/versus/m-stand.png",
       "m-vs": "parody/versus/m-vs.png",
-      "map": "parody/versus/map.png",
       "n-boom": "parody/versus/n-boom.png",
       "n-cross": "parody/versus/n-cross.png",
       "n-face": "parody/versus/n-face.png",
@@ -361,12 +352,10 @@
       "n-vs": "parody/versus/n-vs.png",
       "n-wait": "parody/versus/n-wait.png",
       "n-win": "parody/versus/n-win.png",
-      "plane": "parody/versus/plane.png",
       "stage": "parody/versus/stage.png"
     },
     "sfx": {
       "whip": [[0, 14418], { "gain": 0.1778, "end": 460 }],
-      "plane": [[14418, 67752], { "gain": 0.2985, "end": 2500 }],
       "versus": [[82170, 51452], { "gain": 0.5888, "end": 1980 }],
       "call": [[133622, 32643], { "gain": 0.3758, "end": 1180 }],
       "gong": [[166265, 75275], { "gain": 0.6166, "end": 2880 }],
@@ -543,7 +532,7 @@
   "golden": {
     "id": "golden",
     "games": [
-      ["float", "power"],
+      ["float"],
       ["lift", "reach", "bite"],
       ["bow", "storm", "wake"],
       ["point", "name"],
@@ -568,7 +557,6 @@
       "m-storm": "parody/golden/m-storm.webp",
       "n-anpan": "parody/golden/n-anpan.webp",
       "n-bite": "parody/golden/n-bite.webp",
-      "n-face": "parody/golden/n-face.webp",
       "n-half": "parody/golden/n-half.webp",
       "n-smirk": "parody/golden/n-smirk.webp",
       "nagiza": "parody/golden/nagiza.webp"
@@ -728,7 +716,8 @@
   "notebook": {
     "id": "notebook",
     "games": [
-      ["fall", "pick", "open"],
+      ["fall"],
+      ["pick", "open"],
       ["pen", "page", "pen2"],
       ["clock", "hall", "grin"],
       ["door", "kime"],
@@ -829,7 +818,8 @@
   "stick": {
     "id": "stick",
     "games": [
-      ["call", "phone", "watch"],
+      ["call"],
+      ["phone", "watch"],
       ["turn"],
       ["stance"],
       ["leap", "raise"],
@@ -929,8 +919,8 @@
   "sniper": {
     "id": "sniper",
     "games": [
-      ["corner", "steps"],
-      ["client", "ask"],
+      ["corner"],
+      ["steps", "client", "ask"],
       ["sneak", "glint"],
       ["turn", "line"]
     ],

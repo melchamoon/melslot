@@ -327,13 +327,8 @@ export default function install(kit) {
   };
 
   /* ---- 1G 街角 ---- */
-  // 遠くの二歩から足元の三歩まで、コマが替わっても歩幅は一定にする。
   const FIRST = 760,
-    STEP = 560,
-    STREET = 1660;
-  const [LEFT, RIGHT, HALT_AT] = [2, 3, 4].map(
-    (i) => FIRST + STEP * i - STREET,
-  );
+    STEP = 560;
   const next = (t) =>
     nextTag(t, {
       x: 1420,
@@ -349,7 +344,7 @@ export default function install(kit) {
         fade: 0.05,
       },
     ],
-    len: STREET,
+    done: FIRST + STEP + 260,
     enter(a) {
       a(0, "town_hum");
       a(FIRST, "step", 0.42);
@@ -383,11 +378,19 @@ export default function install(kit) {
         at: 420,
         tail: [X + q.mouth[0] * w, Y + q.mouth[1] * h],
       });
+      kaki("コツ", t, FIRST, 300, 345, 86, -0.12);
+      kaki("コツ", t, FIRST + STEP, 540, 554, 132, 0.08);
+      next(t);
     },
   };
+
+  // 2G 足元から依頼人へ
+  const LEFT = 60,
+    RIGHT = 400,
+    HALT_AT = 740;
   S.steps = {
     tr: "soft",
-    done: HALT_AT + 22 + 540,
+    len: 1180,
     enter(a) {
       a(0, "town_hum");
       a(LEFT, "step", 1);
@@ -463,14 +466,11 @@ export default function install(kit) {
           PT.profile.fu,
           PT.profile.fv,
         );
-      next(t);
     },
   };
-
-  /* ---- 2G 依頼人 ---- */
   S.client = {
     tr: "soft",
-    len: 1850,
+    len: 1700,
     enter(a) {
       a(0, "town_hum");
       a(60, "heart");
@@ -523,7 +523,7 @@ export default function install(kit) {
     done: 1500,
     enter(a) {
       a(0, "town_hum");
-      a(550, "word");
+      a(435, "word");
     },
     draw(t) {
       paper();
@@ -549,7 +549,7 @@ export default function install(kit) {
         size: 111,
         at: 180,
         tail: q.tail,
-        cues: [0, 100, 285, 320, 355, 630, 670, 710, 750, 780],
+        cues: [0, 90, 230, 265, 300, 515, 555, 595, 635, 665],
       });
       next(t);
     },

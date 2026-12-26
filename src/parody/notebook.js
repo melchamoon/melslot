@@ -90,7 +90,7 @@ export default function install(kit) {
     });
   };
 
-  /* ---- 1G ノートを拾う ---- */
+  /* ---- 1G 窓の外を舞うノート ---- */
   S.fall = {
     tr: "soft",
     bgm: [
@@ -100,7 +100,7 @@ export default function install(kit) {
         fade: 0.03,
       },
     ],
-    len: 1200,
+    done: 1500,
     enter(a) {
       a(0, "fall");
     },
@@ -114,7 +114,7 @@ export default function install(kit) {
           localq.map(([u, v]) => at("class", s, fx, fy, u, v)),
         ),
         q = g[0],
-        top = -60,
+        top = (q[0][1] + q[1][1]) / 2,
         bot = q[2][1],
         mid = (q[0][0] + q[1][0]) / 2;
       c.save();
@@ -126,21 +126,22 @@ export default function install(kit) {
         c.closePath();
       });
       c.clip();
-      // 速く入り、窓のまん中でゆっくりになり、速く抜ける
-      const p = seg(t, -190, 1500),
-        e = p + 0.125 * Math.sin(P2 * p),
-        y = lerp(top - 30, bot + 110, e),
-        w = Math.sin(t * 0.024);
-      sprite("note", mid - 4 + Math.sin(t * 0.0042) * 28, y, 112, {
+      // 風に乗ったまま、次のレバーまで窓の中央に残す。
+      const p = eo(seg(t, 0, 1500)),
+        w = Math.sin(t * 0.003),
+        y = lerp(-60, (top + bot) / 2, p) + 38 * w;
+      sprite("note", mid - 4 + Math.sin(t * 0.0042) * 28, y, 142, {
         ay: 0.5,
-        r: -0.35 + 0.75 * p + w * 0.05,
-        sx: 0.9 + 0.12 * Math.sin(t * 0.031),
+        r: -0.35 + 0.55 * p + w * 0.25,
+        sx: 0.9 + 0.12 * Math.sin(t * 0.005),
         sy: 0.94 + 0.1 * w,
       });
       c.restore();
       embers(t, 14, ["255,236,190", "255,255,255"], -0.6);
+      nextTag(t, { y: 50 });
     },
   };
+  // 2G 拾って開く
   S.pick = {
     tr: "whipD",
     len: 1700,
@@ -237,8 +238,8 @@ export default function install(kit) {
     },
   };
 
-  /* ---- 2G 名前を書く ---- */
-  // 2Gと4Gの同じ位置に「16時40分」。数字は2桁ずつ縦中横にし、時と分の間を少し空ける。
+  /* ---- 3G 名前を書く ---- */
+  // 3Gと5Gの同じ位置に「16時40分」。数字は2桁ずつ縦中横にし、時と分の間を少し空ける。
   function deadline(t, mark, step = 0) {
     const parts = [
       ["16", 184, 168, 0],
@@ -502,7 +503,7 @@ export default function install(kit) {
     },
   };
 
-  /* ---- 3G 16時39分 ---- */
+  /* ---- 4G 16時39分 ---- */
   // 文字盤。1〜12だけの普通の掛け時計。目盛りと数字は乗算で重ね、絵の光と影をそのまま残す
   const dial = () =>
     bake("dial", 900, 900, (x) => {

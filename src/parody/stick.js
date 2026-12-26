@@ -350,7 +350,7 @@ export default function install(kit) {
         fade: 0.2,
       },
     ],
-    len: 1250,
+    done: 1500,
     enter(a) {
       a(0, "void");
       a(60, "hit", 0.8);
@@ -365,14 +365,15 @@ export default function install(kit) {
       motes(t);
       say("話を しよう。", t, {
         at: 40,
-        out: 1090,
         size: 106,
         x: 430,
         y: 430,
         gap: 0.075,
       });
+      nextTag(t, { y: 50 });
     },
   };
+  // 2G 電話口で言い直す
   S.phone = {
     tr: "soft",
     len: 1400,
@@ -423,7 +424,7 @@ export default function install(kit) {
     },
   };
 
-  /* ---- 2G\u3000振り向くナギ。スティックは次のレバーまで見せない ---- */
+  /* ---- 3G\u3000振り向くナギ。スティックは次のレバーまで見せない ---- */
   const turned = (t, line, d = 1500, z = 1.12) => {
     art("turn", push(t, 1.03, z, d), ...PT.turn.f, ...sway(t));
     mist(t, {
@@ -453,7 +454,7 @@ export default function install(kit) {
     },
   };
 
-  /* ---- 3G\u3000「まだ 折れてない」の1カットだけ ---- */
+  /* ---- 4G\u3000「まだ 折れてない」の1カットだけ ---- */
   S.stance = {
     tr: "whip",
     done: 1200,
@@ -488,7 +489,7 @@ export default function install(kit) {
       });
     },
   };
-  /* ---- 4G\u3000レバーで崖から飛び降り、振りかぶって、折れる寸前 ---- */
+  /* ---- 5G\u3000レバーで崖から飛び降り、振りかぶって、折れる寸前 ---- */
   // 崖の背景の前で、切り抜いたメルを動かす。q は 0 で画面の上の外（崖の上）、1 で雲の上の宙
   const flight = (t, q, d) => {
     const P = PT.leap,
@@ -578,7 +579,7 @@ export default function install(kit) {
     },
   };
 
-  /* ---- 5G\u3000レバーで折れる ---- */
+  /* ---- 6G\u3000レバーで折れる ---- */
   // 折れた先の位置。0 で手元、1 で敵の頭の上
   const TOK = 430;
   const fly = (p, s, d, bendAngle = 0) => {

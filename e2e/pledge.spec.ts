@@ -136,7 +136,7 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
   await pauseAwardClock(page);
   await open(page, { daily: enterDaily("night") });
   const canvas = page.locator("#parody");
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= library.notebook.games.length; i++) {
     await forceNext(page, i === 1 ? "middleCherry" : "miss");
     await page.keyboard.press("Space");
     await expect(canvas).toHaveAttribute("data-turn", String(i));
@@ -157,7 +157,10 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
     if (i > 1) await finishTurn(page, library.notebook.games[i - 1]);
   }
   await page.reload();
-  await expect(canvas).toHaveAttribute("data-turn", "5");
+  await expect(canvas).toHaveAttribute(
+    "data-turn",
+    String(library.notebook.games.length),
+  );
   await page.keyboard.press("Space");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   await expect(page.locator(".light-guide")).toBeVisible();
@@ -172,7 +175,7 @@ test("確定絵が逆回転に間に合わなくても、最終カットから�
   page,
 }) => {
   const s = initial(enterDaily("night"));
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < library.notebook.games.length; i++) {
     start(s, i ? "miss" : "middleCherry", () => 0.98);
     for (const reel of [0, 1, 2]) stop(s, reel);
   }
@@ -188,12 +191,17 @@ test("確定絵が逆回転に間に合わなくても、最終カットから�
   const card = page.locator("#awardArt[data-confirmed]");
   try {
     await open(page, s);
-    await expect(page.locator("#parody")).toHaveAttribute("data-turn", "5");
+    await expect(page.locator("#parody")).toHaveAttribute(
+      "data-turn",
+      String(library.notebook.games.length),
+    );
     await page.keyboard.press("Space");
     await finishReveal(page, "paused");
     await expect(card).toContainText("ボーナス確定");
     await expect(card.locator("> img")).toHaveCount(0);
-    await expect(card.locator("> canvas[data-turn='5']")).toBeVisible();
+    await expect(
+      card.locator(`> canvas[data-turn="${library.notebook.games.length}"]`),
+    ).toBeVisible();
     await expect(card).not.toHaveCSS("background-image", /url\(/);
   } finally {
     release();
@@ -407,8 +415,8 @@ test("メルノートは第3停止後も外装が光り、最後の効果音と�
   expect(lamps.ring.duration).toBeCloseTo(120 / 164);
   await press(page);
   expect(await page.evaluate(readLamps)).toEqual(lamps);
-  // Two cuts, then 2300 ms of sound on the last picture and 300 ms of rest.
-  for (const ms of [1200, 1700, 2550]) {
+  // The falling sound lasts 1600 ms, followed by 300 ms of rest.
+  for (const ms of [1200, 650]) {
     await page.clock.fastForward(ms);
     await page.keyboard.press("Space");
     await page.click("#lever");

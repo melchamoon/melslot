@@ -138,6 +138,7 @@ export default function install(kit) {
   const SOFT_END = 220;
 
   // ---- 1G ----
+  const powerAt = 1900;
   S.float = {
     tr: "flash",
     bgm: [
@@ -147,63 +148,49 @@ export default function install(kit) {
         fade: 0.08,
       },
     ],
-    len: 1900,
+    done: powerAt + 900,
     enter(a) {
       low(a);
       a(0, "hit", 0.8);
       a(0, "hover");
+      a(powerAt, "power");
     },
     draw(t) {
-      const s = push(t, 1.03, 1.12);
-      pic("land", s, 0.56, 0.5);
-      const y = 656 + Math.sin(t * 0.0026) * 13,
-        x = 1010 + Math.sin(t * 0.0013) * 8;
+      const [dx, dy] = jolt(t - powerAt, 18, 480);
+      pan("land", push(t, 1.03, 1.12), 0.56, 0.5, dx, dy);
+      const y = 656 + Math.sin(t * 0.0026) * 13 + dy,
+        x = 1110 + Math.sin(t * 0.0013) * 8 + dx,
+        swell = 1 + 0.45 * Math.sin(Math.PI * seg(t, powerAt, 600));
       glow(x, y - 300, 430, "140,80,225", 0.42);
-      aura(t, x, y - 300, 190, 270, VIO, 26, 0.14, 0.55, 1.2);
+      aura(t, x, y - 300, 190 * swell, 270 * swell, VIO, 26, 0.14, 0.55, 1.2);
       c.save();
       c.globalAlpha = 0.24;
       c.fillStyle = "#3a2418";
       c.beginPath();
-      c.ellipse(x, 742, 118 + Math.sin(t * 0.0026) * 8, 15, 0, 0, 7);
+      c.ellipse(x, 742 + dy, 118 + Math.sin(t * 0.0026) * 8, 15, 0, 0, 7);
       c.fill();
       c.restore();
-      sprite("nagiza", x, y, 592 * (1 + 0.03 * seg(t, 0, 1900)));
+      sprite("nagiza", x, y, 592 * (1 + 0.03 * seg(t, 0, powerAt)));
       embers(t, 14, PALE, 0.5);
-      say("わたしの 食欲は", t, {
-        at: 0,
-        out: 1720,
-        size: 92,
-        y: 826,
-      });
-    },
-  };
-  S.power = {
-    tr: "zoom",
-    done: 900,
-    enter(a) {
-      low(a);
-      a(60, "power");
-      a(300, "hover", 0.8);
-    },
-    draw(t) {
-      const [x, y] = jolt(t - 60, 18, 480);
-      pan("n-face", push(t, 1.05, 1.14), 0.68, 0.4, x, y);
-      embers(t, 22, VIO, 0.7);
-      // 数字を一塊で打ち、語尾は普段のナギーザの声に戻す。
+      say("わたしの 食欲は", t, { x: 436, y: 305, size: 88 });
+      const u = t - powerAt;
+      if (u < 0) return;
       const edge = [
         ["#1b0d33", 0.29],
         ["#6930ac", 0.12],
       ];
-      title("53万", 68, 530, 203, {
-        t: t + 40,
+      title("53万", 434, 373, 194, {
+        mid: 1,
+        t: u + 40,
         d: 100,
         from: 1.1,
         gap: 0.12,
         fill: ["#fff", "#fff8ff", "#d8b4ff"],
         edges: edge,
       });
-      title("です。", 694, 575, 141, {
-        t,
+      title("です。", 434, 621, 126, {
+        mid: 1,
+        t: u,
         at: 185,
         step: 38,
         from: 1.09,

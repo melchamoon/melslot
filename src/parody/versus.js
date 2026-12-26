@@ -34,7 +34,6 @@ export default function install(kit) {
     "n-vs": [154, 190],
     "n-wait": [77, 105],
     "n-win": [61, 136],
-    plane: [80, 37],
   };
   const NAGI = ["#fffbd0", "#ffe45a", "#ffb52e", "#f5871e"],
     MEL = ["#ffffff", "#a8f0ff", "#5cc4ff", "#2f86e8"],
@@ -47,13 +46,6 @@ export default function install(kit) {
       [a, b] = turn ? [h, w] : [w, h],
       odd = (v, r) => (((v * N * r) % N) + N) % N;
     sprite(k, q(x) + odd(a, o.ax ?? 0.5), q(y) + odd(b, o.ay ?? 1), h * N, o);
-  };
-  const disc = (x, y, r, col) => {
-    c.fillStyle = col;
-    for (let j = -r; j <= r; j++) {
-      const l = Math.round(Math.sqrt((r + 0.4) ** 2 - j * j));
-      c.fillRect(q(x) - l * N, q(y) + j * N, (l * 2 + 1) * N, N);
-    }
   };
   // 足元の影。足の裏が影の中に入るよう、足元の高さを中心に描く
   const shade = (x, y, w, a = 0.34) => {
@@ -553,7 +545,6 @@ export default function install(kit) {
     RED,
     DARK,
     fig,
-    disc,
     shade,
     man,
     portrait,

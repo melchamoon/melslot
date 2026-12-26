@@ -7,7 +7,6 @@ export default function install(kit) {
     c,
     PT,
     clamp,
-    lerp,
     seg,
     eo,
     wash,
@@ -20,11 +19,9 @@ export default function install(kit) {
     N,
     q,
     SZ,
-    MEL,
     RED,
     DARK,
     fig,
-    disc,
     portrait,
     big,
   } = kit;
@@ -314,88 +311,13 @@ export default function install(kit) {
       dot: 6,
     });
 
-  // 1. 世界地図と飛行機
-  S.map = {
-    tr: "flash",
-    bgm: [
-      "theme",
-      {
-        at: 0,
-        fade: 0.05,
-      },
-    ],
-    len: 1950,
-    enter(a) {
-      a(0, "plane");
-    },
-    draw(t) {
-      pix("map", W / 2, H, N);
-      const A = [624, 318],
-        B = [1080, 322],
-        arrival = 1760,
-        p = clamp(t / arrival),
-        pos = (localp) => [
-          lerp(A[0], B[0], localp),
-          lerp(A[1], B[1], localp) - Math.sin(localp * Math.PI) * 110,
-        ];
-      for (let i = 0; i <= 26; i++) {
-        const s = i / 26;
-        if (s > p - 0.05) break;
-        const [localx2, localy] = pos(s);
-        c.fillStyle = "#5a1420";
-        c.fillRect(q(localx2) - 8, q(localy) + 44, 16, 16);
-        c.fillStyle = i % 2 ? "#fff3d0" : "#ff5a3a";
-        c.fillRect(q(localx2) - 4, q(localy) + 48, 8, 8);
-      }
-      const [x, y] = pos(p),
-        Y = y - 52 + (Math.floor(t / 160) % 2) * N;
-      ghost("plane", x + 32, Y + 76, "#0c2f78", false, 0.5);
-      // 目的地に着いた瞬間に輪が広がる。機影で印を隠さない。
-      [A, B].forEach(([localx3, localy2], i) => {
-        const k =
-            i && p === 1
-              ? Math.floor((t - arrival) / 40)
-              : Math.floor(t / 110) % 8,
-          localY = localy2 + 52;
-        if (k < 5) {
-          disc(localx3, localY, 5 + k, "#fff3d0");
-          disc(localx3, localY, 4 + k, "#1650b8");
-        }
-        disc(localx3, localY, 5, DARK);
-        disc(localx3, localY, 4, "#ffffff");
-        disc(localx3, localY, 3, i ? "#2a62e0" : "#e8322a");
-        c.fillStyle = "#ffffff";
-        c.fillRect(q(localx3) - 8, q(localY) - 8, 4, 4);
-      });
-      fig("plane", x, Y, {
-        ax: 0.5,
-        ay: 0.5,
-      });
-      // 回るプロペラ
-      const f = Math.floor(t / 45) % 3,
-        px = q(x) + 18 * N,
-        py = q(Y) + 9 * N;
-      c.fillStyle = DARK;
-      c.fillRect(px - N, py - [8, 5, 2][f] * N, N * 3, [17, 11, 5][f] * N);
-      c.fillStyle = "#dbe4ec";
-      c.fillRect(px, py - [7, 4, 1][f] * N, N, [15, 9, 3][f] * N);
-      c.fillStyle = "#ffd83c";
-      c.fillRect(px - N, py - N, N * 2, N * 2);
-      big("ブーン", W / 2 + 70, 560, 3, t, {
-        at: 120,
-        step: 110,
-        mid: 1,
-        cols: MEL,
-        wave: 14,
-      });
-    },
-  };
   // 対戦前の二人。左右から滑りこむ
   S.vs = {
-    tr: "mosaic",
+    tr: "flash",
+    bgm: "theme",
     done: 1500,
     enter(a) {
-      // 左右からの風切り音の200ms後に打音。モザイクがほどける瞬間に合わせる。
+      // 左右からの風切り音の200ms後に打音。VSが出る瞬間に合わせる。
       a(280, "versus");
       a(1000, "tap", 1.4);
     },

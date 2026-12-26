@@ -1,3 +1,4 @@
+import library from "../src/parody/library.json" with { type: "json" };
 import { enterDaily } from "../src/daily-stage.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -73,6 +74,9 @@ for (const key of Object.keys(choices))
     const preview = prepareParody(initial(), key)!;
     let s = preview.state;
     const id = key === "mai" ? "shop" : key;
+    const { games } = library[id as keyof typeof library];
+    assert.equal(games[0].length, 1);
+    assert.equal(preview.games, games.length);
     for (let turn = 1; turn <= preview.games; turn++) {
       lever(s, turn === 1 ? "middleCherry" : "miss");
       assert.equal(s.parody?.id, id);
@@ -151,7 +155,13 @@ await test("前兆中のレア役・天井・規定Gでは当選も会話も変�
   game(s, "middleCherry");
   s.since = 249;
   s.ceiling = 250;
-  for (const role of ["strong", "middleCherry", "cherry", "melon"] as const) {
+  for (const role of [
+    "strong",
+    "middleCherry",
+    "cherry",
+    "melon",
+    "chance",
+  ] as const) {
     lever(s, role, 0.001);
     assert(!rareNavigation(s));
     assert(!s.spin?.pledge && !s.spin?.cue && !s.spin?.park && !s.spin?.talk);
