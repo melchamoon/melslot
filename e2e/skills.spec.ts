@@ -158,8 +158,8 @@ for (const width of [320, 1440]) {
       .evaluate((tree) =>
         ["waitCut", "autoPlay", "aimMaster", "stageMove"].map((id) => {
           const node = tree.querySelector(`[data-id="${id}"]`)!;
-          const { x, y, width } = node.getBoundingClientRect();
-          return { center: x + width / 2, y };
+          const rect = node.getBoundingClientRect();
+          return { center: rect.x + rect.width / 2, y: rect.y };
         }),
       );
     expect(auto.center).toBeCloseTo(wait.center, 0);
