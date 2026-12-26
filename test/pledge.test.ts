@@ -291,6 +291,30 @@ await test("デバッグで別の結果を指定したら前兆を終える。�
   );
 });
 
+await test("通常・超セッションで自然当選したソードマスターの最終Gは各停止から復元できる", () => {
+  for (const high of [false, true]) {
+    let s: GameState = { ...initial(), mode: "cz", left: 2, high };
+    const rolls = [0.00001, 0.98];
+    for (let turn = 1; turn <= 5; turn++) {
+      assert(start(s, "", () => rolls.shift() ?? 0.98));
+      assert.equal(s.spin?.forced, false);
+      assert.equal(s.parody?.turn, turn);
+      if (turn === 5) {
+        assert.equal(s.spin?.event, "judge");
+        const invalid = structuredClone(s);
+        invalid.parody!.turn--;
+        assert.throws(() => reload(invalid), /invalid live judge/);
+      }
+      for (const reel of [0, 1, 2]) {
+        s = reload(s);
+        press(s, reel);
+      }
+    }
+    assert.equal(s.verdict?.kind, "judge");
+    game(s, "");
+    assert(openJudge(s));
+  }
+});
 await test("セッション突入告知で保留して復元し、次のベルの出目を保って放出する", () => {
   let s = initial();
   game(s, "cz");

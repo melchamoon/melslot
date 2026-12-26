@@ -1,4 +1,6 @@
 import { isSetting } from "./settings.ts";
+import { lastTurn } from "./parody.ts";
+import { sections } from "./session-run.ts";
 import { amounts, productionSetting } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
@@ -135,7 +137,21 @@ export function decideJudge(
 export function validJudge(s: GameState) {
   const j = s.judge;
   const spin = s.spin;
-  if (spin?.event === "judge" && !spin.forced && !s.pledge) return false;
+  if (
+    spin?.event === "judge" &&
+    !spin.forced &&
+    !s.pledge &&
+    !(
+      s.mode === "cz" &&
+      s.parody?.route === "session" &&
+      lastTurn(s.parody) &&
+      s.run?.part === sections.length - 1 &&
+      s.run.locked &&
+      s.run.clear &&
+      !s.run.drive
+    )
+  )
+    return false;
   if (
     (j || s.amount) &&
     spin &&
