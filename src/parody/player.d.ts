@@ -8,4 +8,4 @@ export function player(
   hit: Bank,
   buf: Bank,
   bus: ReturnType<typeof parodyChannels>,
-): { play(turn: number, restore: boolean): void; stop(): void };
+): { play(turn: number, restore: boolean): void; mute(): void; stop(): void };

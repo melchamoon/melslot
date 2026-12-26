@@ -1,7 +1,7 @@
 import { parodyChannels } from "../audio.ts";
 import { asset } from "../files.ts";
 import { element } from "../dom.ts";
-import type { Parody } from "../engine/parody.ts";
+import { lastTurn, type Parody } from "../engine/parody.ts";
 import type { GameState } from "../engine/types.ts";
 import library from "./library.json";
 import { player } from "./player.js";
@@ -59,10 +59,25 @@ let previous: GameState | undefined;
 let current:
   | { canvas: HTMLCanvasElement; p: Parody; film?: ReturnType<typeof player> }
   | undefined;
-export function showParody(s: GameState) {
+export function showParody(s: GameState, aligning: boolean) {
   const restore = previous !== s;
   previous = s;
   const p = s.parody;
+  // The winning lever consumes the parody. Keep its canvas under the guide
+  // until the award card takes over, without restarting the final cut.
+  if (
+    aligning &&
+    !restore &&
+    !p &&
+    s.spin?.verdict?.won &&
+    current &&
+    current.p.id !== "shop" &&
+    lastTurn(current.p)
+  ) {
+    current.canvas.dataset.outgoing = "";
+    current.film?.mute();
+    return;
+  }
   const visible = p && !s.resultBet;
   if (
     current &&
@@ -95,9 +110,11 @@ export function showParody(s: GameState) {
   void prepare(canvas, p).then((film) => {
     if (current?.canvas !== canvas) return;
     current.film = film;
-    film.play(current.p.turn, restore && current.p === p);
+    const outgoing = canvas.hasAttribute("data-outgoing");
+    if (outgoing) film.mute();
+    film.play(current.p.turn, outgoing || (restore && current.p === p));
     screen.append(canvas);
-    if (!restore)
+    if (!restore && !outgoing)
       canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
   });
 }

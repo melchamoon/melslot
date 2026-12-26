@@ -20,7 +20,8 @@ export function player(cv, D, mode, im, hit, buf, bus) {
   const A = () => bus.ac,
     fx = bus.fx,
     clock = () => performance.now();
-  let voices = [],
+  let muted = false,
+    voices = [],
     cur = null,
     want = null,
     ducked = false;
@@ -30,7 +31,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
       return;
     }
     const b = hit[k];
-    if (!b) return;
+    if (muted || !b) return;
     const a = A();
     const t = a.currentTime + at / 1000,
       s = a.createBufferSource(),
@@ -80,7 +81,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     }
     want = k;
     ducked = false;
-    const ok = k && buf[k] && bus.ac;
+    const ok = !muted && k && buf[k] && bus.ac;
     if (cur && (!ok || cur.id !== k || from != null)) {
       const t = bus.ac.currentTime,
         { s: locals, g: localg } = cur;
@@ -265,7 +266,13 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     frame(st.beat, clock() - st.t0, snap, st.tr, st.white);
     raf = requestAnimationFrame(render);
   }
+  function mute() {
+    muted = true;
+    hush();
+    music(null);
+  }
   return {
+    mute,
     play(turn, restore) {
       cancelAnimationFrame(raf);
       const g = turn - 1;
@@ -288,8 +295,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     },
     stop() {
       cancelAnimationFrame(raf);
-      hush();
-      music(null);
+      mute();
     },
   };
 }

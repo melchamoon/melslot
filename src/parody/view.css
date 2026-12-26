@@ -6,6 +6,10 @@
   z-index: 20;
   pointer-events: none;
 }
+/* Below the award handoff (5) and the light guide (6). */
+#parody[data-outgoing] {
+  z-index: 4;
+}
 .lcd:has(> #parody) :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   z-index: 21;
   bottom: auto;

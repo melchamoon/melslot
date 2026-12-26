@@ -214,8 +214,13 @@ for (const result of ["now", "auto"]) {
       }
     await pullLever(page);
     await expect(page.locator("#sessionLamp")).toHaveCount(0);
-    if (result === "auto")
+    if (result === "auto") {
       await expect(page.locator(".light-guide")).toBeVisible();
+      await expect(page.locator("#parody[data-outgoing]")).toHaveAttribute(
+        "data-turn",
+        "5",
+      );
+    }
     await finishReveal(page);
     await expect(page.locator("#awardArt")).toContainText(
       result === "auto" ? "ボーナス確定" : "上位ライブRUSH",

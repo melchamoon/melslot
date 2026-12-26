@@ -47,6 +47,9 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
   await page.keyboard.press("Space");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   await expect(page.locator(".light-guide")).toBeVisible();
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-outgoing", "");
+  await expect(canvas).toHaveCSS("z-index", "4");
   await finishReveal(page);
   await expect(canvas).toHaveCount(0);
   await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
@@ -71,6 +74,9 @@ test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   }
   await page.click("#lowerPanel");
   await expect(page.locator(".light-guide")).toBeVisible();
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-outgoing", "");
+  await expect(canvas).toHaveCSS("z-index", "4");
   await finishReveal(page);
   await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
   await press(page);
