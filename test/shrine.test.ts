@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
@@ -140,4 +141,16 @@ await test("参拝直後に押し順ペナルティが残っていても、公�
   assert.equal(s.since, 101);
   assert(!s.penalty);
   assert.equal(reload(s).park?.left, 31);
+});
+
+await test("機械割の測定では100Gを超えても神社のチュートリアルを適用しない", () => {
+  // 設定0は天井前に自力当選しない。このシードでは参拝すると137Gで当選する。
+  const output = execFileSync(
+    process.execPath,
+    ["tools/simulate.ts", "200", "0", "131071"],
+    { encoding: "utf8" },
+  );
+  const result = JSON.parse(output);
+  assert.equal(result.at, null);
+  assert.equal(result.normal, 200);
 });

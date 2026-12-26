@@ -1,4 +1,3 @@
-import { offerShrine } from "../src/engine/shrine.ts";
 import { activeCeiling } from "../src/engine/ceiling.ts";
 import { isSetting, settings } from "../src/engine/settings.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
@@ -55,7 +54,6 @@ for (const setting of sample) {
   });
   const rushSections = { normal: sections(), upper: sections() };
   for (let i = 0; i < games; i++) {
-    if (offerShrine(s) && s.shrine) s.shrine.step = "blessed";
     openJudge(s);
     if (s.judge?.step === "ready") {
       const counts = s.upper ? judge.upper : judge.normal;
