@@ -5,6 +5,7 @@ import { live } from "./live.ts";
 export type SkillId =
   | "autoAim"
   | "waitCut"
+  | "stageMove"
   | "aimMaster"
   | "autoPlay"
   | "moveSeat"

@@ -1,3 +1,4 @@
+import { isDailyPlace } from "../daily-stage.ts";
 import { isAutoStop, stopOptions } from "./auto-stops.ts";
 import { debugBuild } from "../build.ts";
 import type { GameState } from "../engine/types.ts";
@@ -45,6 +46,8 @@ export function restoreSkills(s: GameState, saved: GameState) {
     check(!missing(s, byId[id]));
     for (const l of byId[id].levels.slice(0, lv)) spent += l.cost;
   }
+  if (p.destination !== undefined)
+    check(levelOf(s, "stageMove") && isDailyPlace(p.destination));
   if (p.autoCompact !== undefined) check(Object.is(p.autoCompact, true));
   if (p.autoStops !== undefined) {
     // Drop only the retired finale option and retain the other selections.

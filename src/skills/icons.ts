@@ -444,6 +444,11 @@ const moon =
 const icons: Record<import("./catalog.ts").SkillId, string> = {
   autoAim: sight + at(9, 8, 0.63, bell),
   waitCut: stopwatch,
+  stageMove:
+    path("M3 39L9 26H39L45 39L32 44L16 40L3 44Z", mint) +
+    path("M24 38C20 32 9 24 9 16A15 15 0 1 1 39 16C39 24 28 32 24 38Z", red) +
+    circle(24, 16, 6, white, 2.5) +
+    shine("M14 15Q15 9 20 7"),
   aimMaster:
     line("M24 2V8M2 25H9M39 25H46M24 40V46", 3.8) +
     circle(24, 24, 17.5, "#4741a2", 3) +

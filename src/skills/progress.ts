@@ -23,6 +23,7 @@ export interface SkillProgress {
   seatFrom: number;
   charging: Levels;
   flag?: SkillId;
+  destination?: import("../daily-stage.ts").DailyPlace;
   high?: number;
   lastHigh?: number;
   misses: number;

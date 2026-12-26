@@ -59,7 +59,11 @@ export function dailyDuration(r: number) {
           : 56;
 }
 
-export function newDaily(previous?: DailyPlace, rng?: Random): DailyStage {
+export function newDaily(
+  previous?: DailyPlace,
+  rng?: Random,
+  destination?: DailyPlace,
+): DailyStage {
   const choices = places.filter((place) => place !== previous);
   const [venue, duration] = rng
     ? [rng(), rng()]
@@ -68,7 +72,9 @@ export function newDaily(previous?: DailyPlace, rng?: Random): DailyStage {
         (n) => n / 2 ** 32,
       );
   return stayAt(
-    choices[Math.floor(venue * choices.length)],
+    destination && destination !== previous
+      ? destination
+      : choices[Math.floor(venue * choices.length)],
     dailyDuration(duration),
   );
 }
@@ -168,8 +174,10 @@ export function beginDaily(s: GameState, rng?: Random) {
   if (
     s.daily.returnPending ||
     (s.daily.pending && dailyGame(s) && !s.spin?.idle && !nearScheduledGame(s))
-  )
-    s.daily = newDaily(s.daily.place, rng);
+  ) {
+    s.daily = newDaily(s.daily.place, rng, s.skills?.destination);
+    if (s.skills) delete s.skills.destination;
+  }
 }
 
 // Only a lever with nothing to say may change the picture of the outing.

@@ -1,3 +1,4 @@
+import { isDailyPlace } from "../daily-stage.ts";
 import { $, element } from "../dom.ts";
 import { changeSeat } from "../engine/seat.ts";
 import { isSetting } from "../engine/settings.ts";
@@ -111,7 +112,7 @@ export function installSkills(host: Host) {
           behavior: calm.matches ? "instant" : "smooth",
         });
       const target =
-        detail.querySelector<HTMLElement>("button:not(:disabled)") ??
+        detail.querySelector<HTMLElement>("select, button:not(:disabled)") ??
         $("skillShut");
       target.focus({ preventScroll: true });
     }
@@ -121,6 +122,26 @@ export function installSkills(host: Host) {
           ? e.target.closest<HTMLElement>("[data-id]")?.dataset.id
           : null;
       select(id && isSkillId(id) && id !== open ? id : null);
+    };
+    detail.onchange = (e) => {
+      if (
+        open !== "stageMove" ||
+        !(e.target instanceof HTMLSelectElement) ||
+        host.sync()
+      )
+        return;
+      const s = host.state();
+      const place = e.target.value;
+      if (
+        !s.skills?.levels.stageMove ||
+        !isDailyPlace(place) ||
+        place === s.daily.place
+      )
+        return;
+      s.skills.destination = place;
+      host.save();
+      draw();
+      $("stageDestination").focus({ preventScroll: true });
     };
     detail.onclick = (e) => {
       const btn =
@@ -143,6 +164,8 @@ export function installSkills(host: Host) {
         const next = changeSeat(s, dialed ?? undefined);
         if (next) host.change(next);
       } else if (action === "buy") buy(s, open);
+      else if (action === "cancelStage" && open === "stageMove" && s.skills)
+        delete s.skills.destination;
       else if (action === "toggle") toggle(s, open);
       else if (action === "use") useFlag(s, open);
       else return;

@@ -235,7 +235,7 @@ await test("取得条件を満たす順に全スキルを買える。短縮中�
     }
     if (!changed) break;
   }
-  assert.equal(new Set(skills.map((skill) => skill.id)).size, 43);
+  assert.equal(new Set(skills.map((skill) => skill.id)).size, 44);
   const saved = restore(s);
   for (const skill of skills)
     assert.equal(
@@ -387,4 +387,22 @@ await test("台移動は予約中に行えず、移動時は所持メダル、�
   setSkills(next, false);
   assert.deepEqual(next.skills?.levels, {});
   assert.equal(next.skills?.flag, undefined);
+});
+
+await test("ステージ移動は他スキルなしで累計6,000Gから無料取得できる", () => {
+  const s = initial();
+  s.games = 5999;
+  assert(!buy(s, "stageMove"));
+  s.games++;
+  const coins = s.coins;
+  assert(buy(s, "stageMove"));
+  assert.equal(s.coins, coins);
+  assert(!buy(s, "stageMove"));
+  progress(s).destination = "river";
+  assert.equal(restore(s).skills?.destination, "river");
+  assert.equal(resetSeat(s).skills?.destination, undefined);
+  setSkills(s, false);
+  assert.equal(s.skills?.destination, undefined);
+  progress(s).destination = "river";
+  assert.throws(() => restore(s));
 });

@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures.ts";
 import { initial } from "../src/engine/game.ts";
-import { savedGame, seedSave } from "./save.ts";
+import { afterSkillIntro, savedGame, seedSave } from "./save.ts";
 import { openDebug } from "./debug.ts";
 import { productionURL } from "./ports.ts";
 
@@ -35,7 +35,7 @@ test("200Gでスキルを解放し、購入とフラグを本番セーブに記�
   await expect(intro).toContainText("4.1秒から3.5秒");
   await expect(intro).toContainText("累計200G");
   await intro.getByRole("button", { name: "スキルを見る" }).click();
-  await expect(page.locator("#skillFloor button")).toHaveCount(43);
+  await expect(page.locator("#skillFloor button")).toHaveCount(44);
   const aim = page.locator('[data-id="autoAim"]');
   await expect(aim).toHaveAccessibleName(/？？？/);
   await page.click('[data-id="waitCut"]');
@@ -150,7 +150,7 @@ for (const width of [320, 1440]) {
     await openDebug(page, "run");
     await page.click("#unlockSkills");
     await page.click("#skills");
-    await expect(page.locator("#skillTally")).toHaveText("43／43");
+    await expect(page.locator("#skillTally")).toHaveText("44／44");
     await expect(page.locator("#skillFloor .mystery")).toHaveCount(0);
     await page.click('[data-id="goldKey"]');
     await page.click('[data-seat="7"]');
@@ -195,7 +195,7 @@ test("200Gを過ぎた旧セーブにも一度だけ案内し、あとで筐体�
   await page.reload();
   await expect(page.locator("#skills")).toBeVisible();
   await page.click("#skills");
-  await expect(page.locator("#skillTally")).toHaveText("0／43");
+  await expect(page.locator("#skillTally")).toHaveText("0／44");
 });
 
 test("RUSH中も200Gの第3停止で案内し、遊技を保って閉じられる", async ({
@@ -246,4 +246,32 @@ test("等速オートでもレバーから3停止まで繰り返し、フラグ�
     "aria-pressed",
     "false",
   );
+});
+
+test("日常の移動先を予約・変更し、再読み込み後に取り消せる", async ({
+  page,
+}) => {
+  const s = initial({ place: "night", remaining: 10, pending: false });
+  s.games = 6000;
+  s.skills = afterSkillIntro();
+  await seedSave(page, { s, sound: false }, 0.98);
+  await page.goto(productionURL);
+  await page.click("#skills");
+  await page.click('[data-id="stageMove"]');
+  await page.click('[data-do="buy"]');
+  const places = page.getByRole("combobox", { name: "次の日常ステージ" });
+  await expect(places.locator("option:not(:disabled)")).toHaveCount(9);
+  await expect(places).not.toContainText(/放課後|夜の公園|秘密の特訓場/);
+  await places.selectOption("arcade");
+  await expect(page.locator("#skillDetail")).toContainText(
+    "予約中：ゲームセンター",
+  );
+  await places.selectOption("river");
+  await page.reload();
+  await page.click("#skills");
+  await page.click('[data-id="stageMove"]');
+  await expect(places).toHaveValue("river");
+  await page.getByRole("button", { name: "予約を取り消す" }).click();
+  await expect(places).toHaveValue("");
+  expect((await savedGame(page)).skills?.destination).toBeUndefined();
 });

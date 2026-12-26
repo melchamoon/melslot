@@ -1,3 +1,4 @@
+import { buy, progress } from "../src/skills/progress.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -94,14 +95,19 @@ await test("高確前兆・見送り・公園では切替待ちを消化せず�
   turn(s);
   const p = initial({ place: "walk", remaining: 0, pending: true });
   p.liveEnded = true;
+  p.games = 6000;
+  assert(buy(p, "stageMove"));
+  progress(p).destination = "river";
   for (let i = 0; i < 32; i++) {
     assert(start(p, "", () => 0.98));
     assert.equal(screenPlace(p), "night-park");
+    assert.equal(p.skills?.destination, "river");
     turn(p);
     assert(p.daily.pending);
   }
   assert(start(p, "miss", () => 0.98));
-  assert.notEqual(screenPlace(p), "walk");
+  assert.equal(screenPlace(p), "river");
+  assert.equal(p.skills?.destination, undefined);
   assert(!p.daily.pending);
 });
 
@@ -222,4 +228,24 @@ await test("旧選曲画面のセーブは同じ滞在をめるの部屋で続�
   assert.equal(playLine(restored).text, "");
   assert.equal(restored.reply, undefined);
   assert.deepEqual(restored, s);
+});
+
+await test("移動予約は滞在終了まで待ち、復元後の次の移動で一度だけ使う", () => {
+  let s = initial({ place: "night", remaining: 1, pending: false });
+  s.games = 6000;
+  s.since = 10;
+  assert(buy(s, "stageMove"));
+  progress(s).destination = "arcade";
+  assert(start(s, "miss", () => 0.98));
+  assert.equal(s.daily.place, "night");
+  turn(s);
+  s = restoreGameState(structuredClone(s));
+  assert.equal(s.skills?.destination, "arcade");
+  assert(start(s, "miss", () => 0.98));
+  assert.equal(s.daily.place, "arcade");
+  assert.equal(s.skills?.destination, undefined);
+  assert.equal(
+    restoreGameState(structuredClone(s)).skills?.destination,
+    undefined,
+  );
 });

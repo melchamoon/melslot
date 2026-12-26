@@ -1,3 +1,4 @@
+import { dailyLocations } from "../daily-stage.ts";
 import { debugBuild } from "../build.ts";
 import { settingZeroNormalScale } from "../engine/settings.ts";
 import type { GameState, Setting } from "../engine/types.ts";
@@ -91,6 +92,8 @@ export function presentation(s: GameState) {
       if (skill.levels.length > 1) out.push("Lv." + have);
       const step = phase(skill);
       if (skill.toggle) out.push(isLit(skill) ? "オン" : "オフ");
+      else if (skill.id === "stageMove" && s.skills?.destination)
+        out.push("予約中：" + dailyLocations[s.skills.destination]);
       else if (skill.readsSetting) out.push(seenSetting());
       else if (movable(skill))
         out.push(
@@ -194,6 +197,20 @@ export function presentation(s: GameState) {
         'data-do="toggle"',
         isLit(skill) ? skill.toggle.off : skill.toggle.on,
       );
+    if (skill.id === "stageMove") {
+      const destination = s.skills?.destination;
+      const options = Object.entries(dailyLocations)
+        .filter(([place]) => place !== s.daily.place)
+        .map(
+          ([place, name]) =>
+            `<option value="${place}"${place === destination ? " selected" : ""}>${name}</option>`,
+        );
+      html +=
+        `<select aria-label="次の日常ステージ" id="stageDestination">` +
+        `<option value="" disabled${destination ? "" : " selected"}>行き先を選んで予約</option>${options.join("")}</select>`;
+      if (destination)
+        html += button('data-do="cancelStage"', "予約を取り消す");
+    }
     if (skill.charge) html += flagButton(skill);
     if (skill.settings || movable(skill)) {
       if (!canChangeSeat(s))
@@ -354,6 +371,8 @@ export function presentation(s: GameState) {
       return `<span class="price wait">あと${num(waitLeft(skill))}G</span>`;
     if (step === "active")
       return `<span class="price active">${activeLabel()}</span>`;
+    if (skill.id === "stageMove" && s.skills?.destination)
+      return '<span class="price">予約中</span>';
     if (step === "set") return '<span class="price">次のゲーム</span>';
     if (state === "can" || (state === "poor" && !owned(skill)))
       return `<span class="price">${nextLevel(skill).cost ? num(nextLevel(skill).cost) : "無料"}</span>`;

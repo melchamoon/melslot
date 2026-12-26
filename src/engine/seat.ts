@@ -54,7 +54,10 @@ export function resetSeat(s: GameState): GameState {
   // but exclude unclassified entries from the per-setting breakdown.
   const settled = structuredClone(meters);
   const skills = s.skills && structuredClone(s.skills);
-  if (skills) delete skills.flag;
+  if (skills) {
+    delete skills.flag;
+    delete skills.destination;
+  }
   for (const meter of Object.values(settled)) {
     meter.hits -= meter.judging;
     meter.judging = 0;

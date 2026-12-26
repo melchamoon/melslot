@@ -16,6 +16,7 @@ export function setSkills(s: GameState, all: boolean) {
   delete p.high;
   delete p.lastHigh;
   delete p.flag;
+  delete p.destination;
   if (all) for (const skill of skills) p.levels[skill.id] = skill.levels.length;
 }
 export function setupSkillDebug(state: () => GameState, commit: Action) {
