@@ -63,6 +63,11 @@ export function beat(s: GameState) {
   return { phase: elapsed / ms, ms };
 }
 export const levels = { music: 36, fx: 65 };
+// Ignore any pending decode result. A crossfade keeps the new target.
+function stopMusic(immediate = false) {
+  target = null;
+  fadeLoop(immediate);
+}
 function fadeLoop(immediate = false) {
   if (!source || !channel) return;
   const now = ctx.currentTime;
@@ -86,8 +91,7 @@ let fanfare: Fanfare | "drive" | null = null;
 // The siren keeps its natural tail when the reels and music start together.
 export function holdDriveMusic() {
   fanfare = "drive";
-  target = null;
-  fadeLoop();
+  stopMusic();
 }
 function effectsOn() {
   return (
@@ -159,8 +163,7 @@ const opening = stOpening((game) => {
 export function playAccent(key: LeverAccent, game: GameState) {
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
   if (!effectsOn()) return;
-  target = null;
-  fadeLoop();
+  stopMusic();
   opening.begin(game);
   playCue(key, fx);
 }
@@ -198,25 +201,13 @@ export const previewJackpot = () => previewSample("jackpot");
 let trial: { bus?: GainNode } | undefined;
 export function openTrial() {
   const current: NonNullable<typeof trial> = (trial = {});
-  target = null;
-  fadeLoop();
+  stopMusic();
   return () => {
     if (current !== trial) return;
     current.bus?.disconnect();
     trial = undefined;
-    target = null;
-    fadeLoop();
+    stopMusic();
   };
-}
-// A short lead-in makes the cut to silence audible even from an idle cabinet.
-export function trialMusic(mode: "session" | "festival" | null) {
-  if (!trial) return;
-  target = mode;
-  if (!mode) fadeLoop(true);
-  else if (canScoreFilm())
-    loadRequestedMusic(mode, (buffer) => {
-      if (trial && activeMode !== mode) playLoop(mode, buffer);
-    });
 }
 let soundEnabled = false;
 // The reversal may pause or be skipped. Use the actual picture change,
@@ -338,8 +329,7 @@ function syncGameMusic(
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   if (action === "trial") return;
   if (action === "pause" || action === "failure") {
-    target = null;
-    fadeLoop(action === "failure");
+    stopMusic(action === "failure");
     // The reversal leaves time to decode the song that meets the landing.
     if (
       levels.music &&
