@@ -4,6 +4,13 @@ import { lettering } from "./lettering.js";
 import { transition } from "./transition.js";
 import scenes from "./scenes.js";
 const { W, H, GAP, mk } = palette;
+// Match bonus music at -14 LUFS before scene ducking. Most recordings
+// measure -18.4 LUFS, except the quieter theme and the ordinary cafe opening.
+function musicGain(id, song) {
+  if (id === "stick" && song === "theme") return 2.344;
+  if (id === "cardduel" && song === "normal") return 1;
+  return 1.66;
+}
 export function player(cv, D, mode, im, hit, buf, bus) {
   const main = cv.getContext("2d"),
     state = {
@@ -94,6 +101,8 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     const a = A(),
       s = a.createBufferSource(),
       g = a.createGain();
+    const gain = musicGain(D.id, k);
+    g.gain.value = gain;
     s.buffer = buf[k];
     s.loop = true;
     s.loopStart = 0.1;
@@ -103,6 +112,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     s.start(0, from || 0);
     cur = {
       id: k,
+      gain,
       s,
       g,
     };
@@ -114,7 +124,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
       const t = bus.ac.currentTime;
       cur.g.gain.cancelScheduledValues(t);
       cur.g.gain.setValueAtTime(cur.g.gain.value, t);
-      cur.g.gain.linearRampToValueAtTime(v, t + d);
+      cur.g.gain.linearRampToValueAtTime(cur.gain * v, t + d);
     }
   }
   const kit = {
@@ -259,10 +269,23 @@ export function player(cv, D, mode, im, hit, buf, bus) {
       if (p >= 0 && p < 1) kit.wash("#fff", (1 - p) ** 1.4 * a);
     }
   }
-  let raf = 0;
+  let raf = 0,
+    onComplete;
   function render() {
     tick();
-    frame(st.beat, clock() - st.t0, snap, st.tr, st.white);
+    const t = clock() - st.t0;
+    frame(st.beat, t, snap, st.tr, st.white);
+    // Use the frame that shows NEXT, including the same pause on the last
+    // game where the tag itself is omitted. Earlier cuts advance in tick().
+    if (
+      onComplete &&
+      st.i === SEQ[st.g].b.length - 1 &&
+      t >= kit.cue(st.beat)
+    ) {
+      const done = onComplete;
+      onComplete = undefined;
+      done();
+    }
     raf = requestAnimationFrame(render);
   }
   function mute() {
@@ -275,7 +298,9 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     resumeMusic() {
       if (!muted && want && !cur) music(want);
     },
-    play(turn, restore) {
+    playing: () => !!onComplete,
+    play(turn, restore, done) {
+      onComplete = done;
       cancelAnimationFrame(raf);
       const g = turn - 1;
       if (restore) {

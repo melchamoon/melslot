@@ -1,12 +1,13 @@
 import { drawScenery } from "./scenery.ts";
 import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
+import { hasBetResult } from "./engine/results.ts";
 import { finaleGames } from "./engine/rules.ts";
 import { $, element, type DataDialog } from "./dom.ts";
 import { asset } from "./files.ts";
 import { unpacked } from "./inflate.ts";
 import { firstView } from "./first-view.ts";
-import { parodyPainted } from "./parody/view.ts";
+import { parodyPainted, parodyPlaying } from "./parody/view.ts";
 import { soundsLoaded } from "./sound-queue.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
@@ -279,7 +280,16 @@ const reelsCovered = () =>
 // Nor can they be stopped before they have kept their distance from the last
 // game and all three are turning.
 const reelsHeld = () => reelsCovered() || starting.holding;
+function waitingForParody() {
+  return !s.spin && parodyPlaying();
+}
+function parodyDone() {
+  if (s.spin) return;
+  paintControls(action());
+  scheduleAuto();
+}
 function action() {
+  if (waitingForParody()) return "wait";
   const movie = blockingMovie();
   return buttonAction(s, {
     movie,
@@ -316,6 +326,7 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
       speed: debug?.speed() ?? 1,
       panelOpen: $("panel").open,
       liveVerdict,
+      parodyDone,
     })
   )
     liveVerdict = undefined;
@@ -347,6 +358,7 @@ function scheduleAuto() {
   const next = debug?.refresh({ reveal: reveal.active });
   if (
     next !== undefined &&
+    !waitingForParody() &&
     !$("panel").open &&
     !blockingMovie() &&
     !reveal.active
@@ -700,7 +712,13 @@ $("sound").onclick = () => {
   update();
 };
 function bet() {
-  if (document.hidden || reelsHeld() || syncOtherTab(true) || !maxBet(s))
+  if (
+    document.hidden ||
+    reelsHeld() ||
+    (waitingForParody() && hasBetResult(s)) ||
+    syncOtherTab(true) ||
+    !maxBet(s)
+  )
     return;
   if (debug?.auto.running) debug.auto.nextAt = 0;
   else feedback(s, "bet");

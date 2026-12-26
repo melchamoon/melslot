@@ -232,6 +232,11 @@ export async function expectOfflineAward(page: Page) {
   const total = Object.entries(lengths).find(([key]) => key === id)?.[1];
   if (!total) throw Error("unknown parody " + id);
   for (let i = 2; i <= total; i++) {
+    await expect(page.locator("#lowerPanel")).toHaveAttribute(
+      "data-action",
+      /^(start|replay)$/,
+      { timeout: 12000 },
+    );
     await page.click("#lowerPanel");
     await turning(page);
     await expect(canvas).toHaveAttribute("data-turn", String(i));

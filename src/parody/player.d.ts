@@ -9,7 +9,8 @@ export function player(
   buf: Bank,
   bus: ReturnType<typeof parodyChannels>,
 ): {
-  play(turn: number, restore: boolean): void;
+  playing(): boolean;
+  play(turn: number, restore: boolean, done: () => void): void;
   resumeMusic(): void;
   mute(): void;
   stop(): void;

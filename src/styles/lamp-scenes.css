@@ -19,11 +19,13 @@ main:where([data-zone="cz"]) {
   --scene-tint: #10c4ff;
   --scene-shade: #0070ff;
 }
-main:where([data-mode="rush"]) {
+main:where([data-mode="rush"]),
+main[data-parody-lamps] .housing {
   --scene-tint: #ff9a24;
   --scene-shade: #ff2c10;
 }
-main:where([data-mode="rush"][data-track="guitar"]) {
+main:where([data-mode="rush"][data-track="guitar"]),
+main[data-parody-lamps][data-track="guitar"] .housing {
   --scene-tint: #3a86ff;
   --scene-shade: #3a30ff;
 }
@@ -74,8 +76,13 @@ main[data-reveal-paused] {
   --lamp-clock: paused;
 }
 
+/* Only the housing borrows the ST challenge tempo during a parody. */
+main[data-parody-lamps] .housing {
+  --beat: var(--challenge-beat);
+}
 /* A stage lights the whole cabinet in its colour, in time with the music. */
-main:where(:not([data-zone="normal"])) {
+main:where(:not([data-zone="normal"])),
+main[data-parody-lamps] .housing {
   --lamp-tint: var(--scene-tint);
   --lamp-shade: var(--scene-shade);
   --lamp-pace: calc(var(--beat, 500ms) * 2);
@@ -232,6 +239,7 @@ main:where(
    of the practice would announce the revival. */
 main:is([data-zone="normal"], :has(> * > #failure[data-kind="song"])):not(
     .rainbow,
+    [data-parody-lamps],
     [data-sky],
     [data-award],
     :has(
@@ -284,6 +292,7 @@ main:is([data-zone="normal"], :has(> * > #failure[data-kind="song"])):not(
      whole cabinet three times. The lever draw itself never shows here. */
   main[data-zone="normal"][data-payout]:not(
       [data-calm],
+      [data-parody-lamps],
       .rainbow,
       :has(
         > * > .light-guide,

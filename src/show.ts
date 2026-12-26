@@ -10,6 +10,7 @@ import { sceneStage, type SceneStage } from "./scene-stage.ts";
 import { playSpeech, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
 import { sceneMusic } from "./zone-music.ts";
+import { parts } from "./zone-score.ts";
 import { showRecap } from "./tour-view.ts";
 import { type Line, comingArt, playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
@@ -24,6 +25,10 @@ import { showOmen } from "./omen-view.ts";
 import { displayPractice } from "./practice-scene.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
+cabinet.style.setProperty(
+  "--challenge-beat",
+  60000 / parts.stChance.bpm + "ms",
+);
 let lastRushGame: GameState | undefined;
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
@@ -157,6 +162,8 @@ export function setScene(
     cabinet.dataset.bonus = s.bonusType;
   else delete cabinet.dataset.bonus;
   cabinet.dataset.music = track;
+  const parody = !!settled.parody && !settled.resultBet;
+  cabinet.toggleAttribute("data-parody-lamps", parody);
   const beatMs = 60000 / bpm + "ms";
   if (cabinet.style.getPropertyValue("--beat") !== beatMs)
     cabinet.style.setProperty("--beat", beatMs);

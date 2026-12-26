@@ -232,13 +232,14 @@ test("逆押しの中段チェリーは左中段だけが点滅。下段のス�
   await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
   await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
   await page.keyboard.press("b");
-  await expect(page.locator("#lowerPanel")).toHaveAttribute(
-    "data-action",
-    "start",
-  );
   await expect(
     page.locator("#reels .hit-lit, [data-flashing], #reels .shutter"),
   ).toHaveCount(0);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+    { timeout: 12000 },
+  );
   await expect(fruit).toHaveCount(1);
 });
 

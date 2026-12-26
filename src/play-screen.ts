@@ -24,6 +24,7 @@ export function renderPlayScreen(
     speed,
     panelOpen,
     liveVerdict,
+    parodyDone,
   }: {
     auto: boolean;
     reveal: {
@@ -34,6 +35,7 @@ export function renderPlayScreen(
     speed: number;
     panelOpen: boolean;
     liveVerdict?: Verdict;
+    parodyDone: () => void;
   },
 ) {
   showLeftFirst(game);
@@ -62,7 +64,7 @@ export function renderPlayScreen(
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
   showFailure(s, fresh, recap);
-  const finalCut = showParody(s, reveal.active);
+  const finalCut = showParody(s, reveal.active, parodyDone);
   showAward(s, active, fresh, finalCut);
   const bonusResult = !!s.bonusResult && s.resultBet;
   showBonusResult(s, s.resultBet && !movie);

@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import library from "../src/parody/library.json" with { type: "json" };
+import { readLamps } from "./lamps.ts";
 import { enterDaily } from "../src/daily-stage.ts";
 import type { GameState } from "../src/engine/types.ts";
 
@@ -24,6 +26,14 @@ async function open(page: Page, state: Partial<GameState> = {}) {
 async function press(page: Page, keys = "123") {
   for (const key of keys) await page.keyboard.press(key);
 }
+// A cut starts on its first rendered frame. Step once per cut, then
+// check that the game is actually accepting a lever.
+async function finishTurn(page: Page, cuts: string[]) {
+  const panel = page.locator("#lowerPanel");
+  await expect(panel).toHaveAttribute("data-action", "wait");
+  for (let i = 0; i < cuts.length; i++) await page.clock.fastForward(6000);
+  await expect(panel).toHaveAttribute("data-action", /^(start|replay)$/);
+}
 test("当選レバーから開始し、停止・再読込では進まず最終Gの次のレバーで逆回転と導光板", async ({
   page,
 }) => {
@@ -37,6 +47,7 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
       },
     });
   });
+  await pauseAwardClock(page);
   await open(page, { daily: enterDaily("night") });
   const canvas = page.locator("#parody");
   for (let i = 1; i <= 5; i++) {
@@ -57,6 +68,7 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
     await press(page, "23");
     await expect(canvas).toHaveAttribute("data-turn", String(i));
     expect((await savedGame(page)).parody?.turn).toBe(i);
+    if (i > 1) await finishTurn(page, library.notebook.games[i - 1]);
   }
   await page.reload();
   await expect(canvas).toHaveAttribute("data-turn", "5");
@@ -66,7 +78,7 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute("data-outgoing", "");
   await expect(canvas).toHaveCSS("z-index", "4");
-  await finishReveal(page);
+  await finishReveal(page, "paused");
   await expect(canvas).toHaveCount(0);
   await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
 });
@@ -109,6 +121,7 @@ test("確定絵が逆回転に間に合わなくても、最終カットから�
   await expect(page.locator("#awardArt > canvas[data-turn]")).toHaveCount(0);
 });
 test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
+  await pauseAwardClock(page);
   await open(page);
   await openDebug(page, "parody");
   await expect(page.locator("[data-parody]")).toHaveCount(16);
@@ -125,13 +138,16 @@ test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
     await press(page);
     await expect(page.locator(".spinning")).toHaveCount(0);
     await expect(canvas).toHaveAttribute("data-turn", String(turn));
+    await page.click("#lowerPanel");
+    await expect(page.locator(".spinning,.light-guide")).toHaveCount(0);
+    await finishTurn(page, library.shinken.games[turn - 1]);
   }
   await page.click("#lowerPanel");
   await expect(page.locator(".light-guide")).toBeVisible();
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute("data-outgoing", "");
   await expect(canvas).toHaveCSS("z-index", "4");
-  await finishReveal(page);
+  await finishReveal(page, "paused");
   await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
   await expect(page.locator("#stStory")).toBeHidden();
   await press(page);
@@ -176,6 +192,99 @@ for (const award of ["judge", "legend"] as const)
       await expect(page.locator("#count")).toHaveText("");
     },
   );
+
+test("メルノートは第3停止後も外装が光り、最後の効果音と間を待ってから次のレバーを受け付ける", async ({
+  page,
+}) => {
+  await pauseAwardClock(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, { daily: enterDaily("night") });
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  const canvas = page.locator("#parody");
+  await expect(canvas).toHaveAttribute("data-turn", "1");
+  const lamps = await page.evaluate(readLamps);
+  expect(lamps.left).toMatchObject({
+    tint: "rgb(255, 154, 36)",
+    name: "lamp-wave",
+    level: "1",
+  });
+  expect(lamps.topLeft).toEqual(lamps.left);
+  expect(lamps.ring.name).toBe("lamp-spin");
+  expect(lamps.base).toEqual(lamps.ring);
+  expect(lamps.ring.duration).toBeCloseTo(120 / 164);
+  await press(page);
+  expect(await page.evaluate(readLamps)).toEqual(lamps);
+  // Two cuts, then 2300 ms of sound on the last picture and 300 ms of rest.
+  for (const ms of [1200, 1700, 2550]) {
+    await page.clock.fastForward(ms);
+    await page.keyboard.press("Space");
+    await page.click("#lever");
+    await expect(page.locator("#lowerPanel")).toHaveAttribute(
+      "data-action",
+      "wait",
+    );
+    await expect(canvas).toHaveAttribute("data-turn", "1");
+  }
+  await page.clock.fastForward(80);
+  await expect(page.locator("#lever")).toHaveAttribute("data-action", "start");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(canvas).toHaveAttribute("data-turn", "2");
+  await page.reload();
+  expect(await page.evaluate(readLamps)).toEqual(lamps);
+});
+
+test("狂戦士の決済は喫茶店の1G目を保ち、2G目からボーナス音量で鳴る", async ({
+  page,
+}) => {
+  await pauseAwardClock(page);
+  await page.addInitScript(() => {
+    const source = AudioBufferSourceNode.prototype;
+    source.connect = new Proxy(Reflect.get(source, "connect"), {
+      apply(connect, node: AudioBufferSourceNode, args: [AudioNode]) {
+        const [target] = args;
+        if (node.loop && node.loopStart === 0.1 && target instanceof GainNode)
+          document.documentElement.dataset.parodyGain =
+            target.gain.value.toFixed(2);
+        return Reflect.apply(connect, node, args);
+      },
+    });
+  });
+  await open(page, { daily: enterDaily("records") });
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "cardduel");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-parody-gain",
+    "1.00",
+  );
+  await press(page);
+  await finishTurn(page, library.cardduel.games[0]);
+  await page.keyboard.press("Space");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-parody-gain",
+    "1.66",
+  );
+});
+
+test("オートも演出を飛ばさず、完了後に次のゲームを始める", async ({ page }) => {
+  await pauseAwardClock(page);
+  await open(page, { daily: enterDaily("records") });
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  const canvas = page.locator("#parody");
+  await expect(canvas).toHaveAttribute("data-id", "cardduel");
+  await openDebug(page, "run");
+  await page.click("#auto");
+  await page.clock.runFor(1100);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(canvas).toHaveAttribute("data-turn", "1");
+  await page.clock.fastForward(1250);
+  await page.clock.runFor(50);
+  await expect(canvas).toHaveAttribute("data-turn", "2");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+});
 
 test("パロディ選択後はレバーを待ち、回転後も停止操作を待つ", async ({
   page,

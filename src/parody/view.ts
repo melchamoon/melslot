@@ -87,7 +87,12 @@ let current:
 export function parodyPainted() {
   return current?.ready;
 }
-export function showParody(s: GameState, aligning: boolean) {
+// Include the first cut's loading time. A restored game starts on its
+// completed frame, so its first paint releases the lever immediately.
+export function parodyPlaying() {
+  return !!current && (current.film?.playing() ?? true);
+}
+export function showParody(s: GameState, aligning: boolean, done: () => void) {
   const restore = previous !== s;
   previous = s;
   const p = s.parody;
@@ -128,7 +133,7 @@ export function showParody(s: GameState, aligning: boolean) {
     if (current.p.turn !== p.turn) {
       current.p = p;
       current.canvas.dataset.turn = String(p.turn);
-      current.film?.play(p.turn, false);
+      current.film?.play(p.turn, false, done);
     }
     return undefined;
   }
@@ -145,7 +150,7 @@ export function showParody(s: GameState, aligning: boolean) {
     const outgoing = canvas.hasAttribute("data-outgoing");
     if (outgoing) film.mute();
     else film.listen();
-    film.play(current.p.turn, outgoing || (restore && current.p === p));
+    film.play(current.p.turn, outgoing || (restore && current.p === p), done);
     screen.append(canvas);
     if (!restore && !outgoing)
       canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });

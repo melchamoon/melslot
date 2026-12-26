@@ -197,6 +197,7 @@ for (const kind of ["cz", "high", "extra"]) {
 }
 for (const result of ["now", "auto"]) {
   test("和楽器 合奏突破 " + result, async ({ page }) => {
+    test.setTimeout(60000);
     await forceDetails(
       page,
       "extra",
@@ -208,9 +209,16 @@ for (const result of ["now", "auto"]) {
     await press(page);
 
     if (result === "auto")
-      for (let i = 0; i < 4; i++) {
-        await pullLever(page);
-        await press(page);
+      for (let i = 1; i <= 5; i++) {
+        await expect(page.locator("#lowerPanel")).toHaveAttribute(
+          "data-action",
+          /^(start|replay)$/,
+          { timeout: 12000 },
+        );
+        if (i < 5) {
+          await pullLever(page);
+          await press(page);
+        }
       }
     await pullLever(page);
     await expect(page.locator("#sessionLamp")).toHaveCount(0);
