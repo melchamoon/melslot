@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { parkDisplay } from "../src/engine/park.ts";
@@ -32,6 +33,7 @@ async function from(page: Page, since: number) {
   const s: GameState = {
     ...initial(),
     since,
+    skills: afterSkillIntro(),
     games: since + 800,
     liveEnded: true,
   };

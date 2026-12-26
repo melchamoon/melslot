@@ -29,8 +29,9 @@ export function commonBellShare(setting: Setting) {
   return 1 / (games * bellRate);
 }
 
-export function drawRole(r: number): Role {
-  if ((r -= triggerRates.middleCherry) < 0) return "middleCherry";
+export function drawRole(r: number, middleMultiplier = 1): Role {
+  if ((r -= triggerRates.middleCherry * middleMultiplier) < 0)
+    return "middleCherry";
   if ((r -= triggerRates.strong) < 0) return "strong";
   if ((r -= triggerRates.cherry) < 0) return "cherry";
   if ((r -= triggerRates.melon) < 0) return "melon";

@@ -1,8 +1,10 @@
+import { setupSkillDebug } from "./skills.ts";
+import { setupDataDebug } from "./data.ts";
 import { prepareParody } from "./parody.ts";
 import { beforeSettlement, holdScene } from "../scene-view.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
-import type { Action } from "../dom.ts";
+import type { Action, Dialog } from "../dom.ts";
 import type { GameState } from "../engine/types.ts";
 import { defaultSetting } from "../engine/rules.ts";
 import { initial, borrow, broke, maxBet } from "../engine/game.ts";
@@ -58,6 +60,7 @@ import styles from "./menu.css?inline";
 
 interface Cabinet {
   state: () => GameState;
+  dialog: Dialog;
   save: Action;
   replaceState: (state: GameState) => void;
   changeScreen: (state: GameState, jump?: boolean) => void;
@@ -97,6 +100,10 @@ export function setupDebug(host: Cabinet) {
   const speedLabel = element("strong", speedButton);
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const wait = setupWait();
+  const refreshSkills = setupSkillDebug(host.state, () => {
+    auto.stop();
+    commitDraw();
+  });
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
   const setting = segment("setting");
@@ -242,7 +249,11 @@ export function setupDebug(host: Cabinet) {
     (id) => booking.takeStage(id),
     commit,
   );
-  keepSelection();
+  const clearSelection = keepSelection();
+  setupDataDebug(host, clearSelection, () => {
+    booking.settle();
+    commit();
+  });
   $("resetState").onclick = () => booking.reset();
   setting.group.onchange = () => {
     host.state().setting =
@@ -474,6 +485,7 @@ export function setupDebug(host: Cabinet) {
     $("debug-films").inert = pace.reveal;
     $("debug-parody").inert = pace.reveal;
     const s = host.state();
+    refreshSkills();
     syncChoice(setting, s.setting);
     displayDraw(s, preview?.title);
     displayPlaces();

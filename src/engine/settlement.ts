@@ -353,6 +353,8 @@ export function advanceGame(s: GameState, spin: Spin) {
       delete s.boostRare;
     }
     const judge = beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
+    if (spin.skillFlag === "flagRed7") judge.skillSeven = "red";
+    if (spin.skillFlag === "flagBlue7") judge.skillSeven = "blue";
     if (spin.signal && s.shrine?.step === "blessed") judge.redOnly = true;
     // A win from outside the ST has not spent a game of its first half.
     if (outside) s.resume = rushGames.main;

@@ -171,7 +171,9 @@ stroke-linecap='round' stroke-linejoin='round'%3E\
 }
 .compact-debug {
   #debugToggle {
-    --x: 17.58;
+    --x: 88;
+    top: 155cqw;
+    z-index: 4;
     display: grid;
     color: #95f0ff;
   }

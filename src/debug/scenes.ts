@@ -1,6 +1,6 @@
 import { climbGames } from "../engine/climb.ts";
 import { activeCeiling } from "../engine/ceiling.ts";
-import { initial } from "../engine/game.ts";
+export { resetSeat as resetForScene } from "../engine/seat.ts";
 import { challenges } from "../engine/practice.ts";
 import { flags } from "../engine/rules.ts";
 import { rushGames } from "../engine/rush.ts";
@@ -304,61 +304,4 @@ export function needsSceneReset(s: GameState) {
     // A conversation of three games, and then the omen of the ceiling.
     s.since + 6 >= activeCeiling(s)
   );
-}
-
-export function resetForScene(s: GameState): GameState {
-  const {
-    coins,
-    loan,
-    games,
-    at,
-    hits,
-    cz,
-    best,
-    lives,
-    totalIn,
-    totalOut,
-    forced,
-    extra,
-    top,
-    legends,
-    history,
-    graph,
-    finales,
-    meters,
-    setting,
-    vibrate,
-    skipParody,
-  } = s;
-  // A reset abandons the pending seven selection. Keep historical wins
-  // but exclude unclassified entries from the per-setting breakdown.
-  const settled = structuredClone(meters);
-  for (const meter of Object.values(settled)) {
-    meter.hits -= meter.judging;
-    meter.judging = 0;
-  }
-  return {
-    ...initial(),
-    coins,
-    loan,
-    games,
-    at,
-    hits,
-    cz,
-    best,
-    lives,
-    totalIn,
-    totalOut,
-    forced,
-    extra,
-    top,
-    legends,
-    history,
-    graph,
-    finales,
-    meters: settled,
-    setting,
-    vibrate,
-    skipParody,
-  };
 }

@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { period, strips } from "../src/engine/reels.ts";
-import type { Role } from "../src/engine/types.ts";
+import type { GameState, Role } from "../src/engine/types.ts";
+import { progress } from "../src/skills/progress.ts";
 
 // Read the physical strips, not symbolAt, winningRows, completeReels or the
 // examples' cached lighting. Row numbers start at the top. The payout table
@@ -300,6 +301,62 @@ await test("全役と8通りの押し順ベルを6押し順×各20コマで精�
   );
   assert.equal(checked, 768000);
   assert.deepEqual(Object.fromEntries(failures), {});
+});
+
+await test("目押し補助は全押し順・全20コマで近くの図柄を優先し、ナビの順番と配当を守る", () => {
+  function scan(flag: Draw, index?: number) {
+    const s = initial();
+    s.games = 400;
+    const p = progress(s);
+    p.levels = { waitCut: 1, autoAim: 1, aimMaster: 1 };
+    const answer = index === undefined ? undefined : answers[index];
+    if (answer) {
+      s.mode = "bonus";
+      s.bonusType = "opening";
+      s.left = 100;
+    }
+    assert(
+      start(s, flag, () =>
+        index === undefined ? 0.98 : (index + 0.5) / answers.length,
+      ),
+    );
+    if (answer) assert.deepEqual(s.spin?.answer, answer);
+    for (const order of orders) {
+      const target =
+        answer && order.join() !== answer.order.join() ? "spill" : flag;
+      function check(state: GameState, n: number) {
+        const i = order[n];
+        // Equal stopped windows have identical remaining choices. Exercise
+        // all 20 timings, then branch once for each distinct window.
+        const visited = new Set<number>();
+        for (let from = 0; from < size; from++) {
+          const next = structuredClone(state);
+          const steps = (n + 1) * size + state.positions[i] - from;
+          assert(stop(next, i, ((steps - 0.5) * period) / size));
+          const pos = next.positions[i];
+          if ((from - pos + size) % size > 4) {
+            if (flag === "melon") assert(!reachable(i, from, i - 1, 4));
+            else {
+              assert.equal(i, 0);
+              assert(flag === "cherry" || flag === "middleCherry");
+              assert(!reachable(i, from, 0, flag === "cherry" ? 5 : 2));
+            }
+          }
+          if (next.spin) {
+            if (!visited.has(pos)) check(next, n + 1);
+            visited.add(pos);
+          } else {
+            assert.equal(visible[key(next.positions)], target);
+            assert.equal(next.pay, pay[target]);
+            if (flag === "middleCherry") assert.equal(next.centers[0], 2);
+          }
+        }
+      }
+      check(s, 0);
+    }
+  }
+  for (const flag of draws) if (flag !== "bell") scan(flag);
+  for (const index of answers.keys()) scan("bell", index);
 });
 
 await test("逆回転のセッション柄3つと7の自動揃いは通常の停止出目とは別で、払出を増やさない", () => {

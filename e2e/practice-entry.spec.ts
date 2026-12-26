@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
@@ -34,6 +35,7 @@ async function open(page: Page, options: Partial<GameState>) {
     },
     {
       ...initial({ place: "arcade", remaining: 40, pending: false }),
+      skills: afterSkillIntro(),
       games: 828,
       since: 823,
       at: 1,

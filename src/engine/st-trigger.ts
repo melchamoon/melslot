@@ -1,3 +1,4 @@
+import { levelOf } from "../skills/progress.ts";
 import { bonusSetting, standardSetting } from "./settings.ts";
 import { triggerRates } from "./draw-role.ts";
 import type { GameState } from "./types.ts";
@@ -53,8 +54,16 @@ export function chances(s: GameState, role: Trigger) {
   // Gift lamps and the encore floor use the same threshold. A lit role
   // always starts a story, but only its winning interval grants a right.
   const enter = lv >= 1 ? 1 : display;
+  const multiplier =
+    s.phase === "intro"
+      ? [1, 1.1, 1.2, 1.3][levelOf(s, "rocketStart")]
+      : s.phase === "st"
+        ? [1, 1.05, 1.1, 1.15][levelOf(s, "encoreBoost")]
+        : 1;
   const chance =
-    win[lv] === 1 ? 1 : Math.min(enter, win[lv] * sectionWeight(s));
+    win[lv] === 1
+      ? 1
+      : Math.min(enter, win[lv] * sectionWeight(s) * multiplier);
   return { part, chance, enter };
 }
 

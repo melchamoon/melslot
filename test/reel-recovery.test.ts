@@ -13,9 +13,49 @@ import {
 import { payoutCue } from "../src/engine/sound-cues.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { progress, toggle } from "../src/skills/progress.ts";
+import { enterBonus, snapshot } from "./support.ts";
 
 const resume = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
+await test("逆の色で止めたナビの第1停止だけを補助し、切替・復元後も成否を変えない", () => {
+  for (const enabled of [false, true]) {
+    let s = initial();
+    s.games = 400;
+    progress(s).levels = { waitCut: 1, autoAim: 1 };
+    if (!enabled) toggle(s, "autoAim");
+    enterBonus(s, "bonus");
+    assert(start(s, "bell", () => 0.0625));
+    assert.deepEqual(s.spin?.nav, [1, 0, 2]);
+    assert(stop(s, 1, 1068.75));
+    assert.equal(s.spin?.answer?.seven, "red");
+    assert.equal(s.positions[1], 18);
+    assert.equal(s.spin?.assistedBell, enabled || undefined);
+    toggle(s, "autoAim");
+    s = resume(s);
+    assert.equal(s.spin?.answer?.seven, "red");
+    assert(stop(s, 0, 1293.75));
+    s = resume(s);
+    assert(stop(s, 2, 1518.75));
+    assert.equal(s.pay, enabled ? 15 : 1);
+  }
+});
+
+await test("ナビなしのベルは目押しの達人でも補助せず、補助済みの不正な保存を拒否する", () => {
+  const s = initial();
+  s.games = 400;
+  progress(s).levels = { waitCut: 1, autoAim: 1, aimMaster: 1 };
+  assert(start(s, "bell", () => 0.0625));
+  assert.equal(s.spin?.nav, null);
+  assert(stop(s, 1, period));
+  assert.equal(s.spin?.assistedBell, undefined);
+  const bad = structuredClone(s);
+  bad.spin!.assistedBell = true;
+  assert.throws(() => resume(bad), /invalid reels/);
+  assert(stop(s, 0, period * 2));
+  assert(stop(s, 2, period * 3));
+  assert.equal(s.pay, 1);
+});
+
 function setPosition(s: GameState, reel: number, index: number) {
   s.positions[reel] = index;
   s.centers[reel] = symbolAt(reel, index);

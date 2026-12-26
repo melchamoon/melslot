@@ -18,7 +18,7 @@ export function startBlueAmount(s: GameState) {
 
 export function startBlueTurn(s: GameState, spin: Spin, rng: Random) {
   if (!s.amount || spin.stopped.length) return;
-  drawTurn(s.amount, spin.role, rng);
+  drawTurn(s.amount, spin.role, rng, s.skills?.levels);
 }
 
 export function stopBlueTurn(s: GameState, spin: Spin) {

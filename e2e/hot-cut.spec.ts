@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
@@ -93,7 +94,12 @@ async function restore(page: Page) {
 
 for (const tone of ["red", "special"] as const) {
   test("公園の" + tone + "では挿絵の効果音を足さない", async ({ page }) => {
-    await open(page, { ...initial(), games: 1200, since: 22 });
+    await open(page, {
+      ...initial(),
+      skills: afterSkillIntro(),
+      games: 1200,
+      since: 22,
+    });
     await forceDetails(page, "park", {
       gate: "101",
       left: "1",

@@ -1,3 +1,4 @@
+import { current, levelOf } from "../skills/progress.ts";
 import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { activeCeiling, ceilings } from "./ceiling.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
@@ -93,13 +94,14 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   const row = normalRates[standardSetting(s.setting)];
   const scheduled = boostCheckpointRates[g];
   const checkpoint = scheduled === "setting" ? row.boost151 : scheduled;
+  const invitation = levelOf(s, "trainingInvite");
   const rare =
     spin.role === "strong"
       ? 1
       : spin.role === "chance"
-        ? row.chanceBoost
+        ? [row.chanceBoost, 0.55, 0.65, 0.75][invitation]
         : spin.role === "cherry" || spin.role === "melon"
-          ? 0.5
+          ? [0.5, 0.6, 0.7, 0.8][invitation]
           : 0;
   if (!checkpoint && !rare) return;
   if (spin.boostView !== "second") spin.boostView = "first";
@@ -120,7 +122,9 @@ export function normalDraw(
 ) {
   const { role } = spin;
   const g = s.since + 1;
-  const high = normalRates[standardSetting(s.setting)].high;
+  const high = [normalRates[standardSetting(s.setting)].high, 0.12, 0.16, 0.24][
+    levelOf(s, "superSession")
+  ];
   const nearCeiling = !s.cue && activeCeiling(s) - g === ceilingLead;
   if (
     !s.cue &&
@@ -145,23 +149,40 @@ export function normalDraw(
   }
   if (s.cue) {
     advanceCue(s.cue, spin, result, rng, high);
-    if (!spin.cue && !spin.event && s.cue.card && stamps === null) stamps = 0;
+    if (!spin.cue && !spin.event && stamps === null) {
+      const threshold = current(s, "perfectAttendance")?.misses;
+      if (
+        s.cue.card ||
+        (threshold &&
+          s.stamps === null &&
+          (s.skills?.misses ?? 0) + 1 >= threshold)
+      )
+        stamps = 0;
+    }
   } else if (rare !== null || atBeat || nearCeiling || full) {
     const card = atBeat && stamps === null && rng() < 0.047;
-    spin.cue = practiceEntry(result, card, rng);
+    spin.cue = practiceEntry(result, card, rng, levelOf(s, "extraPractice"));
   }
   spin.stamps = stamps;
 }
 export function settleNormal(s: GameState, spin: Spin) {
   settleBoost(s, spin);
   const prev = s.cue;
+  const hadCard = s.stamps !== null;
   s.cue = settlePark(s, spin);
   if (spin.stamps !== undefined) s.stamps = spin.stamps;
   if (s.cue && !inPractice(s.cue) && (!prev || inPractice(prev))) {
     s.lastClip = s.cue.track;
   } else if (prev && !s.cue && !spin.event) {
+    if (
+      !hadCard &&
+      s.stamps === null &&
+      s.skills &&
+      levelOf(s, "perfectAttendance")
+    )
+      s.skills.misses++;
     s.message =
-      prev.card && s.stamps === 0 ? "もう一歩…　スタンプ開始！" : "もう一歩…";
+      !hadCard && s.stamps === 0 ? "もう一歩…　スタンプ開始！" : "もう一歩…";
   }
   if (!spin.event && s.returning && !s.cue && !s.park?.left && s.since >= 101)
     s.returning = false;

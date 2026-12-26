@@ -1,0 +1,103 @@
+#panel:has(#skillIntro) {
+  --navy: #263150;
+  --paper-white: #fffcf3;
+  background: var(--paper-white);
+  padding: 0;
+  color: var(--navy);
+  width: min(90vw, 380px);
+  text-align: left;
+  border: 2px solid var(--navy);
+  border-radius: 16px;
+  box-shadow:
+    0 4px var(--navy),
+    0 0 0 4px var(--paper-white),
+    0 10px 36px #3f375053;
+}
+#panel:has(#skillIntro)::backdrop {
+  background: #f0f5ff24;
+  backdrop-filter: blur(3px);
+}
+#panel:has(#skillIntro) form {
+  display: none;
+}
+#panel:has(#skillIntro) h2 {
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 0.05em;
+  padding: 14px 0;
+  background: var(--navy);
+  color: white;
+}
+#panel:has(#skillIntro) h2::before,
+#panel:has(#skillIntro) h2::after {
+  content: "★";
+  display: inline-block;
+  color: #ffd468;
+  margin-inline: 12px;
+  font-size: 15px;
+  vertical-align: 3px;
+}
+#skillIntro {
+  padding: 0 clamp(14px, 5vw, 22px) 19px;
+  .intro-ticket {
+    margin-inline: calc(-1 * clamp(14px, 5vw, 22px));
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    padding: 14px 6px;
+    border-bottom: 2px dashed #bba78d;
+    background: #fff2cd;
+  }
+  .tile {
+    width: 64px;
+    height: 64px;
+    stroke: none;
+    fill: none;
+    transform: rotate(-6deg);
+  }
+  b {
+    display: block;
+    font-size: clamp(16px, 4.8vw, 19px);
+  }
+  span {
+    font-size: 13px;
+  }
+  p {
+    color: var(--navy);
+    margin: 14px 0 0;
+    font-weight: 550;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  strong {
+    font-size: 1.2em;
+    line-height: 1;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1.65fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  #skillLater,
+  #skillOpen {
+    background: #ece7dc;
+    color: var(--navy);
+    margin: 0;
+    min-height: 47px;
+    padding-inline: 4px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  #skillOpen {
+    background: #ffb64c;
+    box-shadow: 0 3px var(--navy);
+  }
+  button:focus-visible {
+    outline-color: #166898;
+    outline-offset: 4px;
+  }
+}

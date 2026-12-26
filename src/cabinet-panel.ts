@@ -18,13 +18,19 @@ export function installCabinetPanel({
   ).observe(panel, { attributeFilter: ["open"] });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !panel.matches("[open][data-page]")) return;
+    if (
+      event.defaultPrevented ||
+      event.key !== "Escape" ||
+      !panel.matches("[open][data-page]")
+    )
+      return;
     event.preventDefault();
     panel.close();
   });
   panel.onclose = () => {
     if (panel.open) return;
     if (panel.dataset.page === "menu") $("menu").focus();
+    if (panel.dataset.page === "skills") $("skills").focus();
     if (panel.dataset.page === "data") $("data").focus();
     afterClose();
   };
@@ -32,7 +38,7 @@ export function installCabinetPanel({
   return (
     title: string,
     html: string,
-    page?: "menu" | "data",
+    page?: "menu" | "data" | "skills",
     back?: PageBack,
   ) => {
     if (!beforeOpen()) return;

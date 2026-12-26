@@ -1,3 +1,4 @@
+import { type SkillProgress } from "../skills/progress.ts";
 import type { Random, Role } from "./types.ts";
 
 // STAR MINE builds the SKY BONUS amount. Three games load the tubes with
@@ -107,9 +108,24 @@ function load(role: Role, rng: Random) {
   list[2] = Math.max(list[2], leastLoad - first - second, rare);
   return list;
 }
-export function drawTurn(a: SkyAmount, role: Role, rng: Random) {
+export function drawTurn(
+  a: SkyAmount,
+  role: Role,
+  rng: Random,
+  levels: SkillProgress["levels"] = {},
+) {
   if (a.left > 1) {
     const list = load(role, rng);
+    if (a.games === mineLoads - 1 && levels.rainbowShell) {
+      const target = levels.doubleRainbow ? 2 : 1;
+      let need =
+        target - [...a.stock.flat(), ...list].filter((v) => v === 200).length;
+      for (let i = list.length - 1; i >= 0 && need > 0; i--) {
+        if (list[i] === 200) continue;
+        list[i] = 200;
+        need--;
+      }
+    }
     const tier = tierOf(Math.max(...list), [30, 50, 100, 200]);
     a.turn = {
       gains: [[], [], [], []],
@@ -122,13 +138,14 @@ export function drawTurn(a: SkyAmount, role: Role, rng: Random) {
   const encore = a.games > mineLoads;
   const finale = Math.max(
     draw(rng, encore ? encores : finales),
+    encore ? 0 : [leastFinale, 200, 250, 300][levels.grandFinale ?? 0],
     rareRole(role) ? (encore ? 100 : draw(rng, rareFinales)) : 0,
   );
   const steps = encore ? [50, 100] : [leastFinale, 200, 250, 300];
   a.turn = {
     gains: [[], [], [], [finale]],
     heat: showHeat(rng, tierOf(finale, steps)),
-    returns: rng() < comeback,
+    returns: rng() < [comeback, 0.2, 0.35, 0.5][levels.mineRevival ?? 0],
   };
 }
 

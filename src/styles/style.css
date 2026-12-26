@@ -24,3 +24,7 @@
 @import "./deck.css";
 @import "./recap.css";
 @import "./reels.css";
+@import "../skills/tree.css";
+@import "../skills/auto.css";
+@import "../skills/ticket.css";
+@import "../skills/introduction.css";

@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import { dailyLocations } from "../src/daily-stage.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
@@ -190,7 +191,12 @@ test("夜の公園は街灯から開き、人物を二重に写さない。途�
 test("特訓場は会話の次のレバーから、窓の光でつなぐ。暗くせず、途中で止めても残さない", async ({
   page,
 }, info) => {
-  await load(page, { at: 1, since: 300, games: 1300 });
+  await load(page, {
+    at: 1,
+    since: 300,
+    skills: afterSkillIntro(),
+    games: 1300,
+  });
   for (let i = 0; i < 2; i++) {
     await lever(page);
     await expect(page.locator(layer)).toHaveCount(0);

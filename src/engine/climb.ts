@@ -1,3 +1,4 @@
+import { type SkillProgress } from "../skills/progress.ts";
 import type { Random, Role } from "./types.ts";
 import { rareRole, showHeat, sum, type Table, draw, tierOf } from "./sky.ts";
 
@@ -33,6 +34,8 @@ export type Climb = {
   stage: number;
   /** Games since they entered it. */
   stay: number;
+  // Failed eligible climbs only, excluding the last turn and EXTRA.
+  misses?: number;
   games: number;
   /** Climbs put aside for games that would not climb. A rare role adds one
       when its own game climbs in any case. */
@@ -149,10 +152,11 @@ const promises = [50, 100, 200, 300];
 const moonPromises = [150, 200, 250, 300];
 
 export function drawClimb(
-  { stage, stock }: Climb,
+  { stage, stock, misses = 0 }: Climb,
   left: number,
   role: Role,
   rng: Random,
+  levels: SkillProgress["levels"] = {},
 ): ClimbTurn {
   const extra = !left;
   const ends = extra && role === "miss";
@@ -160,7 +164,11 @@ export function drawClimb(
   // A climb pays nothing by itself. It opens the better table of the next
   // layer, so the flight never climbs where it may end right after.
   const open = left > 1 && stage < climbTop;
-  const own = open && (stage === 1 || rng() < rises[stage - 2]);
+  const own =
+    open &&
+    (stage === 1 ||
+      (levels.updraft && misses >= 2) ||
+      rng() < rises[stage - 2]);
   const spent = open && !own && stock > 0;
   const certain = own || spent;
   // Where they cannot climb any more, a rare role or a climb in stock still
@@ -168,7 +176,16 @@ export function drawClimb(
   const lent = !open && (rare || stock > 0);
   const level = lent ? Math.min(climbTop, stage + 1) : stage;
   const top = level === climbTop;
-  const stop = () => draw(rng, stops[level - 1]);
+  const rate = [30, 40, 50, 60][levels.moonBlessing ?? 0];
+  const table: Table =
+    stage === climbTop && levels.moonBlessing
+      ? [
+          [30, 25],
+          [50, 75 - rate],
+          [100, rate],
+        ]
+      : stops[level - 1];
+  const stop = () => draw(rng, table);
   const first = extra ? 0 : stop();
   const second = extra ? 0 : stop();
   let third = 0;
@@ -190,20 +207,29 @@ export function drawClimb(
       : showHeat(rng, Math.max(rise ? 2 : 0, best)),
     rise,
     ends,
-    returns: ends && rng() < comeback,
+    returns: ends && rng() < [comeback, 0.2, 0.35, 0.5][levels.relaunch ?? 0],
     // A rare role climbs at once. It is put aside only if they climb anyway.
     stock: Number(rare && certain) - Number(spent),
   };
 }
 
 /** Books the third stop. Returns the games to go, or 0 with `ends` set. */
-export function flyOn(climb: Climb, left: number) {
+export function flyOn(
+  climb: Climb,
+  left: number,
+  levels: SkillProgress["levels"] = {},
+) {
   const { turn } = climb;
   if (!turn) throw new Error("Missing DUAL DRIVE turn");
   climb.games++;
   climb.stock += turn.stock;
   climb.stay = turn.rise ? 0 : climb.stay + 1;
-  if (turn.rise) climb.stage++;
+  if (turn.rise) {
+    climb.stage++;
+    delete climb.misses;
+    if (climb.stage === climbTop && levels.moonLanding) left += 3;
+  } else if (levels.updraft && left > 1 && climb.stage < climbTop)
+    climb.misses = (climb.misses ?? 0) + 1;
   if (turn.ends) return turn.returns ? comebackGames : 0;
   return Math.max(0, left - 1);
 }
@@ -214,7 +240,8 @@ const count = (value: unknown, limit: number) =>
   value >= 0 &&
   value <= limit;
 /** A saved flight keeps only numbers that the stage can show. */
-export function validClimb({ stage, stay, games, stock, turn }: Climb) {
+export function validClimb({ stage, stay, games, stock, turn, misses }: Climb) {
+  if (misses !== undefined && !count(misses, 2)) return false;
   if (!count(stage, climbTop) || !stage || turn === undefined) return false;
   if (![stay, games, stock].every((value) => count(value, 1e5))) return false;
   if (!turn) return true;

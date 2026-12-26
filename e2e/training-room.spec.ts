@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
@@ -20,6 +21,7 @@ async function finish(page: Page, keys = "123") {
 async function load(page: Page, overrides: Partial<GameState> = {}) {
   const state = {
     ...initial(),
+    skills: afterSkillIntro(),
     games: 1000 + (overrides.since ?? 0),
     at: 1,
     ...overrides,

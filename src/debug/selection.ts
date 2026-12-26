@@ -32,7 +32,9 @@ export function remembered(
 }
 
 export function keepSelection() {
+  let reset = false;
   const keep = () => {
+    if (reset) return;
     try {
       const now = [...parts].map(([name, current]) => [name, current()]);
       sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(now)));
@@ -45,4 +47,12 @@ export function keepSelection() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) keep();
   });
+  return () => {
+    reset = true;
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // A blocked menu store must not interrupt a successful game reset.
+    }
+  };
 }

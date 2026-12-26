@@ -1,7 +1,8 @@
+import { levelOf } from "../skills/progress.ts";
 import { isSetting } from "./settings.ts";
 import { lastTurn } from "./parody.ts";
 import { sections } from "./session-run.ts";
-import { amounts, lotteryRole, productionSetting } from "./rules.ts";
+import { amounts, lotteryRole } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
 import { bonusNames } from "./bonus-names.ts";
@@ -32,18 +33,29 @@ export function beginJudge(s: GameState, right: JudgeRight, setting: Setting) {
   return s.judge;
 }
 
-function result(
-  judge: LiveJudge,
-  setting: Setting,
-  upper: boolean,
-  roll: number,
-): JudgeKind {
+function result(judge: LiveJudge, s: GameState, roll: number): JudgeKind {
+  if (judge.skillSeven === "blue") return "blue";
+  const { setting } = judge;
+  const base = blueRate(setting, s.upper);
   const blue =
-    judge.boost === 2 ? 0.4 : judge.boost ? 0.25 : blueRate(setting, upper);
-  if (roll < blue) return "blue";
-  return judge.floor === "double" || roll < doubleRate(setting)
-    ? "double"
-    : "bonus";
+    judge.boost === 2
+      ? 0.4
+      : judge.boost
+        ? 0.25
+        : Math.max(base, [0, 0.075, 0.09, 0.11][levelOf(s, "blue7Up")]);
+  if (judge.skillSeven !== "red" && roll < blue) return "blue";
+  // Upgrades take from single reds. A guaranteed red never rolls a blue.
+  const double = Math.max(
+    doubleRate(setting) - base,
+    [0, 0.52, 0.57, 0.62][levelOf(s, "red7Double")],
+  );
+  const cutoff =
+    judge.skillSeven === "red"
+      ? double
+      : blue === base && !levelOf(s, "red7Double")
+        ? doubleRate(setting)
+        : blue + double;
+  return judge.floor === "double" || roll < cutoff ? "double" : "bonus";
 }
 
 function sevenAmount(kind: JudgeKind) {
@@ -102,16 +114,18 @@ export function decideJudge(
     return true;
   }
   const setting = judge.setting;
-  const odds = debugBuild ? setting : productionSetting;
   const requested =
     debugBuild && (force === "bonus" || force === "double" || force === "blue")
       ? force
       : null;
   const kind = judge.redOnly
     ? "bonus"
-    : requested && !(requested === "bonus" && judge.floor === "double")
+    : !judge.skillSeven &&
+        requested &&
+        !(requested === "bonus" && judge.floor === "double")
       ? requested
-      : result(judge, odds, s.upper, rng());
+      : result(judge, s, rng());
+  delete judge.skillSeven;
   delete judge.redOnly;
   judge.kind = kind;
   judge.step = "seven";
@@ -143,6 +157,8 @@ export function validJudge(s: GameState) {
   if (
     spin?.event === "judge" &&
     !spin.forced &&
+    spin.skillFlag !== "flagRed7" &&
+    spin.skillFlag !== "flagBlue7" &&
     !s.pledge &&
     !(
       s.shrine?.step === "blessed" &&
@@ -214,6 +230,12 @@ export function validJudge(s: GameState) {
     );
   if (
     !validRight(j) ||
+    (j.skillSeven !== undefined &&
+      (j.step === "seven" ||
+        j.redOnly ||
+        (j.skillSeven === "red"
+          ? !levelOf(s, "flagRed7")
+          : j.skillSeven !== "blue" || !levelOf(s, "flagBlue7")))) ||
     (j.redOnly !== undefined &&
       (!Object.is(j.redOnly, true) ||
         j.floor !== "bonus" ||
@@ -238,6 +260,7 @@ export function validJudge(s: GameState) {
         "kind",
         "setting",
         "redOnly",
+        "skillSeven",
       ].includes(k),
     ) ||
     !isSetting(j.setting) ||

@@ -1,3 +1,4 @@
+import { levelOf } from "../skills/progress.ts";
 import { bonusSetting } from "./settings.ts";
 import { baseStLamps, stLampParts } from "./st-lamps.ts";
 import { giftCount, giftLimit, livePointLimit } from "./live-points.ts";
@@ -150,12 +151,21 @@ export function giftTone(n: number) {
 function drawGift(s: GameState, n: number, rng: Random): Gift {
   const tone = giftTone(n);
   if (tone === "max") return { tone, reward: "max" };
-  if (s.upper && rng() < specialGiftRates[bonusSetting(s.setting) - 1])
+  if (
+    s.upper &&
+    rng() <
+      [specialGiftRates[bonusSetting(s.setting) - 1], 0.25, 0.3, 0.35][
+        levelOf(s, "upperGift")
+      ]
+  )
     return { tone: "special", reward: rng() < 0.897 ? "max" : null };
 
   return {
     tone,
-    reward: tone === "red" || rng() < 0.3 ? drawStLamp(s, rng) : null,
+    reward:
+      tone === "red" || rng() < [0.3, 0.4, 0.5, 0.6][levelOf(s, "giftBox")]
+        ? drawStLamp(s, rng)
+        : null,
   };
 }
 export function pointDraw(s: GameState, role: Role, rng: Random): Points {

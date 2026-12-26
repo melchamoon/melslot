@@ -1,3 +1,4 @@
+import { driveRate, levelOf } from "../skills/progress.ts";
 import { bonusSetting } from "./settings.ts";
 import { activeCeiling } from "./ceiling.ts";
 import { rareRole } from "./rules.ts";
@@ -81,16 +82,24 @@ export function drawSection(
   const middle = role === "middleCherry";
   const rare = middle || rareRole(role);
   if ((festival || s.setting !== 0) && rare) {
-    if (middle && (festival || rng() < 0.125)) run.drive = true;
+    if (middle && (festival || rng() < driveRate(s, true))) run.drive = true;
     if (middle || role === "strong" || rng() < 0.25) run.locked = true;
   }
-  const chance =
+  const raw =
     (festival
       ? rates.extra[bonusSetting(s.setting) - 1]
       : rates[s.high ? "high" : "cz"][s.setting]) +
     (role === "bell" || role === "replay" ? 0.12 : 0);
+  const floor = prev ? 0 : [0, 0.6, 0.8, 1][levelOf(s, "openingBreak")];
+  const extra = festival
+    ? [0, 0.03, 0.06, 0.1][levelOf(s, "festivalBoost")]
+    : 0;
+  const chance = Math.min(1, Math.max(raw + extra, floor));
   run.clear =
-    run.locked || rare || ((s.left > 0 || role !== "miss") && rng() < chance);
+    floor === 1 ||
+    run.locked ||
+    rare ||
+    ((s.left > 0 || role !== "miss") && rng() < chance);
   if (part !== last) return "";
   if (!festival && s.setting === 0) run.clear = false;
   return run.clear ? (run.drive ? "legend" : "pass") : "";

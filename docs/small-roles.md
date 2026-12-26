@@ -50,6 +50,10 @@
 第2・第3停止に目押しはいりません。
 オートは第1停止の目押しを自動で成功させます。
 
+「おまかせ目押し」と「目押しの達人」は、ナビがあるときだけ第1停止の赤7・青7の判定を補います。
+どちらの色を狙っても近くのベルを引き込み、押し順を間違えたときは1枚になります。
+第1停止の結果は、途中でスキルを切り替えたり再読み込みしたりしても変わりません。
+
 押し順だけの6択で15枚を払い出すと、適当に押したときの払い出しが多くなりすぎます。
 そのため、押し順に緩い目押しを加えて8択にしています。
 
@@ -128,14 +132,19 @@ CZの継続、DUAL DRIVEの続行、練習の目盛りの色、日常の会話�
 
 [停止制御](/src/engine/reels.ts)は残りのリールをどの順番・タイミングで止めても正しい形になる位置だけを選びます。
 
+目押しスキルを使っていても、押した時点から最初に整列する位置を基準に、4コマ以内で揃う図柄を優先します。
+「目押しの達人」でチェリー・中段チェリー・スイカが届かない場合だけ、押した瞬間と停止後に見える図柄を残し、途中の見えないコマを省いて4コマ分の滑りで入賞させます。
+
 ## 検証
 
 抽選、停止形、ナビ、抽選しないゲームを変更したら、次の試験を実行します。
 `payline-audit.test.ts` は、すべての役・停止順・タイミングの停止形を調べます。
 
 ```sh
-node --test test/order-bell.test.ts test/payline-audit.test.ts test/reels.test.ts test/legend.test.ts
-npm run e2e -- e2e/bonus-order.spec.ts e2e/left-first.spec.ts e2e/payline.spec.ts --project=chrome
+node --test test/order-bell.test.ts test/payline-audit.test.ts \
+  test/reels.test.ts test/reel-recovery.test.ts test/legend.test.ts
+npm run e2e -- e2e/bonus-order.spec.ts e2e/left-first.spec.ts \
+  e2e/payline.spec.ts e2e/skill-aim.spec.ts --project=chrome
 ```
 
 [機械割](/docs/balance.md#機械割の調整方針)も測り、目標値と比べます。

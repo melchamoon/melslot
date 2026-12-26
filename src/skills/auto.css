@@ -1,0 +1,217 @@
+#spinControls:not([hidden]) {
+  display: grid;
+  grid-template-columns: 9.6cqw 15cqw;
+  align-items: center;
+  left: 0;
+  bottom: 7.5cqw;
+  z-index: 3;
+  padding: 0.45cqw 0.55cqw 0.45cqw 0;
+  border: 0.35cqw solid #d7dff3;
+  border-left: 0;
+  border-radius: 0 4cqw 4cqw 0;
+  color: #f9fbff;
+  background: linear-gradient(#344564, #14213d);
+  box-shadow:
+    0 0.6cqw 1.4cqw #11133277,
+    inset 0 0.3cqw 0.6cqw #cadbff30;
+}
+#spinControls button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 9.5cqw;
+  min-width: 0;
+  font-size: 3.1cqw;
+  line-height: 1;
+  border-radius: 6cqw;
+  font-variant-numeric: tabular-nums;
+}
+#spinControls svg {
+  width: 5.15cqw;
+  height: 5.15cqw;
+  stroke-width: 2.3;
+}
+#spinControls #spinRun {
+  grid-area: 2 / 2;
+  gap: 0.25cqw;
+  font-size: 2.94cqw;
+  background: #eef5ff;
+  color: #192b4a;
+  box-shadow: inset 0 -0.4cqw #c2d4ec;
+}
+#spinControls #spinRun[aria-pressed="true"] {
+  background: #ffce5e;
+  color: #332209;
+  box-shadow: inset 0 -0.4cqw #dc9132;
+}
+#spinRun svg {
+  fill: currentColor;
+  width: 3.7cqw;
+}
+#spinRun[aria-pressed="false"] .stop,
+#spinRun[aria-pressed="true"] .start {
+  display: none;
+}
+#spinControls #spinRate {
+  grid-area: 1 / 2;
+}
+#spinRate:disabled {
+  color: #ced9ec;
+}
+#spinSettings {
+  grid-area: 1 / 1;
+  position: relative;
+}
+#spinSettings[data-configured]::after {
+  content: "";
+  position: absolute;
+  width: 1.75cqw;
+  height: 1.75cqw;
+  top: 0.8cqw;
+  right: 0.85cqw;
+  border-radius: 50%;
+  background: #ffce5e;
+  box-shadow: 0 0 0 0.35cqw #293650;
+}
+#spinFold {
+  grid-area: 2 / 1;
+}
+#spinFold svg {
+  stroke-width: 3;
+}
+#spinControls:has(#spinFold[aria-expanded="false"]) {
+  display: block;
+  padding: 0;
+  border-radius: 0 2.8cqw 2.8cqw 0;
+  background: #172641db;
+  border-color: #b7cce4b8;
+}
+#spinControls #spinFold[aria-expanded="false"] {
+  width: max(24px, 6.4cqw);
+  height: max(32px, 9cqw);
+  border-radius: inherit;
+}
+#spinFold[aria-expanded="false"] svg {
+  transform: rotate(180deg);
+  width: 4.6cqw;
+}
+#spinRun[aria-pressed="true"] ~ #spinFold[aria-expanded="false"] {
+  color: #ffd06b;
+}
+main[data-whole] #spinControls {
+  visibility: hidden;
+}
+
+#panel:has(#spinOptions) {
+  --ink: #223353;
+  color: var(--ink);
+  background: #fffdf6;
+  width: min(91vw, 394px);
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  text-align: left;
+  box-shadow:
+    0 3px var(--ink),
+    0 0 0 4px #fffdf6,
+    0 10px 38px #1c244550;
+}
+#panel:has(#spinOptions)::backdrop {
+  background: #e3eff838;
+  backdrop-filter: blur(4px);
+}
+#panel:has(#spinOptions) #ok {
+  right: 4px;
+  top: 4px;
+  background: transparent;
+  color: white;
+}
+#panel:has(#spinOptions) h2 {
+  margin: 0;
+  background: var(--ink);
+  color: white;
+  font-size: 18px;
+  padding: 14px 44px 14px 18px;
+  letter-spacing: 0.04em;
+}
+#spinOptions {
+  padding: 0 16px 14px;
+}
+#spinOptions label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(44px, 7.4dvh, 54px);
+  padding: 7px 0;
+  margin: 0;
+  line-height: 1.35;
+  cursor: pointer;
+}
+#spinOptions label + label {
+  border-top: 1px dashed #c7c8ca;
+}
+#spinOptions b {
+  font-size: 14px;
+  font-weight: 900;
+}
+#spinOptions input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+#spinOptions i {
+  flex: none;
+  padding: 3px;
+  width: 42px;
+  border-radius: 26px;
+  background: #d4dbe6;
+  margin-left: 6px;
+}
+#spinOptions i::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #22335355;
+}
+#spinOptions input:focus-visible ~ i {
+  outline-offset: 2px;
+  outline: 2px solid #1164a5;
+}
+#spinOptions input:checked ~ i {
+  background: #ffb448;
+}
+#spinOptions input:checked ~ i::before {
+  background: var(--ink);
+  transform: translateX(18px);
+}
+#spinOptions .stop-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px solid #d4dbe6;
+}
+#content #spinOptions button {
+  padding-inline: 5px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+  background: #eae8e1;
+}
+#content #spinOptions #spinApply {
+  background: #ffb64c;
+}
+#spinClear:disabled {
+  opacity: 0.58;
+}
+#panel:has(#spinOptions) button:focus-visible {
+  outline-color: #0a6fae;
+}

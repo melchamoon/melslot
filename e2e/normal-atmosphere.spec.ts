@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import type { Page } from "@playwright/test";
 import type { DailyPlace } from "../src/daily-stage.ts";
 import { initial } from "../src/engine/game.ts";
@@ -14,6 +15,7 @@ async function load(
   const s = {
     ...initial({ place, remaining: since === 9 ? 1 : 40, pending: false }),
     since,
+    skills: afterSkillIntro(),
     games: 1000 + since,
     at: 1,
     boost,

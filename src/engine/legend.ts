@@ -1,3 +1,4 @@
+import { driveRate } from "../skills/progress.ts";
 import {
   climbGames,
   drawClimb,
@@ -57,7 +58,14 @@ export function startLegend(s: GameState) {
 export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   if (spin.event || !currentLegend(s)) return;
   const climb = s.legend?.climb;
-  if (climb) climb.turn = drawClimb(climb, s.left, lotteryRole(spin), rng);
+  if (climb)
+    climb.turn = drawClimb(
+      climb,
+      s.left,
+      lotteryRole(spin),
+      rng,
+      s.skills?.levels,
+    );
   else {
     // A saved cherry and a fruit on this lever both pay.
     const released =
@@ -68,7 +76,7 @@ export function rollLegend(s: GameState, spin: Spin, rng: Random) {
       ? 0
       : extraNote(spin.role, rng()) + (released ? 500 : 0);
     if (s.left + spin.value <= bonusConsumption(spin))
-      spin.repeat = rng() < 0.03125;
+      spin.repeat = rng() < driveRate(s, false);
   }
 }
 /** During the flight every stop adds its medals at once. */
@@ -91,7 +99,7 @@ function settleClimb(s: GameState, data: NonNullable<GameState["legend"]>) {
   const { gains, ends, returns } = climb.turn;
   data.value = sum(gains);
   if (data.value) data.gains++;
-  s.left = flyOn(climb, s.left);
+  s.left = flyOn(climb, s.left, s.skills?.levels);
   if (!ends) return;
   s.message = "合計 " + data.total + " 枚！";
   if (returns) return;

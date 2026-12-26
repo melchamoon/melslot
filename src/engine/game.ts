@@ -1,3 +1,4 @@
+import { progress, settleSkills } from "../skills/progress.ts";
 import {
   beginDaily,
   completeDaily,
@@ -156,7 +157,6 @@ export function start(
 ) {
   if (s.spin || visitingShrine(s) || exclusive(s) || needsMedals(s))
     return false;
-  if (!debugBuild) s.setting = productionSetting;
   const award = openingAward(s);
   prepareDaily(s);
   leaveFinale(s);
@@ -223,7 +223,7 @@ function finishSpin(
   const result = beforeStop(s, spin);
   countPreset(s, spin);
   const contest = finalContest(s, spin);
-  const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
+  const stamp = contest === "song" && s.stamps === null && spin.stamps === 0;
   // 甘党神拳 uses HOLD for the award draw only. Its confirmation has no ST move.
   const challenge =
     spin.rush?.final && s.parody?.route !== "st" ? s.hold : null;
@@ -248,6 +248,7 @@ function finishSpin(
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
+  settleSkills(s, spin);
   if (s.verdict?.kind === "legend") prepareDriveJudge(s, spin.setting);
   afterSettlement?.(s);
   if (s.shrine && (s.at || s.hits)) delete s.shrine;
@@ -264,6 +265,7 @@ export function broke(s: GameState) {
 }
 export function borrow(s: GameState) {
   if (broke(s)) {
+    progress(s).borrowed += loanMedals;
     s.loan += loanMedals;
     s.coins += loanMedals;
   }

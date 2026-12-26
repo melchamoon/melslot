@@ -44,7 +44,7 @@ async function checkFit(
       ?.getBoundingClientRect();
     const covered = [];
     for (const node of document.querySelectorAll(
-      "header button:not(#debugToggle),#lever,.stops button,#lowerPanel",
+      "header button:not(#debugToggle, [hidden]),#lever,.stops button,#lowerPanel",
     )) {
       const rect = node.getBoundingClientRect();
       const front = document.elementFromPoint(
@@ -108,6 +108,7 @@ for (const debug of [false, true]) {
       await page.setViewportSize({ width: 2552, height: 1274 });
       await page.goto(debug ? "/" : productionURL);
       await expect(page.locator("#games")).toHaveText("0");
+      await expect(page.locator("#skills")).toBeHidden();
       if (!debug)
         await expect(page.locator("#debugPanel,#debugToggle")).toHaveCount(0);
 

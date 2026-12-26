@@ -116,12 +116,17 @@ export function practiceEntry(
   prize: Cue["prize"],
   card: boolean,
   rng: Random,
+  extraPractice = 0,
 ): Cue {
   // The route does not depend on the prize. Most wins are drawn later
   // from the lamps, so a 16G route has more chances to win.
   const r = rng();
   const route =
-    r < shortRouteRate ? "short" : r < skipRouteLimit ? "skip" : "retry";
+    r < shortRouteRate - 0.1 * extraPractice
+      ? "short"
+      : r < skipRouteLimit - 0.0325 * extraPractice
+        ? "skip"
+        : "retry";
   return { prize, card, track: "duo", left: 8, course: course(8, route) };
 }
 export function highRoll(role: Role, rng: Random, setting: Setting = 1) {

@@ -1,3 +1,8 @@
+import { skillWait, randomSeat, progress } from "./skills/progress.ts";
+import { installSkills, showSkillKey } from "./skills/screen.ts";
+import { introduceSkills } from "./skills/introduction.ts";
+import { SkillAuto } from "./skills/auto.ts";
+import { pauseOnJudge, pauseOnLever } from "./skills/auto-stops.ts";
 import { drawScenery } from "./scenery.ts";
 import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
@@ -130,6 +135,7 @@ let s = initial({ place: "night", remaining: 40, pending: false }),
 const debug = SLOT_LOCAL_DEBUG
   ? setupDebug({
       state: () => s,
+      dialog: (title, html) => dialog(title, html),
       save,
       replaceState,
       changeScreen: (state, jump) => changeScreen(state, save, jump),
@@ -151,7 +157,19 @@ const debug = SLOT_LOCAL_DEBUG
       resume: () => syncSound(sound, s),
     })
   : undefined;
-const automatic = () => debug?.auto.running ?? false;
+const spinAuto = new SkillAuto(
+  () => s,
+  resume,
+  () => {
+    debug?.stop();
+    unlock(sound, s);
+  },
+  save,
+  (title, html) => dialog(title, html),
+);
+const automatic = () => spinAuto.running || !!debug?.auto.running;
+const speed = () => (spinAuto.running ? spinAuto.rate : (debug?.speed() ?? 1));
+const waitLength = () => Math.min(skillWait(s), debug?.reelWait() ?? 4100);
 function changeScreen(state: GameState, commit?: () => void, jump = false) {
   const old = paintedStage();
   const change = captureSceneChange(
@@ -192,6 +210,10 @@ function load(onlyChanged = false, startup = false) {
     const saved = saves.load(onlyChanged);
     if (!saved) {
       if (startup) {
+        if (!debug) {
+          progress(s);
+          s.setting = randomSeat();
+        }
         s.daily = newDaily();
         s.scenery = drawScenery(s.daily.place);
         save();
@@ -237,6 +259,7 @@ function refreshSnapshot() {
   if (broke(s)) credit();
 }
 function clearPlayEffects() {
+  spinAuto.stop();
   shrine.close();
   cancelRevival?.();
   cancelRevival = undefined;
@@ -285,7 +308,7 @@ const reelsCovered = () =>
 // game and all three are turning.
 const reelsHeld = () => reelsCovered() || starting.holding;
 function waitingForParody() {
-  return !s.skipParody && !s.spin && parodyPlaying();
+  return !spinAuto.fast && !s.skipParody && !s.spin && parodyPlaying();
 }
 function parodyDone() {
   if (s.skipParody || s.spin) return;
@@ -303,6 +326,7 @@ function action() {
 function visit(animate: boolean) {
   if (!visitingShrine(s) || shrine.open || $("cabinet").inert) return;
   debug?.stop();
+  spinAuto.stop();
   showShrine(
     s.shrine?.step === "gift",
     (step) => {
@@ -318,6 +342,8 @@ function visit(animate: boolean) {
 function update(payout?: Role, landing?: ReelStop & { i: number }) {
   visit(false);
   clearTimeout(autoTimer);
+  spinAuto.show(s, !!debug?.auto.running);
+  showSkillKey(s);
   if (s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
   else if (s.spin?.stopped.length) stopSceneChange();
@@ -343,7 +369,7 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
     renderPlayScreen(s, {
       auto: automatic(),
       reveal,
-      speed: debug?.speed() ?? 1,
+      speed: speed(),
       panelOpen: $("panel").open,
       liveVerdict,
       parodyDone,
@@ -351,7 +377,19 @@ function update(payout?: Role, landing?: ReelStop & { i: number }) {
   )
     liveVerdict = undefined;
   updateControls(payout, landing);
+  checkSkillUnlock();
   scheduleAuto();
+}
+function checkSkillUnlock() {
+  if (
+    !resting &&
+    !shrine.open &&
+    !reveal.active &&
+    !cancelRevival &&
+    !blockingMovie() &&
+    !broke(s)
+  )
+    introduceSkills(s, dialog, save);
 }
 function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
   const covered = reelsCovered();
@@ -375,15 +413,69 @@ function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
   paintControls(action());
 }
 function scheduleAuto() {
-  const next = debug?.refresh({ reveal: reveal.active });
+  const debugDelay = debug?.refresh({ reveal: reveal.active });
+  const next = spinAuto.delay(s, waitLength()) ?? debugDelay;
   if (
     next !== undefined &&
     !waitingForParody() &&
     !$("panel").open &&
     !blockingMovie() &&
-    !reveal.active
+    !reveal.active &&
+    (!spinAuto.running || (!reelsHeld() && !document.hidden && !shrine.open))
   )
-    autoTimer = setTimeout(play, next);
+    autoTimer = setTimeout(spinAuto.fast ? fastSpin : play, next);
+}
+
+// At ×2 and above the saved result of a whole game replaces intermediate
+// frames. The same engine draws the role, JUDGE and every stop.
+function fastSpin() {
+  if (
+    !spinAuto.fast ||
+    document.hidden ||
+    $("panel").open ||
+    shrine.open ||
+    reelsHeld() ||
+    syncOtherTab(true)
+  )
+    return;
+  // A finale started at normal speed can still own the LCD. Closing the
+  // film resumes play and schedules this same game again.
+  if (rollingFinale()) return endMovie();
+  if (broke(s)) return credit();
+  if (!s.spin) {
+    openJudge(s);
+    if (s.judge?.step === "ready") {
+      revealJudge();
+      if (!spinAuto.fast) return;
+    }
+    if (broke(s)) {
+      save();
+      return credit();
+    }
+    return startPlay();
+  }
+  settleFastSpin();
+}
+function settleFastSpin() {
+  delete s.reply;
+  delete s.scene;
+  delete cabinet.dataset.payout;
+  liveVerdict = undefined;
+  const before = beforeSettlement(s);
+  while (s.spin) {
+    const i = nextReel(s.spin);
+    if (i === undefined || !(debug ? debug.stopReel(i) : stop(s, i))) {
+      spinAuto.stop();
+      break;
+    }
+  }
+  if (!s.spin) {
+    holdScene(s, before);
+    if (!resting) offerShrine(s);
+  }
+  save();
+  update();
+  if (broke(s)) credit();
 }
 // LIVE JUDGE opens on a lever of its own, which spends no medals and no game.
 function openStage() {
@@ -412,6 +504,8 @@ function revealJudge() {
   if (syncOtherTab(true)) return;
   const from = s.positions.slice();
   if (!decideJudge(s, Math.random, debug?.judgeKind())) return;
+  if (spinAuto.running && pauseOnJudge(s)) spinAuto.stop();
+  if (spinAuto.fast) return;
   const kind = s.judge?.kind;
   delete s.scene;
   save();
@@ -420,7 +514,7 @@ function revealJudge() {
   stopCabinetSamples();
   strikeLever();
   if (!automatic()) feedback(s, "lever");
-  const effects = (debug?.speed() ?? 1) === 1;
+  const effects = speed() === 1;
   if (kind && effects) waitForSevens(s);
   unlock(sound, s);
   if (kind) {
@@ -430,6 +524,8 @@ function revealJudge() {
   update();
 }
 function enterDrive(auto: boolean) {
+  // The stop condition can have ended auto since the last paint.
+  cabinet.toggleAttribute("data-calm", auto);
   holdDriveMusic();
   playSample("driveBlackout");
   reveal.drive(() => {
@@ -439,7 +535,6 @@ function enterDrive(auto: boolean) {
 }
 function play() {
   if (shrine.open || $("panel").open) return;
-  const auto = automatic();
   const command = action();
   if (command === "wait" || document.hidden) return;
   if (command === "skip") return endMovie();
@@ -451,6 +546,9 @@ function play() {
   // A big SKY number that is still on its way arrives first.
   if (settleSky()) return strikeLever();
   if (s.resultBet && syncOtherTab(true)) return;
+  startPlay();
+}
+function startPlay() {
   const practising = screenPlace(displayedScene(s)) === "training-room";
   const previousDaily = s.daily.place;
   const notice = openingAward(s);
@@ -464,8 +562,19 @@ function play() {
   const previous = held || priorBonus ? s.lastClip : "";
   const finale = s.mode === "finale" && s.left === finaleGames;
   const continuingFinale = s.mode === "finale" && s.left > 0 && !finale;
-  if (!(debug ? debug.startSpin() : start(s))) return;
-  starting.pull(s.spin, debug?.reelWait());
+  if (!(debug ? debug.startSpin() : start(s))) {
+    if (spinAuto.fast) {
+      spinAuto.stop();
+      update();
+    }
+    return;
+  }
+  // The accepted lever has drawn the actual card and any premiere. A
+  // matching game continues through the ordinary reveal with that same draw.
+  if (spinAuto.running && pauseOnLever(s)) spinAuto.stop();
+  if (spinAuto.fast) return settleFastSpin();
+  const auto = automatic();
+  starting.pull(s.spin, waitLength());
   // The song failure shown until this lever decides what follows it. The
   // new spin's result, zone and stamps never stand in for it.
   const loss = result?.kind === "song" && !result.won ? result : undefined;
@@ -474,7 +583,7 @@ function play() {
   delete s.scene;
   clearSceneChange();
   const verdict = s.spin?.verdict;
-  const effects = (debug?.speed() ?? 1) === 1;
+  const effects = speed() === 1;
   const chance =
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
   const { align } = leverRevealTiming(s.spin, chance, effects);
@@ -588,7 +697,7 @@ function play() {
   else if (song) playEntrance(songTracks[song]);
   update();
 
-  if (notice && !movie) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
+  if (notice && !movie) bonusStart(s, notice, speed() > 1);
   change?.();
   if (song && !movie && !auto) showChallengeIntro(song);
   if ((entry || upperEntry) && !auto && !finale)
@@ -680,6 +789,7 @@ const dialog = installCabinetPanel({
     if (cancelRevival || reveal.active) return false;
     clearChallengeIntro();
     debug?.stop();
+    spinAuto.stop();
     clearLightGuide();
     endMovie();
     return true;
@@ -688,7 +798,15 @@ const dialog = installCabinetPanel({
   afterClose() {
     endMovie();
     resume();
+    if ($("panel").dataset.page === "skills" && broke(s)) credit();
   },
+});
+installSkills({
+  state: () => s,
+  save,
+  show: (html) => dialog("スキル", html, "skills"),
+  change: (state) => changeScreen(state),
+  sync: () => syncOtherTab(true),
 });
 function showCredit(state: typeof s, confirm: () => void) {
   showLoan(dialog, state, confirm);
@@ -725,6 +843,27 @@ function data() {
 $("data").onclick = data;
 $("menu").onclick = () =>
   showMachineMenu(s, (title, html) => dialog(title, html, "menu"), save, sound);
+function takeControl() {
+  if (!automatic()) return;
+  spinAuto.stop();
+  debug?.auto.stop("手動操作で停止");
+  update();
+}
+// Cancel the timer on contact, before a lever drag or long press can be
+// overtaken by another automatic stop. Click covers keyboard activation.
+for (const type of ["pointerdown", "click"] as const)
+  cabinet.addEventListener(
+    type,
+    (event) => {
+      if (
+        event.button === 0 &&
+        event.target instanceof Element &&
+        event.target.closest("#lever, #lowerPanel, .stops button, .reel")
+      )
+        takeControl();
+    },
+    true,
+  );
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
 $("sound").onclick = () => {
@@ -765,11 +904,18 @@ bindPress(
 );
 bindCabinetKeys({
   ignore: (e) => shrine.open || !!debug?.handlesKeys(e) || $("panel").open,
-  lever: play,
-  bet: () => {
-    if (!automatic()) bet();
+  lever: () => {
+    takeControl();
+    play();
   },
-  halt,
+  bet: () => {
+    takeControl();
+    bet();
+  },
+  halt: (i) => {
+    takeControl();
+    halt(i);
+  },
 });
 document.addEventListener("visibilitychange", () => {
   syncSound(sound, s);
@@ -779,6 +925,7 @@ document.addEventListener("visibilitychange", () => {
     clearChallengeIntro();
     if (!reveal.active) clearLightGuide();
     debug?.auto.stop();
+    spinAuto.stop();
     update();
   }
 });
@@ -812,4 +959,5 @@ prepareMemo();
 void soundsLoaded().then(registerServiceWorker);
 await entered;
 visit(false);
+checkSkillUnlock();
 if (broke(s)) credit();

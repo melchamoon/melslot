@@ -1,6 +1,7 @@
 import type { GameState, JudgeKind, Role, Seven, Spin } from "./types.ts";
 import { alignsReels } from "./verdict.ts";
 import { enteringStory } from "./hold-story.ts";
+import { aims as hasAimAssist } from "../skills/progress.ts";
 
 // Physical order from the top of the guide (20) to the bottom (01).
 // A downward movement brings the preceding index to the centre.
@@ -155,8 +156,8 @@ function visibleLine(positions: number[]): Payline | null {
 }
 
 // Pressing the first reel within half a turn of a seven counts as aiming at
-// it. The bells that slide in from either half never overlap, so the stopped
-// reel still tells which seven was aimed at.
+// it. Without assistance the bells that slide in from either half never
+// overlap, so the stopped reel still tells which seven was aimed at.
 const redHalf = [0, 3, 5];
 export const aimedSeven = (reel: number, from: number): Seven =>
   wrap(from - redHalf[reel]) < stopCount / 2 ? "red" : "blue";
@@ -168,11 +169,12 @@ interface Plan {
   order: readonly number[];
   seven?: Seven;
 }
-function drawnPlan({ role, common, answer }: Spin): Plan {
+function drawnPlan({ role, common, answer, assistedBell }: Spin): Plan {
   if (role === "premium") return { line: "miss", order: [] };
   if (role !== "bell") return { line: role, order: [] };
   if (common) return { line: "common", order: [] };
   if (!answer) throw Error("bell without a stop order");
+  if (assistedBell) return { line: "bell", order: answer.order };
   return { line: "bell", ...answer };
 }
 function follow(plan: Plan, i: number, aimed?: Seven): Plan {
@@ -196,7 +198,7 @@ function planAfter(spin: Spin, positions: number[]) {
   );
 }
 
-const maxSlide = 4;
+export const maxSlide = 4;
 const reachable = Array.from({ length: stopCount }, (_phase, from) =>
   Array.from({ length: maxSlide + 1 }, (_, slide) => wrap(from - slide)),
 );
@@ -317,6 +319,7 @@ function strayFruit(line: Payline, p: number) {
 
 function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const plan = planAfter(spin, s.positions);
+  const assisted = elapsed !== undefined && hasAimAssist(s, spin);
   const from =
     elapsed === undefined
       ? automaticOrigin(s, spin, i)
@@ -324,16 +327,27 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const next = follow(
     plan,
     i,
-    elapsed === undefined ? plan.seven : aimedSeven(i, from),
+    elapsed === undefined || assisted ? plan.seven : aimedSeven(i, from),
   );
   const { line } = next;
   const board = s.positions.map((p, n) => (spin.stopped.includes(n) ? p : -1));
   const hasSeven = board.some((p, n) => p >= 0 && windows[n][p].seven);
   let positions = elapsed === undefined ? fullTravel[from] : reachable[from];
-  // Perfect play turns on to the bells around its own seven.
-  if (line === "bell" && plan.seven)
+  // An assisted press still uses the actual reel angle and stop order.
+  // Any reachable centre bell can pay, even across the colour boundary.
+  if (line === "bell" && plan.seven && !assisted)
     positions = positions.filter((p) => aimedSeven(i, p) === plan.seven);
-  const aims = positions.filter((p) => aimsAt(line, i, p, board));
+  const target = (p: number) => aimsAt(line, i, p, board);
+  let aims = positions.filter(target);
+  // Only sparse fruit can be out of reach. Optional BARs on the other
+  // reels of a middle cherry never need an extra pull.
+  if (
+    assisted &&
+    !aims.length &&
+    (line === "melon" ||
+      (i === 0 && (line === "cherry" || line === "middleCherry")))
+  )
+    aims = fullTravel[from].filter(target);
   const safe = (p: number) =>
     safeBoard(
       next,
@@ -349,6 +363,15 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
     legal.find(clean) ??
     legal[0];
   if (stop === undefined) throw Error("no legal reel stop");
+  // Keep the first press settled through a reload or a later skill toggle.
+  // The seven shown by the navigation must stay the same until the last stop.
+  if (
+    assisted &&
+    line === "bell" &&
+    plan.seven &&
+    aimedSeven(i, stop) !== plan.seven
+  )
+    spin.assistedBell = true;
   return stop;
 }
 function seat(s: GameState, i: number, p: number) {
@@ -441,6 +464,19 @@ export function validReels(s: GameState, positions: unknown) {
     return false;
   const { spin, lastRole } = s;
   if (spin) {
+    if (spin.assistedBell !== undefined) {
+      const first = spin.stopped[0];
+      if (
+        !Object.is(spin.assistedBell, true) ||
+        !spin.nav ||
+        !spin.answer ||
+        spin.nav[0] !== first ||
+        !s.skills?.levels.autoAim ||
+        symbolAt(first, positions[first]) !== 1 ||
+        aimedSeven(first, positions[first]) === spin.answer.seven
+      )
+        return false;
+    }
     const board = positions.map((p, i) => (spin.stopped.includes(i) ? p : -1));
     return safeBoard(planAfter(spin, positions), board);
   }

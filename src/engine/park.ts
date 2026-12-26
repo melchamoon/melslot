@@ -1,3 +1,4 @@
+import { levelOf } from "../skills/progress.ts";
 import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { normalCeiling } from "./ceiling.ts";
 import {
@@ -110,17 +111,29 @@ function entryCue(
       destination === "practice" ? "" : destination,
       false,
       rng,
+      levelOf(s, "extraPractice"),
     );
   }
-  if (rng() >= chance) return null;
+  if (rng() >= chance + 0.05 * levelOf(s, "parkPromise")) return null;
   // The lamps decide the session after the visit.
-  return practiceEntry("", s.stamps === null && rng() < cards[gate], rng);
+  return practiceEntry(
+    "",
+    s.stamps === null && rng() < cards[gate],
+    rng,
+    levelOf(s, "extraPractice"),
+  );
 }
 
 // Only a fresh rare role or the 12th stamp can upgrade a sealed route.
 // A missed upgrade never cancels or delays a previously awarded practice.
-function promote(cue: Cue | null, prize: Cue["prize"], rng: Random): Cue {
-  if (!cue) return practiceEntry(prize, false, rng);
+function promote(
+  s: GameState,
+  cue: Cue | null,
+  prize: Cue["prize"],
+  rng: Random,
+): Cue {
+  if (!cue)
+    return practiceEntry(prize, false, rng, levelOf(s, "extraPractice"));
   if (!prize) return cue;
   const course = cue.course!;
   return {
@@ -192,15 +205,15 @@ export function parkDraw(
       : highRoll(spin.role, rng, s.setting);
   if (rare !== null) {
     const prize = rare ? (rng() < rates.high ? "high" : "cz") : "";
-    cue = promote(cue, prize, rng);
+    cue = promote(s, cue, prize, rng);
   }
   let stamps = countStamp(s.stamps, spin.role);
   if (stamps === stampCapacity && stamps !== s.stamps) {
-    cue = promote(cue, drawFullStamp(s.setting, rng) ? "cz" : "", rng);
+    cue = promote(s, cue, drawFullStamp(s.setting, rng) ? "cz" : "", rng);
     stamps = null;
   }
   if (left === 1 && !cue && s.shrine?.step === "blessed")
-    cue = practiceEntry("", false, rng);
+    cue = practiceEntry("", false, rng, levelOf(s, "extraPractice"));
   const tone =
     preset && preset.tone !== "auto"
       ? preset.tone

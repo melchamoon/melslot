@@ -1,3 +1,11 @@
+import {
+  canStrike,
+  current,
+  driveRate,
+  flagRoles,
+  isFlagSkill,
+} from "../skills/progress.ts";
+import { byId } from "../skills/catalog.ts";
 import { drawParody, lastTurn } from "./parody.ts";
 import { lengths } from "./parody-lengths.ts";
 import { drawSection, sessionEntry, sections } from "./session-run.ts";
@@ -149,19 +157,32 @@ export function drawSpin(
 ) {
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
+  const queued = s.skills?.flag;
+  const skillFlag =
+    !force &&
+    !czPreset &&
+    isFlagSkill(queued) &&
+    (!byId[queued].win || canStrike(s))
+      ? queued
+      : undefined;
+  const draw = skillFlag ? flagRoles[skillFlag] : force;
+  const strike = !!skillFlag && (draw === "judge" || draw === "legend");
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
   const upperReveal = verdict?.kind === "upper";
   let role: Role =
-    force === "common"
+    draw === "common"
       ? "bell"
-      : force && isRole(force)
-        ? force
-        : drawRole(rng());
+      : draw && isRole(draw)
+        ? draw
+        : drawRole(
+            rng(),
+            s.skills?.high ? current(s, "middleChance").multiplier : undefined,
+          );
   const common =
     role === "bell" &&
-    (force === "common" || (!force && rng() < commonBellShare(s.setting)));
-  const idle = !force && !czPreset && takePenalty(s, verdict);
+    (draw === "common" || (!draw && rng() < commonBellShare(s.setting)));
+  const idle = !force && !skillFlag && !czPreset && takePenalty(s, verdict);
   let event: Outcome, rush: RushDraw | null | undefined, pledge: Spin["pledge"];
   if (s.mode !== "cz" && s.mode !== "extra") delete s.run;
   const section =
@@ -188,12 +209,15 @@ export function drawSpin(
     verdict,
     role === "bell" && !common,
     idle,
-    !!force && !isRole(force) && force !== "common",
+    strike || (!!force && !isRole(force) && force !== "common"),
   );
   const p = s.parody;
   const first = p?.turn === 1;
   const effect = first ? "middleCherry" : stocked ? "miss" : role;
-  if (idle) {
+  if (strike) {
+    event = draw === "legend" ? "legend" : "judge";
+    role = "miss";
+  } else if (idle) {
     event = "";
   } else if (section && sessionEntry(verdict)) {
     delete s.run;
@@ -202,7 +226,7 @@ export function drawSpin(
     if (p?.route === "session") {
       // Keep the final part locked through the punchline, even in overtime.
       const drive = first
-        ? s.mode === "extra" || rng() < 0.125
+        ? s.mode === "extra" || rng() < driveRate(s, true)
         : !!s.run?.drive;
       s.run = {
         part: Math.min(p.turn - 1, sections.length - 1),
@@ -217,7 +241,7 @@ export function drawSpin(
   } else if (s.pledge) {
     event = drawPledge(s, s.pledge);
   } else if (first && p.route === "normal") {
-    pledge = rng() < 0.125 ? "legend" : "judge";
+    pledge = rng() < driveRate(s, true) ? "legend" : "judge";
     event = "";
   } else if (p?.route === "st") {
     rush = rushDraw(s, effect, rng);
@@ -252,7 +276,8 @@ export function drawSpin(
   } else event = "";
   // 中段チェリーの行き先はパート抽選で記録済み。
   const upperPass = s.mode === "extra" && event === "pass";
-  if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
+  if (!force && !czPreset && upperPass && rng() < driveRate(s, false))
+    event = "legend";
   if (!section && !s.pledge && event === "legend" && s.mode !== "extra")
     role = "premium";
   const answer =
@@ -272,6 +297,7 @@ export function drawSpin(
     betCost,
     ...(stocked && { stocked: true as const }),
     forced: !!force || !!czPreset,
+    ...(skillFlag && { skillFlag }),
     setting: s.setting,
     role,
     event,
@@ -338,7 +364,7 @@ export function drawSpin(
     s.left <= consumption &&
     readyForFinale(s, consumption)
   )
-    s.spin.afterFinale = rng() < 1 / 32;
+    s.spin.afterFinale = rng() < driveRate(s, false);
   // Only a guaranteed transfer at this stop needs its own upgrade draw.
   if (
     !force &&
@@ -353,5 +379,5 @@ export function drawSpin(
         !currentLegend(s) &&
         !readyForFinale(s, consumption)))
   )
-    s.spin.ticketDrive = rng() < 1 / 32;
+    s.spin.ticketDrive = rng() < driveRate(s, false);
 }

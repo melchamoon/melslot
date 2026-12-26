@@ -11,6 +11,11 @@ type Controls = {
     | "cancelFlag"
     | "endPreview"
     | "turnOuting"
+    | "skills"
+    | "spinRun"
+    | "spinRate"
+    | "spinSettings"
+    | "spinFold"
     | "sound"
     | "ok"
     | "back";

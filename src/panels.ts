@@ -70,6 +70,9 @@ export function showStats(s: GameState, dialog: DataDialog, transfer: Action) {
         : "") +
       stat("ライブ最大払い出し", number(s.best) + " 枚") +
       stat("累計借入", number(s.loan) + " 枚") +
+      (s.skills?.spent
+        ? stat("スキル購入累計", number(s.skills.spent) + " 枚")
+        : "") +
       "</dl>" +
       runList(s) +
       '<button id="transfer">データ引き継ぎ</button>' +

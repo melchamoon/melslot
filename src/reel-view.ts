@@ -1,6 +1,7 @@
 import { $ } from "./dom.ts";
 import {
   forwardTravel,
+  maxSlide,
   period,
   rows,
   stopCount,
@@ -128,8 +129,14 @@ export function paidRole(s: GameState) {
 function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
   // Match the visible strip at the sampled spin phase, then move the legal
   // landing window into view without delaying settlement or the next input.
-  const travel = forwardTravel(from, pos, elapsed);
-  const strip = reuseStrip(i, pos, Math.ceil(travel), true);
+  const distance = forwardTravel(from, pos, elapsed);
+  const strip = reuseStrip(i, pos, Math.ceil(distance), true);
+  // A guaranteed fruit may be farther away than a normal pull. Remove
+  // only the unseen cells between the pressed and the final windows, so
+  // the first frame still matches the running reel, including partial cells.
+  const skip = Math.max(0, Math.floor(distance) - maxSlide);
+  for (let n = 0; n < skip; n++) strip.children[maxSlide].remove();
+  const travel = distance - skip;
   if (travel) {
     const duration = (travel * period) / stopCount;
     const extra = [...strip.children].slice(rows.length + 1);
@@ -139,7 +146,7 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
         { transform: "translateY(0)" },
       ],
       {
-        duration: Math.min(220, Math.max(85, duration)),
+        duration: Math.min(190, Math.max(85, duration)),
         easing: "cubic-bezier(0.18, 0.48, 0.4, 1)",
       },
     );

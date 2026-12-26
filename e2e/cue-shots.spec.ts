@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -27,7 +28,14 @@ async function load(page: Page, talk: string, values: Partial<GameState> = {}) {
   if (talk) await fixTalks(page, talkRolls("daily.invite." + talk));
   // On a holiday the shared invitations come without their pictures.
   const daily = { place: "night", remaining: 40, pending: false } as const;
-  const s = { ...initial(daily), at: 1, since: 50, games: 1200, ...values };
+  const s = {
+    ...initial(daily),
+    at: 1,
+    since: 50,
+    skills: afterSkillIntro(),
+    games: 1200,
+    ...values,
+  };
   await page.evaluate(
     (state) =>
       window.testSave.setItem(

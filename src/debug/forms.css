@@ -87,6 +87,39 @@
 .debug-wide {
   width: 100%;
 }
+#debug-run {
+  gap: 8px;
+  .debug-inline {
+    display: grid;
+    grid-template-columns: 4.2em minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
+  }
+  .debug-inline h3 {
+    margin: 0;
+  }
+  .debug-inline p {
+    grid-column: 1 / -1;
+  }
+  .skill-debug,
+  .debug-data {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 6px;
+  }
+  .skill-debug button,
+  .debug-data button {
+    padding-inline: 3px;
+  }
+  #resetData {
+    color: #ffb8bf;
+    border-color: #a05e76;
+  }
+}
+#debugPanel #debug-run p {
+  margin-top: 4px;
+  line-height: 1.35;
+}
 .debug-now {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -388,4 +421,56 @@
   .debug-options {
     column-gap: 6px;
   }
+}
+
+#gameCountForm {
+  position: static;
+  .game-amount {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+  }
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid #9789bc;
+    border-radius: 10px;
+    background: #130f29;
+    color: #fff;
+    font: inherit;
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+  }
+  .game-presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #content & .game-presets button {
+    padding-inline: 0;
+    font-size: 13px;
+  }
+  output {
+    display: block;
+    margin: 12px 0;
+    color: #99f5ff;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  #applyGames:disabled {
+    opacity: 0.55;
+  }
+}
+#resetDataConfirm strong,
+#resetError {
+  color: #ffb8bf;
+}
+#content #confirmDataReset {
+  background: #a62f4b;
+  color: white;
+  font-weight: 700;
 }

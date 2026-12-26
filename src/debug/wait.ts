@@ -13,9 +13,9 @@ const waits = [
 
 export function waitSection() {
   return (
-    "<section><h3>ウェイト</h3>" +
+    '<section class="debug-inline"><h3>ウェイト</h3>' +
     segments("reelWait", "リールのウェイト", waits) +
-    "<p>本番は4.1秒。2倍速以上のオートではかかりません。</p></section>"
+    "<p>速打ちと短い方が有効。デバッグの高速オートはカット。</p></section>"
   );
 }
 

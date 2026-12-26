@@ -1,3 +1,5 @@
+import { initial } from "../src/engine/game.ts";
+import { progress, type SkillProgress } from "../src/skills/progress.ts";
 import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import type { GameState, Snapshot } from "../src/engine/types.ts";
@@ -25,4 +27,9 @@ export function savedGame(page: Page): Promise<GameState> {
     if (raw === null) throw new Error("The game has not been saved");
     return JSON.parse(raw).s;
   }, key);
+}
+
+// Mid-game scenes start after the one-time 200G tutorial, without any purchases.
+export function afterSkillIntro(): SkillProgress {
+  return { ...progress(initial()), introduced: true };
 }

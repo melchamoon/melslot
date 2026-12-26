@@ -7,7 +7,7 @@ import { restoreGameState } from "./save-state.ts";
 import { openRecord, sealRecord } from "./save-codec.ts";
 
 export const key = "melslot.v3";
-const fallback = key + ".backup";
+export const fallback = key + ".backup";
 // Only a literal false mutes audio in imported JSON.
 const unmuted = (value: unknown) => value !== false;
 

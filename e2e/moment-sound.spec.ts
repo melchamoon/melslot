@@ -5,7 +5,7 @@ import type { Flag, GameState } from "../src/engine/types.ts";
 import { aimReel, followOrder } from "./aim-reel.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
-import { seedSave } from "./save.ts";
+import { afterSkillIntro, seedSave } from "./save.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 // Titles, stamps and stops that own a cue. Everything else on the same input,
@@ -156,7 +156,12 @@ for (const [mode, sound] of [
 }
 
 test("夜の公園は場面が変わるレバーで1回だけ鳴らす", async ({ page }) => {
-  await open(page, { since: 99, games: 899, liveEnded: true });
+  await open(page, {
+    since: 99,
+    skills: afterSkillIntro(),
+    games: 899,
+    liveEnded: true,
+  });
   await lever(page, "miss");
   await press(page, "123");
   expect(await names(page)).toEqual([]);

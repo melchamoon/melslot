@@ -38,6 +38,7 @@ export interface JudgeRight {
 }
 export interface LiveJudge extends JudgeRight {
   redOnly?: true;
+  skillSeven?: "red" | "blue";
   step: "win" | "ready" | "seven";
   kind?: JudgeKind;
   setting: Setting;
@@ -165,6 +166,7 @@ export interface Cue {
 // The lever captures the wager and the entire random outcome once. All
 // fields needed at the third stop must survive a reload during the spin.
 export interface Spin {
+  skillFlag?: import("../skills/progress.ts").ReservedFlag;
   stocked?: true;
   verdict?: Verdict;
   setting: Setting;
@@ -176,6 +178,8 @@ export interface Spin {
   stopped: number[];
   /** Every bell but a common one has an answer. Only a bonus tells it. */
   answer?: BellAnswer;
+  /** Aim assistance caught the first bell on the other half of the reel. */
+  assistedBell?: true;
   nav: number[] | null;
   /** The game after a wrong first stop. It draws no prize and moves nothing. */
   idle?: true;
@@ -243,6 +247,7 @@ export interface SceneHold {
   legend?: NonNullable<GameState["legend"]>;
 }
 export interface GameState {
+  skills?: import("../skills/progress.ts").SkillProgress;
   shrine?: import("./shrine.ts").Shrine;
   parody?: import("./parody.ts").Parody;
   cherryStock?: number;

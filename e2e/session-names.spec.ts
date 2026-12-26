@@ -1,3 +1,4 @@
+import { afterSkillIntro } from "./save.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { openConditions } from "./debug.ts";
@@ -105,6 +106,7 @@ test("RUSH回数を保ち、上位RUSHの楽器名に赤い超を付け、ATと�
   s.mode = "rush";
   s.at = 17;
   s.games = 200;
+  s.skills = afterSkillIntro();
   s.left = 8;
   for (const upper of [false, true]) {
     for (const [phase, track, name] of [

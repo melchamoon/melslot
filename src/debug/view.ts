@@ -116,7 +116,7 @@ function filmPane() {
 }
 function runPane() {
   return (
-    "<section><h3>台設定</h3>" +
+    '<section class="debug-inline"><h3>台設定</h3>' +
     segments(
       "setting",
       "台設定",
@@ -124,6 +124,10 @@ function runPane() {
     ) +
     "</section>" +
     waitSection() +
+    '<section><div class="debug-heading"><h3>スキル</h3><span id="skillStatus"></span></div>' +
+    '<div class="skill-debug"><button type="button" class="debug-key" id="unlockSkills">スキル全開放</button>' +
+    '<button type="button" class="debug-key" id="resetSkills" aria-label="スキル取得状態をリセット">取得状態をリセット</button></div>' +
+    "<p>リセットしても購入分のメダルは戻りません。</p></section>" +
     '<section><div class="debug-heading"><h3>オート</h3><span id="autoStatus"></span></div>' +
     '<div class="debug-options"><span>速度</span>' +
     segments(
@@ -144,9 +148,12 @@ function runPane() {
     '</select></div><div id="wakeOption" hidden>' +
     '<label class="debug-check">オート中の画面消灯を防ぐ<input id="keepAwake" type="checkbox"></label>' +
     '<p id="deviceInfo" role="status"></p></div>' +
-    "<p>押し順ナビも自動で操作します。筐体の設定や履歴を開くか、画面を離れると停止します。</p></section>" +
-    '<section><h3>内部状態</h3><button type="button" class="debug-key debug-wide" id="resetState" aria-describedby="resetStateNote">通常時0Gにリセット</button>' +
-    '<p id="resetStateNote">累計ゲーム数・メダル・履歴は残し、ボーナスや予約を解除します。</p></section>' +
+    "<p>ナビは自動。メニューや画面移動で停止します。</p></section>" +
+    '<section class="debug-inline"><h3>内部状態</h3>' +
+    '<button type="button" class="debug-key debug-wide" id="resetState" aria-describedby="resetStateNote">通常時0Gにリセット</button>' +
+    '<p id="resetStateNote">累計・メダル・履歴を残し、ボーナスと予約を解除。</p></section>' +
+    '<div class="debug-data"><button type="button" class="debug-key" id="addGames">総回転数を追加</button>' +
+    '<button type="button" class="debug-key" id="resetData">データの完全リセット</button></div>' +
     "<section><h3>そのほかの試写</h3>" +
     tileGrid(
       2,

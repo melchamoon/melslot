@@ -9,6 +9,7 @@ import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
+import { progress } from "../src/skills/progress.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import {
   climbGames,
@@ -337,6 +338,25 @@ await test("残りゲーム数は最後のゲームを止め終えても0Gのま
   for (let left = comebackGames; left--;)
     assert.equal(game("miss"), left + "G");
   assert.equal(game("common"), "EXTRA");
+});
+await test("DUAL DRIVEの予感はDUAL BONUS最終Gの再演にも適用する", () => {
+  const s = initial();
+  round(s, "legend");
+  round(s, "miss");
+  finishDriveJudge(s);
+  flyDrive(s);
+  s.left = 15;
+  for (const [lv, rate] of [1 / 32, 0.05, 0.07, 0.1].entries()) {
+    if (lv) progress(s).levels.dualDriveUp = lv;
+    for (const r of [rate - 0.00001, rate]) {
+      const t = structuredClone(s);
+      assert(start(t, "bell", () => r));
+      assert.equal(t.spin?.repeat, r < rate);
+      assert(t.spin?.nav);
+      for (const reel of t.spin.nav) assert(stop(t, reel));
+      assert.equal(t.legends, r < rate ? 2 : 1);
+    }
+  }
 });
 await test("押し順ミスでも特化ゾーンの再演抽選を失わない", () => {
   const s = initial();

@@ -9,7 +9,7 @@ import { type TalkRoute, talkRoutes } from "./talk-stage.ts";
 export type Recent =
   | { draw: string; details?: Draft }
   | { talk: TalkChoice & { route: TalkRoute } };
-const key = "mel.debug.recent";
+export const recentKey = "mel.debug.recent";
 const kept = 6;
 
 function valid(value: unknown): Recent | undefined {
@@ -33,7 +33,7 @@ function valid(value: unknown): Recent | undefined {
 }
 function read(): Recent[] {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    const list: unknown = JSON.parse(localStorage.getItem(recentKey) ?? "[]");
     return Array.isArray(list)
       ? list.map(valid).filter((entry) => entry !== undefined)
       : [];
@@ -53,7 +53,7 @@ export function remember(entry: Recent) {
     kept,
   );
   try {
-    localStorage.setItem(key, JSON.stringify(list));
+    localStorage.setItem(recentKey, JSON.stringify(list));
   } catch {
     // A full or blocked storage only shortens the memory to this page.
   }

@@ -1,3 +1,5 @@
+import { restoreSkills } from "./skills/restore.ts";
+import { progress } from "./skills/progress.ts";
 import { restoreDaily, validDaily } from "./daily-stage.ts";
 import { restoreTalk } from "./training-room.ts";
 import { restoreTalks } from "./talk-draw.ts";
@@ -318,7 +320,8 @@ function restoreCabinet(s: GameState) {
       BigInt(startingMedals) +
         BigInt(s.loan) +
         BigInt(s.totalOut) -
-        BigInt(s.totalIn)
+        BigInt(s.totalIn) -
+        BigInt(s.skills?.spent ?? 0)
   )
     throw Error("invalid medal balance");
   if (!modes.includes(s.mode) || !centers(s.centers) || !isSetting(s.setting))
@@ -343,12 +346,14 @@ function restoreCabinet(s: GameState) {
   }
   if (
     !debugBuild &&
-    (s.setting !== productionSetting ||
+    ((!s.skills && s.setting !== productionSetting) ||
+      (s.setting === 7 && !s.skills?.levels.goldKey) ||
+      (s.setting === 0 && !s.skills?.levels.darkKey) ||
       s.forced !== 0 ||
-      (s.judge && s.judge.setting !== productionSetting) ||
+      (s.judge && s.judge.setting !== s.setting) ||
       (s.spin &&
         (s.spin.forced ||
-          s.spin.setting !== productionSetting ||
+          s.spin.setting !== s.setting ||
           s.spin.sessionOrigin !== undefined)))
   )
     throw Error("invalid production state");
@@ -410,9 +415,12 @@ export function restoreGameState(saved: GameState | undefined) {
   }
   s.daily = restoreDaily(s.daily);
   s.meters = sanitizeMeters(saved.meters);
+  restoreSkills(s, saved);
   restoreProgress(s, saved);
   restoreParody(s, saved);
   restoreCabinet(s);
+  // Start tracking the old loan balance before the first resumed wager.
+  if (!s.skills && s.loan) progress(s);
   if (saved.liveEnded === true) s.liveEnded = true;
   restoreShrine(s, saved.shrine);
   restoreRun(s, saved);
