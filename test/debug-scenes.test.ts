@@ -249,9 +249,11 @@ await test("見どころへの切り替えで未告知の当選とボーナス�
   const next = resetForScene({
     ...draw.s,
     vibrate: true,
+    skipParody: true,
   });
   assert(!needsSceneReset(next));
   assert(next.vibrate);
+  assert(next.skipParody);
   assert.equal(next.coins, draw.s.coins);
   assert.equal(next.games, draw.s.games);
   assert.deepEqual(next.history, draw.s.history);

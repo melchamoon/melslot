@@ -28,6 +28,8 @@ function settingsOptions() {
       .map(([value, name]) => `<option value="${value}">${name}</option>`)
       .join("") +
     "</select></label>" +
+    '<label class="switch">プレミア演出スキップ<input id="skipParody" type="checkbox"></label>' +
+    '<p class="hint">中段チェリーのパロディ演出中、第3停止後は演出の終了を待たずに次のレバーで進めます。</p>' +
     (typeof navigator.vibrate === "function"
       ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
       : "") +
@@ -54,6 +56,12 @@ function settingsOptions() {
 
 function bindSettings(s: GameState, save: Action, sound: boolean) {
   bindDisplayMenu();
+  const skipParody = element(HTMLInputElement, "#skipParody");
+  skipParody.checked = s.skipParody;
+  skipParody.onchange = () => {
+    s.skipParody = skipParody.checked;
+    save();
+  };
   const vibrate = document.querySelector<HTMLInputElement>("#vibrate");
   if (vibrate) {
     vibrate.checked = s.vibrate;

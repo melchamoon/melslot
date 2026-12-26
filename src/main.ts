@@ -281,10 +281,10 @@ const reelsCovered = () =>
 // game and all three are turning.
 const reelsHeld = () => reelsCovered() || starting.holding;
 function waitingForParody() {
-  return !s.spin && parodyPlaying();
+  return !s.skipParody && !s.spin && parodyPlaying();
 }
 function parodyDone() {
-  if (s.spin) return;
+  if (s.skipParody || s.spin) return;
   paintControls(action());
   scheduleAuto();
 }

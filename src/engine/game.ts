@@ -125,6 +125,7 @@ export function initial(daily = newDaily()): GameState {
     cue: null,
     bet: false,
     vibrate: false,
+    skipParody: false,
     meters: {},
   };
 }

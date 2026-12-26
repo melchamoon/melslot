@@ -247,6 +247,7 @@ export interface GameState {
   run?: import("./session-run.ts").SessionRun;
   daily: DailyStage;
   vibrate: boolean;
+  skipParody: boolean;
   scene?: SceneHold;
   // A public line on the idle reels, never a second copy of a draw.
   reply?: { game: number; strong: boolean } & (

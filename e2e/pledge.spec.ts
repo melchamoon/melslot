@@ -382,6 +382,44 @@ test("狂戦士の決済は喫茶店の1G目を保ち、2G目からボーナス�
   );
 });
 
+test("プレミア演出スキップは初期OFFで、ONを復元すると第3停止直後のレバーで次の場面に進む", async ({
+  page,
+}) => {
+  await pauseAwardClock(page);
+  await open(page, { daily: enterDaily("night") });
+  await page.click("#menu");
+  const skip = page.getByLabel("プレミア演出スキップ");
+  await expect(skip).not.toBeChecked();
+  await skip.check();
+  await page.reload();
+  await page.click("#menu");
+  await expect(skip).toBeChecked();
+  await page.click("#ok");
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  const canvas = page.locator("#parody");
+  await expect(canvas).toHaveAttribute("data-turn", "1");
+  await press(page);
+  await expect(canvas).toHaveAttribute("data-turn", "1");
+  await page.click("#lever");
+  await expect(canvas).toHaveAttribute("data-turn", "2");
+});
+
+test("プレミア演出スキップONではオートも演出完了前に次のゲームを始める", async ({
+  page,
+}) => {
+  await pauseAwardClock(page);
+  await open(page, { daily: enterDaily("records"), skipParody: true });
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  const canvas = page.locator("#parody");
+  await expect(canvas).toHaveAttribute("data-turn", "1");
+  await openDebug(page, "run");
+  await page.click("#auto");
+  await page.clock.runFor(950);
+  await expect(canvas).toHaveAttribute("data-turn", "2");
+});
+
 test("オートも演出を飛ばさず、完了後に次のゲームを始める", async ({ page }) => {
   await pauseAwardClock(page);
   await open(page, { daily: enterDaily("records") });

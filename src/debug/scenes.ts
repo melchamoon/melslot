@@ -328,6 +328,7 @@ export function resetForScene(s: GameState): GameState {
     meters,
     setting,
     vibrate,
+    skipParody,
   } = s;
   // A reset abandons the pending seven selection. Keep historical wins
   // but exclude unclassified entries from the per-setting breakdown.
@@ -358,5 +359,6 @@ export function resetForScene(s: GameState): GameState {
     meters: settled,
     setting,
     vibrate,
+    skipParody,
   };
 }
