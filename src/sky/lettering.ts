@@ -1,6 +1,7 @@
 // Display lettering for the SKY BONUS stages. Each face is drawn once from a
 // bundled font, so any letter can jump, glow or burst on its own.
-import type { Painter, Quad, Sprite } from "./gl.ts";
+import type { Painter, Sprite } from "./gl.ts";
+import { glyphQuad, lineStart, type GlyphLine } from "./glyph.ts";
 
 export type FaceStyle = {
   family: string;
@@ -99,23 +100,10 @@ export async function createFace(painter: Painter, style: FaceStyle) {
   return { letters, pad, em } satisfies Face;
 }
 
-export type Writing = {
-  x: number;
-  y: number;
+type Writing = GlyphLine & {
   /** Cap height of the line in stage units. */
   size: number;
-  align?: "left" | "center" | "right";
   gap?: number;
-  look?: Omit<Partial<Quad>, "x" | "y" | "width" | "height">;
-  each?: (
-    index: number,
-    count: number,
-  ) => {
-    dx?: number;
-    dy?: number;
-    scale?: number;
-    look?: Omit<Partial<Quad>, "x" | "y" | "width" | "height">;
-  };
 };
 const capShare = 0.72;
 
@@ -129,28 +117,26 @@ export function measure(face: Face, text: string, size: number, gap = 0) {
 }
 
 export function write(painter: Painter, face: Face, text: string, at: Writing) {
-  const { size, gap = 0, align = "center" } = at;
+  const { size, gap = 0 } = at;
   const scale = size / (face.em * capShare);
   const length = measure(face, text, size, gap);
-  let x =
-    at.x - (align === "center" ? length / 2 : align === "right" ? length : 0);
+  let x = lineStart(at, length);
   const glyphs = Array.from(text);
   for (const [i, glyph] of glyphs.entries()) {
     const letter = face.letters.get(glyph);
     const advance = (letter?.advance ?? 50) * scale;
     if (letter) {
-      const own = at.each?.(i, glyphs.length);
-      const grow = scale * (own?.scale ?? 1);
-      painter.draw(letter.sprite, {
-        ...at.look,
-        ...own?.look,
-        x: x + advance / 2 + (own?.dx ?? 0),
-        // The cap line sits a little above the middle of its cell.
-        y: at.y + (own?.dy ?? 0),
-        width: letter.sprite.width * grow,
-        height: letter.sprite.height * grow,
-        ay: (face.pad + face.em * (0.9 - capShare / 2)) / letter.sprite.height,
-      });
+      const quad = glyphQuad(
+        letter.sprite,
+        at,
+        at.each?.(i, glyphs.length),
+        x + advance / 2,
+        scale,
+      );
+      // The cap line sits a little above the middle of its cell.
+      quad.ay =
+        (face.pad + face.em * (0.9 - capShare / 2)) / letter.sprite.height;
+      painter.draw(letter.sprite, quad);
     }
     x += advance + gap;
   }

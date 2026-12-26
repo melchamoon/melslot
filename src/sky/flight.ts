@@ -82,4 +82,3 @@ export function createFlight(count = 34) {
     },
   };
 }
-export type Flight = ReturnType<typeof createFlight>;

@@ -12,9 +12,6 @@ export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 export const quintOut = (t: number) => 1 - (1 - t) ** 5;
 export const backOut = (t: number, over = 1.9) =>
   1 + (over + 1) * (t - 1) ** 3 + over * (t - 1) ** 2;
-/** Ring down around 1 after an impact. */
-export const spring = (t: number, bounces = 2.5, damping = 5) =>
-  1 - Math.exp(-damping * t) * Math.cos(t * Math.PI * 2 * bounces);
 /** A hit that is strongest on its first frame. */
 export const decay = (time: number, half: number) =>
   time < 0 ? 0 : 0.5 ** (time / half);

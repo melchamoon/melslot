@@ -101,7 +101,6 @@ export function createGallery(painter: Painter) {
     clouds: () => cloudArt.flatMap((name) => sprites.get(name) ?? []),
   };
 }
-export type Gallery = ReturnType<typeof createGallery>;
 
 /** Fills the stage with a picture, slid by up to its own margin. */
 export function drawBackdrop(

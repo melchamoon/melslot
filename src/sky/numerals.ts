@@ -1,6 +1,7 @@
 // The foil numerals of the award screens, packed into one texture.
 import { asset } from "../files.ts";
-import type { Painter, Quad, Sprite } from "./gl.ts";
+import type { Painter, Sprite } from "./gl.ts";
+import { glyphQuad, lineStart, type GlyphLine } from "./glyph.ts";
 
 export const finishes = ["diamond", "gold", "prism"] as const;
 export type Finish = (typeof finishes)[number];
@@ -52,30 +53,14 @@ export async function createNumerals(painter: Painter): Promise<Numerals> {
   };
 }
 
-const digitStep = 0.66;
-const plusStep = 0.7;
+const advanceOf = (glyph: string, height: number) =>
+  (glyph === "+" ? 0.7 : 0.66) * height;
 export const numberLength = (text: string, height: number) =>
-  Array.from(text).reduce(
-    (sum, glyph) => sum + (glyph === "+" ? plusStep : digitStep) * height,
-    0,
-  );
+  Array.from(text).reduce((sum, glyph) => sum + advanceOf(glyph, height), 0);
 
-export type NumberLook = {
-  x: number;
-  y: number;
+type NumberLook = GlyphLine & {
   height: number;
   finish: Finish;
-  align?: "left" | "center" | "right";
-  look?: Omit<Partial<Quad>, "x" | "y" | "width" | "height">;
-  each?: (
-    index: number,
-    count: number,
-  ) => {
-    dx?: number;
-    dy?: number;
-    scale?: number;
-    look?: Omit<Partial<Quad>, "x" | "y" | "width" | "height">;
-  };
 };
 
 export function drawNumber(
@@ -84,28 +69,20 @@ export function drawNumber(
   text: string,
   at: NumberLook,
 ) {
-  const { height, align = "center" } = at;
+  const { height } = at;
   const length = numberLength(text, height);
-  let x =
-    at.x - (align === "center" ? length / 2 : align === "right" ? length : 0);
+  let x = lineStart(at, length);
   const count = text.length;
   for (const [i, glyph] of Array.from(text).entries()) {
     const sprite = numerals.sheet.get(at.finish + glyph);
-    const advance = (glyph === "+" ? plusStep : digitStep) * height;
+    const advance = advanceOf(glyph, height);
     if (sprite) {
-      const own = at.each?.(i, count);
-      // Every glyph shares the digit height. The plus is cut a little smaller.
-      const grow =
-        ((height * (glyph === "+" ? 0.72 : 1)) / sprite.height) *
-        (own?.scale ?? 1);
-      painter.draw(sprite, {
-        ...at.look,
-        ...own?.look,
-        x: x + advance / 2 + (own?.dx ?? 0),
-        y: at.y + (own?.dy ?? 0),
-        width: sprite.width * grow,
-        height: sprite.height * grow,
-      });
+      // The plus is cut a little smaller than the digits.
+      const scale = (height * (glyph === "+" ? 0.72 : 1)) / sprite.height;
+      painter.draw(
+        sprite,
+        glyphQuad(sprite, at, at.each?.(i, count), x + advance / 2, scale),
+      );
     }
     x += advance;
   }
