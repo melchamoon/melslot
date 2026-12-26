@@ -10,7 +10,7 @@ import "./view.css";
 
 let fonts: Promise<unknown> | undefined;
 function typography() {
-  return (fonts ??= Promise.all(
+  return (fonts ??= Promise.allSettled(
     ["KitDela", "KitDot", "KitRock"].map(async (name) => {
       const face = new FontFace(
         name,
@@ -20,53 +20,81 @@ function typography() {
     }),
   ));
 }
-async function prepare(canvas: HTMLCanvasElement, p: Parody) {
-  const data = library[p.id],
-    bus = parodyChannels();
-  const images: Record<string, HTMLImageElement> = {};
-  const effects: Record<string, AudioBuffer> = {},
-    music: Record<string, AudioBuffer> = {};
-  const pack = bus.ac
-    ? fetch(asset("audio/" + p.id + ".parody"))
-        .then((r) => r.arrayBuffer())
-        .catch(() => null)
-    : null;
-  async function load(bank: typeof effects, k: string, range: unknown) {
-    const audio = await pack;
-    if (!audio || !Array.isArray(range)) return;
+type Bank = Record<string, AudioBuffer>;
+async function loadSound(
+  id: Parody["id"],
+  ac: AudioContext,
+  effects: Bank,
+  music: Bank,
+) {
+  const data = library[id];
+  const audio = await fetch(asset("audio/" + id + ".parody"))
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .catch(() => null);
+  if (!audio) return;
+  const load = async (bank: Bank, k: string, range: unknown) => {
+    if (!Array.isArray(range)) return;
     const [start, length]: unknown[] = range;
     if (typeof start !== "number" || typeof length !== "number") return;
-    bank[k] = await bus.ac.decodeAudioData(audio.slice(start, start + length));
-  }
-  await Promise.all([
+    bank[k] = await ac.decodeAudioData(audio.slice(start, start + length));
+  };
+  await Promise.allSettled([
+    ...Object.entries(data.sfx).map(([k, v]) => load(effects, k, v[0])),
+    ...Object.entries(data.bgm).map(([k, v]) => load(music, k, v[0])),
+  ]);
+}
+async function prepare(canvas: HTMLCanvasElement, p: Parody) {
+  const data = library[p.id];
+  const images: Record<string, HTMLImageElement> = {};
+  const effects: Bank = {},
+    music: Bank = {};
+  const bus = parodyChannels();
+  // The drawing helpers skip missing pictures. Keep the other cuts playable.
+  await Promise.allSettled([
     typography(),
     ...Object.entries(data.img).map(([k, file]) => {
       const image = (images[k] = new Image());
       image.src = asset(file);
       return image.decode();
     }),
-    ...Object.entries(data.sfx).map(([k, v]) =>
-      load(effects, k, v[0]).catch(() => {}),
-    ),
-    ...Object.entries(data.bgm).map(([k, v]) =>
-      load(music, k, v[0]).catch(() => {}),
-    ),
+    bus.ac && loadSound(p.id, bus.ac, effects, music),
   ]);
-  return player(canvas, data, p.route, images, effects, music, bus);
+  const film = player(canvas, data, p.route, images, effects, music, bus);
+  // A restored or muted canvas can precede the gesture that opens Web Audio.
+  // Connect the same player without replaying the cut or its opening effects.
+  function listen() {
+    if (bus.ac) return;
+    const channels = parodyChannels();
+    if (!channels.ac) return;
+    Object.assign(bus, channels);
+    void loadSound(p.id, channels.ac, effects, music).then(() =>
+      film.resumeMusic(),
+    );
+  }
+  return { ...film, listen };
 }
 const screen = element(".lcd");
 let previous: GameState | undefined;
 let current:
-  | { canvas: HTMLCanvasElement; p: Parody; film?: ReturnType<typeof player> }
+  | {
+      canvas: HTMLCanvasElement;
+      p: Parody;
+      ready: Promise<void>;
+      film?: Awaited<ReturnType<typeof prepare>>;
+    }
   | undefined;
+// firstView can find DOM pictures, but not those drawn into the canvas.
+export function parodyPainted() {
+  return current?.ready;
+}
 export function showParody(s: GameState, aligning: boolean) {
   const restore = previous !== s;
   previous = s;
   const p = s.parody;
+  let finalCut: HTMLCanvasElement | undefined;
   // The winning lever consumes the parody. Keep its canvas under the guide
   // until the award card takes over, without restarting the final cut.
   if (
-    aligning &&
     !restore &&
     !p &&
     s.spin?.verdict?.won &&
@@ -74,9 +102,13 @@ export function showParody(s: GameState, aligning: boolean) {
     current.p.id !== "shop" &&
     lastTurn(current.p)
   ) {
-    current.canvas.dataset.outgoing = "";
-    current.film?.mute();
-    return;
+    if (aligning) {
+      current.canvas.dataset.outgoing = "";
+      current.film?.mute();
+      return undefined;
+    }
+    // Keep the painted pixels for a late award image, without encoding them.
+    if (current.canvas.isConnected) finalCut = current.canvas;
   }
   const visible = p && !s.resultBet;
   if (
@@ -90,14 +122,15 @@ export function showParody(s: GameState, aligning: boolean) {
     current.canvas.remove();
     current = undefined;
   }
-  if (!visible) return;
+  if (!visible) return finalCut;
   if (current) {
+    current.film?.listen();
     if (current.p.turn !== p.turn) {
       current.p = p;
       current.canvas.dataset.turn = String(p.turn);
       current.film?.play(p.turn, false);
     }
-    return;
+    return undefined;
   }
   const canvas = document.createElement("canvas");
   canvas.width = 1600;
@@ -106,15 +139,17 @@ export function showParody(s: GameState, aligning: boolean) {
   canvas.dataset.id = p.id;
   canvas.dataset.turn = String(p.turn);
   canvas.setAttribute("aria-label", titles[p.id]);
-  current = { canvas, p };
-  void prepare(canvas, p).then((film) => {
+  const ready = prepare(canvas, p).then((film) => {
     if (current?.canvas !== canvas) return;
     current.film = film;
     const outgoing = canvas.hasAttribute("data-outgoing");
     if (outgoing) film.mute();
+    else film.listen();
     film.play(current.p.turn, outgoing || (restore && current.p === p));
     screen.append(canvas);
     if (!restore && !outgoing)
       canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
   });
+  current = { canvas, p, ready };
+  return undefined;
 }

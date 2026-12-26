@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
-import { initial } from "../src/engine/game.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
 import { enterDaily } from "../src/daily-stage.ts";
 import type { GameState } from "../src/engine/types.ts";
 
-import { finishReveal } from "./award-controls.ts";
+import { finishReveal, pauseAwardClock } from "./award-controls.ts";
 import { openDebug, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { savedGame, seedSave } from "./save.ts";
@@ -17,7 +17,8 @@ async function open(page: Page, state: Partial<GameState> = {}) {
     { s: { ...initial(), since: 50, games: 50, ...state }, sound: true },
     0.98,
   );
-  await page.goto("/");
+  // Firefox's load event also waits for the preloaded award we may be holding.
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await readyTakes(page);
 }
 async function press(page: Page, keys = "123") {
@@ -26,12 +27,27 @@ async function press(page: Page, keys = "123") {
 test("当選レバーから開始し、停止・再読込では進まず最終Gの次のレバーで逆回転と導光板", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const source = AudioBufferSourceNode.prototype;
+    source.start = new Proxy(Reflect.get(source, "start"), {
+      apply(play, node: AudioBufferSourceNode, args: number[]) {
+        if (node.loop && node.loopStart === 0.1)
+          document.documentElement.dataset.parodyMusic = "playing";
+        return Reflect.apply(play, node, args);
+      },
+    });
+  });
   await open(page, { daily: enterDaily("night") });
   const canvas = page.locator("#parody");
   for (let i = 1; i <= 5; i++) {
     await forceNext(page, i === 1 ? "middleCherry" : "miss");
     await page.keyboard.press("Space");
     await expect(canvas).toHaveAttribute("data-turn", String(i));
+    if (i === 2)
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-parody-music",
+        "playing",
+      );
     await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
       0,
     );
@@ -53,6 +69,44 @@ test("当選レバーから開始し、停止・再読込では進まず最終G�
   await finishReveal(page);
   await expect(canvas).toHaveCount(0);
   await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
+});
+test("確定絵が逆回転に間に合わなくても、最終カットから通常背景に戻らない", async ({
+  page,
+}) => {
+  const s = initial(enterDaily("night"));
+  for (let i = 0; i < 5; i++) {
+    start(s, i ? "miss" : "middleCherry", () => 0.98);
+    for (const reel of [0, 1, 2]) stop(s, reel);
+  }
+  await pauseAwardClock(page);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/bonus-celebrate.jpg", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const card = page.locator("#awardArt[data-confirmed]");
+  try {
+    await open(page, s);
+    await expect(page.locator("#parody")).toHaveAttribute("data-turn", "5");
+    await page.keyboard.press("Space");
+    await finishReveal(page, "paused");
+    await expect(card).toContainText("ボーナス確定");
+    await expect(card.locator("> img")).toHaveCount(0);
+    await expect(card.locator("> canvas[data-turn='5']")).toBeVisible();
+    await expect(card).not.toHaveCSS("background-image", /url\(/);
+  } finally {
+    release();
+  }
+  await expect(card.locator("> img")).toHaveAttribute(
+    "src",
+    /bonus-celebrate\.jpg$/,
+  );
+  await press(page);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#awardArt > canvas[data-turn]")).toHaveCount(0);
 });
 test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await open(page);
@@ -79,6 +133,7 @@ test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await expect(canvas).toHaveCSS("z-index", "4");
   await finishReveal(page);
   await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
+  await expect(page.locator("#stStory")).toBeHidden();
   await press(page);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await page.click("#lowerPanel");

@@ -18,7 +18,6 @@ export function player(cv, D, mode, im, hit, buf, bus) {
     throw Error(D.id + " " + message);
   };
   const A = () => bus.ac,
-    fx = bus.fx,
     clock = () => performance.now();
   let muted = false,
     voices = [],
@@ -47,7 +46,7 @@ export function player(cv, D, mode, im, hit, buf, bus) {
       v.gain.linearRampToValueAtTime(0, t + 16);
     }
     s.connect(v);
-    v.connect(fx);
+    v.connect(bus.fx);
     s.start(t);
     if (m.loop) s.stop(t + 16.1);
     if (!op) {
@@ -273,6 +272,9 @@ export function player(cv, D, mode, im, hit, buf, bus) {
   }
   return {
     mute,
+    resumeMusic() {
+      if (!muted && want && !cur) music(want);
+    },
     play(turn, restore) {
       cancelAnimationFrame(raf);
       const g = turn - 1;

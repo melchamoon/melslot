@@ -1,5 +1,7 @@
 import { addSaveInitScript } from "./save-script.ts";
-import { initial } from "../src/engine/game.ts";
+import { initial, start, stop as stopReel } from "../src/engine/game.ts";
+import { enterDaily } from "../src/daily-stage.ts";
+import { seedSave } from "./save.ts";
 import { key } from "../src/storage.ts";
 import type { Page } from "@playwright/test";
 import { openDebug } from "./debug.ts";
@@ -276,6 +278,26 @@ test("最初の画面の絵がそろうまで Loading を続け、欠けた筐�
   picture.release();
   await page.locator("#startupLoading").waitFor({ state: "detached" });
   await expect(page.locator("#cabinet")).toBeVisible();
+});
+
+test("パロディの復元では最初のカットが描けてから筐体を表示する", async ({
+  page,
+}) => {
+  const s = initial(enterDaily("night"));
+  start(s, "middleCherry", () => 0.98);
+  for (const reel of [0, 1, 2]) stopReel(s, reel);
+  await seedSave(page, { s, sound: false }, 0.98);
+  const picture = await hold(page, /\/parody\/notebook\/class\.webp/);
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(() => picture.requests.length).toBeGreaterThan(0);
+    await expect(page.locator("#startupLoading")).toBeVisible();
+    await expect(page.locator("#cabinet")).toBeHidden();
+  } finally {
+    picture.release();
+  }
+  await page.locator("#startupLoading").waitFor({ state: "detached" });
+  expect(await page.locator("#parody[data-turn='1']").isVisible()).toBe(true);
 });
 
 test("効果音のパックが届く前から基本の音で遊べ、残りの割合を示して終わると消す", async ({

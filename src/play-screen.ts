@@ -9,6 +9,7 @@ import { showLeftFirst } from "./left-first.ts";
 import { finalGifts } from "./gift-view.ts";
 import { showFinaleStill, showing } from "./movie.ts";
 import { showMedals } from "./payout-counter.ts";
+import { showParody } from "./parody/view.ts";
 import { displayedScene } from "./scene-view.ts";
 import { setScene } from "./show.ts";
 import { showPerformance } from "./session-performance.ts";
@@ -61,7 +62,8 @@ export function renderPlayScreen(
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
   showFailure(s, fresh, recap);
-  showAward(s, active, fresh);
+  const finalCut = showParody(s, reveal.active);
+  showAward(s, active, fresh, finalCut);
   const bonusResult = !!s.bonusResult && s.resultBet;
   showBonusResult(s, s.resultBet && !movie);
 

@@ -6,6 +6,7 @@ import { $, element, type DataDialog } from "./dom.ts";
 import { asset } from "./files.ts";
 import { unpacked } from "./inflate.ts";
 import { firstView } from "./first-view.ts";
+import { parodyPainted } from "./parody/view.ts";
 import { soundsLoaded } from "./sound-queue.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
@@ -752,7 +753,7 @@ async function loadCabinet() {
 await loadCabinet();
 easeLamps(cabinet, element(".housing"));
 update();
-await Promise.all([firstView(cabinet), startupSeen()]);
+await Promise.all([firstView(cabinet, parodyPainted()), startupSeen()]);
 // Everything else can follow while the player is already at the cabinet.
 loadGameSounds(sound, s);
 if (sound) prepareAudio();

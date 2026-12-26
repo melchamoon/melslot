@@ -209,7 +209,9 @@ function removeCard() {
   title?.remove();
   title = undefined;
   stars.remove();
-  for (const part of award.querySelectorAll(":scope > :is(img, .session-gold)"))
+  for (const part of award.querySelectorAll(
+    ":scope > :is(img, .session-gold, .award-still)",
+  ))
     part.remove();
   delete award.dataset.sessionWin;
   delete award.dataset.confirmed;
@@ -261,7 +263,12 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
 
 // This turn's artwork stays above the stage while the reels are live and
 // after settlement, even if a different verdict is already pending.
-export function showAward(s: GameState, active: boolean, fresh = false) {
+export function showAward(
+  s: GameState,
+  active: boolean,
+  fresh = false,
+  finalCut?: HTMLCanvasElement,
+) {
   if (previewing) return;
   const win = playingResult(s);
   if (!active || !win?.won) {
@@ -270,10 +277,15 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     if (s.verdict?.won) prepare(s.verdict);
     return;
   }
-  presentAward(s, win, fresh);
+  presentAward(s, win, fresh, finalCut);
 }
 
-function presentAward(s: GameState, win: Win, fresh: boolean) {
+function presentAward(
+  s: GameState,
+  win: Win,
+  fresh: boolean,
+  finalCut?: HTMLCanvasElement,
+) {
   const spin = s.spin;
   if (win === presented) {
     if (document.querySelector("dialog[open]")) {
@@ -302,6 +314,12 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   // sweep must not uncover the stage from before the lever again.
   if (handoff)
     award.style.setProperty("--outgoing", 'url("' + image.src + '")');
+  else if (finalCut) {
+    finalCut.removeAttribute("id");
+    finalCut.className = "award-still";
+    finalCut.setAttribute("aria-hidden", "true");
+    award.prepend(finalCut);
+  }
   const sessionEntry = isSessionEntry(win);
   const reveal = () => {
     if (win !== presented) return;
