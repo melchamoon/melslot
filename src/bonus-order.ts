@@ -1,4 +1,5 @@
 import { remainingReels } from "./stop-order.ts";
+import type { ParodyId } from "./engine/parody.ts";
 import type { GameState, Seven, Spin } from "./engine/types.ts";
 import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
@@ -12,6 +13,26 @@ import "./styles/bonus-order.css";
 const order = $("bonusOrder");
 const panel = $("panel");
 const digits = order.querySelectorAll("span");
+// Keep clear of the captions, NEXT and the payout throughout each film.
+type Spot =
+  "top-left" | "top-inset" | "top" | "upper-left" | "left" | "bottom-left";
+const rareSpots: Record<ParodyId, Spot> = {
+  notebook: "top-left",
+  versus: "left",
+  rpg: "top-left",
+  downhill: "bottom-left",
+  gekiga: "bottom-left",
+  stick: "upper-left",
+  cardduel: "top",
+  golden: "top-left",
+  nantoka: "bottom-left",
+  stairs: "top-inset",
+  sniper: "bottom-left",
+  sentai: "upper-left",
+  finale: "top-inset",
+  shinken: "top",
+  shop: "left",
+};
 const drawDial = (id: string) =>
   dial
     .trim()
@@ -134,6 +155,8 @@ export function paintStops(
   const spin = blocked ? null : s.spin;
   const nav = spin?.nav;
   const surprise = !!spin && rareNavigation(s);
+  // The lever knows the scene before its canvas or sound has loaded.
+  const spot = surprise && s.parody ? rareSpots[s.parody.id] : undefined;
   const remaining = nav && spin ? remainingReels(spin, nav) : [];
   const next = remaining[0];
   // After a wrong first stop there is nothing left to aim at.
@@ -148,6 +171,8 @@ export function paintStops(
   paintStopLights(s, blocked, previous?.nav ? previous : null);
   order.hidden = next === undefined && !surprise;
   order.toggleAttribute("data-rare", surprise);
+  if (spot) order.dataset.parodyNav = spot;
+  else delete order.dataset.parodyNav;
   const animate =
     !order.hidden &&
     !document.hidden &&
@@ -204,7 +229,8 @@ export function paintStops(
     button.classList.toggle("next", next === i);
 
     const digit = digits[i];
-    const value = surprise && free ? "!" : number;
+    // A single alert belongs to the whole spin, not to the first reel.
+    const value = surprise && (spot ? i === 0 : free) ? "!" : number;
     digit.hidden = order.hidden || !value;
     digit.classList.toggle("next", !digit.hidden && next === i);
     if (seven && next === i) {

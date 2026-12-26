@@ -46,6 +46,28 @@ function game(s: GameState, flag: Flag | "" = "miss", roll = 0.98) {
   for (const reel of s.spin!.nav ?? [0, 1, 2]) press(s, reel);
 }
 
+await test("全パロディで演出中のレア小役と再度の中段チェリーを第3停止まで知らせる", () => {
+  for (const key of Object.keys(choices)) {
+    const { state } = prepareParody(initial(), key)!;
+    game(state, "middleCherry");
+    for (const role of [
+      "cherry",
+      "melon",
+      "chance",
+      "strong",
+      "middleCherry",
+    ] as const) {
+      const s = structuredClone(state);
+      lever(s, role);
+      for (const reel of [2, 0, 1]) {
+        assert(rareNavigation(s), key + " " + role);
+        press(s, reel);
+      }
+      assert(!rareNavigation(s));
+    }
+  }
+});
+
 for (const key of Object.keys(choices))
   await test("レバーごとに1G進み、各停止で復元できる " + key, () => {
     const preview = prepareParody(initial(), key)!;
@@ -55,6 +77,7 @@ for (const key of Object.keys(choices))
       lever(s, turn === 1 ? "middleCherry" : "miss");
       assert.equal(s.parody?.id, id);
       assert.equal(s.parody?.turn, turn);
+      assert.equal(rareNavigation(s), turn === 1);
       if (id !== "shop") assert(!s.spin?.verdict?.won);
       else if (turn === 1)
         assert.equal(s.parody?.route, key === "mai" ? "mai" : "pt");

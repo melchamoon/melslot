@@ -679,10 +679,10 @@ await test("消化の1G目のレア小役は、見出しに隠れる掛け合い
         assert(stop(s, key));
       }
       assert(stop(s, 2));
-      // From the second game on, the words answer again.
+      // A running parody still owns the screen after the first game.
       assert(start(s, "melon", () => 0.98));
       assert.equal(s.spin.opens, undefined);
-      assert(!rareNavigation(s));
+      assert.equal(rareNavigation(s), !!s.parody);
       assert.equal(!!playLine(s).text, !s.parody);
     }
   }

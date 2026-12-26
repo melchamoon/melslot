@@ -55,6 +55,8 @@ export function rareNavigation(s: GameState): boolean {
     (!rareRole(spin.role) && spin.role !== "middleCherry")
   )
     return false;
+  // The parody's script never announces the role drawn on this lever.
+  if (s.parody) return true;
   const park = parkDisplay(s);
   if (
     s.pledge ||
