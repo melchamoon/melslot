@@ -1,3 +1,4 @@
+import { bonusSetting } from "./settings.ts";
 import { baseStLamps, stLampParts } from "./st-lamps.ts";
 import { giftCount, giftLimit, livePointLimit } from "./live-points.ts";
 import type { GameState, Gift, Points, Random, Role, StLamp } from "./types.ts";
@@ -142,24 +143,19 @@ export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
 }
 // 200pt and 600pt always award. Every other white gift is empty 70% of the time.
 const redGifts = [2, 6];
-const specialGiftRates = [
-  0.02, 0.08, 0.08, 0.08, 0.08, 0.08, 0.165, 0.213,
-] as const;
+const specialGiftRates = [0.08, 0.08, 0.08, 0.08, 0.08, 0.165, 0.213] as const;
 export function giftTone(n: number) {
   return n === giftLimit ? "max" : redGifts.includes(n) ? "red" : "white";
 }
 function drawGift(s: GameState, n: number, rng: Random): Gift {
   const tone = giftTone(n);
   if (tone === "max") return { tone, reward: "max" };
-  if (s.upper && rng() < specialGiftRates[s.setting])
+  if (s.upper && rng() < specialGiftRates[bonusSetting(s.setting) - 1])
     return { tone: "special", reward: rng() < 0.897 ? "max" : null };
 
   return {
     tone,
-    reward:
-      tone === "red" || rng() < (s.setting === 0 ? 0.075 : 0.3)
-        ? drawStLamp(s, rng)
-        : null,
+    reward: tone === "red" || rng() < 0.3 ? drawStLamp(s, rng) : null,
   };
 }
 export function pointDraw(s: GameState, role: Role, rng: Random): Points {
@@ -170,10 +166,7 @@ export function pointDraw(s: GameState, role: Role, rng: Random): Points {
   const to = Math.min(giftLimit, giftCount(s.points + gain));
   const gifts = [];
   for (let n = from + 1; n <= to; n++) gifts.push(drawGift(s, n, rng));
-  const accelerate =
-    role === "chance" &&
-    s.accel < 2 &&
-    rng() < (s.setting === 0 ? 0.03125 : 0.125);
+  const accelerate = role === "chance" && s.accel < 2 && rng() < 0.125;
   return { gain, gifts, accelerate };
 }
 export function awardPoints(s: GameState, points: Points) {

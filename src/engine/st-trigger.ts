@@ -1,3 +1,4 @@
+import { bonusSetting } from "./settings.ts";
 import { roleRates } from "./draw-role.ts";
 import type { GameState } from "./types.ts";
 
@@ -38,11 +39,11 @@ const upperWeights = {
   7: { main: 0.9225, st: 0.64575 },
 } as const;
 function sectionWeight({
-  setting,
+  setting: actual,
   phase,
   upper,
 }: Pick<GameState, "setting" | "phase" | "upper">) {
-  if (setting === 0) return 0.25;
+  const setting = bonusSetting(actual);
   if (phase !== "main" && phase !== "st") return 1;
   const row =
     upper && (setting === 6 || setting === 7)

@@ -9,6 +9,10 @@ import {
   triggerRates,
 } from "../src/engine/draw-role.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
+import { pointDraw } from "../src/engine/gifts.ts";
+import { blueRate, doubleRate } from "../src/engine/judge-right.ts";
+import { chances } from "../src/engine/st-trigger.ts";
+import { drawSection } from "../src/engine/session-run.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playGame, snapshot } from "./support.ts";
@@ -134,4 +138,32 @@ await test("設定7は通常時・CZで100G天井になり、小役確率が増�
     s.setting = 1;
     assert.equal(activeCeiling(s), 850);
   }
+});
+
+await test("設定0は初当たり後の抽選に設定6と同じ当選率を使う", () => {
+  assert.equal(doubleRate(0), doubleRate(6));
+  for (const upper of [false, true]) {
+    assert.equal(blueRate(0, upper), blueRate(6, upper));
+    const zero = { ...initial(), setting: 0 as const, upper, points: 95 };
+    const six = { ...zero, setting: 6 as const };
+    for (const phase of ["intro", "main", "st"] as const) {
+      assert.deepEqual(
+        chances({ ...zero, phase }, "replay"),
+        chances({ ...six, phase }, "replay"),
+      );
+    }
+    assert.deepEqual(
+      pointDraw(zero, "chance", () => 0.1),
+      pointDraw(six, "chance", () => 0.1),
+    );
+  }
+  const festival = (setting: 0 | 6) => {
+    const s = initial();
+    s.setting = setting;
+    s.mode = "extra";
+    s.left = 8;
+    drawSection(s, "miss", () => 0.4);
+    return s.run?.clear;
+  };
+  assert.equal(festival(0), festival(6));
 });

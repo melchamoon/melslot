@@ -10,3 +10,8 @@ export const settingZeroNormalScale = 0.86;
 export function standardSetting(setting: Setting) {
   return setting === 0 ? 1 : setting === 7 ? 6 : setting;
 }
+
+// Keep the actual setting for role draws, normal play and counters.
+export function bonusSetting(setting: Setting) {
+  return setting === 0 ? 6 : setting;
+}
