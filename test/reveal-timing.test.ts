@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
+import { livePointLimit } from "../src/engine/live-points.ts";
 import { revealPositions, stopCount, symbolAt } from "../src/engine/reels.ts";
 import { decideJudge, openJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
@@ -217,6 +218,24 @@ function collect(s: GameState) {
   assert.equal(s.mode, "rush");
   assert(s.bonusResult);
 }
+
+await test("ST復帰時に中段チェリーが成立してもストックを放出しても突入音を鳴らさない", () => {
+  for (const stock of [false, true]) {
+    const s = enterBonus(initial(), "bonus");
+    if (stock) {
+      s.points = livePointLimit;
+      lever(s, "middleCherry");
+      finish(s);
+      assert.equal(s.cherryStock, 1);
+    }
+    collect(s);
+    assert(maxBet(s));
+    const t = reload(s);
+    assert.equal(lever(t, stock ? "miss" : "middleCherry"), undefined);
+    assert.equal(t.parody?.id, "shinken");
+    assert.equal(t.cherryStock, undefined);
+  }
+});
 
 await test("プロローグ後の初回・上位STとボーナス後の前半ST再開は最初のレバーで一度だけ鳴る", () => {
   for (const flag of ["at", "top"] as const) {

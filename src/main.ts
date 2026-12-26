@@ -481,15 +481,13 @@ function play() {
   delete cabinet.dataset.payout;
   queueOrderEntrance(s.spin);
   endBonusFanfare();
-  stopCabinetSamples(
-    s.mode === "legend"
-      ? "drive"
-      : s.amount
-        ? "sky"
-        : s.mode === "bonus" && s.bonusType === "legend"
-          ? "payout"
-          : "lever",
-  );
+  // A session title can ring through the first spin, unless a parody starts.
+  if (s.parody) stopCabinetSamples();
+  else if (s.mode === "legend") stopCabinetSamples("drive");
+  else if (s.amount) stopCabinetSamples("sky");
+  else if (s.mode === "bonus" && s.bonusType === "legend")
+    stopCabinetSamples("payout");
+  else stopCabinetSamples("lever");
   strikeLever();
   if (
     !s.parody &&

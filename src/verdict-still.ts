@@ -10,7 +10,7 @@ const stills = new WeakMap<Verdict, string>();
 // The saved card belongs to this lever, while s.verdict already describes
 // the next one. Never surface a second outcome before the next valid spin.
 export function playingResult(s: GameState) {
-  if (s.bonusResult) return undefined;
+  if (s.bonusResult || s.parody) return undefined;
   return s.resultNotice ?? s.bonusNotice ?? s.spin?.verdict;
 }
 

@@ -60,6 +60,12 @@ export function leverReveal(
     if (accent) playAccent(accent, s);
     if (s.spin?.nav) playSample("navLever");
     if (accent || s.spin?.nav || rareNavigation(s) || storyCue(s)) answer();
+    // Keep reel navigation, but let the parody own this lever even while
+    // its artwork loads. No stage title or entry may hold the reels.
+    if (s.parody) {
+      update();
+      return true;
+    }
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);

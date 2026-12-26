@@ -171,7 +171,7 @@ export function setScene(
   showStory(settled, aligning, auto);
   cabinet.dataset.track = next.track;
   cabinet.dataset.upper = String(s.upper);
-  displayPractice(cabinet, s, cue);
+  displayPractice(cabinet, s, parody ? null : cue);
   cabinet.dataset.practice =
     next.practice === undefined ? "" : String(next.practice);
   cabinet.dataset.cue = next.practice === "song" ? cue?.track || "" : "";

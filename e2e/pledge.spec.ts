@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import library from "../src/parody/library.json" with { type: "json" };
-import { playGame } from "../test/support.ts";
+import { enterBonus, playGame } from "../test/support.ts";
+import { livePointLimit } from "../src/engine/live-points.ts";
+import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { loadedTubes, stageReady } from "./sky-stage.ts";
 import { readLamps } from "./lamps.ts";
 import { enterDaily } from "../src/daily-stage.ts";
@@ -9,10 +11,9 @@ import type { GameState } from "../src/engine/types.ts";
 
 import { finishReveal, pauseAwardClock } from "./award-controls.ts";
 import { openDebug, forceNext } from "./debug.ts";
-import { passEntryTitle } from "./entry-title.ts";
 import { expect, test } from "./fixtures.ts";
 import { savedGame, seedSave } from "./save.ts";
-import { observeTakes, readyTakes } from "./takes.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 async function open(page: Page, state: Partial<GameState> = {}) {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -113,6 +114,10 @@ test("上乗せパロディ中はレア小役だけ1つにし、押し順ベル�
     await page.keyboard.press("Space");
     await expect(page.locator("#parody")).toHaveAttribute("data-id", "shop");
     await expect(page.locator("#count")).toBeHidden();
+    if (turn === 0) {
+      expect((await savedGame(page)).spin?.opens).toBe(true);
+      await noOtherEffects(page);
+    }
     if (role === "miss") {
       await expect(order).toBeHidden();
     } else if (role === "redBell") {
@@ -219,6 +224,98 @@ test("確定絵が逆回転に間に合わなくても、最終カットから�
   await page.keyboard.press("Space");
   await expect(page.locator("#awardArt > canvas[data-turn]")).toHaveCount(0);
 });
+
+async function noOtherEffects(page: Page) {
+  await expect(
+    page.locator(
+      ".lcd > .title-card, .scene-cut, #failure, .performance, .challenge-stage",
+    ),
+  ).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  const played = (await playLog(page)).map(({ key }) => key);
+  for (const key of ["stEntry", "bonusStart", "failure", "guitarEntry"])
+    expect(played).not.toContain(key);
+}
+
+test("MAXで保留した中段チェリーはボーナス終了後のレバーでRUSH開演を挟まず甘党神拳を始める", async ({
+  page,
+}) => {
+  const s = enterBonus(initial(), "bonus");
+  s.points = livePointLimit;
+  playGame(s, "middleCherry", 0.98);
+  while (s.mode === "bonus") playGame(s, "bell", 0.98);
+  expect(s.cherryStock).toBe(1);
+  expect(s.bonusResult?.kind).toBe("bonus");
+  await pauseAwardClock(page);
+  await open(page, s);
+  await page.keyboard.press("b");
+  expect((await savedGame(page)).resultBet).toBe(true);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken", {
+    timeout: 12000,
+  });
+  await noOtherEffects(page);
+  const released = await savedGame(page);
+  expect(released.cherryStock).toBeUndefined();
+  expect(released.spin).toMatchObject({ role: "miss", forced: false });
+  await press(page, "1");
+  await page.reload();
+  await expect(page.locator("#parody")).toHaveAttribute("data-turn", "1", {
+    timeout: 12000,
+  });
+  await expect(page.locator("#encoreStart")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(2);
+});
+
+test("セッション突入で保留した中段チェリーは通常のパート演出と重ねない", async ({
+  page,
+}) => {
+  const s = initial();
+  playGame(s, "cz", 0.98);
+  playGame(s, "middleCherry", 0.98);
+  expect(s.cherryStock).toBe(1);
+  await pauseAwardClock(page);
+  await open(page, s);
+  await page.keyboard.press("Space");
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "finale");
+  await noOtherEffects(page);
+});
+
+test("楽曲チャレンジ開始と同じレバーでは曲名と突入音を出さない", async ({
+  page,
+}) => {
+  const s = initial();
+  expect(start(s, "songGuitar", () => 0.98)).toBe(true);
+  const before = beforeSettlement(s);
+  for (const reel of [0, 1, 2]) stop(s, reel);
+  holdScene(s, before);
+  expect(s.scene).toBeDefined();
+  await pauseAwardClock(page);
+  await open(page, s);
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "finale");
+  await noOtherEffects(page);
+});
+
+test("セッション失敗告知のレバーで中段チェリーを引いたら復元後も失敗画面を出さない", async ({
+  page,
+}) => {
+  const s = initial(enterDaily("night"));
+  playGame(s, "cz", 0.98);
+  while (s.mode === "cz") playGame(s, "miss", 0.98);
+  expect(s.verdict).toEqual({ won: false, kind: "cz" });
+  await pauseAwardClock(page);
+  await open(page, s);
+  await forceNext(page, "middleCherry");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "notebook");
+  await noOtherEffects(page);
+  await page.reload();
+  await expect(page.locator("#parody")).toHaveAttribute("data-id", "notebook");
+  await expect(page.locator("#failure")).toHaveCount(0);
+});
+
 test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await pauseAwardClock(page);
   await open(page);
@@ -232,7 +329,7 @@ test("デバッグで選んだ甘党神拳を再生", async ({ page }) => {
   await expect(page.locator("#parody")).toHaveAttribute("data-id", "shinken", {
     timeout: 12000,
   });
-  await passEntryTitle(page);
+  await noOtherEffects(page);
   const canvas = page.locator("#parody");
   for (let turn = 1; turn <= 10; turn++) {
     if (turn !== 1) await page.click("#lowerPanel");

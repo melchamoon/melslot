@@ -270,7 +270,7 @@ export function syncSound(on: boolean, s: GameState) {
   }
   // Keep the opening tail through BET if it still belongs to this set.
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
-  if ((s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
+  if (s.parody || (s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
   const view = displayedScene(s);
   // Keep the current ST loop through the reversal. A revival comes
   // from a silent failure card and waits for its own artwork instead.

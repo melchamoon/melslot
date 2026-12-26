@@ -25,7 +25,8 @@ export function leverAccent(
   priorBonus: GameState["bonusResult"] = null,
 ): LeverAccent | undefined {
   // An idle game leaves the opening to the first real one.
-  if (!s.spin || s.spin.stopped.length || s.spin.idle) return undefined;
+  if (!s.spin || s.spin.stopped.length || s.spin.idle || s.parody)
+    return undefined;
   if (s.bonusNotice || s.spin.verdict?.kind === "upper") return "jackpot";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return undefined;

@@ -72,6 +72,17 @@ await test("BET中の旧画面を維持。実際の遷移、消音、復元、�
   t.mock.timers.tick(5250);
 });
 
+await test("突入音の余韻中に甘党神拳が始まったらST曲の予約も取り消す", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const game = live();
+  const intro = stOpening(() => assert.fail("パロディ中にST曲が始まった"));
+  intro.begin(game);
+  assert(start(game, "middleCherry"));
+  assert.equal(game.parody?.id, "shinken");
+  assert.equal(intro.waiting(game, true), false);
+  t.mock.timers.tick(5250);
+});
+
 await test("チャンス開始レバーから判定・復活までの専用曲を選ぶ", () => {
   const game = live();
   const finish = () => {

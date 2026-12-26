@@ -27,7 +27,12 @@ export function stOpening(resume: (s: GameState) => void) {
 
   function waiting(s: GameState, audible: boolean) {
     if (!owner) return false;
-    if (audible && owner === s && (owner.scene ?? owner).mode === "rush")
+    if (
+      audible &&
+      owner === s &&
+      !s.parody &&
+      (owner.scene ?? owner).mode === "rush"
+    )
       return true;
     cancel();
     return false;

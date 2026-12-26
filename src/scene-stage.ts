@@ -21,6 +21,8 @@ export function nextSceneCut(
   held: boolean,
   retry: boolean,
 ) {
+  // The parody fades in on its own, including over a held result.
+  if (s.parody) return undefined;
   // The revival flash (or its own dissolve when disabled) replaces the
   // failure card. A generic return cut would cover the new move again.
   if (s.mode === "rush" && s.hold?.pursuit) return undefined;

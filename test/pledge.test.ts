@@ -289,7 +289,7 @@ await test("プロローグBONUSを予定していた古い保存は、LIVE JUDG
   assert.equal(s.verdict?.kind, "judge");
 });
 
-await test("公園・練習・特訓場からは、次のレバーで場面をつないで抜ける", () => {
+await test("公園・練習・特訓場を抜けてもパロディの途中で別の場面転換を挟まない", () => {
   const park = { ...initial(), liveEnded: true as const };
   game(park);
   const practice = initial();
@@ -306,7 +306,8 @@ await test("公園・練習・特訓場からは、次のレバーで場面を�
     assert(held.scene?.readout);
     const old = sceneStage(displayedScene(held));
     lever(held);
-    assert.equal(nextSceneCut(held, old, true, false), "return");
+    assert.equal(held.parody?.turn, 2);
+    assert.equal(nextSceneCut(held, old, true, false), undefined);
     assert.equal(held.boostView, "");
   }
 });

@@ -71,6 +71,7 @@ export function renderPlayScreen(
 
   const filmCovered =
     movie ||
+    !!s.parody ||
     suspense ||
     !!s.bonusNotice ||
     bonusResult ||

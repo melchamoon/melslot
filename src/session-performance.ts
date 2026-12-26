@@ -29,6 +29,7 @@ export function showPerformance(
   }
   const run = s.run;
   if (
+    s.parody ||
     !run ||
     (view.mode !== "cz" && view.mode !== "extra") ||
     (playingResult(s) && !aligning)
