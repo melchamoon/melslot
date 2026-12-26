@@ -357,12 +357,15 @@ for (const award of ["judge", "legend"] as const)
   test(
     "当選先が違っても、ボーナス確定からLIVE JUDGEまで同じ画面で進む " + award,
     async ({ page }) => {
-      await open(page, { pledge: { left: 1, award } });
+      const s = initial(enterDaily("night"));
+      playGame(s, "middleCherry", award === "legend" ? 0.01 : 0.98);
+      while (s.pledge && s.pledge.left > 1) playGame(s, "miss", 0.98);
+      expect(s.pledge).toEqual({ left: 1, award });
+      await open(page, s);
       await forceNext(page, "miss");
       await page.keyboard.press("Space");
       await expect(page.locator(".spinning")).toHaveCount(3);
       await press(page);
-      // A saved pledge without an omen restores the last parody games.
       await expect(page.locator("#lowerPanel")).toHaveAttribute(
         "data-action",
         /^(start|replay)$/,
